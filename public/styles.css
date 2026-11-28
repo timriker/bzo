@@ -563,13 +563,6 @@ body.chat-active #chatInput {
     padding: 4px 4px 2px 4px;
     border-radius: 10px 10px 0 0;
   }
-  /* The virtual controls' button column stands over the right of the panel
-     here, so the header stops short of it and the tabs stay where a thumb
-     can reach them -- `--mobile-btn-size` and `--mobile-btn-base` on
-     #controlsOverlay, plus a gap. */
-  body.virtual-controls-active #chatHeader {
-    padding-right: calc(min(80px, 15svh) + 2vw + 6px);
-  }
   #chatBody {
     padding: 0 4px 2px 4px;
   }
@@ -588,6 +581,33 @@ body.chat-active #chatInput {
     min-height: calc(6 * 1.2em + 0.35em);
     max-height: calc(6 * 1.2em + 0.35em);
   }
+}
+
+/* Wherever the panel spans the screen, the joystick stands over the left of
+   the header and the button column over the right, so the header stops short
+   of both and Send and the tabs stay where a thumb can reach them -- the
+   joystick's 2vw + 120px, and `--mobile-btn-size` and `--mobile-btn-base` on
+   #controlsOverlay, each plus a gap. A wide landscape screen narrows the
+   whole panel between the controls instead (above), so it needs neither, and
+   while a line is typed the controls are hidden (below), so neither does
+   that. */
+body.virtual-controls-active:not(.chat-active) #chatHeader {
+  padding-left: calc(2vw + 120px + 6px);
+  padding-right: calc(min(80px, 15svh) + 2vw + 6px);
+}
+@media (orientation: landscape) and (min-width: 801px) {
+  body.virtual-controls-active:not(.chat-active) #chatHeader {
+    padding-left: var(--hud-pad);
+    padding-right: var(--hud-pad);
+  }
+}
+
+/* Typing owns the keyboard, so the controls have nothing to do until the line
+   is sent, and on a tablet the on-screen keyboard pushes the panel up into
+   them. They come back when chat entry ends. `!important` because the
+   overlay's display is set inline (syncControlsOverlayVisibility). */
+body.chat-active #controlsOverlay {
+  display: none !important;
 }
 
 /* A phone held in landscape is around 430px tall, and the HUD's font is at its
