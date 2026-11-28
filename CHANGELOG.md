@@ -6,6 +6,16 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.4.28] - 2026-11-28
+
+### Fixed
+- The installed app launches offline after one online visit, rather than
+  only after two on the same build.
+- Chat's Send button clears the virtual joystick in portrait, and the
+  controls hide while a line is typed.
+- The angry tank's barrel reaches into its turret and is capped, so it
+  prints joined to the turret.
+
 ## [1.4.27] - 2026-11-28
 
 ### Added
