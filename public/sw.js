@@ -33,8 +33,10 @@ const CACHE = `bzo-v${VERSION}`;
 // until it was played online again.
 const OFFLINE_CACHE = 'bzo-offline';
 
-// The shell needed to boot the game. Assets discovered later (textures, models,
-// audio, addons) join the cache on first use rather than being listed here.
+// The shell needed to boot the game, plus every module under `/js/`, which
+// the server lists (`assetList`): the page imports most of those only at
+// runtime, and an offline launch needs them all. Assets discovered later
+// (textures, models, audio, addons) join the cache on first use.
 const PRECACHE = [
   '/',
   '/index.html',
@@ -50,8 +52,22 @@ const PRECACHE = [
   '/js/player-ids.mjs',
   '/vendor/three/three.module.js',
   '/vendor/three/three.core.js',
+  // The Three.js addons `public/js` imports, and theirs.
+  '/vendor/three/addons/effects/AnaglyphEffect.js',
+  '/vendor/three/addons/postprocessing/Pass.js',
+  '/vendor/three/addons/utils/CameraUtils.js',
+  '/vendor/three/addons/loaders/OBJLoader.js',
+  '/vendor/three/addons/objects/Reflector.js',
   '/favicon.svg',
   '/favicon.ico',
+  // What offline play draws besides the player's own tank: the models a bot
+  // or a missile may wear, and the flag.
+  '/obj/bzflag.obj',
+  '/obj/missile.obj',
+  '/obj/modern.obj',
+  '/obj/simple.obj',
+  '/obj/wheeled6.obj',
+  '/textures/flag.png',
 ];
 
 // Paths whose contents change only on release, and which cannot cause a
@@ -74,22 +90,24 @@ function etagDigest(response) {
   return match ? match[1] : null;
 }
 
+// The server's list of this build's asset digests and `/js/` modules, or
+// null if it cannot be had.
+async function assetList() {
+  try {
+    const response = await fetch('/api/asset-digests', { cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 // What the older caches hold that this build serves byte for byte, copied
 // into this one, so an unchanged asset costs no request after an update
 // (#180). A `/maps/` file is named for its own content, so it always is; any
 // other asset only when its digest is the one the server now lists. Nothing
-// is carried if the list cannot be had, which is the old behaviour: every
-// asset revalidated on first use.
-async function carryUnchangedAssets(oldNames) {
-  if (oldNames.length === 0) return;
-  let digests;
-  try {
-    const response = await fetch('/api/asset-digests', { cache: 'no-store' });
-    if (!response.ok) return;
-    ({ digests } = await response.json());
-  } catch {
-    return;
-  }
+// is carried if the list cannot be had: every asset revalidates on first use.
+async function carryUnchangedAssets(oldNames, digests) {
+  if (oldNames.length === 0 || !digests) return;
   const cache = await caches.open(CACHE);
   for (const name of oldNames) {
     const old = await caches.open(name);
@@ -114,11 +132,17 @@ self.addEventListener('install', (event) => {
     // activates those older caches are still reachable.
     const names = await caches.keys();
     const oldNames = names.filter((n) => n !== CACHE && n !== OFFLINE_CACHE);
-    await carryUnchangedAssets(oldNames).catch(() => {});
+    const list = await assetList();
+    await carryUnchangedAssets(oldNames, list?.digests).catch(() => {});
     await Promise.all(oldNames.map((n) => caches.delete(n)));
-    // Individually, so one missing asset does not fail the whole install.
+    // Individually, so one missing asset does not fail the whole install, and
+    // not what the carry-over already brought from an older cache.
     const cache = await caches.open(CACHE);
-    await Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => {})));
+    const urls = new Set([...PRECACHE, ...(list?.scripts || [])]);
+    await Promise.all([...urls].map(async (url) => {
+      if (await cache.match(url)) return;
+      await cache.add(url).catch(() => {});
+    }));
   })());
 });
 
@@ -182,17 +206,35 @@ async function cacheFirst(request) {
   return response;
 }
 
+// Live server state: never cached, never intercepted. Plugin pages are the
+// server's own pages, built per visitor and of no use offline.
+function isCached(pathname) {
+  return !pathname.startsWith('/api/') && !pathname.startsWith('/plugins/')
+    && pathname !== '/manifest.webmanifest';
+}
+
+// The page's list of what it fetched before this worker controlled it
+// (`cache-loaded` in client.js). Kept as a fetch through the worker would have
+// kept it: only what the fetch handler caches, and nothing already held.
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'cache-loaded' || !Array.isArray(event.data.urls)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(event.data.urls.map(async (href) => {
+      const url = new URL(href);
+      if (url.origin !== self.location.origin || !isCached(url.pathname)) return;
+      if (await cache.match(url.href)) return;
+      await cache.add(url.href).catch(() => {});
+    }));
+  })());
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  // Live server state: never cached, never intercepted. Plugin pages are
-  // the server's own pages, built per visitor and of no use offline.
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/plugins/')
-    || url.pathname === '/manifest.webmanifest') return;
+  if (url.origin !== self.location.origin || !isCached(url.pathname)) return;
 
   if (ASSET_PATHS.test(url.pathname)) {
     event.respondWith(cacheFirst(request));

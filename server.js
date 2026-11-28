@@ -1456,14 +1456,18 @@ app.use(express.static('public', { ...STATIC_VALIDATORS, setHeaders: setStaticHe
 // Each cache-first asset's content digest, for a new service worker to keep
 // what it already holds of this build (`public/sw.js`, `install`). The paths
 // are sw.js's `ASSET_PATHS` less `/maps/`, whose names are their digests.
+// `scripts` is every module under `/js/`, which the worker precaches: the page
+// imports most of them only at runtime, and offline it needs them all.
 const SW_ASSET_PATHS = /^\/(?:textures|obj|audio|vendor)\//;
 app.get('/api/asset-digests', (req, res) => {
   const digests = {};
+  const scripts = [];
   CONTENT_DIGESTS.forEach((digest, urlPath) => {
     if (SW_ASSET_PATHS.test(urlPath)) digests[urlPath] = digest;
+    else if (urlPath.startsWith('/js/')) scripts.push(urlPath);
   });
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ build: CLIENT_BUILD, digests });
+  res.json({ build: CLIENT_BUILD, digests, scripts });
 });
 
 // Whether an OBJ carries the parts the renderer clones, keyed by file and

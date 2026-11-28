@@ -490,6 +490,15 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`/sw.js?v=${swVersion}`).catch(() => {});
   });
+  // What this page fetched before a worker controlled it -- all of a first
+  // visit -- went past the cache. Handing the worker the list lets it keep
+  // those too, so the next launch can be offline.
+  navigator.serviceWorker.ready.then((registration) => {
+    const urls = performance.getEntriesByType('resource')
+      .map((entry) => entry.name)
+      .filter((name) => name.startsWith(window.location.origin));
+    registration.active?.postMessage({ type: 'cache-loaded', urls });
+  }).catch(() => {});
 }
 
 // The build the page booted with, from the first init message it saw. A server
