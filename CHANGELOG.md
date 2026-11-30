@@ -6,6 +6,20 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.4.30] - 2026-11-30
+
+### Changed
+- Bots rest unless someone has joined, or has the page open in front of
+  them; a tab left in the background no longer keeps them playing.
+- The BZFlag world is built at startup, and a server joins BZFlag's list
+  only once that world is ready to send.
+
+### Fixed
+- bzo servers no longer show as closed to guests on `/list`: the guest
+  check asks for the world first, as a BZFlag client does, and keeps the
+  reason when a server does refuse.
+- A command from a banned linked account says why it was refused.
+
 ## [1.4.29] - 2026-11-30
 
 ### Added
