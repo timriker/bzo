@@ -335,6 +335,7 @@ const {
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const v8 = require('v8');
 const { execFile } = require('child_process');
 const os = require('os');
@@ -3739,6 +3740,7 @@ const LIST_PAGE_MSGIDS = l10n.scriptMsgids(path.join(__dirname, 'public', 'js', 
 
 function renderListPage({
   servers, bzoServers, cacheAgeSeconds, imported, importError, rechecked = null, session, admin, canWatch, replays = [],
+  banned = null, bansDone = null, bansError = null,
   discoveryHead = '', locale,
 }) {
   const tables = renderListTables({
@@ -3769,10 +3771,12 @@ function renderListPage({
   // bzo and bzflag are names; the rest are words.
   const navBlock = `<p class="nav">`
     + `<a href="#bzo">bzo</a> | <a href="#bzflag">bzflag</a> | ${link('#maps', t('maps'))} | ${link('#replays', t('replays'))}`
-    + ` | ${link(keysHref, t('keys'))} | ${link('/help', t('help'))}`
+    + ` | ${link(keysHref, t('keys'))}${admin ? ` | ${link('#bans', t('bans'))}` : ''} | ${link('/help', t('help'))}`
     + ` | ${identityBlock}</p>`;
 
-  const flash = imported
+  const flash = banned
+    ? `<p class="flash error">${escapeHtml(t("This server isn't open to your account; the list is shown signed out."))} ${escapeHtml(banned)}</p>`
+    : imported
     ? `<p class="flash success">${l10n.html(t('Imported {file} -- it is in the local maps table below.'), { file: code(imported) })}</p>`
     : importError
       ? `<p class="flash error">${escapeHtml(t('Import failed: {error}', { error: importError }))}</p>`
@@ -4074,6 +4078,8 @@ ${renderReplayList('replayList', 'replayFilter', replays, t)}
 
 ${renderListServerKeyAdminSection({ session, admin, t })}
 
+${renderListBansSection({ admin, t, done: bansDone, error: bansError })}
+
 <footer class="muted">
 <p>${escapeHtml(t('bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and headset, and this list of the servers to play it on.', {
     version: SERVER_VERSION, build: CLIENT_BUILD,
@@ -4115,14 +4121,24 @@ app.get('/list', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.vary('Accept-Language').vary('Cookie');
   const locale = l10n.negotiateLocale(req);
+  const ipBan = bans.ipBanned(requestAddress(req));
+  if (ipBan) {
+    const t = l10n.translator(locale);
+    log(`[LISTSERVER] /list declined for ${requestAddress(req)}: banned here`);
+    res.status(403).type('text/plain').send(`${t("This server isn't open to you.")} ${banSummary(ipBan, t)}\n`);
+    return;
+  }
   try {
     const lists = await getDisplayServerLists();
     const servers = [...lists.bzfs]
       .sort((a, b) => (b.info?.players ?? -1) - (a.info?.players ?? -1));
     const bzoServers = [...lists.bzo].sort((a, b) => (b.players ?? -1) - (a.players ?? -1));
-    const session = sessionFromRequest(req);
+    const { session, idBan } = listSession(req);
     const admin = isListAdmin(req, session);
     res.type('html').send(renderListPage({
+      banned: idBan ? banSummary(idBan, l10n.translator(locale)) : null,
+      bansDone: typeof req.query.bansDone === 'string' ? req.query.bansDone : null,
+      bansError: typeof req.query.bansError === 'string' ? req.query.bansError : null,
       servers,
       bzoServers,
       cacheAgeSeconds: lists.bzfsCacheAgeSeconds,
@@ -4185,6 +4201,10 @@ function fromOwnPage(req) {
 }
 
 app.post('/list/import', importRateLimit, (req, res) => {
+  if (bans.ipBanned(requestAddress(req))) {
+    res.redirect(302, '/list');
+    return;
+  }
   if (!fromOwnPage(req)) {
     res.status(403).type('text/plain').send('Import from this server\'s /list page.\n');
     return;
@@ -4227,10 +4247,84 @@ app.post('/list/import', importRateLimit, (req, res) => {
   });
 });
 
+// The Bans section's forms (`renderListBansSection`): add, save or remove one
+// of this server's own bans, by an admin from this server's own page. A save
+// keeps who first banned it, and with no duration keeps when it ends.
+app.post('/list/bans', (req, res) => {
+  const { session } = listSession(req);
+  if (!isListAdmin(req, session) || !fromOwnPage(req)) {
+    res.status(403).type('text/plain').send("Admins only, from this server's /list page.\n");
+    return;
+  }
+  const back = (message, ok) => res.redirect(302,
+    `/list?${new URLSearchParams({ [ok ? 'bansDone' : 'bansError']: message })}#bans`);
+  const kind = req.body?.kind === 'id' ? 'id' : 'ip';
+  const target = String(req.body?.target || '').trim();
+  const action = ['add', 'save', 'remove'].includes(req.body?.action) ? req.body.action : 'add';
+  const who = session ? session.callsign : `${requestAddress(req)} (localAdmin)`;
+  if (!target || /\s/.test(target)) {
+    back(kind === 'id' ? 'Enter a BZID' : 'Enter an address', false);
+    return;
+  }
+  const label = kind === 'id' ? `BZID ${target}` : target;
+  if (action === 'remove') {
+    const removed = kind === 'id' ? bans.idUnban(target) : bans.ipUnban(target);
+    if (removed) log(`[BANS] ${who} lifted the ban on ${label}`);
+    back(removed ? `Removed the ban on ${label}` : `No ban on ${label}`, removed);
+    return;
+  }
+  const current = (kind === 'id' ? bans.idBanEntries().find((ban) => ban.bzid === target)
+    : bans.ipBanEntries().find((ban) => ban.mask === target));
+  const own = current && !current.master ? current : null;
+  const durationText = String(req.body?.duration || '').trim();
+  let minutes;
+  if (!durationText && action === 'save' && own) {
+    minutes = own.until ? Math.max(1, Math.ceil((own.until - Date.now()) / 60000)) : 0;
+  } else {
+    const parsed = parseDuration(durationText || 'default');
+    if (parsed === null) {
+      back(`Not a duration: ${durationText}`, false);
+      return;
+    }
+    minutes = parsed < 0 ? BAN_TIME_MINUTES : parsed;
+  }
+  const reason = String(req.body?.reason || '').trim().slice(0, 200);
+  const bannedBy = action === 'save' && own ? own.bannedBy : who;
+  let stored;
+  if (kind === 'id') {
+    const callsign = String(req.body?.callsign || '').trim().slice(0, 32);
+    stored = bans.idBan(target, { bannedBy, minutes, reason, callsign }) ? `BZID ${target}` : null;
+  } else {
+    stored = bans.ipBan(target, { bannedBy, minutes, reason });
+  }
+  if (!stored) {
+    back(`Not an address or range: ${target}`, false);
+    return;
+  }
+  log(`[BANS] ${who} ${action === 'save' && own ? 'changed' : 'banned'} ${stored}`
+    + ` for ${minutes ? `${minutes} minutes` : 'ever'}: ${reason}`);
+  removeBannedPlayers(who);
+  back(`${action === 'save' && own ? 'Saved' : 'Banned'} ${stored}`, true);
+});
+
 // Whether a `/list` request is from one of this server's admins: the same
 // test that offers Watch on its rows and shows them a ban's details.
-function isListAdmin(req, session = sessionFromRequest(req)) {
+function isListAdmin(req, session = listSession(req).session) {
   return isLocalAdminHttp(req) || (session ? isAdminSession(session, ADMIN_GROUPS) : false);
+}
+
+// The `/list` visitor's login, unless its BZID is banned here: a banned BZID
+// reads `/list` as anyone does, signed out, and holds no keys.
+function listSession(req) {
+  const session = sessionFromRequest(req);
+  const idBan = session?.bzid ? bans.idBanned(session.bzid) : null;
+  return idBan ? { session: undefined, idBan } : { session, idBan: null };
+}
+
+// A ban as `/list` tells the one it keeps out: its reason and when it ends.
+function banSummary(ban, t) {
+  const ends = ban.until ? `${new Date(ban.until).toISOString().slice(0, 16).replace('T', ' ')} UTC` : t('never');
+  return `${t('Reason')}: ${ban.reason || 'General Ban'} \u00b7 ${t('Ends')}: ${ends}`;
 }
 
 // The pages a search engine or an AI reads (`server/discovery.cjs`, and
@@ -6800,7 +6894,15 @@ async function validateListServerKey(record, { retry = false } = {}) {
 // operator runs.
 app.post('/api/list-server/keys', listServerRateLimit, (req, res) => {
   if (!requireDesignatedListServer(req, res)) return;
-  const session = sessionFromRequest(req);
+  const ipBan = bans.ipBanned(requestAddress(req));
+  const { session, idBan } = listSession(req);
+  const ban = ipBan || idBan;
+  if (ban) {
+    const t = l10n.translator(l10n.negotiateLocale(req));
+    log(`[LISTSERVER] key declined for ${requestAddress(req)}${idBan ? ` (bzid=${sessionFromRequest(req).bzid})` : ''}: banned here`);
+    res.status(403).json({ error: `${t("This server isn't open to you.")} ${banSummary(ban, t)}` });
+    return;
+  }
   if (!session) {
     res.status(401).json({ error: 'Log in at /login first' });
     return;
@@ -6838,7 +6940,7 @@ app.post('/api/list-server/keys', listServerRateLimit, (req, res) => {
 
 app.delete('/api/list-server/keys/:id', listServerRateLimit, (req, res) => {
   if (!requireDesignatedListServer(req, res)) return;
-  const session = sessionFromRequest(req);
+  const { session } = listSession(req);
   const admin = isLocalAdminHttp(req) || (session ? isAdminSession(session, ADMIN_GROUPS) : false);
   if (!session && !admin) {
     res.status(401).json({ error: 'Log in at /login first' });
@@ -6863,7 +6965,7 @@ app.delete('/api/list-server/keys/:id', listServerRateLimit, (req, res) => {
 app.get('/api/list-server/keys', (req, res) => {
   if (!requireDesignatedListServer(req, res)) return;
   res.set('Cache-Control', 'no-store');
-  const session = sessionFromRequest(req);
+  const { session } = listSession(req);
   const admin = isLocalAdminHttp(req) || (session ? isAdminSession(session, ADMIN_GROUPS) : false);
   if (!session && !admin) {
     res.status(401).json({ error: 'Log in at /login first' });
@@ -6965,6 +7067,13 @@ const MAX_REPORTED_PROXIES = 32;
 // everywhere. See "Reporting" in the plan.
 app.post('/api/list-server/report', listServerRateLimit, (req, res) => {
   if (!requireDesignatedListServer(req, res)) return;
+  // `banned` tells the instance to stop and say why (`reportToListServer`).
+  const addressBan = bans.ipBanned(requestAddress(req));
+  if (addressBan) {
+    log(`[LISTSERVER] report declined for ${requestAddress(req)}: banned here`);
+    res.status(403).json({ banned: true, error: `This server isn't open to this address. ${banSummary(addressBan, l10n.translator('en'))}` });
+    return;
+  }
   const key = typeof req.body?.key === 'string' ? req.body.key : '';
   const record = listServerKeys.getByKey(key);
   if (!record) {
@@ -6972,6 +7081,15 @@ app.post('/api/list-server/report', listServerRateLimit, (req, res) => {
     // log line, not rendered on this one's own page, so a bare "/list#keys"
     // would be ambiguous about which server it names.
     res.status(403).json({ error: `Unknown or expired key. Generate a new one at ${LIST_SERVER_URL}/list#keys.` });
+    return;
+  }
+  const ownerBan = bans.idBanned(record.bzid);
+  if (ownerBan) {
+    log(`[LISTSERVER] report declined for ${record.url}: owner bzid=${record.bzid} banned here`);
+    res.status(403).json({
+      banned: true,
+      error: `This key's account isn't accepted here. ${banSummary(ownerBan, l10n.translator('en'))}`,
+    });
     return;
   }
   const reason = LIST_SERVER_REPORT_REASONS.has(req.body?.reason) ? req.body.reason : 'periodic';
@@ -6986,6 +7104,37 @@ app.post('/api/list-server/report', listServerRateLimit, (req, res) => {
   // this any more than an ordinary ADD would.
   if (reason === 'boot' || reason === 'periodic') {
     validateListServerKey(record).catch((error) => logError(`[LISTSERVER] validation failed: ${error.message}`));
+  }
+});
+
+// Every ban this server follows, its own and its copy of the master list,
+// as the one document every instance that lists here fetches
+// (`GLOBAL_BANS_URL`): built when a ban changes or the master list reloads,
+// kept compressed, and answered 304 to an instance that already has it.
+app.get('/api/list-server/bans.json', (req, res) => {
+  if (!requireDesignatedListServer(req, res)) return;
+  // Until the master list has loaded, a document without it would read as
+  // every one of its bans lifted; instances keep what they hold instead.
+  if (MASTER_BANS_ON && MASTER_BAN_URLS.length && !bans.masterBans().loadedAt) {
+    res.status(503).type('text/plain').send('Ban list not ready yet.\n');
+    return;
+  }
+  const published = globalBans || publishGlobalBans();
+  res.set('Cache-Control', 'no-cache');
+  res.set('ETag', published.etag);
+  res.vary('Accept-Encoding');
+  res.type('application/json');
+  if (req.headers['if-none-match'] === published.etag) {
+    res.status(304).end();
+    return;
+  }
+  const accepts = String(req.headers['accept-encoding'] || '');
+  if (/\bbr\b/.test(accepts)) {
+    res.set('Content-Encoding', 'br').send(published.br);
+  } else if (/\bgzip\b/.test(accepts)) {
+    res.set('Content-Encoding', 'gzip').send(published.gzip);
+  } else {
+    res.send(published.json);
   }
 });
 
@@ -7095,6 +7244,80 @@ if (IS_DESIGNATED_LIST_SERVER) {
 // own list-server key admin. Login lives at the top of the page now, not
 // here -- this section only ever assumes a session exists when it needs one,
 // for the register-a-key form.
+// `/list`'s Bans section, for this server's admins: both ban lists, this
+// server's own editable in place -- reason, and a new duration or blank to
+// keep its end -- and the master list's read-only. Plain forms posting to
+// `/list/bans`, so it works without scripting; list-page.js sorts and
+// filters the tables.
+function renderListBansSection({ admin, t, done = null, error = null }) {
+  if (!admin) return '';
+  const ends = (ban) => (ban.until
+    ? `${new Date(ban.until).toISOString().slice(0, 16).replace('T', ' ')} UTC` : t('never'));
+  const added = (ban) => (ban.at ? new Date(ban.at).toISOString().slice(0, 10) : '');
+  let formId = 0;
+  // An input sorts and filters by the hidden text beside it, since a cell's
+  // text is what list-page.js reads.
+  const field = (form, name, value, size) => `<span hidden>${escapeHtml(value)}</span>`
+    + `<input form="${form}" name="${name}" type="text" size="${size}" style="width:auto"`
+    + ` value="${escapeHtml(value)}">`;
+  const actions = (form, kind, target) => `<form id="${form}" method="post" action="/list/bans">`
+    + `<input type="hidden" name="kind" value="${kind}"><input type="hidden" name="target" value="${escapeHtml(target)}">`
+    + `<button name="action" value="save">${escapeHtml(t('Save'))}</button> `
+    + `<button name="action" value="remove">${escapeHtml(t('Remove'))}</button></form>`;
+  const durationHint = t('blank keeps the end; forever, 1W2D3H, or minutes');
+  const row = (kind, ban, target, extra) => {
+    if (ban.master) {
+      return `<tr><td>${escapeHtml(target)}</td>${extra ? `<td>${escapeHtml(ban.callsign || '')}</td>` : ''}`
+        + `<td>${escapeHtml(ban.reason)}</td><td>${escapeHtml(ends(ban))}</td>`
+        + `<td>${escapeHtml(ban.bannedBy)}</td><td>${escapeHtml(ban.source || t('master list'))}</td><td></td></tr>`;
+    }
+    const form = `ban-${kind}-${formId += 1}`;
+    return `<tr><td>${escapeHtml(target)}</td>${extra ? `<td>${field(form, 'callsign', ban.callsign || '', 12)}</td>` : ''}`
+      + `<td>${field(form, 'reason', ban.reason, 28)}</td>`
+      + `<td><span hidden>${ban.until || 'never'}</span>${escapeHtml(ends(ban))} `
+      + `<input form="${form}" name="duration" type="text" size="9" style="width:auto"`
+      + ` placeholder="${escapeHtml(t('keep end'))}" title="${escapeHtml(durationHint)}"></td>`
+      + `<td>${escapeHtml(ban.bannedBy)}</td><td>${escapeHtml(added(ban))}</td>`
+      + `<td>${actions(form, kind, target)}</td></tr>`;
+  };
+  const addForm = (kind) => `<form method="post" action="/list/bans" class="banAdd">
+<input type="hidden" name="kind" value="${kind}">
+<input name="target" type="text" required placeholder="${escapeHtml(kind === 'id' ? 'BZID' : t('address or range, 1.2.3.*'))}">
+${kind === 'id' ? `<input name="callsign" type="text" placeholder="${escapeHtml(t('Callsign'))}">` : ''}
+<input name="duration" type="text" placeholder="${escapeHtml(t('forever, 1W2D3H, or minutes'))}">
+<input name="reason" type="text" placeholder="${escapeHtml(t('Reason'))}">
+<button name="action" value="add">${escapeHtml(t('Ban'))}</button>
+</form>`;
+  const head = (extra) => `<thead><tr><th>${escapeHtml(extra ? 'BZID' : t('Address'))}</th>`
+    + `${extra ? `<th>${escapeHtml(t('Callsign'))}</th>` : ''}<th>${escapeHtml(t('Reason'))}</th>`
+    + `<th>${escapeHtml(t('Ends'))}</th><th>${escapeHtml(t('Banned by'))}</th><th>${escapeHtml(t('Added'))}</th>`
+    + '<th></th></tr></thead>';
+  // This server's own first: the ones that can be edited here.
+  const ownFirst = (entries) => [...entries.filter((ban) => !ban.master), ...entries.filter((ban) => ban.master)];
+  const ipRows = ownFirst(bans.ipBanEntries());
+  const idRows = ownFirst(bans.idBanEntries());
+  const flash = done ? `<p class="flash success">${escapeHtml(done)}</p>`
+    : error ? `<p class="flash error">${escapeHtml(error)}</p>` : '';
+  return `<h1 id="bans">${escapeHtml(t('Bans'))}</h1>
+<p class="muted">${escapeHtml(IS_DESIGNATED_LIST_SERVER
+    ? t("This server's own bans, and the master lists' it follows, read-only. Every bzo server that lists here follows this server's own.")
+    : t("This server's own bans, and the master lists' it follows, read-only, marked with where each came from. This server's own apply here alone."))}</p>
+${flash}
+<h2>${escapeHtml(t('Addresses - {count}', { count: ipRows.length }))}</h2>
+${addForm('ip')}
+${listFilterInput('ipBanFilter', t)}
+<table id="ipBanTable">${head(false)}
+<tbody>${ipRows.map((ban) => row('ip', ban, ban.mask, false)).join('\n')}</tbody>
+</table>
+<h2>${escapeHtml(t('BZIDs - {count}', { count: idRows.length }))}</h2>
+${addForm('id')}
+${listFilterInput('idBanFilter', t)}
+<table id="idBanTable">${head(true)}
+<tbody>${idRows.map((ban) => row('id', ban, ban.bzid, true)).join('\n')}</tbody>
+</table>
+<script>attachTable('ipBanTable', 'ipBanFilter'); attachTable('idBanTable', 'idBanFilter');</script>`;
+}
+
 function renderListServerKeyAdminSection({ session, admin, t }) {
   const code = (text) => `<code>${escapeHtml(text)}</code>`;
   if (!IS_DESIGNATED_LIST_SERVER) {
@@ -10070,6 +10293,8 @@ const bans = createBanStore({
   onChange: () => {
     writeBansSoon();
     sendBansToAdmins();
+    // After this file has run, since publishing reads what is declared below.
+    if (IS_DESIGNATED_LIST_SERVER) setImmediate(publishGlobalBans);
   },
 });
 try {
@@ -10085,15 +10310,72 @@ try {
 // was loaded and tries again in an hour.
 const DEFAULT_MASTER_BAN_URL = 'https://www.bzflag.org/master-bans.txt';
 const MASTER_BANS_ON = serverConfig.masterBans !== false;
-const MASTER_BAN_URLS = [serverConfig.masterBanURL ?? DEFAULT_MASTER_BAN_URL].flat()
+// An instance that lists on a bzo list server follows every ban that server
+// does -- its own, and the master list as it holds it -- from one document,
+// `bans.json`, checked every 15 minutes and fetched only when its ETag
+// changes. `masterBanURL`, if set, is fetched as well. The same file sits in
+// the cache dir on both, so a restart starts from it.
+const GLOBAL_BANS_URL = LIST_SERVER_URL && !IS_DESIGNATED_LIST_SERVER ? `${LIST_SERVER_URL}/api/list-server/bans.json` : '';
+const GLOBAL_BANS_PATH = path.join(CACHE_DIR, 'global-bans.json');
+const MASTER_BAN_URLS = [serverConfig.masterBanURL ?? (GLOBAL_BANS_URL ? [] : DEFAULT_MASTER_BAN_URL)].flat()
   .filter((url) => typeof url === 'string' && url.trim()).map((url) => url.trim());
-const MASTER_BAN_REFRESH_MS = 24 * 60 * 60 * 1000;
+const MASTER_BAN_REFRESH_MS = GLOBAL_BANS_URL ? 15 * 60 * 1000 : 24 * 60 * 60 * 1000;
 const MASTER_BAN_RETRY_MS = 60 * 60 * 1000;
 let masterBanTimer = null;
 let masterBanLoading = null;
 
+// The document's ETag is a hash of its bytes, so a copy on disk knows its own.
+function globalBansEtag(json) {
+  return `"${crypto.createHash('sha256').update(json).digest('hex').slice(0, 20)}"`;
+}
+
+// The list server's: the document as it last built it.
+let globalBans = null;
+function publishGlobalBans() {
+  const ownSource = LIST_SERVER_URL ? new URL(LIST_SERVER_URL).host : '';
+  const json = JSON.stringify(bans.globalBanDocument({ ownSource }));
+  const etag = globalBansEtag(json);
+  if (globalBans?.etag === etag) return globalBans;
+  globalBans = { json, etag, br: zlib.brotliCompressSync(json), gzip: zlib.gzipSync(json) };
+  try {
+    fs.writeFileSync(GLOBAL_BANS_PATH, json);
+  } catch (error) {
+    logError(`Could not write ${GLOBAL_BANS_PATH}:`, error);
+  }
+  return globalBans;
+}
+
+// An instance's: the document as it last fetched it, read back at boot.
+let globalBansCopy = null;
+if (GLOBAL_BANS_URL && MASTER_BANS_ON) {
+  try {
+    const json = fs.readFileSync(GLOBAL_BANS_PATH, 'utf8');
+    globalBansCopy = { etag: globalBansEtag(json), doc: JSON.parse(json) };
+  } catch {
+    // None yet: the first fetch brings it.
+  }
+}
+
+async function fetchGlobalBans() {
+  const response = await fetch(GLOBAL_BANS_URL, {
+    headers: {
+      'User-Agent': BZO_USER_AGENT,
+      ...(globalBansCopy ? { 'If-None-Match': globalBansCopy.etag } : {}),
+    },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (response.status === 304) return false;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const json = await response.text();
+  const doc = JSON.parse(json);
+  globalBansCopy = { etag: globalBansEtag(json), doc };
+  fs.writeFileSync(GLOBAL_BANS_PATH, json);
+  log(`[BANS] ${GLOBAL_BANS_URL}: ${doc.ip?.length || 0} address, ${doc.id?.length || 0} BZID`);
+  return true;
+}
+
 function loadMasterBans() {
-  if (!MASTER_BANS_ON || MASTER_BAN_URLS.length === 0) return Promise.resolve(null);
+  if (!MASTER_BANS_ON || (MASTER_BAN_URLS.length === 0 && !GLOBAL_BANS_URL)) return Promise.resolve(null);
   if (masterBanLoading) return masterBanLoading;
   clearTimeout(masterBanTimer);
   masterBanLoading = (async () => {
@@ -10107,8 +10389,10 @@ function loadMasterBans() {
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const parsed = parseMasterBans(await response.text());
-        merged.ip.push(...parsed.ip);
-        merged.id.push(...parsed.id);
+        // Which list each came from, by host, for `/list`'s Bans section.
+        const source = new URL(url).host;
+        merged.ip.push(...parsed.ip.map((ban) => ({ ...ban, source })));
+        merged.id.push(...parsed.id.map((ban) => ({ ...ban, source })));
         merged.hosts += parsed.hosts;
         merged.refused += parsed.refused;
         log(`[BANS] master list ${url}: ${parsed.ip.length} address, ${parsed.id.length} BZID`
@@ -10119,10 +10403,26 @@ function loadMasterBans() {
         log(`[BANS] master list ${url} failed: ${error.message}`);
       }
     }
-    if (!failed || merged.ip.length + merged.id.length > 0) {
-      bans.setMasterBans(merged, MASTER_BAN_URLS);
+    let changed = MASTER_BAN_URLS.length > 0;
+    if (GLOBAL_BANS_URL) {
+      try {
+        if (await fetchGlobalBans()) changed = true;
+      } catch (error) {
+        failed = true;
+        log(`[BANS] ${GLOBAL_BANS_URL} failed: ${error.message}`);
+      }
+      // Held from the last fetch, or from disk, when this one changed nothing.
+      if (globalBansCopy) {
+        merged.ip.push(...(globalBansCopy.doc.ip || []));
+        merged.id.push(...(globalBansCopy.doc.id || []));
+        if (!bans.masterBans().loadedAt) changed = true;
+      }
+    }
+    if (changed && (!failed || merged.ip.length + merged.id.length > 0)) {
+      bans.setMasterBans(merged, [...MASTER_BAN_URLS, GLOBAL_BANS_URL].filter(Boolean));
       removeBannedPlayers('the master ban list');
       sendBansToAdmins();
+      if (IS_DESIGNATED_LIST_SERVER) publishGlobalBans();
     }
     masterBanTimer = setTimeout(loadMasterBans, failed ? MASTER_BAN_RETRY_MS : MASTER_BAN_REFRESH_MS);
     masterBanTimer.unref?.();
@@ -10330,7 +10630,7 @@ defineCommand('/ban', COMMAND_TIER.OPERATOR,
     if (victim) {
       banKick(victim, player, reason);
       if (victim.bzid) {
-        bans.idBan(victim.bzid, { bannedBy: player.name, minutes: length, reason });
+        bans.idBan(victim.bzid, { bannedBy: player.name, minutes: length, reason, callsign: victim.name });
         replyToPlayer(player, 'Pattern added to the BZID banlist');
       }
       if (!mask) return;
@@ -14317,12 +14617,32 @@ function computeListServerStatus() {
   };
 }
 
+// Whether this instance is on its bzo list server, which is what lets it ADD
+// to BZFlag's: 'ok' once a report is taken, 'refused' when one is not,
+// 'unknown' before the first answer. A report that fails to arrive keeps the
+// last answer, so a list server that is briefly down unlists nobody.
+let bzoListing = IS_DESIGNATED_LIST_SERVER ? 'ok' : 'unknown';
+
+// A ban from the list server ends this instance: it leaves BZFlag's list and
+// exits with the list server's reason.
+function exitBannedFromList(message) {
+  logError(`[LISTSERVER] ${LIST_SERVER_URL} declined this server's listing: ${message}`);
+  console.error(`${LIST_SERVER_URL} declined this server's listing: ${message}`);
+  bzoListing = 'refused';
+  publishToBzflagListServer('shutdown');
+  setTimeout(() => process.exit(1), 2000).unref?.();
+}
+
 function reportToListServer(reason) {
   // Before it can answer, a server says nothing (`serverReady`); the boot
   // report covers whatever joined meanwhile. Leaving is said at once.
   if (!serverIsReady && reason !== 'shutdown') return;
-  publishToBzflagListServer(reason);
-  if (!LIST_SERVER_URL) return;
+  if (reason === 'shutdown' || bzoListing === 'ok') publishToBzflagListServer(reason);
+  if (!LIST_SERVER_URL) {
+    if (bzoListing !== 'refused') log('[LISTSERVER] not listed: no listServerUrl, so not on BZFlag\'s list either');
+    bzoListing = 'refused';
+    return;
+  }
   const payload = { reason, ...computeListServerStatus() };
   if (IS_DESIGNATED_LIST_SERVER) {
     // No key exists for "this server reporting to itself" -- report straight
@@ -14372,7 +14692,11 @@ function reportToListServer(reason) {
     }
     return;
   }
-  if (!LIST_SERVER_KEY) return;
+  if (!LIST_SERVER_KEY) {
+    if (bzoListing !== 'refused') log(`[LISTSERVER] not listed: no listServerKey; get one at ${LIST_SERVER_URL}/list#keys`);
+    bzoListing = 'refused';
+    return;
+  }
   fetch(`${LIST_SERVER_URL}/api/list-server/report`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': BZO_USER_AGENT },
@@ -14381,9 +14705,22 @@ function reportToListServer(reason) {
   }).then(async (response) => {
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
+      if (reason !== 'shutdown' && body.banned) {
+        exitBannedFromList(body.error || `HTTP ${response.status}`);
+        return;
+      }
+      if (reason !== 'shutdown' && response.status === 403 && bzoListing !== 'refused') {
+        bzoListing = 'refused';
+        publishToBzflagListServer('shutdown');
+      }
       throw new Error(body.error || `HTTP ${response.status}`);
     }
     log(`[LISTSERVER] reported (${reason}) to ${LIST_SERVER_URL}`);
+    if (reason === 'shutdown') return;
+    // The first report taken is the first ADD to BZFlag's list.
+    const first = bzoListing !== 'ok';
+    bzoListing = 'ok';
+    if (first) publishToBzflagListServer(reason);
   }).catch((error) => {
     log(`[LISTSERVER] report (${reason}) to ${LIST_SERVER_URL} failed: ${error.message}`);
   });
@@ -15269,6 +15606,8 @@ let bzflagListInFlight = false;
 let bzflagListQueued = null;
 function publishToBzflagListServer(reason) {
   if (!bzflagServer || !LISTEN_IS_BZFLAG || !bzflagPublicAddr || !BZFLAG_PUBLIC_KEY) return;
+  // Only a server its bzo list takes is on BZFlag's (`bzoListing`).
+  if (reason !== 'shutdown' && bzoListing !== 'ok') return;
   if (bzflagListInFlight && reason !== 'shutdown') {
     bzflagListQueued = reason;
     return;

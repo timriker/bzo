@@ -6,6 +6,24 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+### Added
+- `/list` has a Bans section for a server's admins: add, edit or lift the
+  server's own bans, beside the shared lists it follows, shown read-only
+  with where each came from.
+- A BZID ban can note whose account it is.
+- bzo servers that list on bz.rikers.org follow its bans and its copy of
+  BZFlag's master ban list, from one file they fetch only when it changes.
+
+### Changed
+- A server's bans apply to its `/list` too. A banned address sees the
+  reason and when it ends; a banned account sees the public list, signed
+  out, and can't manage keys.
+- A bzo server joins BZFlag's list once bz.rikers.org has taken its
+  report, and leaves both if a report is declined. If the reason is a
+  ban, it stops and shows the reason.
+- Empty servers on `/list` are shuffled on each load, as in the BZFlag
+  client.
+
 ## [1.4.28] - 2026-11-28
 
 ### Fixed

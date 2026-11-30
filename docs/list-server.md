@@ -460,9 +460,11 @@ worth copying. The one-character header over each column sorts by that
 column, and the last column, a server's address followed by its
 description, sorts by either: **Name** or **Description**. The list arrives
 sorted by player count, the only order upstream ever shows
-(`ServerItem::getSortFactor`). Each heading says how many servers
-are under it and how many people are playing on them -- observers, and people
-on autopilot, are counted as neither, here or anywhere else on the page.
+(`ServerItem::getSortFactor`), with servers tied on it shuffled on each
+load, as upstream's are, so no name sorts itself up the list. Each heading
+says how many servers are under it and how many people are playing on them
+-- observers, and people on autopilot, are counted as neither, here or
+anywhere else on the page.
 
 A bzo row's link enters that game directly: each row is its own origin and its
 own websocket, not something to import a map from. An instance that proxies
@@ -559,6 +561,34 @@ does: ten requests a minute per address, keyed on the address the proxy
 names (`listServerRateLimit`). Both are places an anonymous or logged-in
 caller can make the list server do outbound work -- the verification
 callback -- so both carry the ceiling from day one.
+
+This server's bans apply here too. An address ban refuses `/list`, an
+import and a key request with the ban's reason and when it ends. A BZID ban
+reads `/list` signed out, with the reason at the top, and can neither make,
+list nor revoke a key.
+
+A report is refused from a banned address, for a key whose owner's BZID is
+banned, and for a key this server doesn't hold. The two bans answer
+`banned: true`, and the instance leaves BZFlag's list and exits, printing
+the reason.
+
+An instance is on BZFlag's list only while its bzo list takes it: the first
+report taken is its first ADD, and a refusal is a REMOVE. With no
+`listServerKey` or no `listServerUrl`, it ADDs to neither. A report that
+doesn't arrive at all changes nothing, so a list server that is briefly down
+unlists nobody, but an instance that has never been taken waits for it.
+
+Every ban the designated server follows is every instance's: its own and
+its copy of BZFlag's master list, as one JSON document at
+`/api/list-server/bans.json`. Each ban names its `source`, the list server's
+host or the master list's. The document is rebuilt when a ban changes or
+the master list reloads, kept brotli- and gzip-compressed, and its ETag is a
+hash of its bytes. An instance that lists here checks it every 15 minutes
+with `If-None-Match` and downloads it only when it has changed. Both keep it
+as `global-bans.json` in the cache directory, so an instance restarts with
+the bans it had. Until the list server's master list has loaded after a
+restart it answers 503, and instances keep what they hold. An instance's
+`masterBanURL`, if set, is fetched beside it.
 
 ## What's not built yet
 

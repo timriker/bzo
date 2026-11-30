@@ -1264,72 +1264,72 @@ msgstr "Různé"
 msgid "Debug"
 msgstr "Ladění"
 
-#: public/js/client.js:955
+#: public/js/client.js:964
 msgid "unlimited"
 msgstr "neomezeně"
 
-#: public/js/client.js:957
+#: public/js/client.js:966
 msgid "{count} left"
 msgstr "zbývá {count}"
 
-#: public/js/client.js:1069
+#: public/js/client.js:1078
 msgid "this is the designated list server"
 msgstr "toto je určený list server"
 
 #. TRANSLATORS: listServerUrl is a server.json setting; keep it as written
-#: public/js/client.js:1072
+#: public/js/client.js:1081
 msgid "disabled (no listServerUrl)"
 msgstr "vypnuto (chybí listServerUrl)"
 
-#: public/js/client.js:1074
+#: public/js/client.js:1083
 msgid "reporting to {url}: key configured"
 msgstr "hlášení na {url}: klíč nastaven"
 
-#: public/js/client.js:1075
+#: public/js/client.js:1084
 msgid "reporting to {url}: no key yet"
 msgstr "hlášení na {url}: zatím bez klíče"
 
-#: public/js/client.js:1097
+#: public/js/client.js:1106
 msgid "{team} won the game"
 msgstr "Vítěz hry: {team}"
 
-#: public/js/client.js:1102
+#: public/js/client.js:1111
 msgid "{player} won the game"
 msgstr "Vítěz hry: {player}"
 
-#: public/js/client.js:1351
+#: public/js/client.js:1360
 msgid "Team: {team}"
 msgstr "Tým: {team}"
 
-#: public/js/client.js:1520
+#: public/js/client.js:1529
 msgid "watching {server}"
 msgstr "sledování {server}"
 
-#: public/js/client.js:1522 public/js/client.js:10997
+#: public/js/client.js:1531 public/js/client.js:11006
 msgid "replay {name}"
 msgstr "záznam {name}"
 
-#: public/js/client.js:1524
+#: public/js/client.js:1533
 msgid "Practice offline, {level}"
 msgstr ""
 
-#: public/js/client.js:1535
+#: public/js/client.js:1544
 msgid "local {map}"
 msgstr "místní {map}"
 
-#: public/js/client.js:1535
+#: public/js/client.js:1544
 msgid "This server"
 msgstr "Tento server"
 
-#: public/js/client.js:1619
+#: public/js/client.js:1628
 msgid "Server: {server}"
 msgstr "Server: {server}"
 
-#: public/js/client.js:1679
+#: public/js/client.js:1688
 msgid "Sign in & Play"
 msgstr "Přihlásit a hrát"
 
-#: public/js/client.js:1681
+#: public/js/client.js:1690
 msgid ""
 "Playing here needs a bzflag.org global login. This signs you in, then joins "
 "on the team you picked."
@@ -1337,99 +1337,99 @@ msgstr ""
 "Hraní zde vyžaduje globální přihlášení na bzflag.org. Tímto se přihlásíš a "
 "pak se připojíš do týmu, který sis vybral."
 
-#: public/js/client.js:1794 public/js/client.js:1812
+#: public/js/client.js:1803 public/js/client.js:1821
 msgid "a tank"
 msgstr "tank"
 
-#: public/js/client.js:1943
+#: public/js/client.js:1952
 msgid "You are now the rabbit."
 msgstr "Nyní jsi králík."
 
-#: public/js/client.js:1949
+#: public/js/client.js:1958
 msgid "{player} is now the rabbit"
 msgstr "Králík je teď {player}"
 
-#: public/js/client.js:1960
+#: public/js/client.js:1969
 msgid "operation failed"
 msgstr "operace selhala"
 
-#: public/js/client.js:1960
+#: public/js/client.js:1969
 msgid "Voice error: {error}"
 msgstr "Chyba hlasu: {error}"
 
-#: public/js/client.js:2465
+#: public/js/client.js:2474
 msgid "Default microphone"
 msgstr "Výchozí mikrofon"
 
-#: public/js/client.js:2473 public/js/voice.js:1218
+#: public/js/client.js:2482 public/js/voice.js:1218
 msgid "Microphone"
 msgstr "Mikrofon"
 
-#: public/js/client.js:2506 public/js/client.js:2521
+#: public/js/client.js:2515 public/js/client.js:2530
 msgid "Receive only"
 msgstr "Jen příjem"
 
-#: public/js/client.js:2508 public/js/client.js:2547
+#: public/js/client.js:2517 public/js/client.js:2556
 msgid "Microphone on"
 msgstr "Mikrofon zapnut"
 
-#: public/js/client.js:2510
+#: public/js/client.js:2519
 msgid "Permission denied"
 msgstr "Oprávnění zamítnuto"
 
-#: public/js/client.js:2512 public/js/client.js:2514
+#: public/js/client.js:2521 public/js/client.js:2523
 msgid "Microphone unavailable"
 msgstr "Mikrofon nedostupný"
 
-#: public/js/client.js:2522
+#: public/js/client.js:2531
 msgid "Mic blocked"
 msgstr "Mikrofon blokován"
 
-#: public/js/client.js:2523
+#: public/js/client.js:2532
 msgid "Mic unavailable"
 msgstr "Mikrofon nedostupný"
 
-#: public/js/client.js:2524
+#: public/js/client.js:2533
 msgid "Disable Mic"
 msgstr "Vypnout mikrofon"
 
-#: public/js/client.js:2524
+#: public/js/client.js:2533
 msgid "Enable Mic"
 msgstr "Zapnout mikrofon"
 
-#: public/js/client.js:2533
+#: public/js/client.js:2542
 msgid "{action} - {channel}"
 msgstr "{action} – {channel}"
 
-#: public/js/client.js:2534
+#: public/js/client.js:2543
 msgid "{channel} voice channel, {status}"
 msgstr "Hlasový kanál {channel}, {status}"
 
-#: public/js/client.js:2542
+#: public/js/client.js:2551
 msgid "Microphone permission granted"
 msgstr "Oprávnění k mikrofonu uděleno"
 
-#: public/js/client.js:2555
+#: public/js/client.js:2564
 msgid "Microphone is transmitting on the {channel} channel."
 msgstr "Mikrofon vysílá na kanálu {channel}."
 
-#: public/js/client.js:2556
+#: public/js/client.js:2565
 msgid "Microphone permission granted; transmission is off."
 msgstr "Oprávnění k mikrofonu uděleno; vysílání je vypnuté."
 
-#: public/js/client.js:2558
+#: public/js/client.js:2567
 msgid "Microphone permission was denied by the browser."
 msgstr "Prohlížeč zamítl oprávnění k mikrofonu."
 
-#: public/js/client.js:2560
+#: public/js/client.js:2569
 msgid "Microphone capture is unavailable in this browser or context."
 msgstr "Záznam z mikrofonu není v tomto prohlížeči nebo kontextu dostupný."
 
-#: public/js/client.js:2573
+#: public/js/client.js:2582
 msgid "Voice operation failed."
 msgstr "Hlasová operace selhala."
 
-#: public/js/client.js:2835
+#: public/js/client.js:2844
 msgid ""
 "A proxied connection tells the target which bzo it came through, and nothing "
 "else. Your own motto is used on this server."
@@ -1437,142 +1437,142 @@ msgstr ""
 "Připojení přes proxy sdělí cíli jen to, přes které bzo přišlo, a nic jiného. "
 "Na tomto serveru se použije tvoje vlastní motto."
 
-#: public/js/client.js:3086
+#: public/js/client.js:3095
 msgid "Message of the day:"
 msgstr ""
 
-#: public/js/client.js:3307
+#: public/js/client.js:3316
 msgid "Preparing battlefield..."
 msgstr "Příprava bojiště..."
 
-#: public/js/client.js:3308
+#: public/js/client.js:3317
 msgid "Building world geometry"
 msgstr "Stavba geometrie světa"
 
-#: public/js/client.js:3317
+#: public/js/client.js:3326
 msgid "Placing obstacles..."
 msgstr "Umísťování překážek..."
 
-#: public/js/client.js:3318
+#: public/js/client.js:3327
 msgid "Synchronizing world objects"
 msgstr "Synchronizace objektů světa"
 
-#: public/js/client.js:3346
+#: public/js/client.js:3355
 msgid "Loading vehicle systems..."
 msgstr "Načítání systémů vozidel..."
 
-#: public/js/client.js:3347
+#: public/js/client.js:3356
 msgid "Preparing tank models, textures, and audio"
 msgstr "Příprava modelů tanků, textur a zvuku"
 
-#: public/js/client.js:3364
+#: public/js/client.js:3373
 msgid "Assembling tanks..."
 msgstr "Sestavování tanků..."
 
-#: public/js/client.js:3365
+#: public/js/client.js:3374
 msgid "Creating player vehicles"
 msgstr "Vytváření vozidel hráčů"
 
-#: public/js/client.js:3378
+#: public/js/client.js:3387
 msgid "Entering battle..."
 msgstr "Vstup do bitvy..."
 
-#: public/js/client.js:3378
+#: public/js/client.js:3387
 msgid "Render ready"
 msgstr "Vykreslování připraveno"
 
-#: public/js/client.js:3379
+#: public/js/client.js:3388
 msgid "Joining game"
 msgstr "Připojování ke hře"
 
-#: public/js/client.js:3379
+#: public/js/client.js:3388
 msgid "Waiting for player name"
 msgstr "Čekání na jméno hráče"
 
 #. TRANSLATORS: prefix on a chat line this client wrote itself, not the server
-#: public/js/client.js:3737
+#: public/js/client.js:3746
 msgid "local: {message}"
 msgstr "místní: {message}"
 
-#: public/js/client.js:3744
+#: public/js/client.js:3753
 msgid "client version: {version}"
 msgstr "verze klienta: {version}"
 
-#: public/js/client.js:3745
+#: public/js/client.js:3754
 msgid "copyright: {copyright}"
 msgstr "copyright: {copyright}"
 
-#: public/js/client.js:3746
+#: public/js/client.js:3755
 msgid "license: {license} ({url})"
 msgstr "licence: {license} ({url})"
 
-#: public/js/client.js:3910 public/js/client.js:3970
+#: public/js/client.js:3919 public/js/client.js:3979
 msgid "Unsilenced \"{callsign}\""
 msgstr "Zrušeno umlčení „{callsign}“"
 
-#: public/js/client.js:3911 public/js/client.js:3950
+#: public/js/client.js:3920 public/js/client.js:3959
 msgid "Silenced \"{callsign}\""
 msgstr "Umlčen „{callsign}“"
 
-#: public/js/client.js:3925
+#: public/js/client.js:3934
 msgid "Usage: {command}"
 msgstr "Použití: {command}"
 
 #. TRANSLATORS: /silence and - stay as written
-#: public/js/client.js:3937
+#: public/js/client.js:3946
 msgid "Usage: /silence <callsign>|-"
 msgstr "Použití: /silence <přezdívka>|-"
 
-#: public/js/client.js:3944
+#: public/js/client.js:3953
 msgid "Silencing every unauthenticated player"
 msgstr "Umlčuji všechny neověřené hráče"
 
 #. TRANSLATORS: /unsilence and - stay as written
-#: public/js/client.js:3957
+#: public/js/client.js:3966
 msgid "Usage: /unsilence <callsign>|-"
 msgstr "Použití: /unsilence <přezdívka>|-"
 
-#: public/js/client.js:3964
+#: public/js/client.js:3973
 msgid "No longer silencing unauthenticated players"
 msgstr "Už neumlčuji neověřené hráče"
 
-#: public/js/client.js:4027
+#: public/js/client.js:4036
 msgid "Highlight cleared"
 msgstr "Zvýraznění zrušeno"
 
-#: public/js/client.js:4029
+#: public/js/client.js:4038
 msgid "Invalid highlight pattern: {pattern}"
 msgstr "Neplatný vzor zvýraznění: {pattern}"
 
-#: public/js/client.js:4031
+#: public/js/client.js:4040
 msgid "Highlighting \"{pattern}\""
 msgstr "Zvýrazňuji „{pattern}“"
 
-#: public/js/client.js:4055
+#: public/js/client.js:4064
 msgid "Saved messages to: {filename}"
 msgstr "Zprávy uloženy do: {filename}"
 
-#: public/js/client.js:4063
+#: public/js/client.js:4072
 msgid "Client-side commands: {commands}"
 msgstr "Příkazy klienta: {commands}"
 
-#: public/js/client.js:4232
+#: public/js/client.js:4241
 msgid "No recent direct sender to reply to"
 msgstr "Žádný nedávný odesílatel soukromé zprávy, komu odpovědět"
 
-#: public/js/client.js:4240
+#: public/js/client.js:4249
 msgid "No nemesis target available"
 msgstr "Žádný cíl nemesis není k dispozici"
 
-#: public/js/client.js:4454
+#: public/js/client.js:4463
 msgid "Practice settings (O)"
 msgstr ""
 
-#: public/js/client.js:4456
+#: public/js/client.js:4465
 msgid "Show Operator Panel (O)"
 msgstr "Zobrazit panel operátora (O)"
 
-#: public/js/client.js:4457
+#: public/js/client.js:4466
 msgid ""
 "Operator: sign in with a bzflag.org global callsign that the server grants "
 "admin to"
@@ -1580,19 +1580,19 @@ msgstr ""
 "Operátor: přihlas se globální přezdívkou z bzflag.org, které server dává "
 "práva admina"
 
-#: public/js/client.js:4461 server.js:2765 server.js:3067 server.js:3578
+#: public/js/client.js:4470 server.js:2770 server.js:3072 server.js:3583
 msgid "Practice"
 msgstr ""
 
-#: public/js/client.js:4501 public/js/client.js:4520
+#: public/js/client.js:4510 public/js/client.js:4529
 msgid "Sign in"
 msgstr "Přihlásit se"
 
-#: public/js/client.js:4504
+#: public/js/client.js:4513
 msgid "Global login for {server}"
 msgstr "Globální přihlášení pro {server}"
 
-#: public/js/client.js:4505
+#: public/js/client.js:4514
 msgid ""
 "Sign in at bzflag.org to play on {server}. A login is needed for each "
 "target, and bzo never sees your password."
@@ -1600,636 +1600,637 @@ msgstr ""
 "Přihlas se na bzflag.org a hraj na {server}. Přihlášení je potřeba pro každý "
 "cíl zvlášť a bzo tvoje heslo nikdy nevidí."
 
-#: public/js/client.js:4513
+#: public/js/client.js:4522
 msgid "Signed in as {callsign}. Activate to sign out."
 msgstr "Přihlášen jako {callsign}. Aktivuj pro odhlášení."
 
-#: public/js/client.js:4515
+#: public/js/client.js:4524
 msgid "Signed in, and an admin on this server. Click to sign out."
 msgstr "Přihlášen a admin na tomto serveru. Klikni pro odhlášení."
 
-#: public/js/client.js:4516
+#: public/js/client.js:4525
 msgid "Signed in with a bzflag.org global callsign. Click to sign out."
 msgstr "Přihlášen globální přezdívkou z bzflag.org. Klikni pro odhlášení."
 
-#: public/js/client.js:4523
+#: public/js/client.js:4532
 msgid "Global login: sign in"
 msgstr "Globální přihlášení: přihlásit se"
 
-#: public/js/client.js:4524
+#: public/js/client.js:4533
 msgid ""
 "Sign in at bzflag.org with a global callsign. bzo never sees your password."
 msgstr ""
 "Přihlas se na bzflag.org globální přezdívkou. bzo tvoje heslo nikdy nevidí."
 
-#: public/js/client.js:4544
+#: public/js/client.js:4553
 msgid "Signing out leaves VR. Exit the headset session first."
 msgstr "Odhlášení opustí VR. Nejdřív ukonči relaci v headsetu."
 
-#: public/js/client.js:4545
+#: public/js/client.js:4554
 msgid "Global login leaves VR. Exit the headset session first."
 msgstr "Globální přihlášení opustí VR. Nejdřív ukonči relaci v headsetu."
 
-#: public/js/client.js:5009 public/js/client.js:11251
+#: public/js/client.js:5018 public/js/client.js:11260
 msgid "Fetching remote server's map..."
 msgstr "Stahování mapy vzdáleného serveru..."
 
-#: public/js/client.js:5162
+#: public/js/client.js:5171
 msgid "Pausing in {seconds}"
 msgstr "Pauza za {seconds}"
 
-#: public/js/client.js:5186 public/js/client.js:7078
+#: public/js/client.js:5195 public/js/client.js:7087
 msgid "Self Destructing in {seconds}"
 msgstr "Sebedestrukce za {seconds}"
 
-#: public/js/client.js:5271
+#: public/js/client.js:5280
 msgid "AutoPilot {pilot}: {intent}"
 msgstr "Autopilot {pilot}: {intent}"
 
-#: public/js/client.js:5272
+#: public/js/client.js:5281
 msgid "AutoPilot {pilot}"
 msgstr "Autopilot {pilot}"
 
-#: public/js/client.js:6954 server.js:12575
+#: public/js/client.js:6963 server.js:12881
 msgid "You do not have permission to speak on the admin channel."
 msgstr "Nemáš oprávnění psát do kanálu adminů."
 
-#: public/js/client.js:7080
+#: public/js/client.js:7089
 msgid "Self Destruct cancelled"
 msgstr "Sebedestrukce zrušena"
 
-#: public/js/client.js:7251
+#: public/js/client.js:7260
 msgid "Hide Debug Labels"
 msgstr "Skrýt ladicí popisky"
 
-#: public/js/client.js:7254
+#: public/js/client.js:7263
 msgid "Show Debug Labels"
 msgstr "Zobrazit ladicí popisky"
 
-#: public/js/client.js:7271
+#: public/js/client.js:7280
 msgid "Disable Dynamic Lighting"
 msgstr "Vypnout dynamické osvětlení"
 
-#: public/js/client.js:7272
+#: public/js/client.js:7281
 msgid "Enable Dynamic Lighting"
 msgstr "Zapnout dynamické osvětlení"
 
-#: public/js/client.js:7274
+#: public/js/client.js:7283
 msgid "Dynamic Lighting needs more shader uniforms than this browser reports"
 msgstr ""
 "Dynamické osvětlení potřebuje víc uniformních proměnných shaderu, než tento "
 "prohlížeč hlásí"
 
-#: public/js/client.js:7283
+#: public/js/client.js:7292
 msgid "Disable Rumble"
 msgstr "Vypnout vibrace"
 
-#: public/js/client.js:7284
+#: public/js/client.js:7293
 msgid "Enable Rumble"
 msgstr "Zapnout vibrace"
 
-#: public/js/client.js:7290
+#: public/js/client.js:7299
 msgid "Disable Anaglyph 3D"
 msgstr "Vypnout anaglyf 3D"
 
-#: public/js/client.js:7291
+#: public/js/client.js:7300
 msgid "Enable Anaglyph 3D"
 msgstr "Zapnout anaglyf 3D"
 
-#: public/js/client.js:7294
+#: public/js/client.js:7303
 msgid "Anaglyph 3D is unavailable in VR mode"
 msgstr "Anaglyf 3D není v režimu VR dostupný"
 
-#: public/js/client.js:7303
+#: public/js/client.js:7312
 msgid "Hide Debug Geometry"
 msgstr "Skrýt ladicí geometrii"
 
-#: public/js/client.js:7391
+#: public/js/client.js:7400
 msgid "Confirm"
 msgstr "Potvrdit"
 
-#: public/js/client.js:7447
+#: public/js/client.js:7456
 msgid "Share View Link: only available while viewing a map"
 msgstr "Sdílet odkaz na pohled: dostupné jen při prohlížení mapy"
 
-#: public/js/client.js:7452
+#: public/js/client.js:7461
 msgid "View link copied to clipboard"
 msgstr "Odkaz na pohled zkopírován do schránky"
 
-#: public/js/client.js:7481
+#: public/js/client.js:7490
 msgid "WebXR: {mode}"
 msgstr "WebXR: {mode}"
 
-#: public/js/client.js:7487
+#: public/js/client.js:7496
 msgid "WebXR not supported on this device"
 msgstr "WebXR není na tomto zařízení podporováno"
 
-#: public/js/client.js:7492
+#: public/js/client.js:7501
 msgid "Requesting VR..."
 msgstr "Žádost o VR..."
 
-#: public/js/client.js:7495
+#: public/js/client.js:7504
 msgid "Error: Renderer not available"
 msgstr "Chyba: vykreslovač není dostupný"
 
-#: public/js/client.js:7511
+#: public/js/client.js:7520
 msgid "✓ WebXR VR Mode: ON"
 msgstr "✓ Režim WebXR VR: ZAP"
 
-#: public/js/client.js:7517
+#: public/js/client.js:7526
 msgid "✗ VR request failed - check server.log"
 msgstr "✗ Žádost o VR selhala – zkontroluj server.log"
 
-#: public/js/client.js:7519 public/js/client.js:18802
+#: public/js/client.js:7528 public/js/client.js:18811
 msgid "WebXR VR Mode: OFF"
 msgstr "Režim WebXR VR: VYP"
 
-#: public/js/client.js:8084
+#: public/js/client.js:8093
 msgid "3D renderer unavailable: {reason}"
 msgstr "3D vykreslovač nedostupný: {reason}"
 
-#: public/js/client.js:8091
+#: public/js/client.js:8100
 msgid "3D renderer failed to initialize."
 msgstr "3D vykreslovač se nepodařilo inicializovat."
 
-#: public/js/client.js:8093
+#: public/js/client.js:8102
 msgid "Open the game in an external browser window for full WebGL support."
 msgstr "Pro plnou podporu WebGL otevři hru v samostatném okně prohlížeče."
 
-#: public/js/client.js:8621
+#: public/js/client.js:8630
 msgid "Connected to server!"
 msgstr "Připojeno k serveru!"
 
-#: public/js/client.js:8627
+#: public/js/client.js:8636
 msgid "Connected to server"
 msgstr "Připojeno k serveru"
 
-#: public/js/client.js:8628
+#: public/js/client.js:8637
 msgid "Waiting for world state"
 msgstr "Čekání na stav světa"
 
-#: public/js/client.js:8683
+#: public/js/client.js:8692
 msgid "Offline"
 msgstr "Offline"
 
-#: public/js/client.js:8683
+#: public/js/client.js:8692
 msgid "Cannot reach {host}"
 msgstr "Nelze se spojit s {host}"
 
-#: public/js/client.js:8684
+#: public/js/client.js:8693
 msgid "Trying again..."
 msgstr "Zkouším znovu..."
 
-#: public/js/client.js:8695
+#: public/js/client.js:8704
 msgid "Disconnected from server | Kills: {kills} | Deaths: {deaths}"
 msgstr "Odpojeno od serveru | Zabití: {kills} | Smrti: {deaths}"
 
-#: public/js/client.js:8700
+#: public/js/client.js:8709
 msgid "Press a key, tap or pull a trigger to rejoin"
 msgstr "Stiskni klávesu, klepni nebo zmáčkni spoušť pro návrat do hry"
 
-#: public/js/client.js:8868
+#: public/js/client.js:8877
 msgid "Server error: {error}"
 msgstr "Chyba serveru: {error}"
 
-#: public/js/client.js:8873
+#: public/js/client.js:8882
 msgid "Server: action completed successfully"
 msgstr "Server: akce úspěšně dokončena"
 
-#: public/js/client.js:8959
+#: public/js/client.js:8968
 msgid "Operator Panel (v{version})"
 msgstr "Panel operátora (v{version})"
 
-#: public/js/client.js:9378
+#: public/js/client.js:9387
 msgid "{player} joined"
 msgstr "{player} přichází"
 
-#: public/js/client.js:9423
+#: public/js/client.js:9432
 msgid "{player} left"
 msgstr "{player} odchází"
 
-#: public/js/client.js:9439
+#: public/js/client.js:9448
 msgid "{callsign} not responding"
 msgstr "{callsign} neodpovídá"
 
-#: public/js/client.js:9440
+#: public/js/client.js:9449
 msgid "{callsign} okay"
 msgstr "{callsign} v pořádku"
 
-#: public/js/client.js:9554
+#: public/js/client.js:9563
 msgid "{player} grabbed {flag}"
 msgstr "{player} bere vlajku {flag}"
 
-#: public/js/client.js:9605
+#: public/js/client.js:9614
 msgid "{player} dropped {flag}"
 msgstr "{player} pouští vlajku {flag}"
 
-#: public/js/client.js:9699
+#: public/js/client.js:9708
 msgid "{player}: {pilot} taking controls"
 msgstr "{player}: {pilot} přebírá řízení"
 
-#: public/js/client.js:9700
+#: public/js/client.js:9709
 msgid "{player}: {pilot} releasing controls"
 msgstr "{player}: {pilot} předává řízení"
 
-#: public/js/client.js:9736
+#: public/js/client.js:9745
 msgid "{player} paused"
 msgstr "{player} pauzuje"
 
-#: public/js/client.js:9747
+#: public/js/client.js:9756
 msgid "{player} unpaused"
 msgstr "{player} pokračuje"
 
-#: public/js/client.js:9927
+#: public/js/client.js:9936
 msgid "Server forced a disconnect"
 msgstr "Server vynutil odpojení"
 
-#: public/js/client.js:9933
+#: public/js/client.js:9942
 msgid "Server updated - reloading..."
 msgstr "Server aktualizován – načítám znovu..."
 
-#: public/js/client.js:10461
+#: public/js/client.js:10470
 msgid "Got flattened by {player}"
 msgstr "Rozdrcen hráčem {player}"
 
-#: public/js/client.js:10462
+#: public/js/client.js:10471
 msgid "Teammate hit with Genocide by {player}"
 msgstr "Spoluhráče zasáhla Genocida hráče {player}"
 
-#: public/js/client.js:10463
+#: public/js/client.js:10472
 msgid "Got shot by {player}"
 msgstr "Zastřelen hráčem {player}"
 
-#: public/js/client.js:10465
+#: public/js/client.js:10474
 msgid "Got flattened by teammate {player}"
 msgstr "Rozdrcen spoluhráčem {player}"
 
-#: public/js/client.js:10466
+#: public/js/client.js:10475
 msgid "Teammate hit with Genocide by teammate {player}"
 msgstr "Spoluhráče zasáhla Genocida spoluhráče {player}"
 
-#: public/js/client.js:10467
+#: public/js/client.js:10476
 msgid "Got shot by teammate {player}"
 msgstr "Zastřelen spoluhráčem {player}"
 
-#: public/js/client.js:10503
+#: public/js/client.js:10512
 msgid "Your team flag was captured!"
 msgstr "Vlajka tvého týmu byla dobyta!"
 
-#: public/js/client.js:10505
+#: public/js/client.js:10514
 msgid "Time Expired - GAME OVER"
 msgstr "Čas vypršel – KONEC HRY"
 
-#: public/js/client.js:10507
+#: public/js/client.js:10516
 msgid "Tank Self Destructed"
 msgstr "Tank se sám zničil"
 
-#: public/js/client.js:10509
+#: public/js/client.js:10518
 msgid "Tank Rusted"
 msgstr "Tank zrezivěl"
 
-#: public/js/client.js:10512 public/js/client.js:10516
+#: public/js/client.js:10521 public/js/client.js:10525
 msgid "Killed by the server"
 msgstr "Zabit serverem"
 
-#: public/js/client.js:10543
+#: public/js/client.js:10552
 msgid "You killed {player}"
 msgstr "Zničil jsi hráče {player}"
 
-#: public/js/client.js:10555
+#: public/js/client.js:10564
 msgid "{player} self-destructed"
 msgstr "{player}: sebedestrukce"
 
-#: public/js/client.js:10559
+#: public/js/client.js:10568
 msgid "{player} fell in the water"
 msgstr "{player} spadl do vody"
 
-#: public/js/client.js:10564
+#: public/js/client.js:10573
 msgid "{player}: {message}"
 msgstr "{player}: {message}"
 
-#: public/js/client.js:10567
+#: public/js/client.js:10576
 msgid "killed by the server"
 msgstr "zabit serverem"
 
-#: public/js/client.js:10573
+#: public/js/client.js:10582
 msgid "{player} was killed by the server"
 msgstr "{player}: zabit serverem"
 
-#: public/js/client.js:10578
+#: public/js/client.js:10587
 msgid "{killer} killed {victim}"
 msgstr "{killer} zničil {victim}"
 
-#: public/js/client.js:10743
+#: public/js/client.js:10752
 msgid "You respawned!"
 msgstr "Znovu ve hře!"
 
-#: public/js/client.js:10906
+#: public/js/client.js:10915
 msgid "master list off"
 msgstr ""
 
-#: public/js/client.js:10907
+#: public/js/client.js:10916
 msgid "{count} from the master list, loaded {when}"
 msgstr ""
 
-#: public/js/client.js:10910
+#: public/js/client.js:10919
 msgid "master list not loaded"
 msgstr ""
 
-#: public/js/client.js:10925 server.js:2001 server.js:7117
+#: public/js/client.js:10934 server.js:2006 server.js:4326 server.js:7255
+#: server.js:7346
 msgid "never"
 msgstr "nikdy"
 
-#: public/js/client.js:10926
+#: public/js/client.js:10935
 msgid "{reason} (by {who})"
 msgstr ""
 
-#: public/js/client.js:10941 public/js/client.js:10942
+#: public/js/client.js:10950 public/js/client.js:10951 server.js:7266
 msgid "Remove"
 msgstr ""
 
-#: public/js/client.js:10996
+#: public/js/client.js:11005
 msgid "map {name}"
 msgstr "mapa {name}"
 
-#: public/js/client.js:10998
+#: public/js/client.js:11007
 msgid "plugin {name}"
 msgstr ""
 
-#: public/js/client.js:11002
+#: public/js/client.js:11011
 msgid "nothing uploaded"
 msgstr "nic nenahráno"
 
-#: public/js/client.js:11029 public/js/client.js:11540
+#: public/js/client.js:11038 public/js/client.js:11549
 msgid "MOTD: {motd}"
 msgstr "MOTD: {motd}"
 
-#: public/js/client.js:11101
+#: public/js/client.js:11110
 msgid "by {authors}"
 msgstr ""
 
-#: public/js/client.js:11103
+#: public/js/client.js:11112
 msgid "created {date}"
 msgstr ""
 
-#: public/js/client.js:11109
+#: public/js/client.js:11118
 msgid "{count} box"
 msgstr "{count} kvádr"
 
-#: public/js/client.js:11109
+#: public/js/client.js:11118
 msgid "{count} boxes"
 msgstr "{count} kvádrů"
 
-#: public/js/client.js:11110
+#: public/js/client.js:11119
 msgid "{count} pyramid"
 msgstr "{count} pyramida"
 
-#: public/js/client.js:11110
+#: public/js/client.js:11119
 msgid "{count} pyramids"
 msgstr "{count} pyramid"
 
-#: public/js/client.js:11111
+#: public/js/client.js:11120
 msgid "{count} mesh"
 msgstr "{count} síť"
 
-#: public/js/client.js:11111
+#: public/js/client.js:11120
 msgid "{count} meshes"
 msgstr "{count} sítí"
 
-#: public/js/client.js:11116
+#: public/js/client.js:11125
 msgid "{count} base"
 msgstr "{count} základna"
 
-#: public/js/client.js:11116
+#: public/js/client.js:11125
 msgid "{count} bases"
 msgstr "{count} základen"
 
-#: public/js/client.js:11118
+#: public/js/client.js:11127
 msgid "{count} teleporter"
 msgstr "{count} teleport"
 
-#: public/js/client.js:11118
+#: public/js/client.js:11127
 msgid "{count} teleporters"
 msgstr "{count} teleportů"
 
-#: public/js/client.js:11121 server.js:3034
+#: public/js/client.js:11130 server.js:3039
 msgid "water"
 msgstr "voda"
 
-#: public/js/client.js:11122 server.js:3034
+#: public/js/client.js:11131 server.js:3039
 msgid "weather"
 msgstr "počasí"
 
-#: public/js/client.js:11123 server.js:3034
+#: public/js/client.js:11132 server.js:3039
 msgid "custom ground"
 msgstr "vlastní terén"
 
-#: public/js/client.js:11181 public/js/client.js:11265
+#: public/js/client.js:11190 public/js/client.js:11274
 msgid "View {map}"
 msgstr "Zobrazit {map}"
 
-#: public/js/client.js:11263
+#: public/js/client.js:11272
 msgid "{server} did not answer"
 msgstr "{server} neodpověděl"
 
-#: public/js/client.js:11275 server.js:2920 server.js:3569 server.js:3621
+#: public/js/client.js:11284 server.js:2925 server.js:3574 server.js:3626
 msgid "Watch"
 msgstr "Sledovat"
 
-#: public/js/client.js:11276
+#: public/js/client.js:11285
 msgid "Watch the live game on {server}"
 msgstr "Sledovat živou hru na {server}"
 
-#: public/js/client.js:11294 public/js/client.js:11302 server.js:3579
+#: public/js/client.js:11303 public/js/client.js:11311 server.js:3584
 msgid "Re-import"
 msgstr "Znovu importovat"
 
-#: public/js/client.js:11298
+#: public/js/client.js:11307
 msgid "Importing…"
 msgstr "Importuji…"
 
-#: public/js/client.js:11341
+#: public/js/client.js:11350
 msgid "Loading map..."
 msgstr "Načítání mapy..."
 
-#: public/js/client.js:11349
+#: public/js/client.js:11358
 msgid "Building world geometry..."
 msgstr "Stavba geometrie světa..."
 
-#: public/js/client.js:11413
+#: public/js/client.js:11422
 msgid "{count} watching now"
 msgstr "Právě sleduje: {count}"
 
-#: public/js/client.js:11416
+#: public/js/client.js:11425
 msgid "Watch {name}"
 msgstr "Sledovat {name}"
 
-#: public/js/client.js:11452
+#: public/js/client.js:11461
 msgid "That server's map could not be fetched"
 msgstr "Mapu tohoto serveru se nepodařilo stáhnout"
 
-#: public/js/client.js:11470
+#: public/js/client.js:11479
 msgid "import failed"
 msgstr "import selhal"
 
-#: public/js/client.js:11470
+#: public/js/client.js:11479
 msgid "Could not load that server's map: {reason}"
 msgstr "Mapu tohoto serveru nelze načíst: {reason}"
 
-#: public/js/client.js:11700
+#: public/js/client.js:11709
 msgid "{team} Limit:"
 msgstr "Limit ({team}):"
 
-#: public/js/client.js:11794
+#: public/js/client.js:11803
 msgid "Failed: {error}"
 msgstr ""
 
-#: public/js/client.js:11899
+#: public/js/client.js:11908
 msgid "No limit"
 msgstr "Bez limitu"
 
-#: public/js/client.js:12024
+#: public/js/client.js:12033
 msgid "Restart"
 msgstr "Restartovat"
 
-#: public/js/client.js:12028
+#: public/js/client.js:12037
 msgid "Starts a new game: every player reloads into the new settings"
 msgstr "Spustí novou hru: všichni hráči se znovu načtou s novým nastavením"
 
-#: public/js/client.js:12029
+#: public/js/client.js:12038
 msgid "Applies the staged changes"
 msgstr "Použije připravené změny"
 
-#: public/js/client.js:12418
+#: public/js/client.js:12427
 msgid "Paused"
 msgstr "Pozastaveno"
 
-#: public/js/client.js:12419
+#: public/js/client.js:12428
 msgid "Sealed"
 msgstr "Uzamčeno"
 
-#: public/js/client.js:13369
+#: public/js/client.js:13378
 msgid "Already following someone"
 msgstr "Už někoho sleduješ"
 
-#: public/js/client.js:13405 public/js/client.js:13530
+#: public/js/client.js:13414 public/js/client.js:13539
 msgid "Looking at {player}"
 msgstr "Díváš se na {player}"
 
-#: public/js/client.js:13514
+#: public/js/client.js:13523
 msgid "{player} locked on me"
 msgstr "{player} mě zaměřuje"
 
-#: public/js/client.js:13524
+#: public/js/client.js:13533
 msgid "Looking at nothing"
 msgstr "Na nic se nedíváš"
 
-#: public/js/client.js:13530
+#: public/js/client.js:13539
 msgid "Locked on {player}"
 msgstr "Zaměřen: {player}"
 
-#: public/js/client.js:13867
+#: public/js/client.js:13876
 msgid "Clear ({count})"
 msgstr "Vymazat ({count})"
 
-#: public/js/client.js:13867 public/js/list-page.js:662
+#: public/js/client.js:13876 public/js/list-page.js:681
 msgid "Clear"
 msgstr "Vymazat"
 
-#: public/js/client.js:13967
+#: public/js/client.js:13976
 msgid "SPOTTED: {player}"
 msgstr "SPATŘEN: {player}"
 
-#: public/js/client.js:14082 public/js/client.js:14088
+#: public/js/client.js:14091 public/js/client.js:14097
 msgid "nobody"
 msgstr "nikdo"
 
-#: public/js/client.js:14092
+#: public/js/client.js:14101
 msgid "Leader {who}"
 msgstr "Vedoucí: {who}"
 
-#: public/js/client.js:14094 public/js/client.js:14099
+#: public/js/client.js:14103 public/js/client.js:14108
 msgid "Tracking {who}"
 msgstr "Sledování: {who}"
 
-#: public/js/client.js:14095
+#: public/js/client.js:14104
 msgid "Following {who}"
 msgstr "Pohled zezadu: {who}"
 
-#: public/js/client.js:14096
+#: public/js/client.js:14105
 msgid "Driving with {who}"
 msgstr "Spolujízda: {who}"
 
-#: public/js/client.js:14101 public/js/hud.js:637 public/js/input.js:1532
+#: public/js/client.js:14110 public/js/hud.js:637 public/js/input.js:1532
 msgid "First Person"
 msgstr "Z první osoby"
 
-#: public/js/client.js:14102 public/js/hud.js:638 public/js/input.js:1533
+#: public/js/client.js:14111 public/js/hud.js:638 public/js/input.js:1533
 msgid "Third Person"
 msgstr "Z třetí osoby"
 
-#: public/js/client.js:14103 public/js/hud.js:639 public/js/input.js:1534
+#: public/js/client.js:14112 public/js/hud.js:639 public/js/input.js:1534
 msgid "Overview"
 msgstr "Přehled"
 
-#: public/js/client.js:14104
+#: public/js/client.js:14113
 msgid "Roaming"
 msgstr "Volný pohyb"
 
-#: public/js/client.js:14388 public/js/client.js:14461
+#: public/js/client.js:14397 public/js/client.js:14470
 msgid "autopilot disabled"
 msgstr "autopilot vypnut"
 
-#: public/js/client.js:14397
+#: public/js/client.js:14406
 msgid "autopilot not allowed on this server"
 msgstr "autopilot není na tomto serveru povolen"
 
-#: public/js/client.js:14407
+#: public/js/client.js:14416
 msgid "{pilot} has the controls"
 msgstr "Řízení má {pilot}"
 
-#: public/js/client.js:14412
+#: public/js/client.js:14421
 msgid "You may not enable the Autopilot more than once every five seconds."
 msgstr "Autopilota nemůžeš zapnout častěji než jednou za pět sekund."
 
-#: public/js/client.js:14417
+#: public/js/client.js:14426
 msgid "autopilot enabled"
 msgstr "autopilot zapnut"
 
-#: public/js/client.js:14441
+#: public/js/client.js:14450
 msgid "Not allowed"
 msgstr "Nepovoleno"
 
-#: public/js/client.js:14441 public/js/input.js:1180 public/js/input.js:1190
+#: public/js/client.js:14450 public/js/input.js:1180 public/js/input.js:1190
 #: public/js/input.js:1194
 msgid "Unavailable"
 msgstr "Nedostupné"
 
-#: public/js/client.js:14444
+#: public/js/client.js:14453
 msgid "None"
 msgstr "Žádný"
 
-#: public/js/client.js:15295
+#: public/js/client.js:15304
 msgid "Zoned"
 msgstr "Přízrak"
 
-#: public/js/client.js:15295
+#: public/js/client.js:15304
 msgid "Unzoned"
 msgstr "Mimo přízrak"
 
-#: public/js/client.js:15437 server.js:9561
+#: public/js/client.js:15446 server.js:9790
 msgid "Shots need a flag here: pick one up on the course."
 msgstr ""
 
-#: public/js/client.js:16148 public/js/client.js:16165
+#: public/js/client.js:16157 public/js/client.js:16174
 msgid "unidentified"
 msgstr "neidentifikovaná"
 
-#: public/js/client.js:16185
+#: public/js/client.js:16194
 msgid "unknown"
 msgstr "neznámý"
 
-#: public/js/client.js:16196
+#: public/js/client.js:16205
 msgid ""
 "This server bounces every shot off walls, whatever flag fired it, so the "
 "Ricochet flag is not in play here."
@@ -2237,99 +2238,99 @@ msgstr ""
 "Tento server odráží od zdí každou střelu, ať ji vystřelila jakákoli vlajka, "
 "takže vlajka Odražení střel tu ve hře není."
 
-#: public/js/client.js:16197
+#: public/js/client.js:16206
 msgid "On this server only the Ricochet flag bounces shots off walls."
 msgstr "Na tomto serveru odráží střely od zdí jen vlajka Odražení střel."
 
-#: public/js/client.js:16264
+#: public/js/client.js:16273
 msgid "{flag} {release}"
 msgstr "{flag} {release}"
 
-#: public/js/client.js:16275
+#: public/js/client.js:16284
 msgid "Can't drop the flag while zoned"
 msgstr "V přízraku nelze odhodit vlajku"
 
-#: public/js/client.js:16279
+#: public/js/client.js:16288
 msgid "Can't drop a flag while inside a building"
 msgstr "Uvnitř budovy nelze odhodit vlajku"
 
-#: public/js/client.js:16329
+#: public/js/client.js:16338
 msgid "in {seconds}s"
 msgstr "za {seconds} s"
 
-#: public/js/client.js:16330
+#: public/js/client.js:16339
 msgid "after {count} kill"
 msgstr "po {count} zabití"
 
-#: public/js/client.js:16330
+#: public/js/client.js:16339
 msgid "after {count} kills"
 msgstr "po {count} zabitích"
 
-#: public/js/client.js:16331
+#: public/js/client.js:16340
 msgid "on the antidote"
 msgstr "na protijedu"
 
-#: public/js/client.js:16332
+#: public/js/client.js:16341
 msgid "stays until it kills you"
 msgstr "zůstane, dokud tě nezabije"
 
-#: public/js/client.js:16333
+#: public/js/client.js:16342
 msgid "{first} or {second}"
 msgstr "{first} nebo {second}"
 
-#: public/js/client.js:16334
+#: public/js/client.js:16343
 msgid "shakes off {ways}"
 msgstr "odpadne {ways}"
 
-#: public/js/client.js:16390
+#: public/js/client.js:16399
 msgid "Flag Alert!!!"
 msgstr "Pozor, vlajka!!!"
 
-#: public/js/client.js:16398
+#: public/js/client.js:16407
 msgid "Team Grab!!!"
 msgstr "Tým získal vlajku!!!"
 
-#: public/js/client.js:16414
+#: public/js/client.js:16423
 msgid "{thief} stole {victim}'s {flag} flag"
 msgstr "{thief} ukradl hráči {victim} vlajku {flag}"
 
-#: public/js/client.js:16445
+#: public/js/client.js:16454
 msgid "Closest Flag: {flag}"
 msgstr "Nejbližší vlajka: {flag}"
 
-#: public/js/client.js:16507
+#: public/js/client.js:16516
 msgid "{player} took their own flag into {team} territory"
 msgstr "{player} donesl vlastní vlajku na území týmu {team}"
 
-#: public/js/client.js:16515
+#: public/js/client.js:16524
 msgid "Don't capture your own flag!!!"
 msgstr "Nedobývej vlastní vlajku!!!"
 
-#: public/js/client.js:16521
+#: public/js/client.js:16530
 msgid "{player} captured the {team} flag"
 msgstr "{player} dobyl vlajku týmu {team}"
 
-#: public/js/client.js:18266 public/js/client.js:18267
+#: public/js/client.js:18275 public/js/client.js:18276
 msgid "Exit WebXR VR Mode"
 msgstr "Opustit režim WebXR VR"
 
-#: public/js/client.js:19015
+#: public/js/client.js:19024
 msgid "Show translation"
 msgstr "Zobrazit překlad"
 
-#: public/js/client.js:19015
+#: public/js/client.js:19024
 msgid "Show original"
 msgstr "Zobrazit originál"
 
-#: public/js/client.js:19023
+#: public/js/client.js:19032
 msgid "Downloading {percent}%"
 msgstr "Stahování {percent}%"
 
-#: public/js/client.js:19027
+#: public/js/client.js:19036
 msgid "Translation unavailable"
 msgstr "Překlad není k dispozici"
 
-#: public/js/client.js:19027
+#: public/js/client.js:19036
 msgid "Translate"
 msgstr "Přeložit"
 
@@ -2409,19 +2410,19 @@ msgstr "Ladicí režim: ZAP"
 msgid "Debug Mode: OFF"
 msgstr "Ladicí režim: VYP"
 
-#: public/js/hud.js:835 server.js:2437
+#: public/js/hud.js:835 server.js:2442
 msgid "Red"
 msgstr "Červený"
 
-#: public/js/hud.js:836 server.js:2437
+#: public/js/hud.js:836 server.js:2442
 msgid "Green"
 msgstr "Zelený"
 
-#: public/js/hud.js:837 server.js:2437
+#: public/js/hud.js:837 server.js:2442
 msgid "Blue"
 msgstr "Modrý"
 
-#: public/js/hud.js:838 server.js:2437
+#: public/js/hud.js:838 server.js:2442
 msgid "Purple"
 msgstr "Purpurový"
 
@@ -2701,7 +2702,7 @@ msgstr "{min} až {max}"
 msgid "Position"
 msgstr "Pozice"
 
-#: public/js/inspect-panel.mjs:74 server.js:3007
+#: public/js/inspect-panel.mjs:74 server.js:3012
 msgid "Size"
 msgstr "Velikost"
 
@@ -2734,7 +2735,7 @@ msgid "{n} more lines"
 msgstr "dalších řádků: {n}"
 
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2270
+#: server.js:2275
 msgid "World"
 msgstr "Svět"
 
@@ -2863,11 +2864,11 @@ msgstr "neznámý název rozsahu: „{label}“"
 msgid "bad range value, '{value}'"
 msgstr "chybná hodnota rozsahu: „{value}“"
 
-#: public/js/list-page.js:590
+#: public/js/list-page.js:609
 msgid ", filtered {count}"
 msgstr ", vyfiltrováno: {count}"
 
-#: public/js/list-page.js:663
+#: public/js/list-page.js:682
 msgid "Clear filter"
 msgstr "Zrušit filtr"
 
@@ -2892,22 +2893,22 @@ msgid "Radar range: {range}"
 msgstr "Dosah radaru: {range}"
 
 #. TRANSLATORS: compass point on the radar, north; one letter.
-#: public/js/radar.js:958
+#: public/js/radar.js:972
 msgid "N"
 msgstr "S"
 
 #. TRANSLATORS: compass point on the radar, east; one letter.
-#: public/js/radar.js:960
+#: public/js/radar.js:974
 msgid "E"
 msgstr "V"
 
 #. TRANSLATORS: compass point on the radar, south; one letter.
-#: public/js/radar.js:962
+#: public/js/radar.js:976
 msgid "S"
 msgstr "J"
 
 #. TRANSLATORS: compass point on the radar, west; one letter.
-#: public/js/radar.js:964
+#: public/js/radar.js:978
 msgid "W"
 msgstr "Z"
 
@@ -2928,7 +2929,7 @@ msgstr "Lov"
 msgid "Silence"
 msgstr ""
 
-#: public/js/settings.js:25 server.js:2579
+#: public/js/settings.js:25 server.js:2584
 msgid "Autopilot"
 msgstr "Autopilot"
 
@@ -3067,431 +3068,431 @@ msgstr "Nelze spustit záznam z mikrofonu."
 msgid "Could not enumerate microphone devices."
 msgstr "Nelze zjistit seznam mikrofonů."
 
-#: server.js:994 server.js:1004
+#: server.js:995 server.js:1005
 msgid "Error {code}"
 msgstr ""
 
-#: server.js:1005
+#: server.js:1006
 msgid "Practice on {server} is not available: {error}."
 msgstr ""
 
-#: server.js:1009
+#: server.js:1010
 msgid "Play on {server}"
 msgstr ""
 
-#: server.js:1995
+#: server.js:2000
 msgid "unreachable"
 msgstr ""
 
-#: server.js:2008
+#: server.js:2013 server.js:7293
 msgid "Banned by"
 msgstr ""
 
-#: server.js:2018
+#: server.js:2023
 msgid "next list refresh"
 msgstr ""
 
-#: server.js:2019 server.js:3006
+#: server.js:2024 server.js:3011
 msgid "Now"
 msgstr "Teď"
 
-#: server.js:2192
+#: server.js:2197
 msgid "Map hash"
 msgstr "Hash mapy"
 
-#: server.js:2231
+#: server.js:2236
 msgid "ignored by bzo"
 msgstr "bzo ignoruje"
 
-#: server.js:2231
+#: server.js:2236
 msgid "read by bzo"
 msgstr "bzo čte"
 
-#: server.js:2233
+#: server.js:2238
 msgid "{read}/{total} set"
 msgstr "nastaveno {read}/{total}"
 
-#: server.js:2266 server.js:3062 server.js:3694
+#: server.js:2271 server.js:3067 server.js:3699
 msgid "Version"
 msgstr "Verze"
 
-#: server.js:2267
+#: server.js:2272
 msgid "BZFlag hash"
 msgstr "Hash BZFlag"
 
-#: server.js:2270
+#: server.js:2275
 msgid "temporary"
 msgstr "dočasné"
 
-#: server.js:2273
+#: server.js:2278
 msgid "Variables"
 msgstr "Proměnné"
 
-#: server.js:2274
+#: server.js:2279
 msgid "sent/inflated"
 msgstr "odesláno/rozbaleno"
 
-#: server.js:2318 server.js:2347
+#: server.js:2323 server.js:2352
 msgid "Classic Capture-the-Flag"
 msgstr "Klasické dobývání vlajky"
 
-#: server.js:2319 server.js:2350
+#: server.js:2324 server.js:2355
 msgid "Rabbit Chase"
 msgstr "Rabbit Chase"
 
-#: server.js:2320
+#: server.js:2325
 msgid "Open (Teamless) Free-For-All"
 msgstr "Otevřený (bez týmů) každý proti každému"
 
-#: server.js:2321
+#: server.js:2326
 msgid "Free-style"
 msgstr "Volný styl"
 
-#: server.js:2344
+#: server.js:2349
 msgid "Replay server"
 msgstr "Server záznamů"
 
-#: server.js:2352
+#: server.js:2357
 msgid "Free-for-all"
 msgstr "Každý proti každému"
 
-#: server.js:2387
+#: server.js:2392
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr "Hash světa: řadí k sobě řádky se stejným světem, bez hashe na konec"
 
-#: server.js:2409
+#: server.js:2414
 msgid "just started"
 msgstr "právě spuštěn"
 
-#: server.js:2410
+#: server.js:2415
 msgid "{minutes}m"
 msgstr "{minutes} min"
 
-#: server.js:2412
+#: server.js:2417
 msgid "{hours}h {minutes}m"
 msgstr "{hours} h {minutes} min"
 
-#: server.js:2413
+#: server.js:2418
 msgid "{days}d {hours}h"
 msgstr "{days} d {hours} h"
 
-#: server.js:2437 server.js:3005 server.js:3352
+#: server.js:2442 server.js:3010 server.js:3357
 msgid "Observers"
 msgstr "Pozorovatelé"
 
-#: server.js:2456 server.js:3010
+#: server.js:2461 server.js:3015
 msgid "none"
 msgstr "žádné"
 
-#: server.js:2461
+#: server.js:2466
 msgid "{servers} with {players} player"
 msgstr "serverů: {servers}, hráčů: {players}"
 
-#: server.js:2462
+#: server.js:2467
 msgid "{servers} with {players} players"
 msgstr "serverů: {servers}, hráčů: {players}"
 
-#: server.js:2463
+#: server.js:2468
 msgid ", {bots} bot"
 msgstr ", botů: {bots}"
 
-#: server.js:2463
+#: server.js:2468
 msgid ", {bots} bots"
 msgstr ", botů: {bots}"
 
-#: server.js:2472
+#: server.js:2477
 msgid ", {excluded} excluded"
 msgstr ""
 
-#: server.js:2482
+#: server.js:2487
 msgid ", {waiting} without overview"
 msgstr ", bez přehledu: {waiting}"
 
-#: server.js:2508
+#: server.js:2513
 msgid "Super Flags"
 msgstr "Supervlajky"
 
-#: server.js:2509
+#: server.js:2514
 msgid "Antidote Flags"
 msgstr "Vlajky protijedu"
 
-#: server.js:2513
+#: server.js:2518
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "Špatná vlajka spadne za {secs} s"
 
-#: server.js:2514
+#: server.js:2519
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "Špatná vlajka spadne za {secs} s"
 
-#: server.js:2518
+#: server.js:2523
 msgid "{wins} Win Drops Bad Flag"
 msgstr "Výher ke shození špatné vlajky: {wins}"
 
-#: server.js:2518
+#: server.js:2523
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "Výher ke shození špatné vlajky: {wins}"
 
-#: server.js:2520
+#: server.js:2525
 msgid "No Teamkills"
 msgstr "Bez zabíjení spoluhráčů"
 
-#: server.js:2523
+#: server.js:2528
 msgid "Handicap"
 msgstr "Handicap"
 
-#: server.js:2524
+#: server.js:2529
 msgid "Inertia"
 msgstr "Setrvačnost"
 
-#: server.js:2527
+#: server.js:2532
 msgid "No Bots"
 msgstr "Bez botů"
 
-#: server.js:2531
+#: server.js:2536
 msgid "Guests Watch"
 msgstr "Hosté sledují"
 
-#: server.js:2532
+#: server.js:2537
 msgid "No Guests"
 msgstr "Bez hostů"
 
-#: server.js:2533
+#: server.js:2538
 msgid "Guests Play"
 msgstr "Hosté hrají"
 
-#: server.js:2534
+#: server.js:2539
 msgid "Registered Only"
 msgstr "Jen registrovaní"
 
-#: server.js:2535
+#: server.js:2540
 msgid "Guests Chat"
 msgstr "Hosté chatují"
 
-#: server.js:2536
+#: server.js:2541
 msgid "Guests Muted"
 msgstr "Hosté umlčeni"
 
-#: server.js:2540
+#: server.js:2545
 msgid "Time limit"
 msgstr "Časový limit"
 
-#: server.js:2541
+#: server.js:2546
 msgid "Max team score"
 msgstr "Max. skóre týmu"
 
-#: server.js:2542
+#: server.js:2547
 msgid "Max player score"
 msgstr "Max. skóre hráče"
 
-#: server.js:2550
+#: server.js:2555
 msgid "{shots} Shot"
 msgstr "Střel: {shots}"
 
-#: server.js:2551
+#: server.js:2556
 msgid "{shots} Shots"
 msgstr "Střel: {shots}"
 
-#: server.js:2580
+#: server.js:2585
 msgid "Bots"
 msgstr "Boti"
 
-#: server.js:2644 server.js:2878 server.js:3242
+#: server.js:2649 server.js:2883 server.js:3247
 msgid "None."
 msgstr "Žádné."
 
-#: server.js:2700
+#: server.js:2705
 msgid "hashing…"
 msgstr "počítám hash…"
 
-#: server.js:2724
+#: server.js:2729
 msgid "Obj"
 msgstr "Obj"
 
-#: server.js:2731 server.js:3200
+#: server.js:2736 server.js:3205
 msgid "Obstacles in the world"
 msgstr "Překážky ve světě"
 
-#: server.js:2732 server.js:3201
+#: server.js:2737 server.js:3206
 msgid "Mesh faces in the world"
 msgstr "Plochy sítí ve světě"
 
-#: server.js:2735 server.js:3205
+#: server.js:2740 server.js:3210
 msgid "Times viewed, one a day for each visitor"
 msgstr ""
 
-#: server.js:2736 server.js:3206
+#: server.js:2741 server.js:3211
 msgid "Servers on the BZFlag list seen running this map"
 msgstr ""
 
-#: server.js:2738
+#: server.js:2743
 msgid "When the map was made, or ≤ the year an archive held it"
 msgstr ""
 
-#: server.js:2739 server.js:3213
+#: server.js:2744 server.js:3218
 msgid "Map authors"
 msgstr ""
 
-#: server.js:2740 server.js:3211
+#: server.js:2745 server.js:3216
 msgid "Map file name"
 msgstr "Název souboru mapy"
 
-#: server.js:2740 server.js:2908 server.js:3366
+#: server.js:2745 server.js:2913 server.js:3371
 msgid "Name"
 msgstr "Název"
 
-#: server.js:2741
+#: server.js:2746
 msgid "Game style the map sets"
 msgstr "Herní styl, který mapa nastavuje"
 
-#: server.js:2758 server.js:3379
+#: server.js:2763 server.js:3384
 msgid "Filter syntax"
 msgstr "Syntaxe filtru"
 
-#: server.js:2762 server.js:2923 server.js:3509
+#: server.js:2767 server.js:2928 server.js:3514
 msgid "View map"
 msgstr "Zobrazit mapu"
 
-#: server.js:2766
+#: server.js:2771
 msgid "Still hashing"
 msgstr "Hash se ještě počítá"
 
-#: server.js:2858
+#: server.js:2863
 msgid "Overview of {name}"
 msgstr "Přehled: {name}"
 
-#: server.js:2890
+#: server.js:2895
 msgid "unreadable: {error}"
 msgstr "nečitelné: {error}"
 
-#: server.js:2891
+#: server.js:2896
 msgid " -- {viewers} watching"
 msgstr " — sleduje: {viewers}"
 
-#: server.js:2904
+#: server.js:2909
 msgid "When it was recorded (UTC)"
 msgstr "Kdy byl nahrán (UTC)"
 
-#: server.js:2905
+#: server.js:2910
 msgid "How long it runs"
 msgstr "Jak dlouho trvá"
 
-#: server.js:2906
+#: server.js:2911
 msgid "Players in it, observers not counted"
 msgstr "Hráči v něm, pozorovatelé se nepočítají"
 
-#: server.js:2908
+#: server.js:2913
 msgid "Replay file name"
 msgstr "Název souboru záznamu"
 
-#: server.js:2909
+#: server.js:2914
 msgid "The map it was played on"
 msgstr "Mapa, na které se hrálo"
 
-#: server.js:2921
+#: server.js:2926
 msgid "Unreadable"
 msgstr "Nečitelné"
 
-#: server.js:2988
+#: server.js:2993
 msgid "{viewers} watching, at {time}"
 msgstr "sleduje: {viewers}, čas {time}"
 
-#: server.js:3003
+#: server.js:3008
 msgid "Recorded by"
 msgstr "Nahrál"
 
-#: server.js:3008
+#: server.js:3013
 msgid "Error"
 msgstr "Chyba"
 
-#: server.js:3046
+#: server.js:3051
 msgid "Boxes"
 msgstr "Kvádry"
 
-#: server.js:3047
+#: server.js:3052
 msgid "Pyramids"
 msgstr "Pyramidy"
 
-#: server.js:3048
+#: server.js:3053
 msgid "Meshes"
 msgstr "Sítě"
 
-#: server.js:3049
+#: server.js:3054
 msgid "Bases"
 msgstr "Základny"
 
-#: server.js:3050
+#: server.js:3055
 msgid "Teleporters"
 msgstr "Teleporty"
 
-#: server.js:3059 server.js:3692
+#: server.js:3064 server.js:3697
 msgid "Created"
 msgstr ""
 
-#: server.js:3060
+#: server.js:3065
 msgid "Archived"
 msgstr ""
 
-#: server.js:3061
+#: server.js:3066
 msgid "Posted"
 msgstr ""
 
-#: server.js:3063 server.js:3693
+#: server.js:3068 server.js:3698
 msgid "License"
 msgstr ""
 
-#: server.js:3064 server.js:3367
+#: server.js:3069 server.js:3372
 msgid "Description"
 msgstr ""
 
-#: server.js:3065
+#: server.js:3070
 msgid "Note"
 msgstr ""
 
-#: server.js:3068
+#: server.js:3073
 msgid "Played here"
 msgstr ""
 
-#: server.js:3069
+#: server.js:3074
 msgid "{time} by {players}"
 msgstr ""
 
-#: server.js:3075
+#: server.js:3080
 msgid "World size"
 msgstr "Velikost světa"
 
-#: server.js:3076
+#: server.js:3081
 msgid "Has"
 msgstr "Obsahuje"
 
-#: server.js:3077
+#: server.js:3082
 msgid "Missing images"
 msgstr ""
 
-#: server.js:3078
+#: server.js:3083
 msgid "Hashed"
 msgstr "Hash spočítán"
 
-#: server.js:3078
+#: server.js:3083
 msgid "generated at boot"
 msgstr "vytvořeno při startu"
 
-#: server.js:3078
+#: server.js:3083
 msgid "yes"
 msgstr "ano"
 
-#: server.js:3078
+#: server.js:3083
 msgid "not yet"
 msgstr "zatím ne"
 
-#: server.js:3079
+#: server.js:3084
 msgid "Hash"
 msgstr "Hash"
 
-#: server.js:3080
+#: server.js:3085
 msgid "Modified"
 msgstr "Změněno"
 
-#: server.js:3099
+#: server.js:3104
 msgid ""
 "Plain text is a glob over the address, description, version, hash and owner "
 "-- {examples} -- and a word with no {star} or {query} in it is wrapped in "
@@ -3500,7 +3501,7 @@ msgstr ""
 "Prostý text je glob přes adresu, popis, verzi, hash a vlastníka – {examples} "
 "– a slovo bez {star} nebo {query} se do obou obalí, takže odpovídá kdekoli."
 
-#: server.js:3102 server.js:3192
+#: server.js:3107 server.js:3197
 msgid ""
 "A leading {slash} starts filters instead: comma-separated, combined with "
 "{and}."
@@ -3508,11 +3509,11 @@ msgstr ""
 "Úvodní {slash} místo toho zahajuje filtry: oddělené čárkami, spojené přes "
 "{and}."
 
-#: server.js:3103 server.js:3193
+#: server.js:3108 server.js:3198
 msgid "and"
 msgstr "a"
 
-#: server.js:3105
+#: server.js:3110
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
@@ -3520,83 +3521,83 @@ msgstr ""
 "Druhé {slash} zahajuje další sadu a zobrazí se server, který odpovídá "
 "kterékoli z nich."
 
-#: server.js:3106 server.js:3226
+#: server.js:3111 server.js:3231
 msgid "{hash} begins a comment."
 msgstr "{hash} zahajuje komentář."
 
-#: server.js:3107
+#: server.js:3112
 msgid "Booleans -- {on} for on, {off} for off"
 msgstr "Booleovské – {on} pro zapnuto, {off} pro vypnuto"
 
-#: server.js:3108
+#: server.js:3113
 msgid "Free-for-all with teams"
 msgstr "Každý proti každému s týmy"
 
-#: server.js:3109
+#: server.js:3114
 msgid "Open free-for-all, no teams"
 msgstr "Otevřený každý proti každému, bez týmů"
 
-#: server.js:3110
+#: server.js:3115
 msgid "Capture-the-flag"
 msgstr "Dobývání vlajky"
 
-#: server.js:3111
+#: server.js:3116
 msgid "Rabbit chase"
 msgstr "Rabbit Chase"
 
-#: server.js:3112
+#: server.js:3117
 msgid "Tanks can jump unaided"
 msgstr "Tanky umí skákat samy"
 
-#: server.js:3113
+#: server.js:3118
 msgid "Shots ricochet"
 msgstr "Střely se odrážejí"
 
-#: server.js:3114
+#: server.js:3119
 msgid "Score affects tank performance"
 msgstr "Skóre ovlivňuje výkon tanku"
 
-#: server.js:3115
+#: server.js:3120
 msgid "Tanks have inertia"
 msgstr "Tanky mají setrvačnost"
 
-#: server.js:3116
+#: server.js:3121
 msgid "Antidote flags are spawned"
 msgstr "Objevují se vlajky protijedu"
 
-#: server.js:3117
+#: server.js:3122
 msgid "A replay server"
 msgstr "Server záznamů"
 
-#: server.js:3118
+#: server.js:3123
 msgid "The pane has a map overview"
 msgstr "Panel má přehled mapy"
 
-#: server.js:3119
+#: server.js:3124
 msgid "A generated world, which usually changes on restart"
 msgstr "Generovaný svět, který se obvykle mění při restartu"
 
-#: server.js:3120
+#: server.js:3125
 msgid "Autopilot and robots allowed"
 msgstr "Autopilot a roboti povoleni"
 
-#: server.js:3121
+#: server.js:3126
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "Hráči bez přihlášení bzflag.org se mohou připojit jako pozorovatelé"
 
-#: server.js:3122
+#: server.js:3127
 msgid "Players with no bzflag.org login may spawn"
 msgstr "Hráči bez přihlášení bzflag.org se mohou objevit ve hře"
 
-#: server.js:3123
+#: server.js:3128
 msgid "Players with no bzflag.org login may chat"
 msgstr "Hráči bez přihlášení bzflag.org mohou chatovat"
 
-#: server.js:3124
+#: server.js:3129
 msgid "Excluded from bzo list by server owner"
 msgstr ""
 
-#: server.js:3126
+#: server.js:3131
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3604,109 +3605,109 @@ msgstr ""
 "U {bots}, {guestWatch}, {guests} a {guestChat} neodpovídá server, o kterém "
 "bzo zatím nic nezjistilo, ani {plus}, ani {minus}."
 
-#: server.js:3130 server.js:3196
+#: server.js:3135 server.js:3201
 msgid "Numbers -- a name, then {operators}, then a number"
 msgstr "Čísla – název, pak {operators}, pak číslo"
 
-#: server.js:3133
+#: server.js:3138
 msgid "Active shots a tank may have"
 msgstr "Aktivní střely, které tank smí mít"
 
-#: server.js:3134
+#: server.js:3139
 msgid "Players at the controls now, observers excluded"
 msgstr ""
 
-#: server.js:3135
+#: server.js:3140
 msgid "Bots now"
 msgstr "Boti teď"
 
-#: server.js:3136
+#: server.js:3141
 msgid "People on autopilot now"
 msgstr ""
 
-#: server.js:3137
+#: server.js:3142
 msgid "Playing slots still free"
 msgstr "Volná hráčská místa"
 
-#: server.js:3138
+#: server.js:3143
 msgid "Colour teams the server offers"
 msgstr "Barevné týmy, které server nabízí"
 
-#: server.js:3139
+#: server.js:3144
 msgid "Time limit, in seconds"
 msgstr "Časový limit v sekundách"
 
-#: server.js:3140
+#: server.js:3145
 msgid "The server's own player ceiling"
 msgstr "Vlastní strop hráčů serveru"
 
-#: server.js:3141
+#: server.js:3146
 msgid "Team score that ends the game"
 msgstr "Skóre týmu, které ukončí hru"
 
-#: server.js:3142
+#: server.js:3147
 msgid "Player score that ends the game"
 msgstr "Skóre hráče, které ukončí hru"
 
-#: server.js:3143
+#: server.js:3148
 msgid "Kills that shed a bad flag"
 msgstr "Zabití, po kterých spadne špatná vlajka"
 
-#: server.js:3144
+#: server.js:3149
 msgid "Tenths of a second to shed a bad flag"
 msgstr "Desetiny sekundy, než spadne špatná vlajka"
 
-#: server.js:3145
+#: server.js:3150
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr "Hráči v týmech zlí, červení, zelení, modří, purpuroví, pozorovatelé"
 
-#: server.js:3146
+#: server.js:3151
 msgid "That team's maximum"
 msgstr "Maximum toho týmu"
 
-#: server.js:3147
+#: server.js:3152
 msgid "That team's free slots"
 msgstr "Volná místa toho týmu"
 
-#: server.js:3149 server.js:3208
+#: server.js:3154 server.js:3213
 msgid ""
 "Patterns -- a name, then {glob} for a glob or {regex} for a regular "
 "expression"
 msgstr "Vzory – název, pak {glob} pro glob nebo {regex} pro regulární výraz"
 
-#: server.js:3152
+#: server.js:3157
 msgid "The address, host and port"
 msgstr "Adresa, hostitel a port"
 
-#: server.js:3153
+#: server.js:3158
 msgid "The description"
 msgstr "Popis"
 
-#: server.js:3154
+#: server.js:3159
 msgid "Either one"
 msgstr "Kterékoli z nich"
 
-#: server.js:3155 server.js:3222
+#: server.js:3160 server.js:3227
 msgid "The world hash the pane shows"
 msgstr "Hash světa, který ukazuje panel"
 
-#: server.js:3156
+#: server.js:3161
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "Verze serveru: {bzo} nebo vlastní sestavení bzfs"
 
-#: server.js:3157
+#: server.js:3162
 msgid "The bzflag.org account that registered it"
 msgstr "Účet bzflag.org, který ho zaregistroval"
 
-#: server.js:3158
+#: server.js:3163
 msgid "The IP address the list server has for it"
 msgstr "IP adresa, kterou pro něj má list server"
 
-#: server.js:3159
+#: server.js:3164
 msgid "Any one world variable it sets, as {pair}"
 msgstr "Kterákoli proměnná světa, kterou nastavuje, jako {pair}"
 
-#: server.js:3161 server.js:3224
+#: server.js:3166 server.js:3229
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
@@ -3714,144 +3715,144 @@ msgstr ""
 "Název vzoru s velkým písmenem rozlišuje velikost písmen: {lower} ji "
 "nerozlišuje, {upper} ano."
 
-#: server.js:3164 server.js:3227
+#: server.js:3169 server.js:3232
 msgid "Examples"
 msgstr "Příklady"
 
-#: server.js:3165
+#: server.js:3170
 msgid "Two or three shots, and somebody playing"
 msgstr "Dvě nebo tři střely a někdo hraje"
 
-#: server.js:3166
+#: server.js:3171
 msgid "Capture-the-flag between exactly two teams"
 msgstr "Dobývání vlajky mezi přesně dvěma týmy"
 
-#: server.js:3167
+#: server.js:3172
 msgid "Leagues, by description"
 msgstr "Ligy, podle popisu"
 
-#: server.js:3168
+#: server.js:3173
 msgid "bzo servers only"
 msgstr "Jen servery bzo"
 
-#: server.js:3169
+#: server.js:3174
 msgid "No version known yet"
 msgstr "Verze zatím neznámá"
 
-#: server.js:3170
+#: server.js:3175
 msgid "Somebody is watching"
 msgstr "Někdo sleduje"
 
-#: server.js:3171
+#: server.js:3176
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "Rabbit Chase, odrážení střel, tři střely"
 
-#: server.js:3172
+#: server.js:3177
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "Buď dobývání vlajky, nebo Rabbit Chase"
 
-#: server.js:3173
+#: server.js:3178
 msgid "No map overview yet"
 msgstr "Zatím bez přehledu mapy"
 
-#: server.js:3174
+#: server.js:3179
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr ""
 "Uvádí {variable} vůbec, zapnuto i vypnuto; {off} je ta, která znamená vypnuto"
 
-#: server.js:3189
+#: server.js:3194
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
 "in it is wrapped in both, so it matches anywhere."
 msgstr ""
 
-#: server.js:3195
+#: server.js:3200
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
 msgstr ""
 
-#: server.js:3199
+#: server.js:3204
 msgid "The year it was made, or an archive held it"
 msgstr ""
 
-#: server.js:3203
+#: server.js:3208
 msgid "File size in bytes, as this server has it"
 msgstr ""
 
-#: server.js:3204
+#: server.js:3209
 msgid "Texture images that are not there"
 msgstr ""
 
-#: server.js:3212
+#: server.js:3217
 msgid "The title"
 msgstr ""
 
-#: server.js:3214
+#: server.js:3219
 msgid "The game style, or the description"
 msgstr ""
 
-#: server.js:3215
+#: server.js:3220
 msgid "The version"
 msgstr ""
 
-#: server.js:3216
+#: server.js:3221
 msgid "When it was made"
 msgstr ""
 
-#: server.js:3217
+#: server.js:3222
 msgid "When an archive held it"
 msgstr ""
 
-#: server.js:3218
+#: server.js:3223
 msgid "When it was posted to its forum thread"
 msgstr ""
 
-#: server.js:3219
+#: server.js:3224
 msgid "Its licence"
 msgstr ""
 
-#: server.js:3220
+#: server.js:3225
 msgid "Where it was published, or downloaded from"
 msgstr ""
 
-#: server.js:3221
+#: server.js:3226
 msgid "What was changed from the file as found"
 msgstr ""
 
-#: server.js:3228
+#: server.js:3233
 msgid "Maps by one author"
 msgstr ""
 
-#: server.js:3229
+#: server.js:3234
 msgid "Made before 2005"
 msgstr ""
 
-#: server.js:3230
+#: server.js:3235
 msgid "Capture-the-flag maps a server runs"
 msgstr ""
 
-#: server.js:3231
+#: server.js:3236
 msgid "Published on the BZFlag forums"
 msgstr ""
 
-#: server.js:3232
+#: server.js:3237
 msgid "Any licence stated"
 msgstr ""
 
-#: server.js:3233
+#: server.js:3238
 msgid "Many mesh faces or many obstacles"
 msgstr ""
 
-#: server.js:3353
+#: server.js:3358
 msgid "On autopilot, blank where unknown"
 msgstr ""
 
-#: server.js:3354
+#: server.js:3359
 msgid "Bots, blank where unknown"
 msgstr "Boti, prázdné, když nejsou známí"
 
-#: server.js:3356
+#: server.js:3361
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
@@ -3859,139 +3860,147 @@ msgstr ""
 "Typ hry: žlutá každý proti každému, červená dobývání vlajky, bílá Rabbit "
 "Chase, azurová záznam"
 
-#: server.js:3358
+#: server.js:3363
 msgid "Superflags"
 msgstr "Supervlajky"
 
-#: server.js:3361
+#: server.js:3366
 msgid "This server already holds an import of that map"
 msgstr "Tento server už má import této mapy"
 
-#: server.js:3366
+#: server.js:3371
 msgid "Sort by address"
 msgstr ""
 
-#: server.js:3367
+#: server.js:3372
 msgid "Sort by description"
 msgstr ""
 
-#: server.js:3473
+#: server.js:3478
 msgid "Server excluded."
 msgstr ""
 
-#: server.js:3477
+#: server.js:3482
 msgid "Server excluded. Contact {owner}."
 msgstr ""
 
-#: server.js:3509 server.js:3567 server.js:3634
+#: server.js:3514 server.js:3572 server.js:3639
 msgid "Launch"
 msgstr "Spustit"
 
-#: server.js:3544 server.js:3678 server.js:3698 server.js:7138
+#: server.js:3549 server.js:3683 server.js:3703 server.js:7367
 msgid "Owner"
 msgstr "Vlastník"
 
-#: server.js:3547
+#: server.js:3552
 msgid "Next check"
 msgstr ""
 
-#: server.js:3549
+#: server.js:3554
 msgid "Imported"
 msgstr "Importováno"
 
-#: server.js:3566 server.js:3579
+#: server.js:3571 server.js:3584
 msgid "Import"
 msgstr "Importovat"
 
-#: server.js:3573 server.js:3631 server/discovery.cjs:265
+#: server.js:3578 server.js:3636 server/discovery.cjs:265
 msgid "Play"
 msgstr "Hrát"
 
-#: server.js:3621
+#: server.js:3626
 msgid "Enter game"
 msgstr "Vstoupit do hry"
 
-#: server.js:3633
+#: server.js:3638
 msgid "Login and Play"
 msgstr "Přihlásit a hrát"
 
-#: server.js:3677
+#: server.js:3682
 msgid "BZFlag server"
 msgstr "Server BZFlag"
 
-#: server.js:3679
+#: server.js:3684
 msgid "Carried by"
 msgstr "Přes"
 
-#: server.js:3697
+#: server.js:3702
 msgid "Up"
 msgstr "Běží"
 
-#: server.js:3699
+#: server.js:3704
 msgid "Voice chat"
 msgstr "Hlasový chat"
 
-#: server.js:3699
+#: server.js:3704
 msgid "configured"
 msgstr "nastaven"
 
-#: server.js:3701
+#: server.js:3706
 msgid "Also at"
 msgstr "Také na"
 
-#: server.js:3752
+#: server.js:3758
 msgid "(admin)"
 msgstr "(admin)"
 
-#: server.js:3753
+#: server.js:3759
 msgid "Log out"
 msgstr "Odhlásit se"
 
-#: server.js:3755
+#: server.js:3761
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "Přihlas se účtem bzflag.org a zaregistruj server"
 
-#: server.js:3756
+#: server.js:3762
 msgid "Log in with your bzflag.org account"
 msgstr "Přihlas se účtem bzflag.org"
 
-#: server.js:3767
+#: server.js:3773
 msgid "maps"
 msgstr "mapy"
 
-#: server.js:3767
+#: server.js:3773
 msgid "replays"
 msgstr "záznamy"
 
-#: server.js:3768
+#: server.js:3774
 msgid "keys"
 msgstr "klíče"
 
-#: server.js:3768
+#: server.js:3774
+msgid "bans"
+msgstr ""
+
+#: server.js:3774
 msgid "help"
 msgstr "nápověda"
 
-#: server.js:3772
+#: server.js:3778
+msgid "This server isn't open to your account; the list is shown signed out."
+msgstr ""
+
+#: server.js:3780
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "Importováno: {file} – je v tabulce místních map níže."
 
-#: server.js:3774
+#: server.js:3782
 msgid "Import failed: {error}"
 msgstr "Import selhal: {error}"
 
-#: server.js:3778
+#: server.js:3786
 msgid "{server} still excludes bzo."
 msgstr ""
 
-#: server.js:3788
+#: server.js:3796
 msgid "bzo servers"
 msgstr "servery bzo"
 
-#: server.js:4038
+#: server.js:4046
 msgid "Public bzo servers - {count}"
 msgstr "Veřejné servery bzo – {count}"
 
-#: server.js:4039
+#: server.js:4047
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -3999,15 +4008,15 @@ msgstr ""
 "Z určeného list serveru bzo, {server} – vyber řádek a přečti si ho; Enter "
 "nebo vlastní odkaz panelu tě pustí do hry."
 
-#: server.js:4040
+#: server.js:4048
 msgid "disabled on this instance"
 msgstr "na této instanci vypnuto"
 
-#: server.js:4044
+#: server.js:4052
 msgid "Public BZFlag servers - {count}"
 msgstr "Veřejné servery BZFlag – {count}"
 
-#: server.js:4045
+#: server.js:4053
 msgid ""
 "From the public list server (my.bzflag.org), cached {seconds}s ago -- "
 "{refresh}."
@@ -4015,22 +4024,22 @@ msgstr ""
 "Z veřejného list serveru (my.bzflag.org), v mezipaměti před {seconds} s – "
 "{refresh}."
 
-#: server.js:4046
+#: server.js:4054
 msgid "refresh"
 msgstr "obnovit"
 
-#: server.js:4048
+#: server.js:4056
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr ""
 "Vyber řádek a přečti si ho; jeho odkaz zobrazí tu mapu, ale do hry tě "
 "nepustí."
 
-#: server.js:4052
+#: server.js:4060
 msgid "Local maps - {count}"
 msgstr "Místní mapy – {count}"
 
-#: server.js:4053
+#: server.js:4061
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
@@ -4038,11 +4047,11 @@ msgstr ""
 "Už jsou v adresáři {directory} tohoto serveru – vyber řádek a přečti si ho; "
 "jeho odkaz zobrazí tu mapu."
 
-#: server.js:4058
+#: server.js:4066
 msgid "Local replays - {count}"
 msgstr "Místní záznamy – {count}"
 
-#: server.js:4059
+#: server.js:4067
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4050,7 +4059,7 @@ msgstr ""
 "Nahrávky bzfs v adresáři {directory} tohoto serveru – vyber řádek a přečti "
 "si ho; Sledovat ho přehraje všem, kdo ten záznam sleduje."
 
-#: server.js:4074
+#: server.js:4084
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4058,7 +4067,7 @@ msgstr ""
 "bzo {version} (sestavení {build}): BZFlag v prohlížeči, na počítači, "
 "telefonu i headsetu, a tento seznam serverů, na kterých se dá hrát."
 
-#: server.js:4077
+#: server.js:4087
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
@@ -4066,7 +4075,7 @@ msgstr ""
 "Copyright (C) 2025-2026 Tim Riker. Svobodný software pod licencí {license}; "
 "zdrojový kód na {source}."
 
-#: server.js:4081
+#: server.js:4091
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
@@ -4074,19 +4083,75 @@ msgstr ""
 "Provozujete server BZFlag? {page} říká, kdy ho bzo navštěvuje a jak ho "
 "požádat, aby to nedělal."
 
-#: server.js:4082
+#: server.js:4092
 msgid "bzo on your BZFlag server"
 msgstr "bzo na vašem serveru BZFlag"
 
-#: server.js:4141
+#: server.js:4128 server.js:6903
+msgid "This server isn't open to you."
+msgstr ""
+
+#: server.js:4161
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr "Nepodařilo se spojit s list serverem BZFlag. Zkus to za chvíli znovu."
 
-#: server.js:7095
+#: server.js:7267
+msgid "blank keeps the end; forever, 1W2D3H, or minutes"
+msgstr ""
+
+#: server.js:7272
+msgid "master list"
+msgstr ""
+
+#: server.js:7279
+msgid "keep end"
+msgstr ""
+
+#: server.js:7285
+msgid "address or range, 1.2.3.*"
+msgstr ""
+
+#: server.js:7286 server.js:7292
+msgid "Callsign"
+msgstr ""
+
+#: server.js:7287
+msgid "forever, 1W2D3H, or minutes"
+msgstr ""
+
+#: server.js:7293
+msgid "Added"
+msgstr ""
+
+#: server.js:7301
+msgid "Bans"
+msgstr ""
+
+#: server.js:7303
+msgid ""
+"This server's own bans, and the master lists' it follows, read-only. Every "
+"bzo server that lists here follows this server's own."
+msgstr ""
+
+#: server.js:7304
+msgid ""
+"This server's own bans, and the master lists' it follows, read-only, marked "
+"with where each came from. This server's own apply here alone."
+msgstr ""
+
+#: server.js:7306
+msgid "Addresses - {count}"
+msgstr ""
+
+#: server.js:7312
+msgid "BZIDs - {count}"
+msgstr ""
+
+#: server.js:7324
 msgid "List server key"
 msgstr "Klíč list serveru"
 
-#: server.js:7097
+#: server.js:7326
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
@@ -4094,15 +4159,15 @@ msgstr ""
 "Tato instance není určený list server bzo. Klíč tohoto serveru spravuj na "
 "{link}."
 
-#: server.js:7100
+#: server.js:7329
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr "List server je na této instanci vypnutý ({setting} je prázdné)."
 
-#: server.js:7107
+#: server.js:7336
 msgid "Generate key"
 msgstr "Vytvořit klíč"
 
-#: server.js:7109
+#: server.js:7338
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
@@ -4110,7 +4175,7 @@ msgstr ""
 "Zadej vlastní {setting} serveru – tutéž adresu, na které už odpovídá na "
 "kontroly admin-whitelistu."
 
-#: server.js:7112
+#: server.js:7341
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
@@ -4118,50 +4183,50 @@ msgstr ""
 "List server na tuto adresu zavolá zpět, aby ověřil hlášení; nikdy nevěří "
 "adrese, kterou hlášení uvádí samo o sobě."
 
-#: server.js:7114
+#: server.js:7343
 msgid "Log in above to register a server and generate a key."
 msgstr "Přihlas se nahoře, abys mohl zaregistrovat server a vytvořit klíč."
 
-#: server.js:7118
+#: server.js:7347
 msgid "stale"
 msgstr "zastaralé"
 
-#: server.js:7119
+#: server.js:7348
 msgid "{players}/{max} players"
 msgstr "hráči: {players}/{max}"
 
-#: server.js:7120
+#: server.js:7349
 msgid "never reported"
 msgstr "nikdy nehlásil"
 
-#: server.js:7121
+#: server.js:7350
 msgid "Revoke"
 msgstr "Zrušit"
 
-#: server.js:7122
+#: server.js:7351
 msgid "Failed"
 msgstr "Selhalo"
 
-#: server.js:7123
+#: server.js:7352
 msgid "Key for {url}: {key}"
 msgstr "Klíč pro {url}: {key}"
 
-#: server.js:7124
+#: server.js:7353
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
 msgstr ""
 "Vlož ho do panelu Operátor toho serveru – kdykoli ho najdeš i v tabulce výše."
 
-#: server.js:7126
+#: server.js:7355
 msgid "All registered keys"
 msgstr "Všechny registrované klíče"
 
-#: server.js:7126
+#: server.js:7355
 msgid "Your keys"
 msgstr "Tvoje klíče"
 
-#: server.js:7127
+#: server.js:7356
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4169,524 +4234,524 @@ msgstr ""
 "Tato instance ({url}) je určený list server bzo – hlásí se sem každá jiná "
 "instance bzo, takže se na její vlastní stránce {list} zobrazí {table} výše."
 
-#: server.js:7130
+#: server.js:7359
 msgid "bzo servers table"
 msgstr "tabulka serverů bzo"
 
-#: server.js:7132
+#: server.js:7361
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "Klíč serveru {bzfs} je jiný, z {link}."
 
-#: server.js:7138
+#: server.js:7367
 msgid "Key"
 msgstr "Klíč"
 
-#: server.js:7139
+#: server.js:7368
 msgid "Requested"
 msgstr "Vyžádáno"
 
-#: server.js:7139
+#: server.js:7368
 msgid "Last checked"
 msgstr "Naposledy ověřeno"
 
-#: server.js:7140
+#: server.js:7369
 msgid "Status"
 msgstr "Stav"
 
-#: server.js:8544
+#: server.js:8773
 msgid "Match duration is {duration}"
 msgstr "Délka zápasu: {duration}"
 
-#: server.js:8554
+#: server.js:8783
 msgid "Match started"
 msgstr "Zápas začal"
 
-#: server.js:8790 server/messages-play.cjs:1219
+#: server.js:9019 server/messages-play.cjs:1219
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "Hrát můžeš začít až za {seconds} s."
 
-#: server.js:8990
+#: server.js:9219
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "Tvé skóre zůstane uložené, dokud jsi v režimu pozorovatele."
 
-#: server.js:8995
+#: server.js:9224
 msgid "Your score has been restored."
 msgstr "Tvé skóre bylo obnoveno."
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:9592
+#: server.js:9821
 msgid "{player}, the /me command requires an argument"
 msgstr "{player}, příkaz /me vyžaduje argument"
 
-#: server.js:9650
+#: server.js:9879
 msgid "Commands (use /<command>? for one of them):"
 msgstr "Příkazy (pro nápovědu k jednomu použij /<command>?):"
 
-#: server.js:9695
+#: server.js:9924
 msgid "Recording started"
 msgstr "Nahrávání spuštěno"
 
-#: server.js:9703 server.js:9760 server/messages-operator.cjs:334
+#: server.js:9932 server.js:9989 server/messages-operator.cjs:334
 msgid "Could not open for writing: {name} ({error})"
 msgstr "Nelze otevřít pro zápis: {name} ({error})"
 
-#: server.js:9707
+#: server.js:9936
 msgid "Recording stopped"
 msgstr "Nahrávání zastaveno"
 
-#: server.js:9715
+#: server.js:9944
 msgid "Record size set to {mbytes}"
 msgstr "Velikost záznamu nastavena: {mbytes}"
 
-#: server.js:9723
+#: server.js:9952
 msgid "Record rate set to {seconds}"
 msgstr "Frekvence záznamu nastavena: {seconds}"
 
-#: server.js:9727
+#: server.js:9956
 msgid "Not Recording"
 msgstr "Nenahrává se"
 
-#: server.js:9731
+#: server.js:9960
 msgid "Filename:  {name}"
 msgstr "   Soubor:  {name}"
 
-#: server.js:9732
+#: server.js:9961
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "  Uloženo:  {bytes} bajtů / {packets} paketů / {seconds} sekund"
 
-#: server.js:9738
+#: server.js:9967
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "V bufferu:  {bytes} bajtů / {packets} paketů / {seconds} sekund"
 
-#: server.js:9752 server/messages-operator.cjs:325
+#: server.js:9981 server/messages-operator.cjs:325
 msgid "No buffer to save"
 msgstr "Žádný buffer k uložení"
 
-#: server.js:9757 server/messages-operator.cjs:330
+#: server.js:9986 server/messages-operator.cjs:330
 msgid "Record buffer saved to: {name}"
 msgstr "Buffer záznamu uložen do: {name}"
 
-#: server.js:9771
+#: server.js:10000
 msgid "Recording to file: {name}"
 msgstr "Nahrávání do souboru: {name}"
 
-#: server.js:9794 server.js:10961
+#: server.js:10023 server.js:11267
 msgid "BZFS Version: {version}"
 msgstr "Verze BZFS: {version}"
 
-#: server.js:9832 server.js:11164
+#: server.js:10061 server.js:11470
 msgid "Nobody is here"
 msgstr "Nikdo tu není"
 
-#: server.js:9839
+#: server.js:10068
 msgid "server: {stats}"
 msgstr "server: {stats}"
 
-#: server.js:9881
+#: server.js:10110
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "Použití: /setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:9888
+#: server.js:10117
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "Použití: /setteam <#slot|PlayerName> <team> -- jeden z: {teams}"
 
-#: server.js:9894
+#: server.js:10123
 msgid "\"{player}\" is not on a team to move from"
 msgstr "„{player}“ není v žádném týmu, ze kterého by šel přesunout"
 
-#: server.js:9898
+#: server.js:10127
 msgid "\"{player}\" is already {team}"
 msgstr "„{player}“ už je v týmu: {team}"
 
-#: server.js:9904
+#: server.js:10133
 msgid "\"{player}\" moved to {team}"
 msgstr "„{player}“ přesunut do týmu: {team}"
 
-#: server.js:9905
+#: server.js:10134
 msgid "@{player} moved you to {team}"
 msgstr "@{player} tě přesunul do týmu: {team}"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:9919
+#: server.js:10148
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
 msgstr ""
 
-#: server.js:9930
+#: server.js:10159
 msgid "\"{player}\" is now drawn as {model}"
 msgstr ""
 
-#: server.js:9959
+#: server.js:10188
 msgid "Moved to {position} facing {bearing}"
 msgstr "Přesunut na {position}, směr {bearing}"
 
-#: server.js:9962
+#: server.js:10191
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "„{player}“ přesunut na {position}, směr {bearing}"
 
-#: server.js:9963
+#: server.js:10192
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player} tě přesunul na {position}, směr {bearing}"
 
-#: server.js:9976
+#: server.js:10205
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "Použití: /msg \"přezdívka\" zpráva"
 
-#: server.js:10023
+#: server.js:10252
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "Použití: /kill <#slot|PlayerName> [reason]"
 
-#: server.js:10028
+#: server.js:10257
 msgid "An observer has no tank to kill"
 msgstr "Pozorovatel nemá tank, který by šel zničit"
 
-#: server.js:10032
+#: server.js:10261
 msgid "\"{player}\" is already dead"
 msgstr "„{player}“ už je mrtvý"
 
-#: server.js:10039
+#: server.js:10268
 msgid "\"{player}\" killed"
 msgstr "„{player}“ zabit"
 
-#: server.js:10040
+#: server.js:10269
 msgid "You were killed by an operator: {reason}"
 msgstr "Zabil tě operátor: {reason}"
 
-#: server.js:10041
+#: server.js:10270
 msgid "You were killed by an operator"
 msgstr "Zabil tě operátor"
 
-#: server.js:10137 server.js:10246
+#: server.js:10443 server.js:10552
 msgid "You were banned from this server"
 msgstr "Na tomto serveru jsi dostal ban"
 
-#: server.js:10138 server.js:10247 server.js:10270
+#: server.js:10444 server.js:10553 server.js:10576
 msgid "Reason given: {reason}"
 msgstr "Uvedený důvod: {reason}"
 
-#: server.js:10139 server.js:10248
+#: server.js:10445 server.js:10554
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{admin} zabanoval hráče {player}, důvod: {reason}"
 
-#: server.js:10179 server.js:10312 server.js:10456
+#: server.js:10485 server.js:10618 server.js:10762
 msgid "Error: invalid ban duration"
 msgstr "Chyba: neplatná délka banu"
 
-#: server.js:10185 server.js:10334
+#: server.js:10491 server.js:10640
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "Chybná adresa nebo neplatný hráč/slot: {target}"
 
-#: server.js:10189 server.js:10338
+#: server.js:10495 server.js:10644
 msgid "Pattern added to the IP banlist"
 msgstr "Vzor přidán do IP banlistu"
 
-#: server.js:10200 server.js:10349
+#: server.js:10506 server.js:10655
 msgid "Removed IP pattern from the ban list"
 msgstr "IP vzor odebrán z banlistu"
 
-#: server.js:10202 server.js:10351 server.js:10476
+#: server.js:10508 server.js:10657 server.js:10782
 msgid "No pattern removed"
 msgstr "Žádný vzor nebyl odebrán"
 
-#: server.js:10214 server.js:10384
+#: server.js:10520 server.js:10690
 msgid "The master ban list is disabled on this server."
 msgstr ""
 
-#: server.js:10217
+#: server.js:10523
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
 msgstr ""
 
-#: server.js:10221
+#: server.js:10527
 msgid "Master ban list loaded: {count} entries"
 msgstr ""
 
-#: server.js:10260
+#: server.js:10566
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "Syntaxe: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:10261 server.js:10290
+#: server.js:10567 server.js:10596
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\tPamatuj, že důvod se uživateli zobrazí."
 
-#: server.js:10264
+#: server.js:10570
 msgid "player \"{player}\" not found"
 msgstr "hráč „{player}“ nenalezen"
 
-#: server.js:10269
+#: server.js:10575
 msgid "You were kicked off the server"
 msgstr "Byl jsi vyhozen ze serveru"
 
-#: server.js:10271
+#: server.js:10577
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{admin} vyhodil hráče {player}, důvod: {reason}"
 
-#: server.js:10285
+#: server.js:10591
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "Syntaxe: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 
-#: server.js:10286
+#: server.js:10592
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr "\t<duration> může být 'short' nebo 'default' pro výchozí délku banu "
 
-#: server.js:10287
+#: server.js:10593
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\tnebo 'forever' či 'max' pro trvalý ban "
 
-#: server.js:10288
+#: server.js:10594
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\tnebo čas ve formátu <weeks>W<days>D<hours>H<minutes>M "
 
-#: server.js:10289
+#: server.js:10595
 msgid "\tor just a number of minutes "
 msgstr "\tnebo jen počet minut "
 
-#: server.js:10313 server.js:10457
+#: server.js:10619 server.js:10763
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "Příklady délky:  30m 1h  1d  1w  a kombinace: 1w2d4h 1w2d1m"
 
-#: server.js:10322 server.js:10752
+#: server.js:10628 server.js:11058
 msgid "{player} has no trusted address to ban"
 msgstr "{player} nemá důvěryhodnou adresu k zabanování"
 
-#: server.js:10328 server.js:10466
+#: server.js:10634 server.js:10772
 msgid "Pattern added to the BZID banlist"
 msgstr "Vzor přidán do banlistu BZID"
 
-#: server.js:10366
+#: server.js:10672
 msgid "Syntax: /checkip <ip>"
 msgstr "Syntaxe: /checkip <ip>"
 
-#: server.js:10371
+#: server.js:10677
 msgid "{address} is not banned."
 msgstr "{address} není zabanována."
 
-#: server.js:10374
+#: server.js:10680
 msgid "{address} is banned:"
 msgstr "{address} je zabanována:"
 
-#: server.js:10391
+#: server.js:10697
 msgid "The master ban list has been flushed."
 msgstr ""
 
-#: server.js:10396
+#: server.js:10702
 msgid "There are no master bans loaded."
 msgstr ""
 
-#: server.js:10400
+#: server.js:10706
 msgid "There are {count} bans, only displaying the first 20"
 msgstr ""
 
-#: server.js:10404
+#: server.js:10710
 msgid "-"
 msgstr ""
 
-#: server.js:10409
+#: server.js:10715
 msgid "Unknown masterban command [{command}]"
 msgstr ""
 
-#: server.js:10410
+#: server.js:10716
 msgid "Usage: /masterban list|reload|flush"
 msgstr ""
 
-#: server.js:10418
+#: server.js:10724
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "Syntaxe: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:10419
+#: server.js:10725
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  Pamatuj, že důvod se uživateli zobrazí."
 
-#: server.js:10430
+#: server.js:10736
 msgid "Error: invalid id pattern"
 msgstr "Chyba: neplatný vzor ID"
 
-#: server.js:10438
+#: server.js:10744
 msgid "could not find player ({player})"
 msgstr "hráč nenalezen ({player})"
 
-#: server.js:10443
+#: server.js:10749
 msgid "no BZID for player ({player})"
 msgstr "hráč nemá BZID ({player})"
 
-#: server.js:10474
+#: server.js:10780
 msgid "Removed id from the ban list"
 msgstr "ID odebráno z banlistu"
 
-#: server.js:10580
+#: server.js:10886
 msgid "Usage: /poll vote yes|no"
 msgstr "Použití: /poll vote yes|no"
 
-#: server.js:10581
+#: server.js:10887
 msgid "    or /poll ban playername"
 msgstr "    nebo /poll ban playername"
 
-#: server.js:10582
+#: server.js:10888
 msgid "    or /poll kick playername"
 msgstr "    nebo /poll kick playername"
 
-#: server.js:10583
+#: server.js:10889
 msgid "    or /poll kill playername"
 msgstr "    nebo /poll kill playername"
 
-#: server.js:10584
+#: server.js:10890
 msgid "    or /poll set variable value"
 msgstr "    nebo /poll set variable value"
 
-#: server.js:10585
+#: server.js:10891
 msgid "    or /poll flagreset"
 msgstr "    nebo /poll flagreset"
 
-#: server.js:10587
+#: server.js:10893
 msgid "    or /poll {action} {parameters}"
 msgstr ""
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:10596
+#: server.js:10902
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player}, momentálně nemáš oprávnění spustit /vote"
 
-#: server.js:10600 server.js:10647 server.js:10674
+#: server.js:10906 server.js:10953 server.js:10980
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr "CHYBA: rozhodčí hlasování zmizel (to by se nikdy nemělo stát)"
 
-#: server.js:10604
+#: server.js:10910
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "Právě neprobíhá žádné hlasování. Není o čem hlasovat"
 
-#: server.js:10609
+#: server.js:10915
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player}, nehlasoval jsi pro ani proti"
 
-#: server.js:10610
+#: server.js:10916
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player}, neuvedl jsi odpověď"
 
-#: server.js:10611
+#: server.js:10917
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "Použití: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:10625
+#: server.js:10931
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player}, tvůj hlas pro „{action}“ byl zaznamenán"
 
-#: server.js:10626
+#: server.js:10932
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player}, tvůj hlas proti „{action}“ byl zaznamenán"
 
-#: server.js:10628
+#: server.js:10934
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player}, v hlasování „{action} {target}“ jsi už hlasoval"
 
-#: server.js:10632
+#: server.js:10938
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player}, při hlasování „{action} {target}“ došlo k chybě"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:10643
+#: server.js:10949
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player}, momentálně nemáš oprávnění spustit /veto"
 
-#: server.js:10651
+#: server.js:10957
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player}, momentálně neprobíhá žádné hlasování, které by šlo vetovat"
 
-#: server.js:10654
+#: server.js:10960
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player}, zrušil jsi hlasování „{action} {target}“"
 
-#: server.js:10660
+#: server.js:10966
 msgid "The poll was cancelled by {player}"
 msgstr "Hlasování zrušil {player}"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:10670
+#: server.js:10976
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player}, momentálně nemáš oprávnění spustit /poll"
 
-#: server.js:10690
+#: server.js:10996
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "Právě probíhá hlasování „{action} {target}“"
 
-#: server.js:10693
+#: server.js:10999
 msgid "Unable to start a new poll until the current one is over"
 msgstr "Nové hlasování nelze zahájit, dokud neskončí současné"
 
-#: server.js:10698
+#: server.js:11004
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
 msgstr "Nové hlasování nelze zahájit. Nehraje dost registrovaných hráčů."
 
-#: server.js:10702
+#: server.js:11008
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr "Potřeba dalších hráčů: alespoň {required}, k dispozici: {others}."
 
-#: server.js:10703
+#: server.js:11009
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr "Potřeba dalších hráčů: alespoň {required}, k dispozici: {others}."
 
-#: server.js:10705
+#: server.js:11011
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr "Potřeba dalších hráčů: alespoň {required}, k dispozici: {others}."
 
-#: server.js:10707
+#: server.js:11013
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
 msgstr "Potřeba dalších hráčů: alespoň {required}, k dispozici: {others}."
 
-#: server.js:10717
+#: server.js:11023
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll: chybná syntaxe, je potřeba argument."
 
-#: server.js:10723
+#: server.js:11029
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player}, pro hlasování [{action}] nebyl zadán cíl"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:10725
+#: server.js:11031
 msgid "Usage: /poll {action} target"
 msgstr "Použití: /poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:10730
+#: server.js:11036
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player}, na tomto serveru nesmíš použít /poll {action}"
 
-#: server.js:10738
+#: server.js:11044
 msgid "The player specified for a {action} vote is not here"
 msgstr "Hráč zadaný pro hlasování „{action}“ tu není"
 
-#: server.js:10742
+#: server.js:11048
 msgid "You can't kill an observer!"
 msgstr "Pozorovatele nelze zabít!"
 
-#: server.js:10748
+#: server.js:11054
 msgid "{player} is protected from being polled against."
 msgstr "{player} je chráněn proti hlasování."
 
-#: server.js:10780
+#: server.js:11086
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "{player}, hlasování „{action}“ teď nemůžeš vyvolat"
 
-#: server.js:10785
+#: server.js:11091
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player} vyvolal hlasování „{action} {target}“"
 
-#: server.js:10793
+#: server.js:11099
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
@@ -4694,7 +4759,7 @@ msgstr ""
 "Dostupní hráči: {available}, k přijetí chybí hlasů pro: {needed} "
 "({percentage} %)"
 
-#: server.js:10794
+#: server.js:11100
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4702,7 +4767,7 @@ msgstr ""
 "Dostupní hráči: {available}, k přijetí chybí hlasů pro: {needed} "
 "({percentage} %)"
 
-#: server.js:10797
+#: server.js:11103
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
@@ -4710,7 +4775,7 @@ msgstr ""
 "Dostupní hráči: {available}, k přijetí chybí hlasů pro: {needed} "
 "({percentage} %)"
 
-#: server.js:10798
+#: server.js:11104
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4718,451 +4783,451 @@ msgstr ""
 "Dostupní hráči: {available}, k přijetí chybí hlasů pro: {needed} "
 "({percentage} %)"
 
-#: server.js:10803
+#: server.js:11109
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "Tvůj hlas se z neznámého důvodu nepodařilo automaticky odevzdat"
 
-#: server.js:10831
+#: server.js:11137
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr ""
 "Dostal jsi dočasný ban, protože dost hráčů hlasovalo pro tvé odstranění"
 
-#: server.js:10837
+#: server.js:11143
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "Byl jsi vyhozen, protože dost hráčů hlasovalo pro tvé odstranění"
 
-#: server.js:10843
+#: server.js:11149
 msgid "You have been killed due to sufficient votes"
 msgstr "Byl jsi zabit na základě hlasování"
 
-#: server.js:10866
+#: server.js:11172
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
 msgstr ""
 "Začalo hlasování „{action} {target}“. Na hlasování mají hráči {seconds} s."
 
-#: server.js:10874
+#: server.js:11180
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "Do konce hlasování „{action} {target}“ zbývá {seconds} s."
 
-#: server.js:10882
+#: server.js:11188
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "Sešlo se dost hlasů, „{action} {target}“ proběhne předčasně."
 
-#: server.js:10883
+#: server.js:11189
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr "Sešlo se dost hlasů, všechny nepoužité vlajky se předčasně resetují."
 
-#: server.js:10899
+#: server.js:11205
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "Výsledek hlasování: pro {yes}, proti {no}, zdrželo se {abstain}"
 
-#: server.js:10907
+#: server.js:11213
 msgid "The poll to {action} {target} was not successful"
 msgstr "Hlasování „{action} {target}“ neuspělo"
 
-#: server.js:10916
+#: server.js:11222
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
 msgstr "Hlasování skončilo úspěšně. {target} dostane dočasný ban."
 
-#: server.js:10917
+#: server.js:11223
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "Hlasování skončilo úspěšně. {target} bude vyhozen."
 
-#: server.js:10918
+#: server.js:11224
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "Hlasování skončilo úspěšně. {target} bude zabit."
 
-#: server.js:10921
+#: server.js:11227
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
 msgstr "Hlasování skončilo úspěšně. Následuje „{action}“: {target}."
 
-#: server.js:10929
+#: server.js:11235
 msgid "{target} has been kicked."
 msgstr "{target} byl vyhozen."
 
-#: server.js:10930
+#: server.js:11236
 msgid "{target} has been killed."
 msgstr "{target} byl zabit."
 
-#: server.js:10932
+#: server.js:11238
 msgid "{target} has been {action}"
 msgstr "Provedeno „{action}“: {target}"
 
-#: server.js:10949
+#: server.js:11255
 msgid "{player} ver: {version}"
 msgstr ""
 
-#: server.js:10955
+#: server.js:11261
 msgid "Player not found."
 msgstr "Hráč nenalezen."
 
-#: server.js:10986
+#: server.js:11292
 msgid "Countdown cancelled by {player}."
 msgstr "Odpočet zrušil {player}."
 
-#: server.js:10986
+#: server.js:11292
 msgid "Countdown cancelled"
 msgstr "Odpočet zrušen"
 
-#: server.js:11012
+#: server.js:11318
 msgid "No match is running to pause"
 msgstr "Neběží žádný zápas, který by šel pozastavit"
 
-#: server.js:11020
+#: server.js:11326
 msgid "No paused match to resume"
 msgstr "Žádný pozastavený zápas k pokračování"
 
-#: server.js:11027
+#: server.js:11333
 msgid "There is no running countdown to cancel"
 msgstr "Neběží žádný odpočet ke zrušení"
 
-#: server.js:11035
+#: server.js:11341
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "Použití: /countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:11040
+#: server.js:11346
 msgid "There is a countdown already in progress"
 msgstr "Odpočet už běží"
 
-#: server.js:11044
+#: server.js:11350
 msgid "A game is already in progress"
 msgstr "Hra už probíhá"
 
-#: server.js:11048 server.js:11051
+#: server.js:11354 server.js:11357
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "Odpočet nastaven na {seconds} místo {asked}"
 
-#: server.js:11060
+#: server.js:11366
 msgid "Countdown started by {player}."
 msgstr "Odpočet spustil {player}."
 
-#: server.js:11061
+#: server.js:11367
 msgid "Match begins in about {duration}"
 msgstr "Zápas začne přibližně za {duration}"
 
-#: server.js:11069
+#: server.js:11375
 msgid "The match has started!...Good Luck Teams!"
 msgstr "Zápas začal!...Hodně štěstí, týmy!"
 
-#: server.js:11073
+#: server.js:11379
 msgid "Start your engines!......"
 msgstr "Nastartujte motory!......"
 
-#: server.js:11075
+#: server.js:11381
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:11087
+#: server.js:11393
 msgid "No match is running"
 msgstr "Neběží žádný zápas"
 
-#: server.js:11099
+#: server.js:11405
 msgid "Usage: /say <message>"
 msgstr "Použití: /say <message>"
 
-#: server.js:11115
+#: server.js:11421
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "Použití: /mute <#slot|PlayerName>"
 
-#: server.js:11121
+#: server.js:11427
 msgid "\"{player}\" is now muted"
 msgstr "„{player}“ je nyní umlčen"
 
-#: server.js:11122
+#: server.js:11428
 msgid "You have been muted by an operator"
 msgstr "Operátor tě umlčel"
 
-#: server.js:11131
+#: server.js:11437
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "Použití: /unmute <#slot|PlayerName>"
 
-#: server.js:11137
+#: server.js:11443
 msgid "\"{player}\" is no longer muted"
 msgstr "„{player}“ už není umlčen"
 
-#: server.js:11138
+#: server.js:11444
 msgid "You are no longer muted"
 msgstr "Už nejsi umlčen"
 
-#: server.js:11146
+#: server.js:11452
 msgid "Nobody is muted"
 msgstr "Nikdo není umlčen"
 
-#: server.js:11259
+#: server.js:11565
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "Použití: /flag drop [#slot|PlayerName]"
 
-#: server.js:11266
+#: server.js:11572
 msgid "You are not carrying a flag"
 msgstr "Neneseš žádnou vlajku"
 
-#: server.js:11267
+#: server.js:11573
 msgid "\"{player}\" is not carrying a flag"
 msgstr "„{player}“ nenese žádnou vlajku"
 
-#: server.js:11276
+#: server.js:11582
 msgid "Dropped {flag} from \"{player}\""
 msgstr "„{player}“: vlajka {flag} shozena"
 
-#: server.js:11277
+#: server.js:11583
 msgid "Your {flag} flag was dropped"
 msgstr "Tvá vlajka {flag} byla shozena"
 
-#: server.js:11291
+#: server.js:11597
 msgid "{count} flags sent up"
 msgstr "Vlajky vyslané vzhůru: {count}"
 
-#: server.js:11301
+#: server.js:11607
 msgid "{count} flags reset"
 msgstr "Resetované vlajky: {count}"
 
-#: server.js:11306
+#: server.js:11612
 msgid "No flags are in the world"
 msgstr "Ve světě nejsou žádné vlajky"
 
-#: server.js:11324
+#: server.js:11630
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "Použití: /flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:11331
+#: server.js:11637
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take: hráč ({player}) nemá vlajku"
 
-#: server.js:11340
+#: server.js:11646
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin} vzal vlajku {flag}/{slot} hráči {player}"
 
-#: server.js:11352
+#: server.js:11658
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "Použití: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:11369
+#: server.js:11675
 msgid "flag {flag} is not in this world"
 msgstr "vlajka {flag} v tomto světě není"
 
-#: server.js:11376 server.js:11428
+#: server.js:11682 server.js:11734
 msgid "you may need to use the force"
 msgstr "možná bude třeba použít force"
 
-#: server.js:11383
+#: server.js:11689
 msgid "flag {flag} is an empty slot"
 msgstr "vlajka {flag} je prázdný slot"
 
-#: server.js:11389
+#: server.js:11695
 msgid "bad flag type"
 msgstr "chybný typ vlajky"
 
-#: server.js:11425
+#: server.js:11731
 msgid "flag type not found"
 msgstr "typ vlajky nenalezen"
 
-#: server.js:11434
+#: server.js:11740
 msgid "An observer has no tank to carry a flag"
 msgstr "Pozorovatel nemá tank, který by nesl vlajku"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:11441
+#: server.js:11747
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give: hráč ({player}) není naživu"
 
-#: server.js:11468
+#: server.js:11774
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin} dal vlajku {flag}/{slot} hráči {player}"
 
-#: server.js:11495
+#: server.js:11801
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "Použití: /mv [player] <x,y> [facing]"
 
-#: server.js:11510
+#: server.js:11816
 msgid "An observer has no tank to move"
 msgstr "Pozorovatel nemá tank, kterým by šlo pohnout"
 
-#: server.js:11553
+#: server.js:11859
 msgid "Nowhere to stand at {x},{y}"
 msgstr "Na {x},{y} není kde stát"
 
-#: server.js:11620
+#: server.js:11926
 msgid "Checking another player's position requires operator status"
 msgstr "Zjistit pozici jiného hráče může jen operátor"
 
-#: server.js:11626
+#: server.js:11932
 msgid "Usage: /pos [player]"
 msgstr "Použití: /pos [player]"
 
-#: server.js:11632
+#: server.js:11938
 msgid "An observer has no tank position"
 msgstr "Pozorovatel nemá pozici tanku"
 
-#: server.js:11640
+#: server.js:11946
 msgid "You are at {position} facing {bearing}"
 msgstr "Jsi na {position}, směr {bearing}"
 
-#: server.js:11641
+#: server.js:11947
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "„{player}“ je na {position}, směr {bearing}"
 
-#: server.js:12126
+#: server.js:12432
 msgid "All shots now ricochet"
 msgstr "Všechny střely se teď odrážejí"
 
-#: server.js:12126
+#: server.js:12432
 msgid "Shots no longer ricochet"
 msgstr "Střely se už neodrážejí"
 
-#: server.js:12309
+#: server.js:12615
 msgid "usage: set <name> [<value>]"
 msgstr "použití: set <name> [<value>]"
 
-#: server.js:12310
+#: server.js:12616
 msgid "bzo's own: {variables}"
 msgstr "vlastní v bzo: {variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:12330
+#: server.js:12636
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set selhal, důvod: proměnná {name} neexistuje"
 
-#: server.js:12331 server.js:12365
+#: server.js:12637 server.js:12671
 msgid "variable {name} does not exist"
 msgstr "proměnná {name} neexistuje"
 
-#: server.js:12335
+#: server.js:12641
 msgid "{name} is {value}"
 msgstr "{name} je {value}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:12340
+#: server.js:12646
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set selhal, důvod: do proměnné {name} nelze zapisovat"
 
-#: server.js:12346
+#: server.js:12652
 msgid "{name} set"
 msgstr "{name} nastaveno"
 
-#: server.js:12347
+#: server.js:12653
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "Oznámení o změně proměnné od {player}: set {name} {value}"
 
-#: server.js:12357
+#: server.js:12663
 msgid "usage: reset <name>"
 msgstr "použití: reset <name>"
 
-#: server.js:12368
+#: server.js:12674
 msgid "variable {name} is not writeable"
 msgstr "do proměnné {name} nelze zapisovat"
 
-#: server.js:12374
+#: server.js:12680
 msgid "all variables reset"
 msgstr "všechny proměnné resetovány"
 
-#: server.js:12375
+#: server.js:12681
 msgid "{name} reset"
 msgstr "{name} resetováno"
 
-#: server.js:12379
+#: server.js:12685
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "Oznámení o resetu proměnné od {player}: reset {name}"
 
-#: server.js:12407
+#: server.js:12713
 msgid "No command starting with {prefix}"
 msgstr "Žádný příkaz nezačíná na {prefix}"
 
-#: server.js:12421
+#: server.js:12727
 msgid "The {command} command is only for players in the game"
 msgstr ""
 
-#: server.js:12427 server.js:12450
+#: server.js:12733 server.js:12756
 msgid "You do not have permission to run the {command} command"
 msgstr "Nemáš oprávnění spustit příkaz {command}"
 
-#: server.js:12501
+#: server.js:12807
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "Je nám líto, nesmíš mluvit!"
 
-#: server.js:12756
+#: server.js:13062
 msgid "You signed in as {player} on another device."
 msgstr "Na jiném zařízení ses přihlásil jako {player}."
 
-#: server.js:12778
+#: server.js:13084
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr "{player} se přihlásil s tímto jménem, tvoje je teď {name}."
 
-#: server.js:15133
+#: server.js:15476
 msgid "Global login approved!"
 msgstr "Globální přihlášení schváleno!"
 
-#: server.js:15135
+#: server.js:15478
 msgid "Global login rejected, bad token."
 msgstr "Globální přihlášení zamítnuto, chybný token."
 
-#: server.js:15137
+#: server.js:15480
 msgid "This callsign is not registered."
 msgstr "Tato přezdívka není registrovaná."
 
-#: server.js:15138
+#: server.js:15481
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "Zaregistrovat ji můžeš na https://forums.bzflag.org/"
 
-#: server.js:15795
+#: server.js:16140
 msgid "{count} shots left"
 msgstr "Zbývající střely: {count}"
 
-#: server.js:15796
+#: server.js:16141
 msgid "1 shot left"
 msgstr "Zbývá 1 střela"
 
-#: server.js:16272
+#: server.js:16617
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "Promiň, na tomto serveru autopilot nepovolujeme."
 
-#: server.js:18375
+#: server.js:18720
 msgid "Server restarting: {reason}"
 msgstr "Restart serveru: {reason}"
 
-#: server.js:19812
+#: server.js:20157
 msgid "The pilots have not loaded"
 msgstr "Piloti se nenačetli"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:19824
+#: server.js:20169
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "Použití: /bot fill <0-{max}> [{pilots}]"
 
-#: server.js:19828
+#: server.js:20173
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "Pilot „{pilot}“ neexistuje; jeden z: {pilots}"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:19850
+#: server.js:20195
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "Použití: /bot add [{pilots}] [team] [count]"
 
-#: server.js:19871
+#: server.js:20216
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} pozastavil boty a autopiloty"
 
-#: server.js:19872
+#: server.js:20217
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} obnovil boty a autopiloty"
 
-#: server.js:19884
+#: server.js:20229
 msgid "Usage: /bot remove <name|all>"
 msgstr "Použití: /bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:19896
+#: server.js:20241
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5170,51 +5235,51 @@ msgstr ""
 "Použití: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
 
-#: server.js:19923
+#: server.js:20268
 msgid "Server shutting down"
 msgstr "Server se vypíná"
 
-#: server.js:19933
+#: server.js:20278
 msgid "Server restarting"
 msgstr "Server se restartuje"
 
-#: server.js:20183
+#: server.js:20528
 msgid "You have been kicked from the server for: {reason}"
 msgstr ""
 
-#: server.js:20184
+#: server.js:20529
 msgid "{player} was kicked for:{reason}"
 msgstr ""
 
-#: server.js:20493
+#: server.js:20838
 msgid "No Plug-ins loaded."
 msgstr ""
 
-#: server.js:20496
+#: server.js:20841
 msgid "Plug-ins loaded:"
 msgstr ""
 
-#: server.js:20505
+#: server.js:20850
 msgid "Usage: /loadplugin plug-in"
 msgstr ""
 
-#: server.js:20513 server.js:20524
+#: server.js:20858 server.js:20869
 msgid "Plug-in load failed."
 msgstr ""
 
-#: server.js:20521
+#: server.js:20866
 msgid "Plug-in loaded."
 msgstr ""
 
-#: server.js:20533
+#: server.js:20878
 msgid "Usage: /unloadplugin plug-in"
 msgstr ""
 
-#: server.js:20539
+#: server.js:20884
 msgid "Plug-In {name} unloaded."
 msgstr ""
 
-#: server.js:20542
+#: server.js:20887
 msgid "Plug-in {name} is not loaded."
 msgstr ""
 

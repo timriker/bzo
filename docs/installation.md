@@ -551,8 +551,11 @@ BZFlag's master ban list is fetched at startup and daily, as a BZFlag
 server's is, and applies beside the server's own bans; `/banlist` marks
 its entries `(m)`. `/masterban list|reload|flush` manages it.
 `"masterBans": false` turns it off, and `masterBanURL` names another list,
-or several. The Operator panel's Bans section lists both and adds or
-removes the server's own.
+or several. A server that lists on a bzo list server also follows that
+server's bans and its copy of the master list, in one file checked every
+15 minutes ([list-server.md](list-server.md#abuse-resistance)). The Operator panel's
+Bans section lists both and adds or removes the server's own, and so does
+`/list#bans` for an admin, where a ban's reason and length can be edited.
 
 ## Polls
 

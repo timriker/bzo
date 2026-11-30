@@ -154,7 +154,8 @@ function globMatcher(pattern) {
 }
 
 function createBanStore({ onChange = () => {}, now = () => Date.now() } = {}) {
-  // BZID to { bannedBy, reason, until (0 is forever), at }.
+  // BZID to { bannedBy, reason, until (0 is forever), at, callsign? }:
+  // `callsign` is who the BZID belongs to, where the banner knew.
   const idBans = new Map();
   // A mask's key (`parseBanMask`) to { mask, entry, bannedBy, reason, until, at }.
   const ipBans = new Map();
@@ -275,16 +276,28 @@ function createBanStore({ onChange = () => {}, now = () => Date.now() } = {}) {
     expire();
     return [...masterIpBans.values(), ...ipBans.values()].map((ban) => ({
       mask: ban.mask, bannedBy: ban.bannedBy, reason: ban.reason,
-      until: ban.until, at: ban.at, master: Boolean(ban.fromMaster),
+      until: ban.until, at: ban.at, master: Boolean(ban.fromMaster), source: ban.source || '',
+    }));
+  }
+
+  // Every BZID ban, master list's first, as `/list`'s Bans section shows them.
+  function idBanEntries() {
+    expire();
+    return [
+      ...[...masterIdBans].map(([bzid, ban]) => ({ bzid, ...ban, master: true })),
+      ...[...idBans].map(([bzid, ban]) => ({ bzid, ...ban, master: false })),
+    ].map(({ bzid, callsign = '', bannedBy, reason, until, at, master, source = '' }) => ({
+      bzid, callsign, bannedBy, reason, until, at, master, source,
     }));
   }
 
   // `minutes` 0 is forever.
-  function idBan(bzid, { bannedBy = '', minutes = 0, reason = '' } = {}) {
+  function idBan(bzid, { bannedBy = '', minutes = 0, reason = '', callsign = '' } = {}) {
     const id = String(bzid || '').trim();
     if (!id) return false;
     idBans.set(id, {
       bannedBy, reason, until: minutes > 0 ? now() + (minutes * 60000) : 0, at: now(),
+      ...(callsign ? { callsign: String(callsign) } : {}),
     });
     onChange();
     return true;
@@ -310,8 +323,9 @@ function createBanStore({ onChange = () => {}, now = () => Date.now() } = {}) {
     const matches = globMatcher(pattern);
     const lines = ['BZID Ban List', '-------------'];
     for (const [bzid, ban] of idBans) {
-      if (!matches(bzid) && !matches(ban.reason) && !matches(ban.bannedBy)) continue;
+      if (!matches(bzid) && !matches(ban.reason) && !matches(ban.bannedBy) && !matches(ban.callsign || '')) continue;
       let line = /[ \t]/.test(bzid) ? `"${bzid}"` : bzid;
+      if (ban.callsign) line += ` (${ban.callsign})`;
       const remaining = ban.until ? (ban.until - now()) / 1000 : Infinity;
       if (remaining < 365 * 24 * 3600) line += ` (${(remaining / 60).toFixed(1)} minutes)`;
       if (ban.bannedBy) line += ` banned by: ${ban.bannedBy}`;
@@ -319,6 +333,32 @@ function createBanStore({ onChange = () => {}, now = () => Date.now() } = {}) {
       if (ban.reason) lines.push(`   reason: ${ban.reason}`);
     }
     return lines;
+  }
+
+  // Every ban this server follows, its own and the master lists', as one
+  // document other servers fetch and follow (`docs/list-server.md`, "Abuse
+  // resistance"). Each names its `source`: `ownSource` for this server's own,
+  // where the master list came from for the rest. No load times, so the
+  // document, and its ETag, changes only when a ban does.
+  function globalBanDocument({ ownSource = '' } = {}) {
+    expire();
+    const fields = (ban, source) => ({
+      bannedBy: ban.bannedBy || '', reason: ban.reason || '', until: ban.until || 0, source,
+    });
+    return {
+      ip: [
+        ...[...ipBans.values()].map((ban) => ({ mask: ban.mask, ...fields(ban, ownSource) })),
+        ...[...masterIpBans.values()].map((ban) => ({ mask: ban.mask, ...fields(ban, ban.source || '') })),
+      ],
+      id: [
+        ...[...idBans].map(([bzid, ban]) => ({
+          bzid, ...(ban.callsign ? { callsign: ban.callsign } : {}), ...fields(ban, ownSource),
+        })),
+        ...[...masterIdBans].map(([bzid, ban]) => ({
+          bzid, ...(ban.callsign ? { callsign: ban.callsign } : {}), ...fields(ban, ban.source || ''),
+        })),
+      ],
+    };
   }
 
   function serialize() {
@@ -340,6 +380,7 @@ function createBanStore({ onChange = () => {}, now = () => Date.now() } = {}) {
         reason: String(entry.reason || ''),
         until: Number(entry.until) || 0,
         at: Number(entry.at) || 0,
+        ...(entry.callsign ? { callsign: String(entry.callsign) } : {}),
       });
     }
     ipBans.clear();
@@ -360,10 +401,10 @@ function createBanStore({ onChange = () => {}, now = () => Date.now() } = {}) {
   }
 
   return {
-    idBan, idUnban, idBanned, listIdBans,
+    idBan, idUnban, idBanned, listIdBans, idBanEntries,
     ipBan, ipUnban, ipBanned, ipBanLines, listIpBans, ipBanRefusal, ipBanEntries,
     setMasterBans, masterBans,
-    serialize, load,
+    serialize, load, globalBanDocument,
   };
 }
 
