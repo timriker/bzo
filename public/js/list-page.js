@@ -453,7 +453,10 @@ function writeHash(params) {
 
 // `defaultSort` is the order a list arrives in, in the hash's own spelling; a
 // sort back to it leaves the hash, so a link carries only a choice.
-window.attachList = function attachList(listId, filterId, hashKey, defaultSort = '') {
+// `shuffleTies` orders rows a sort leaves tied at random, as upstream's server
+// list does (`ServerItem::getSortFactor`), so no hostname sorts itself up the
+// list: the empty servers arrive shuffled, and keep that order on a re-sort.
+window.attachList = function attachList(listId, filterId, hashKey, defaultSort = '', shuffleTies = false) {
   const wrap = document.getElementById(listId);
   if (!wrap) return;
   const list = wrap.querySelector('.srows');
@@ -515,6 +518,9 @@ window.attachList = function attachList(listId, filterId, hashKey, defaultSort =
   // first -- and names from A.
   if (head && list) {
     const directions = {};
+    // One draw per row per page view, as upstream draws one per server.
+    const draws = new Map(shuffleTies ? Array.from(list.children).map((item) => [item, Math.random()]) : []);
+    const tie = (a, b) => (draws.get(a) ?? 0) - (draws.get(b) ?? 0);
     const sortBy = (button, factor) => {
       // A header names the entry field it sorts by, so a new column is a
       // header and a field and no change here.
@@ -537,7 +543,7 @@ window.attachList = function attachList(listId, filterId, hashKey, defaultSort =
           return String(left || '').localeCompare(String(right || ''), undefined,
             { numeric: true, sensitivity: 'base' }) * factor;
         }
-        return ((Number(left) || 0) - (Number(right) || 0)) * factor;
+        return ((Number(left) || 0) - (Number(right) || 0)) * factor || tie(a, b);
       }).forEach((item) => { list.appendChild(item); });
       Array.from(head.querySelectorAll('button')).forEach((other) => {
         other.classList.toggle('active', other === button);
@@ -567,6 +573,19 @@ window.attachList = function attachList(listId, filterId, hashKey, defaultSort =
       const button = Array.from(head.querySelectorAll('button[data-field]'))
         .find((candidate) => candidate.dataset.field === field);
       if (button) sortBy(button, linkedSort.startsWith('-') ? -1 : 1);
+    } else if (shuffleTies) {
+      // The server's order breaks ties by name. Redo it with the draw instead:
+      // people at the controls first, then everyone else there -- observers
+      // and bots -- then chance.
+      const rank = (item) => {
+        const entry = entryFor(item.firstElementChild);
+        return [entry.nt || 0, -(entry.p || 0), -(entry.tc || []).reduce((sum, n) => sum + (n || 0), 0)];
+      };
+      Array.from(list.children).sort((a, b) => {
+        const left = rank(a);
+        const right = rank(b);
+        return (left[0] - right[0]) || (left[1] - right[1]) || (left[2] - right[2]) || tie(a, b);
+      }).forEach((item) => { list.appendChild(item); });
     }
   }
 
@@ -617,8 +636,8 @@ document.addEventListener('click', (e) => {
 
 // The server lists arrive with the most players first, the maps by name, and
 // the replays in no order a header gives.
-window.attachList('serverList', 'serverFilter', 'bzflag', '-p');
-window.attachList('bzoServerList', 'bzoServerFilter', 'bzo', '-p');
+window.attachList('serverList', 'serverFilter', 'bzflag', '-p', true);
+window.attachList('bzoServerList', 'bzoServerFilter', 'bzo', '-p', true);
 // The maps list is the same shell as a server list, so it is the same code.
 window.attachList('mapList', 'mapFilter', 'maps', 'n');
 // And so is the replays list, for the same reason.
