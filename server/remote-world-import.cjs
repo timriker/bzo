@@ -494,6 +494,7 @@ const GUEST_REPLIES = Object.freeze([
 // eslint-disable-next-line no-control-regex
 const ANSI_COLOUR = /\x1b\[[0-9;]*m/g;
 const BANNED_REJECTS = new Set([0x0009, 0x000A, 0x000B]);
+const REJECT_BAD_REQUEST = 0x0000;
 const REJECT_NOT_ABOUT_GUESTS = new Set([
   0x0004, // RejectTeamFull
   0x0005, // RejectServerFull
@@ -571,12 +572,22 @@ async function enterAndProbe(socket, readFrame, selfId, probe = null,
     guest.bannedDetail = rejectText;
     guest.bannedCode = rejectCode;
   }
+  // A bzo server whose world can't be sent to BZFlag clients turns every one
+  // away with RejectBadRequest and says so: nothing about guests, who can
+  // watch it in a browser.
+  const worldNotSent = gone && rejectCode === REJECT_BAD_REQUEST && /can't be sent to BZFlag clients/i.test(rejectText);
+  // What the refusal said, so a "no" says why.
+  const refused = rejectCode === null ? 'removed on joining'
+    : `rejected, code ${rejectCode}${rejectText ? `: ${rejectText.slice(0, 120)}` : ''}`;
   if (accepted && !gone) {
     guest.watch = 'yes';
     guest.watchDetail = '';
+  } else if (worldNotSent) {
+    guest.watch = 'unknown';
+    guest.watchDetail = 'its world is not sent to BZFlag clients';
   } else if (gone && !REJECT_NOT_ABOUT_GUESTS.has(rejectCode)) {
     guest.watch = 'no';
-    guest.watchDetail = rejectCode === null ? 'removed on joining' : `rejected, code ${rejectCode}`;
+    guest.watchDetail = refused;
   } else {
     guest.watch = 'unknown';
     guest.watchDetail = gone ? `rejected, code ${rejectCode}` : 'no answer';
@@ -703,6 +714,35 @@ function probeGuestAccess(host, port, { spawn = false, motto, timeout = 20000 } 
           throw new Error(`protocol ${version} (bzo speaks ${PROTOCOL_VERSION})`);
         }
         if (playerId === 0xff) throw new Error('rejected (full, banned, or closed)');
+        // The world's hash first, as a client asks before it joins: bzo turns
+        // away a join that hasn't (`joined before the world`), and bzfs
+        // doesn't mind either way. Any MsgCacheURL ahead of the hash is
+        // skipped; a server that answers neither is asked to join anyway.
+        sendFrame(socket, 'wh');
+        const hashBy = Date.now() + 5000;
+        for (;;) {
+          let timer = null;
+          const frame = await Promise.race([
+            readFrame(),
+            new Promise((res) => { timer = setTimeout(() => res(null), Math.max(0, hashBy - Date.now())); }),
+          ]).finally(() => clearTimeout(timer));
+          if (!frame || frame.code === 'wh') break;
+          // Refused at the hash: a bzo server whose world can't be sent to
+          // BZFlag clients does that, which says nothing about guests.
+          if (frame.code === 'rj') {
+            const text = frame.payload?.length > 2
+              ? frame.payload.toString('latin1', 2).replace(/\0.*$/s, '').replace(ANSI_COLOUR, '').trim() : '';
+            const code = frame.payload?.length >= 2 ? frame.payload.readUInt16BE(0) : null;
+            if (/can't be sent to BZFlag clients/i.test(text)) {
+              done(null, { watch: 'unknown', watchDetail: 'its world is not sent to BZFlag clients' });
+            } else {
+              done(null, BANNED_REJECTS.has(code)
+                ? { banned: true, bannedDetail: text, bannedCode: code }
+                : { watch: 'no', watchDetail: `rejected, code ${code}${text ? `: ${text.slice(0, 120)}` : ''}` });
+            }
+            return;
+          }
+        }
         const { guest, serverVersion, variables } =
           await enterAndProbe(socket, readFrame, playerId, { chat: true, spawn }, { motto });
         // The version and the variables ride on the answers; the tracker takes
