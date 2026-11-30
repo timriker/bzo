@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.4.29] - 2026-11-30
+
 ### Added
 - `/list` has a Bans section for a server's admins: add, edit or lift the
   server's own bans, beside the shared lists it follows, shown read-only
