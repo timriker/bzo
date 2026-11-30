@@ -276,6 +276,7 @@ const MESSAGE_HANDLERS = Object.freeze({
   addBan: handleAddBan,
   removeBan: handleRemoveBan,
   reloadMasterBans: handleReloadMasterBans,
+  pageVisible: handlePageVisible,
 });
 const {
   SESSION_COOKIE_NAME,
@@ -9751,9 +9752,10 @@ let remoteCommandSerial = 0;
 async function runRemoteCommand(line, { callsign, bzid = '', admin = false, via = 'elsewhere' }) {
   const text = String(line || '').trim();
   if (!text.startsWith('/')) return ['A command starts with /'];
-  if (bzid && bans.idBanned(bzid)) {
+  const ban = bzid ? bans.idBanned(bzid) : null;
+  if (ban) {
     log(`[CMD] "${callsign}" via ${via}: ${text} -- refused, banned`);
-    return ['You are banned from this server'];
+    return [`You are banned from this server. ${banSummary(ban, l10n.translator('en'))}`];
   }
   const replies = [];
   const remote = {
@@ -15604,10 +15606,32 @@ function applyNativeDeath(victim, body, translator) {
 // when it returns -- a burst of joins is two ADDs, not one each.
 let bzflagListInFlight = false;
 let bzflagListQueued = null;
+
+// Whether this world can be sent to BZFlag clients: null until the build
+// that starts once the server is ready has finished. Built then rather than
+// on the first client's request, so no client and no list check waits on
+// it, and nothing is ADDed to BZFlag's list until it is there to send.
+let bzflagWorldReady = null;
+serverReady.then(() => {
+  if (!bzflagServer || !LISTEN_IS_BZFLAG) return;
+  Promise.resolve(getBzflagWorld()).then((world) => {
+    bzflagWorldReady = Boolean(world);
+    if (!world) {
+      log('[BZFLAG] not on BZFlag\'s list: this world can\'t be sent to BZFlag clients');
+      return;
+    }
+    if (bzoListing === 'ok') publishToBzflagListServer('boot');
+  }, (error) => {
+    bzflagWorldReady = false;
+    logError(`[BZFLAG] not on BZFlag's list: the world did not build (${error.message})`);
+  });
+});
+
 function publishToBzflagListServer(reason) {
   if (!bzflagServer || !LISTEN_IS_BZFLAG || !bzflagPublicAddr || !BZFLAG_PUBLIC_KEY) return;
-  // Only a server its bzo list takes is on BZFlag's (`bzoListing`).
-  if (reason !== 'shutdown' && bzoListing !== 'ok') return;
+  // Only a server its bzo list takes, with a world BZFlag clients can have,
+  // is on BZFlag's list (`bzoListing`, `bzflagWorldReady`).
+  if (reason !== 'shutdown' && (bzoListing !== 'ok' || bzflagWorldReady !== true)) return;
   if (bzflagListInFlight && reason !== 'shutdown') {
     bzflagListQueued = reason;
     return;
@@ -20037,11 +20061,20 @@ function scheduleBotReconcile() {
   }, 0);
 }
 
+// Someone the bots should play for: anyone who has joined, as player or
+// observer, or a visitor whose page is showing the game behind its join
+// dialog. A visitor's tab in the background (`pageVisible`) doesn't count,
+// so a page left open somewhere doesn't keep the bots hunting.
 function hasRealConnection() {
   for (const player of players.values()) {
-    if (isRealPlayer(player)) return true;
+    if (isRealPlayer(player) && (player.joined || !player.pageHidden)) return true;
   }
   return false;
+}
+
+// The client's `visibilitychange`, sent on connect and on each change.
+function handlePageVisible(player, ws, message) {
+  player.pageHidden = message.visible === false;
 }
 
 setInterval(() => {

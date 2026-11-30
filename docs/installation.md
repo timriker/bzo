@@ -511,8 +511,9 @@ The server can keep its game at a size with bots of its own:
 ```
 
 That is four players: a bot for each place people leave empty, and none once
-four people are playing. Observers watch rather than take a place. With nobody
-connected the bots idle until somebody arrives. `pilot` is `roger` (upstream's
+four people are playing. Observers watch rather than take a place. The bots
+idle until somebody joins or has the page open in front of them; a tab left
+in the background doesn't wake them. `pilot` is `roger` (upstream's
 autopilot), `ace`, or `idle`: a bot that never drives, turns or fires, and
 goes only where the world carries it -- a target, or a model on show.
 `model` is the tank model every bot joins in, any id the tank picker offers

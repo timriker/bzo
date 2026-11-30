@@ -5146,6 +5146,15 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) maybeSendPendingJoinRequest();
 });
 
+// Whether this page is showing the game, for the server's bots: they rest
+// while every visitor who hasn't joined has the tab in the background. In XR
+// the flat page reads hidden while the headset shows the game.
+function sendPageVisible() {
+  if (ws?.readyState !== WebSocket.OPEN) return;
+  sendToServer({ type: 'pageVisible', visible: !document.hidden || isXREnabled() });
+}
+document.addEventListener('visibilitychange', sendPageVisible);
+
 // What is left of updatePauseCountdown (playing.cxx:6863) once the server owns
 // the countdown itself: upstream's own guard on a tank that is no longer alive,
 // and the alert that counts the rest of it down where the eye is.
@@ -8630,6 +8639,7 @@ function connectToServer() {
     showMessage(t('Connected to server!'));
     debugLog(`ws.open host=${window.location.host} protocol=${window.location.protocol}`);
     flushDebugPacketQueue();
+    sendPageVisible();
     setLoadingOverlayState({
       visible: true,
       progress: 0.02,
