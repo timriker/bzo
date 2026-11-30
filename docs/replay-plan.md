@@ -24,7 +24,7 @@ bzfs messages.
 
 ## What has been tested
 
-On the local bzfs (port 5155):
+On the local bzfs (port 4154):
 
 - An admin observer started recording with `/record file robots1`. Four
   native robots supplied the game: `bzflag -solo 4` under `xvfb-run`, with its

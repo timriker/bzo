@@ -38,7 +38,7 @@ game's `/list` row links to `https://bz.rikers.org:5156/`.
 
 A game can set what a single server sets today (style, shots, bots,
 plugins); anything it leaves out comes from the top level. 5154 stays the
-default game; 5155 is the reference bzfs.
+default game; 4154 is the reference bzfs.
 
 `/list` shows one row per game, as if each were its own server: its own
 list server entry (`host:port`) for BZFlag clients, and a bzo link to the
@@ -246,25 +246,38 @@ lists it: `server.js`'s top-level game state (`OBSTACLES`,
 declarations, so sorting process state from game state is most of the
 work. In steps:
 
-1. One `Game` holding today's globals, still one map. No behavior change.
-   This is the large, mechanical part.
-2. Per-game logger: each game writes `logs/<map>.log`. Process-wide events
+1. **Find the memory growth first.** RSS climbs for hours and isn't fully
+   explained ("Measured"). Log the bot worker's own `process.memoryUsage()`
+   and see whether it levels off. A leak multiplied by games is the one
+   thing that would change this plan, and it is worth fixing on one map.
+2. **Inventory.** Sort `server.js`'s ~500 top-level declarations into
+   process and game, and note which of the 59 `server/*.cjs` modules read
+   game state. The list belongs in this plan; step 3 follows it.
+3. **One `Game`, still one map.** Move game state into it a subsystem at a
+   time -- world; players and teams; flags and shots; match clock and
+   scores; bots; replay recorder -- with `npm run check` after each. No
+   behavior change, so each is its own commit.
+4. Per-game logger: each game writes `logs/<map>.log`. Process-wide events
    (bans, list server, startup) stay in `server.log`.
-3. Plugin instances per game, as above.
-4. Per-game config: what a game may set (map, style, shots, bots, plugins)
-   over the process-wide `server.json`.
-5. Several games from `server.json`'s `games`, each with its own
-   `createBzflagServer` port, list registration and `/list` row, worlds
-   always loaded. bzo clients reach a game on its port. Test with hix,
-   hix_ad and TimeTrial.
-6. The map index keeps each map's effective settings and world hash; load
+5. Plugin instances per game, as above.
+6. Per-game config: what a game may set (map, style, shots, bots, plugins)
+   over the process-wide `server.json`. Settle here where scores,
+   `botStats` and saved replays go.
+7. **Several games** from `server.json`'s `games`, worlds always loaded.
+   Each has its own `createBzflagServer` port, BZFlag world and BZFlag ADD,
+   which waits for that game's world as the single game's does now. One
+   bzo list key covers the instance, since keys are per URL, and its report
+   carries a row per game for `/list`. bzo clients use each game's port.
+   Test with hix, hix-ad and TimeTrial, from a browser and from a real
+   BZFlag client.
+8. The map index keeps each map's effective settings and world hash; load
    worlds on demand and unload them when empty.
-7. Bots: a shared worker pool, route graphs cached on disk and dropped when
+9. Bots: a shared worker pool, route graphs cached on disk and dropped when
    unused, no bots on an empty game.
-8. List only populated games plus a few standing ones, once there are too
-   many to list; the join dialog becomes a game browser.
-9. Only if firewalls call for it: 443 for bzo clients, the game in the
-   path (`/hix`).
+10. List only populated games plus a few standing ones, once there are too
+    many to list; the join dialog becomes a game browser.
+11. Only if firewalls call for it: 443 for bzo clients, the game in the
+    path (`/hix`).
 
 ## Trade-offs
 
@@ -282,5 +295,3 @@ work. In steps:
 
 - Port range, and its firewall/`upnp` rules.
 - Cross-map chat: probably none, matching upstream.
-- Per-game scores, `botStats` and saved replays: one file per game, or one
-  keyed by game.

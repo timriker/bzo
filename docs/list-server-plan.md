@@ -82,10 +82,102 @@ Neither came up as a real need while building this -- they were open questions
 in the original design discussion, not requests from an actual operator.
 Worth adding if either becomes one.
 
+## A BZFlag list server
+
+The designated server answering bzfs and the BZFlag client as
+my.bzflag.org's `/db/` does, so either can be pointed at it. Neither needs
+an upstream change: bzfs takes `-publiclist <url>` and `-publickey <key>`
+(`CmdLineOptions.cxx:1057`), and the client takes `-list <url>` or the
+`list` BZDB variable (`bzflag.cxx:267`).
+
+On 2026-11-30 my.bzflag.org's list fell from 242 servers to 98 in a few
+hours, across 15 owners and every 2.4 build, including servers that still
+answered. A second list that bzfs and clients can be pointed at is the
+answer to that, beside everything bzo already does with the list.
+
+What each side sends (upstream source):
+
+- **bzfs ADD** (`ListServerConnection.cxx:374`), every 15 minutes
+  (`ListServerReAddTime`, `bzfs.cxx:84`) and on each join and part:
+  `nameport`, `version`, `gameinfo` (the ping packet as hex), `build`,
+  `key`, `advertgroups`, `title`, its `groups`, and `checktokens` -- each
+  joining player's `callsign@ip=token`. The reply is lines: `TOKGOOD:
+  callsign:GROUP...` or `TOKBAD: callsign` per player, `BZID: id callsign`,
+  `OWNER: name`, or `ERROR: ...`. **Player sign-in rides on the ADD**: a
+  bzfs pointed here checks every global login through this server.
+- **bzfs REMOVE**: `nameport` and `key`.
+- **Client LIST** (`ServerList.cxx:273`): `version`, and `callsign` and
+  `password` when the player has one. The reply is one line per server:
+  `nameport version gameinfo ip title`.
+- **Client GETTOKEN** (`ServerAuth.cxx:37`): `callsign`, `password` and the
+  `nameport` it is about to join; the reply is `TOKEN: ...` or `NOTOK: ...`.
+
+What bzo would need:
+
+1. **Keys for bzfs.** The same `/list#keys` registration, given a
+   `host:port` rather than an https URL, owned by the signed-in BZID. It is
+   validated as the importer already reaches a server -- the BZFlag
+   handshake and a ping -- rather than by the bzo challenge, and the
+   nameport must resolve to the address that sends the ADD. bzfs passes it
+   as `-publickey`.
+2. **ADD, REMOVE and LIST** at a `/db/`-shaped URL, in upstream's reply
+   text. Entries expire as upstream's do when the ADDs stop. This
+   server's bans apply: an ADD from a banned address or owner gets
+   `ERROR:` with the reason.
+3. **Token checks passed through.** `checktokens` and `groups` go on to
+   my.bzflag.org's `CHECKTOKENS` and its `TOKGOOD`/`TOKBAD`/`BZID` lines
+   come back unchanged. Tokens are bzflag.org's, issued for the nameport,
+   so only bzflag.org can check them; bzo holds no accounts.
+4. **One list for clients.** LIST answers with this server's own bzfs
+   registrations and the bzo rows, plus the copy of my.bzflag.org's list
+   `/list` already keeps, so a client pointed here sees every server.
+5. **GETTOKEN, the hard part.** A client pointed here sends its bzflag.org
+   **password** here, for LIST and for every join's token. bzo would pass it
+   to my.bzflag.org and never keep it, but players would be trusting this
+   server with their passwords. Options: pass it through, documented; or
+   answer LIST without sign-in and send no tokens, so a client pointed here
+   joins as a guest. That is a decision before building it.
+
+Size: about one to two weeks. ADD/REMOVE/LIST and expiry a few days, bzfs
+keys and their validation a day or two, the token pass-through a day, and
+testing against the real bzfs and client (`/usr/games/bzfs`, `~/bzflag`'s
+2.4.33 build) the rest. Advertise groups (`advertgroups` other than
+EVERYONE) need the player's groups at LIST time, so they wait on the
+GETTOKEN decision.
+
+### Options if my.bzflag.org stays unreliable
+
+Possibilities, not decisions. Each keeps BZIDs as they are, since bans,
+groups, keys and links here are all keyed by BZID.
+
+- **Failover.** The list itself can fail over to this server's own copy
+  as soon as it exists (above). Sign-in can't, while bzflag.org alone holds
+  the accounts.
+- **A phpBB of our own, caching accounts.** If GETTOKEN passes through here
+  (option 5 above), each successful login could be kept in our own phpBB as
+  upstream keeps it -- the same BZID, callsign and groups, the password
+  stored only as phpBB's own hash, never in plain text. While my.bzflag.org
+  answers, it stays the authority; when it doesn't, this server checks
+  tokens and passwords against its copy. Only people who have signed in
+  through here are covered, and holding password hashes needs saying so
+  plainly to players first.
+- **Federated sign-in.** phpBB can link an account to an outside login --
+  Google and Facebook in its core OAuth support, GitHub, Apple, Matrix and
+  others through extensions or OpenID Connect -- so a player could sign in
+  without a bzflag.org password at all. The linked login maps to the same
+  BZID.
+- **Working on the current phpBB instead.** With access to bzflag.org's own
+  phpBB, the same things are simpler and safer done there: federation added
+  to the one account database, and a read-only replica of it here for
+  failover, rather than a second copy built up from logins. That keeps one
+  source of truth for BZIDs and groups, and no password ever passes through
+  bzo.
+
 ## Order of work
 
 1. **Presence and history**, behind the database decision, which availability-
    over-a-window is the test for.
+2. **A BZFlag list server**, above, once the GETTOKEN question is decided.
 
 Watch is built (above), ahead of this order rather than in it: it was wanted
 for testing, and it turned out to need no new policy -- only the map

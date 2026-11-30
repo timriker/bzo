@@ -240,7 +240,7 @@ while anyone is playing, and `/lagstats` ends with the latest for an admin.
 protocol and reports relay latency and server CPU per update:
 
 ```sh
-node scripts/bench-relay.mjs --port 5155 --pid "$(pgrep -x bzfs)"
+node scripts/bench-relay.mjs --port 4154 --pid "$(pgrep -x bzfs)"
 node scripts/bench-relay.mjs --port 5154 --pid "$(pgrep -f '^/usr/bin/node server.js')"
 ```
 
