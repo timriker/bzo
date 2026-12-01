@@ -6,6 +6,35 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
+### Added
+- One server can host several games: `games` in `server.json` names each
+  with its map and port, and a game takes any setting over the server's own.
+  Each is its own server to players: its own `/list` row, its own entry on
+  BZFlag's list, its own log in `data/logs`, and its own plugins. Sign-ins
+  and bans are shared, and signing in returns you to the game you were in.
+- `/bots` lets players choose how many places bots fill, up to the
+  server's own number: alone it applies at once, and with others it is a
+  quick vote of the people present.
+- `"ctf": false` plays a map with bases as team free-for-all, as BZFlag
+  does without `-c`.
+- `superFlags.allowed` takes `good` and `bad`, as BZFlag's `-f` does.
+
+### Changed
+- Bots come only when somebody joins and leave half a minute after the
+  last person does, freeing their memory between games.
+- With no bad flags in play, flag shaking and antidote flags are off, and
+  the lists no longer say they are on. `"antidoteFlags": false` and
+  `"disableBots": false` now override a map that turns them on.
+- Each list row's title ends with the map being played.
+- Logs moved to `data/logs`, beside the rest of a server's data.
+- A big map takes far less memory once it is loaded.
+
+### Fixed
+- A map's own variables, flags and teleporters now apply in every game,
+  not just the first.
+
 ## [1.4.30] - 2026-11-30
 
 ### Changed

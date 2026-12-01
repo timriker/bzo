@@ -1,6 +1,6 @@
 {
   "name": "bzo",
-  "version": "1.4.30",
+  "version": "1.5.0",
   "description": "Web based BZFlag like 3D multiplayer tank game, Battlezone Online",
   "main": "server.js",
   "scripts": {
