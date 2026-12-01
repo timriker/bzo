@@ -95,7 +95,7 @@ async function passAnubis(cache) {
     for (let second = 0; second < 90; second += 1) {
       await sleep(1000);
       const cookies = (await send('Network.getAllCookies')).cookies
-        .filter((cookie) => cookie.domain.endsWith('bzflag.org'));
+        .filter((cookie) => /^\.?(?:[\w-]+\.)*bzflag\.org$/.test(cookie.domain));
       if (cookies.some((cookie) => /anubis-auth/.test(cookie.name))) {
         socket.close();
         return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');

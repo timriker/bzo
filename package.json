@@ -125,7 +125,8 @@
   },
   "overrides": {
     "qs": "^6.16.1",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "tar": "^8.0.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
