@@ -827,10 +827,10 @@ export function normalizeShakeWins(count) {
 // number. Every other flag, and no flag at all, is the tank's own size.
 export function getTankDimensionScale(abbreviation) {
   switch (abbreviation) {
-    case 'O': return { length: flagTuning.obeseFactor, width: flagTuning.obeseFactor };
-    case 'T': return { length: flagTuning.tinyFactor, width: flagTuning.tinyFactor };
-    case 'TH': return { length: thiefTinyFactor, width: thiefTinyFactor };
-    case 'N': return { length: 1, width: flagTuning.narrowFactor };
+    case 'O': return { length: getFlagTuning().obeseFactor, width: getFlagTuning().obeseFactor };
+    case 'T': return { length: getFlagTuning().tinyFactor, width: getFlagTuning().tinyFactor };
+    case 'TH': return { length: flagEffects().thiefTinyFactor, width: flagEffects().thiefTinyFactor };
+    case 'N': return { length: 1, width: getFlagTuning().narrowFactor };
     default: return { length: 1, width: 1 };
   }
 }
@@ -983,7 +983,7 @@ export function usesNarrowHitBox(abbreviation) {
 // straight interpolation from the scale in hand to the one the flag asks for.
 export function getTankDimensionEase(fromScale, targetScale, elapsedSeconds) {
   if (!(elapsedSeconds >= 0)) return targetScale;
-  const { flagEffectTime } = flagTuning;
+  const { flagEffectTime } = getFlagTuning();
   if (!(flagEffectTime > 0) || elapsedSeconds >= flagEffectTime) return targetScale;
   const t = elapsedSeconds / flagEffectTime;
   return fromScale + ((targetScale - fromScale) * t);
@@ -1095,7 +1095,7 @@ const DEFAULT_SHOT_EFFECTS = Object.freeze({
   fireSound: 'fire',
 });
 
-const SHOT_EFFECTS = {
+const BASE_SHOT_EFFECTS = {
   F: rapidFireEffects(),
   MG: machineGunEffects(),
   L: laserEffects(),
@@ -1220,7 +1220,6 @@ function guidedMissileEffects(config = {}) {
   });
 }
 
-let burrowFactors = Object.freeze({ speed: BURROW_SPEED_AD, angVel: BURROW_ANGULAR_AD });
 
 // The rest of the world's flag numbers: `V` Velocity's `_velocityAd`, `QT`
 // Quick Turn's `_angularAd`, the size flags' `_tinyFactor`, `_obeseFactor` and
@@ -1252,42 +1251,76 @@ function buildFlagTuning(config = {}) {
     gmSize: positive(config.GM_SIZE, GM_SIZE),
   });
 }
-let flagTuning = buildFlagTuning();
+// Everything a world's config tunes here, built once per config.
+function buildFlagEffects(tuning = {}) {
+  const flagTuning = buildFlagTuning(tuning);
+  return {
+    shot: {
+      ...BASE_SHOT_EFFECTS,
+      MG: machineGunEffects(tuning),
+      L: laserEffects(tuning),
+      SW: shockWaveEffects(tuning),
+      GM: guidedMissileEffects(tuning),
+      F: rapidFireEffects(tuning),
+      TH: thiefEffects(tuning),
+    },
+    motion: {
+      ...BASE_MOTION_EFFECTS,
+      TH: Object.freeze({ ...DEFAULT_MOTION_EFFECTS, speedFactor: positive(tuning.THIEF_VEL_AD, THIEF_VEL_AD) }),
+      V: Object.freeze({ ...DEFAULT_MOTION_EFFECTS, speedFactor: flagTuning.velocityAd }),
+      QT: Object.freeze({ ...DEFAULT_MOTION_EFFECTS, angVelFactor: flagTuning.angularAd }),
+    },
+    flagTuning,
+    thiefTinyFactor: positive(tuning.THIEF_TINY_FACTOR, THIEF_TINY_FACTOR),
+    // Seconds, where the world states `_thiefDropTime`; null for upstream's
+    // own "_reloadTime * 0.5" (`getThiefDropReloadSeconds`).
+    thiefDropTime: Number.isFinite(tuning.THIEF_DROP_TIME) && tuning.THIEF_DROP_TIME >= 0
+      ? tuning.THIEF_DROP_TIME
+      : null,
+    burrowFactors: Object.freeze({
+      speed: positive(tuning.BURROW_SPEED_AD, BURROW_SPEED_AD),
+      angVel: positive(tuning.BURROW_ANGULAR_AD, BURROW_ANGULAR_AD),
+    }),
+  };
+}
+
+// A browser or a bot plays one world, configured here. A server hosting
+// several sets `useFlagEffectsSource` to the config of the game in hand, and
+// each config's effects are built the first time it is asked for, then again
+// whenever `configureFlagEffects` is handed that same config.
+let configuredEffects = null;
+let effectsSource = null;
+const effectsByConfig = new WeakMap();
+function flagEffects() {
+  const config = effectsSource?.();
+  if (!config || typeof config !== 'object') {
+    configuredEffects ??= buildFlagEffects();
+    return configuredEffects;
+  }
+  let effects = effectsByConfig.get(config);
+  if (!effects) {
+    effects = buildFlagEffects(config);
+    effectsByConfig.set(config, effects);
+  }
+  return effects;
+}
+
+export function useFlagEffectsSource(source) {
+  effectsSource = typeof source === 'function' ? source : null;
+}
 
 export function getFlagTuning() {
-  return flagTuning;
+  return flagEffects().flagTuning;
 }
-let thiefTinyFactor = THIEF_TINY_FACTOR;
-// Seconds, where the world states `_thiefDropTime`; null for upstream's own
-// "_reloadTime * 0.5" (`getThiefDropReloadSeconds`).
-let thiefDropTime = null;
 
 export function configureFlagEffects(config) {
-  const tuning = config || {};
-  SHOT_EFFECTS.MG = machineGunEffects(tuning);
-  SHOT_EFFECTS.L = laserEffects(tuning);
-  SHOT_EFFECTS.SW = shockWaveEffects(tuning);
-  SHOT_EFFECTS.GM = guidedMissileEffects(tuning);
-  SHOT_EFFECTS.F = rapidFireEffects(tuning);
-  SHOT_EFFECTS.TH = thiefEffects(tuning);
-  MOTION_EFFECTS.TH = Object.freeze({
-    ...DEFAULT_MOTION_EFFECTS, speedFactor: positive(tuning.THIEF_VEL_AD, THIEF_VEL_AD),
-  });
-  thiefTinyFactor = positive(tuning.THIEF_TINY_FACTOR, THIEF_TINY_FACTOR);
-  flagTuning = buildFlagTuning(tuning);
-  MOTION_EFFECTS.V = Object.freeze({ ...DEFAULT_MOTION_EFFECTS, speedFactor: flagTuning.velocityAd });
-  MOTION_EFFECTS.QT = Object.freeze({ ...DEFAULT_MOTION_EFFECTS, angVelFactor: flagTuning.angularAd });
-  thiefDropTime = Number.isFinite(tuning.THIEF_DROP_TIME) && tuning.THIEF_DROP_TIME >= 0
-    ? tuning.THIEF_DROP_TIME
-    : null;
-  burrowFactors = Object.freeze({
-    speed: positive(tuning.BURROW_SPEED_AD, BURROW_SPEED_AD),
-    angVel: positive(tuning.BURROW_ANGULAR_AD, BURROW_ANGULAR_AD),
-  });
+  const effects = buildFlagEffects(config || {});
+  configuredEffects = effects;
+  if (config && typeof config === 'object') effectsByConfig.set(config, effects);
 }
 
 export function getShotEffects(abbreviation) {
-  return SHOT_EFFECTS[abbreviation] || DEFAULT_SHOT_EFFECTS;
+  return flagEffects().shot[abbreviation] || DEFAULT_SHOT_EFFECTS;
 }
 
 // The shot that robs instead of killing, asked of the flag it was fired with.
@@ -1305,7 +1338,7 @@ export function stealsFlags(abbreviation) {
 // steal is the moment the flag is spent: putting it down by hand costs the same,
 // because upstream cannot tell the two apart and neither reading is unfair.
 export function getThiefDropReloadSeconds(shotLifetimeSeconds) {
-  return thiefDropTime ?? (shotLifetimeSeconds * THIEF_DROP_TIME_FACTOR);
+  return flagEffects().thiefDropTime ?? (shotLifetimeSeconds * THIEF_DROP_TIME_FACTOR);
 }
 
 // ShockWaveStrategy::update. The radius is a straight lerp from `_shockInRadius`
@@ -1315,7 +1348,7 @@ export function getThiefDropReloadSeconds(shotLifetimeSeconds) {
 // ends run this: the server to decide who it reached, the client to decide how
 // big to draw it.
 export function getShockWaveRadius(elapsed, lifetimeSeconds) {
-  const { shockInRadius, shockOutRadius } = SHOT_EFFECTS.SW;
+  const { shockInRadius, shockOutRadius } = flagEffects().shot.SW;
   if (!(lifetimeSeconds > 0)) return shockOutRadius;
   const t = Math.min(1, Math.max(0, elapsed / lifetimeSeconds));
   return shockInRadius + ((shockOutRadius - shockInRadius) * t);
@@ -1331,7 +1364,7 @@ export function getShockWaveRadius(elapsed, lifetimeSeconds) {
 // as it swells. See "Fewer options than BZFlag": bzo picks one of upstream's own
 // variants rather than inventing a third.
 export function getShockWaveAlpha(radius) {
-  const { shockInRadius, shockOutRadius } = SHOT_EFFECTS.SW;
+  const { shockInRadius, shockOutRadius } = flagEffects().shot.SW;
   const span = shockOutRadius - shockInRadius;
   const frac = span > 0 ? Math.min(1, Math.max(0, (radius - shockInRadius) / span)) : 1;
   return 0.75 - (0.5 * frac);
@@ -1479,7 +1512,7 @@ const DEFAULT_MOTION_EFFECTS = Object.freeze({
   momentum: false,
 });
 
-const MOTION_EFFECTS = {
+const BASE_MOTION_EFFECTS = {
   V: Object.freeze({ ...DEFAULT_MOTION_EFFECTS, speedFactor: VELOCITY_AD }),
   // Player::getMaxSpeed (Player.cxx:219) names Thief beside Velocity, and
   // `setDesiredSpeed` (LocalPlayer.cxx:1106) applies it the same way -- so it is
@@ -1498,7 +1531,7 @@ const MOTION_EFFECTS = {
 };
 
 export function getMotionEffects(abbreviation) {
-  return MOTION_EFFECTS[abbreviation] || DEFAULT_MOTION_EFFECTS;
+  return flagEffects().motion[abbreviation] || DEFAULT_MOTION_EFFECTS;
 }
 
 // The fastest a flag can ever move a tank, and the quickest it can ever turn
@@ -1508,7 +1541,7 @@ export function getMotionEffects(abbreviation) {
 // speed -- outside the window it is an ordinary tank.
 export function getMaxSpeedFactor(abbreviation) {
   const effects = getMotionEffects(abbreviation);
-  return effects.agility ? flagTuning.agilityAdVel : effects.speedFactor;
+  return effects.agility ? getFlagTuning().agilityAdVel : effects.speedFactor;
 }
 
 export function getMaxAngVelFactor(abbreviation) {
@@ -1724,7 +1757,7 @@ export function firesContinuously(abbreviation) {
 export function getSpeedFactor(abbreviation, previousFraction, requestedFraction, agilityStartedAt, now) {
   const effects = getMotionEffects(abbreviation);
   if (!effects.agility) return { factor: effects.speedFactor, agilityStartedAt };
-  const { agilityAdVel, agilityTimeWindow, agilityVelDelta } = flagTuning;
+  const { agilityAdVel, agilityTimeWindow, agilityVelDelta } = getFlagTuning();
   if ((now - agilityStartedAt) < agilityTimeWindow) {
     return { factor: agilityAdVel, agilityStartedAt };
   }
@@ -1753,7 +1786,7 @@ export function getGroundLimit(abbreviation) {
 // flag costs nothing and grants nothing.
 export function getBurrowFactors(abbreviation, y) {
   if (abbreviation !== 'BU' || !(y < 0)) return { speed: 1, angVel: 1 };
-  return burrowFactors;
+  return flagEffects().burrowFactors;
 }
 
 // Nothing about Burrow makes a tank harder to hit; it makes it *lower*. A tank
@@ -1807,7 +1840,7 @@ export function canRunOver(rollerFlag, victimFlag, rollerY, rollerZoned = false)
 // to run over things with.
 export function getRunOverRadius(victimFlag, rollerFlag, tankRadius) {
   return (tankRadius * getTankHitRadiusScale(victimFlag))
-    + (flagTuning.srRadiusMult * tankRadius * getTankHitRadiusScale(rollerFlag));
+    + (getFlagTuning().srRadiusMult * tankRadius * getTankHitRadiusScale(rollerFlag));
 }
 
 // And the distance it is compared against, which is not the plain one: upstream
@@ -1970,7 +2003,7 @@ export function getTeamFlagAbbreviation(colorIndex) {
 // addFlag settles its arc before it picks a type (FlagInfo.cxx:116), so a Shield
 // arrives like anything else and only leaves differently.
 export function getFlagThrownAltitude(abbreviation) {
-  const { flagAltitude } = flagTuning;
+  const { flagAltitude } = getFlagTuning();
   return abbreviation === 'SH' ? SHIELD_FLIGHT * flagAltitude : flagAltitude;
 }
 

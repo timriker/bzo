@@ -333,4 +333,27 @@ assert.equal(formatUnknownCommand('/kick bob please'), 'Unknown command [kick bo
 assert.equal(formatUnknownCommand('/nope'), 'Unknown command [nope]');
 assert.equal(formatUnknownCommand('/'), 'Unknown command []');
 
+// A poll with a minimum of its own (`/bots`): one vote besides the
+// starter's, and still a majority of those present.
+{
+  const { VotingArbiter } = require('../server/polls.cjs');
+  const arbiter = new VotingArbiter({ votesRequired: 2 });
+  assert.equal(arbiter.poll('bots to 0', 'a', 'change', 1, { votesRequired: 1 }), true);
+  arbiter.setAvailableVoters(2);
+  for (const name of ['a', 'b']) arbiter.grantSuffrage(name);
+  arbiter.voteYes('a');
+  assert.equal(arbiter.isPollSuccessful(), false, 'one of two is not a majority');
+  arbiter.voteYes('b');
+  assert.equal(arbiter.isPollSuccessful(), true, 'two of two carries it with one other vote');
+  arbiter.forgetPoll();
+  arbiter.pollers = [];
+  assert.equal(arbiter.poll('x', 'a', 'kick', 1), true);
+  for (const name of ['a', 'b']) arbiter.grantSuffrage(name);
+  arbiter.voteYes('a');
+  arbiter.voteYes('b');
+  assert.equal(arbiter.isPollSuccessful(), true, 'two votes meet upstream minimum of two');
+  arbiter.forgetPoll();
+  assert.equal(arbiter.pollVotesRequired, null, 'the minimum goes with the poll');
+}
+
 console.log('server command tests passed');

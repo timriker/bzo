@@ -120,6 +120,13 @@ Reported rather than measured, because only the instance can see its own
 weigh it is the download this whole arrangement exists to avoid. `/list`
 rounds them for display; `GET /api/list-server/list` carries the bytes.
 
+And `games`: one entry per other game the instance hosts (`games` in
+`server.json`), each with its `name`, its `port` and the same status fields
+as the main game's, less the instance's own `proxies` and `urls`. Each is
+called back at the key's URL on its port, as `urls` are, and once it answers
+with the key it is a row of its own, linked to that port. A row's title is
+the instance's title with the map's name after it, as on BZFlag's list.
+
 And `proxies`: one entry per real BZFlag server this instance carries a
 browser to (`docs/proxy.md`), each carrying that target's own counts, shot
 limit, style, option bits, title and reachability -- everything a native row

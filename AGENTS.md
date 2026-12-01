@@ -819,6 +819,37 @@ also takes the BZFlag port's UDP off the network -- BZFlag, WebTransport and
 WebRTC all reach it directly, never through the proxy -- so a public server
 binds every interface.
 
+### Several games in one process
+
+One process can host several games (`server.json`'s `games`,
+[installation.md](docs/installation.md#several-games),
+[multi-map-plan.md](docs/multi-map-plan.md)). Code is written once and runs
+for whichever game the work belongs to:
+
+- **`game`** (`server/game-context.cjs`) is a proxy for the current game, and
+  every piece of per-game state lives on it under its old global's name
+  (`game.players`, `game.OBSTACLES`, `game.GAME_CONFIG`). **`serverConfig`** is
+  the same for settings: a game's own over server.json's. New per-game state
+  goes on `game`, never in a module-level `let`.
+- **Startup that builds a game goes in `gameSetup(() => ...)`**, in file
+  order: it runs for the main game as the file loads and again for each entry
+  in `games` (`createGame`). A top-level statement outside it runs once, for
+  the main game only -- the bug to look for when a game lacks something the
+  main one has.
+- **Work enters its game through `withGame`.** A timer is `gameInterval`; a
+  socket's listener is `onInGame`; a module's callbacks are
+  `inGameCallbacks(owner, ...)`; a WebSocket and an HTTP request take the game
+  of the port they arrived on (`gameOfSocket`). A callback from an emitter
+  runs outside any game otherwise, and `currentGame()` falls back to the main
+  one -- silently.
+- **Process-wide** stays process-wide: sessions, bans, the list server, the
+  map registry, caches. A cache or file several games share is pruned or
+  written for every game (`allGames`), not just the current one.
+- **Shared modules that keep one configured copy** (`configureFlagEffects`,
+  `TANK`) need a per-game answer on the server: flag effects are keyed by
+  config (`useFlagEffectsSource`), `TANK` is laid in as a game's work starts
+  (`setGameEnterHook`).
+
 ### Assets are compressed once, not per request
 
 Everything under `public/` and Three's build directory is served uncompressed by

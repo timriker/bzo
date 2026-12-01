@@ -1,7 +1,9 @@
 # Many maps on one host
 
 Hosting many games from one bzo process: 50, or every map in the index
-(1549). Nothing is built; this is the plan.
+(1549). A few always-loaded games run now, from `server.json`'s `games`
+([installation.md](installation.md#several-games)); this is the plan for
+the rest.
 
 A port is a **game**, and a game has a current map. A map change (the
 `mapchange` plugin, a vote) changes the map, not the port. "Map" below means
@@ -145,6 +147,23 @@ these numbers: log the bot worker's own `process.memoryUsage()` and find out
 whether RSS plateaus. If it doesn't, that's a leak to fix with or without
 multi-map.
 
+A second run, every 5 minutes for 40 minutes with the bots idle and nobody
+playing, narrows it:
+
+| | 19:56 | 20:06 | 20:21 | 20:36 |
+|---|---|---|---|---|
+| RSS | 267 | 388 | 422 | 441 |
+| main JS heap (used/total) | 53/58 | 61/69 | 62/70 | 66/77 |
+| bot worker heap + ArrayBuffers | 19 + 18 | 19 + 18 | 20 + 18 | 19 + 18 |
+
+RSS grew 174 MB while both JS heaps stayed flat and the route graphs (bot
+ArrayBuffers) held at 18 MB. So the growth at rest is native memory, not
+JavaScript: glibc's arenas, or a native module (WebTransport's quiche,
+WebRTC's werift, brotli). It was slowing -- 121, then 34, then 19 MB per
+quarter hour -- but hadn't stopped. Memory is to be watched as the work
+goes on rather than settled before it; a game per process multiplies
+JavaScript state, not this.
+
 The fixed part is native: Node, V8's reserved-but-unused heap, and glibc
 arenas per thread (main, bot worker, libuv pool, WebTransport).
 
@@ -170,36 +189,27 @@ touched every flag would hold several GB of them. The replay buffer is next:
 ## Bots
 
 Fill bots run in `server/bot-worker.cjs` with their own copy of the world
-and route graphs (`public/js/bot-host.mjs`, `nav.mjs`). Today the worker
-lives as long as there are bots, people or not, and keeps every graph it
-built.
+and route graphs (`public/js/bot-host.mjs`, `nav.mjs`). A game's fill bots,
+and the worker with them, exist only while a person is joined: the worker
+starts on the first join, the bots come once their routes are built (2 s on
+hix, 11 s on TimeTrial), and all of it goes 30 s after the last person
+leaves ([installation.md](installation.md#bots)). Routes are rebuilt each
+time, not kept on disk: a few seconds without bots is fine.
 
-- A map's bots and route graphs exist only while a human is on it.
-- Cache route graphs on disk, keyed by world hash and graph kind. They are
-  ArrayBuffers, so they write and read back almost for free, and a joining
-  player doesn't wait the 0.5 s+ per kind.
-- Drop a graph kind that no bot has routed on for a while; it reloads from
-  disk.
+- Drop a graph kind that no bot has routed on for a while.
 - A small pool of bot workers, about one per core, each holding several
   active maps, rather than a V8 isolate and malloc arena per map.
 
 ## Plugins
 
-Plugins load once with `require`, and `Init` is called on the module
-object itself (`server/plugins.cjs:489`). The bundled plugins keep their
-state on `this` (`this.bz = bz`, `this.koth = {...}`), so today a plugin is
-one instance per process.
-
-- **Game plugins** (koth, keepaway, ctfoverseer, timelimit, ...): one
-  instance per game that turns them on, `Object.create(plugin)`, with
-  `Init`, `Event` and `Cleanup` called on it and a `bz` bound to that game.
-  State assigned to `this` lands on the instance, and the shared module only
-  holds methods and constants. Events, slash commands, timers and BZDB stay
-  inside the game. Options come from the game's config, so games can differ.
-  An operator's plugin that keeps state in module-level variables would leak
-  across games; the docs need to say so.
-- **Process plugins** (matrix, discord): one instance, one connection, events
-  from every game with the game named. Matrix's BZID links and power levels
+- **Game plugins** (koth, keepaway, ctfoverseer, timelimit, ...): built as a
+  plugin host per game, each requiring the plugin afresh, so `this`, events,
+  slash commands, timers and options are the game's
+  ([plugins.md](plugins.md)). An operator's plugin that keeps state in
+  module-level variables would leak across games; the docs say so.
+- **Process plugins** (matrix, discord): one instance, one connection. Today
+  they load in the main game only and hear only its events; left is hearing
+  every game's, with the game named. Matrix's BZID links and power levels
   are already global, which fits one shared account list.
 - **Matrix rooms:** a room per map is fine for a handful of maps and
   ridiculous for 1549. Default to one room with each line tagged by map, and
@@ -219,7 +229,7 @@ The same design taken to every map in the index.
   host. CPU then limits first: every active map ticks on the one main
   thread.
 - **Disk:** bzo world JSON is 30 KB-2 MB per map, the v8 cache about
-  0.7 MB, plus `.bwc`, overview and route graph. Build on first join and
+  0.7 MB, plus `.bwc` and overview. Build on first join and
   prune least recently used, rather than prebuilding 1549 of each.
 - **Ports:** 1549 contiguous TCP+UDP pairs. The gw HAProxy forward and any
   UDP NAT need the whole range.
@@ -246,38 +256,98 @@ lists it: `server.js`'s top-level game state (`OBSTACLES`,
 declarations, so sorting process state from game state is most of the
 work. In steps:
 
-1. **Find the memory growth first.** RSS climbs for hours and isn't fully
-   explained ("Measured"). Log the bot worker's own `process.memoryUsage()`
-   and see whether it levels off. A leak multiplied by games is the one
-   thing that would change this plan, and it is worth fixing on one map.
-2. **Inventory.** Sort `server.js`'s ~500 top-level declarations into
-   process and game, and note which of the 59 `server/*.cjs` modules read
-   game state. The list belongs in this plan; step 3 follows it.
+1. **Memory growth**, measured ("Measured"): native, not JavaScript, and
+   slowing. Watched as the work goes on.
+2. **Inventory**, below: which of `server.js`'s state is per game, and how
+   the modules reach it. Step 3 follows it.
 3. **One `Game`, still one map.** Move game state into it a subsystem at a
    time -- world; players and teams; flags and shots; match clock and
    scores; bots; replay recorder -- with `npm run check` after each. No
-   behavior change, so each is its own commit.
+   behavior change, so each is its own commit. State moves under its
+   global's own name (`game.OBSTACLES`), by a scope-aware rewrite that
+   leaves same-named locals alone. Done for every subsystem: 1,074
+   references; a headless drive, shot and bot game match the code before
+   it, anti-cheat warnings included.
 4. Per-game logger: each game writes `logs/<map>.log`. Process-wide events
    (bans, list server, startup) stay in `server.log`.
-5. Plugin instances per game, as above.
-6. Per-game config: what a game may set (map, style, shots, bots, plugins)
-   over the process-wide `server.json`. Settle here where scores,
-   `botStats` and saved replays go.
+5. Plugin instances per game, as above: a plugin host per game, running
+   `Init`, timers and the tick as that game's work. The loader requires a
+   plugin afresh on each load, so each host has its own module and `this`.
+   Done for the one game. Left for step 7: Matrix and Discord load once, in
+   the process's host, not per game.
+   `game` itself is now a proxy for the game the work belongs to
+   (`currentGame()`), so the same code serves whichever game runs it. A
+   lookup through it costs about 90 ns; three active bots make 4,000-16,000
+   a second, at most 0.15% of a core.
+6. Per-game config. Done: `serverConfig` is a proxy like `game`, reading
+   the game's own settings over `server.json`'s
+   ([installation.md](installation.md#several-games)). Left: where scores,
+   `botStats` and saved replays go, all still one per process.
 7. **Several games** from `server.json`'s `games`, worlds always loaded.
-   Each has its own `createBzflagServer` port, BZFlag world and BZFlag ADD,
-   which waits for that game's world as the single game's does now. One
-   bzo list key covers the instance, since keys are per URL, and its report
-   carries a row per game for `/list`. bzo clients use each game's port.
-   Test with hix, hix-ad and TimeTrial, from a browser and from a real
-   BZFlag client.
+   Done. The startup that builds a game is 67 `gameSetup` steps in file
+   order, run for the main game as the file loads and again by
+   `createGame` for each entry. Each game has its own port, BZFlag world,
+   ADD and log; the mux tags a socket with its port's game, and HTTP,
+   WebSocket, BZFlag, WebRTC and WebTransport work runs as that game. The
+   report carries `games`, each verified at its port like an alternate
+   name, and `/list` shows a row per game. Tested with hix, hix-ad and
+   TimeTrial on 5156-5158: browsers locally and through the gw, the 2.4.33
+   client on hix-ad, the world over HTTP from each port. Flag effects are
+   kept per config (`useFlagEffectsSource`), and `TANK`'s dimensions are laid
+   in as each game's work starts (`setGameEnterHook`), not after an `await`.
+   Left: `[PERF]`
+   and `[MEM]` count the main game's players and bot worker only; a map
+   file change restarts every game; and TimeTrial's conveyors warn of
+   drift for players and bots, not yet checked against TimeTrial as the
+   only game.
 8. The map index keeps each map's effective settings and world hash; load
    worlds on demand and unload them when empty.
-9. Bots: a shared worker pool, route graphs cached on disk and dropped when
-   unused, no bots on an empty game.
+9. Bots: no bots on an empty game (done); a shared worker pool; route
+   graphs dropped when unused.
 10. List only populated games plus a few standing ones, once there are too
     many to list; the join dialog becomes a game browser.
 11. Only if firewalls call for it: 443 for bzo clients, the game in the
     path (`/hix`).
+
+## Inventory
+
+`server.js`'s top-level mutable state, sorted for step 3: 154 bindings,
+82 per game, 64 process-wide, 8 to decide.
+
+Per game, by subsystem (the move order in step 3):
+
+- **World:** `MAP_SOURCE`, `OBSTACLES`, `TELEPORTER_GRAPH`, `MAP_ZONES`,
+  `WORLD_WEAPONS`, `mapServerOptions` and the other `map*` values,
+  `LIVE_MAP`, the teleporter indexes, `BASES_BY_TEAM`, `TEST_SPAWNS`.
+- **Players and teams:** `players`, `reservedPlayerNumbers`, `rejoinList`,
+  `savedScores`, `rabbitPlayerId`, `playersApiCache`.
+- **Flags and shots:** `flags`, `teamFlagTimeouts`, `projectiles`,
+  `SHOT_LIMITS`, the game loop's timing.
+- **Match clock and scores:** `matchClock`, `teamScores`, `countdown`,
+  `pollArbiter`.
+- **Bots:** `bots`, `botWorker` and its state, fill settings, `botsIdle`.
+- **Recorder:** `recorder`, `recordFile`.
+- **Config:** `GAME_CONFIG`, `liveBzdb`, plugin BZDB defaults, plugin flag
+  and poll types; and the values fixed at load that follow from them
+  (`TEAM_MODE`, `GAME_TYPE`, `CTF_ENABLED`, `SUPER_FLAGS`, ...).
+- **Port:** `bzflagServer`, `bzflagWorld`, `bzflagWorldReady`, the BZFlag
+  list queue, `bzflagPublicAddr`, the move batches.
+
+Process-wide stay as they are: sessions, bans and the master lists, the
+list server and its keys, proxies, the map index and registry, caches,
+uploads, the HTTP app, the plugin host.
+
+To decide: `wss`, `UDP_CHANNELS` and `webTransport` (one shared, routed by
+port, as "bzo connections" says), `webTransportTokens` (shared: a token
+finds its player), `savedConnects`, `botStats`, `replayRooms`.
+
+The hard part is how modules see game state. `messages-play.cjs`,
+`messages-operator.cjs` and `bzfs-proxy.cjs` take it once through
+`useServer`, copying references into module-level variables (about 105 in
+`messages-play` alone); each needs a game passed per call instead.
+`PLUGIN_API` is frozen and closes over game globals, so it is built once
+per game. `bzflag-server.cjs`, the native translator and the recorder
+already take callbacks, so they follow a game by being created per game.
 
 ## Trade-offs
 

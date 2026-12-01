@@ -123,6 +123,17 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
       body: me(),
     });
     if (!announced.ok) log(`could not announce in ${room}: ${announced.status}; make me admin there`);
+    // An announcement this account made here under an older name: a server
+    // that has since been renamed would otherwise count as two.
+    if (announced.ok) {
+      const here = await client.api('GET', `/rooms/${enc(client.roomId)}/state`);
+      const stale = (here.ok ? here.data : []).filter((event) => event.type === SERVER_EVENT
+        && event.state_key !== name && event.content?.name && event.content.account === client.userId);
+      for (const event of stale) {
+        await client.api('PUT', `/rooms/${enc(client.roomId)}/state/${SERVER_EVENT}/${enc(event.state_key)}`, { body: {} });
+        log(`cleared the old announcement as ${event.state_key}`);
+      }
+    }
     if (spaceId && answer) {
       const state = await client.api('GET', `/rooms/${enc(spaceId)}/state`);
       const old = (state.ok ? state.data : []).filter((event) => event.type === SERVER_EVENT && event.content?.name);

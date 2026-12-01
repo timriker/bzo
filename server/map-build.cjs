@@ -34,7 +34,7 @@ function resultOf(job, stdout, how) {
 function runMapBuildSync(job, { log }) {
   const out = spawnSync(process.execPath, [CHILD], { input: v8.serialize(job), maxBuffer: 1 << 30 });
   lines(out.stderr ? out.stderr.toString() : '', log);
-  return resultOf(job, out.stdout, out.error ? out.error.message : `code ${out.status}`);
+  return resultOf(job, out.stdout, out.error ? out.error.message : out.signal ? `by ${out.signal}` : `code ${out.status}`);
 }
 
 function runMapBuild(job, { log }) {
@@ -51,10 +51,11 @@ function runMapBuild(job, { log }) {
       pending = pending.slice(end + 1);
     });
     child.on('error', reject);
-    child.on('close', (code) => {
+    // A child ended by a signal has no exit code: say which signal.
+    child.on('close', (code, signal) => {
       lines(pending, log);
       try {
-        resolve(resultOf(job, Buffer.concat(stdout), `code ${code}`));
+        resolve(resultOf(job, Buffer.concat(stdout), signal ? `by ${signal}` : `code ${code}`));
       } catch (error) {
         reject(error);
       }

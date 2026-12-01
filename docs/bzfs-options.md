@@ -23,7 +23,7 @@ give a number, `-st`, `-sw`, `-time`, `-mps` and `-mts` take the larger and
 | bzfs | bzo | Status |
 |---|---|---|
 | `-a <vel> <rot>` | `linearAcceleration`, `angularAcceleration`; map `-a` | yes |
-| `-c`, `-offa` | `teamMode`; map `-c`, `-offa` | yes |
+| `-c`, `-offa` | `teamMode`, and `"ctf": false` for TeamFFA on a world with bases; map `-c`, `-offa` | yes |
 | `-autoTeam` | `teamMode.autoTeam`; map `-autoTeam` | yes |
 | `-mp` | `teamMode.limits`, `maxPlayers`; map `-mp <count>` and `-mp a,b,c,d,e,f` | yes |
 | `-rabbit [score\|killer\|random]` | `rabbit`; map `-rabbit` | yes |

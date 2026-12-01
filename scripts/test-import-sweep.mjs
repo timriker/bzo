@@ -29,15 +29,15 @@ const body = source.slice(start, source.indexOf('\n}\n', start));
 
 let failures = 0;
 
-if (!/if \(fileName === MAP_SOURCE\) continue;/.test(body)) {
-  console.error('FAIL sweepStaleImports does not skip the map named by MAP_SOURCE.');
+if (!/if \(fileName === game\.MAP_SOURCE\) continue;/.test(body)) {
+  console.error('FAIL sweepStaleImports does not skip the map named by game.MAP_SOURCE.');
   console.error('     A server left hosting an imported map will delete it and revert');
   console.error('     to a random map on its next restart.');
   failures += 1;
 }
 
 // The skip has to come before the unlink, not merely exist somewhere in it.
-const skipAt = body.indexOf('fileName === MAP_SOURCE');
+const skipAt = body.indexOf('fileName === game.MAP_SOURCE');
 const unlinkAt = body.indexOf('fs.unlinkSync');
 if (skipAt !== -1 && unlinkAt !== -1 && skipAt > unlinkAt) {
   console.error('FAIL the MAP_SOURCE check comes after the unlink, so it protects nothing.');

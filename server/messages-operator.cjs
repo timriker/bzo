@@ -10,6 +10,7 @@
 // their socket and the message; acceptConnection (server.js) calls it by the
 // message's `type`, through MESSAGE_HANDLERS.
 
+const { game } = require('./game-context.cjs');
 const { SERVER_PLAYER } = require('./player-ids.cjs');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -29,6 +30,7 @@ let RUNTIME_REPLAYS_DIR;
 let applyServerConfigChanges;
 let configPath;
 let endMatch;
+let gameConfigSection;
 let getRemoteServerList;
 let getViewableMapEntry;
 let noteMapUse;
@@ -41,7 +43,6 @@ let parseImportMapFileName;
 let pauseMatch;
 let performRemoteMapImport;
 let prepareMapForView;
-let recorder;
 let recordingName;
 let refuseNonOperator;
 let holdImportedWorld;
@@ -80,6 +81,7 @@ function useServer(deps, live) {
     applyServerConfigChanges,
     configPath,
     endMatch,
+    gameConfigSection,
     getRemoteServerList,
     getViewableMapEntry,
     noteMapUse,
@@ -92,7 +94,6 @@ function useServer(deps, live) {
     pauseMatch,
     performRemoteMapImport,
     prepareMapForView,
-    recorder,
     recordingName,
     refuseNonOperator,
     holdImportedWorld,
@@ -138,7 +139,9 @@ function handleSetMap(player, ws, message) {
   }
   try {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    config.mapFile = mapFile;
+    // A game from `games` names its map as `map`.
+    const section = gameConfigSection(config);
+    section[section === config ? 'mapFile' : 'map'] = mapFile;
     writeServerConfig(config);
     ws.send(JSON.stringify({ success: true }));
     log(`Admin set map to ${mapFile}. Server restart required.`);
@@ -321,7 +324,7 @@ function handleSaveRecording(player, ws, message) {
     said(localized('Save refused: a recording name is letters, digits, ".", "_" and "-".'));
     return;
   }
-  if (!recorder.recording || recorder.entries.length === 0) {
+  if (!game.recorder.recording || game.recorder.entries.length === 0) {
     said(localized('No buffer to save'));
     return;
   }

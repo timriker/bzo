@@ -7,12 +7,19 @@
 
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-// `SERVER_LOG_PATH` moves the log, which is what `npm run check:boot` uses:
-// booting a second copy of the server in this same directory would otherwise
-// truncate the running one's log, since the next line clears it.
-const logPath = process.env.SERVER_LOG_PATH
-  || require('path').join(__dirname, 'server.log');
-// Clear server.log on restart
+// The logs live in `logs/` beside server.json -- `data/logs` in a checkout,
+// `/data/logs` on a Docker image's volume: `server.log` for the process and
+// one file per game (`log`). `SERVER_LOG_PATH` moves the server's, and the
+// directory with it, which is what `npm run check:boot` uses: booting a
+// second copy here would otherwise truncate the running one's, since each
+// is cleared at startup.
+const LOG_DIR = process.env.SERVER_LOG_PATH
+  ? require('path').dirname(require('path').resolve(process.env.SERVER_LOG_PATH))
+  : require('path').join(require('path').dirname(process.env.SERVER_CONFIG_PATH
+    ? require('path').resolve(process.env.SERVER_CONFIG_PATH)
+    : require('path').join(__dirname, 'data', 'server.json')), 'logs');
+require('fs').mkdirSync(LOG_DIR, { recursive: true });
+const logPath = process.env.SERVER_LOG_PATH || require('path').join(LOG_DIR, 'server.log');
 require('fs').writeFileSync(logPath, '');
 const http = require('http');
 const http2 = require('http2');
@@ -125,6 +132,7 @@ const {
   isTeamFlag,
   getFlagTeamIndex,
   configureFlagEffects,
+  useFlagEffectsSource,
   FLAG_ALTITUDE,
   FLAG_POLE_SIZE,
   VELOCITY_AD,
@@ -155,6 +163,7 @@ const {
   SHOCK_IN_RADIUS,
   MACHINE_GUN_AD_VEL,
   MACHINE_GUN_AD_RATE,
+  isBadFlag,
 } = require('./public/js/flags.mjs');
 const { steerGuidedShot, pickTargetInSights } = require('./public/js/flags.mjs');
 const {
@@ -183,7 +192,8 @@ const {
   reflectShotDirection,
   traceShotStep,
   buildCollisionColliders,
-  configureTankDimensions,
+  tankDimensionsFor,
+  applyTankDimensions,
   getStockMuzzle,
   WORLD_WALL_HEIGHT,
   TANK,
@@ -337,6 +347,67 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const zlib = require('zlib');
+
+// The game on the main port, server.json's own map. Others come from its
+// `games` (`createGame`, docs/multi-map-plan.md). `logName` names its log
+// file, `logs/<logName>.log`.
+const mainGame = { logName: 'main' };
+const {
+  setDefaultGame, currentGame, activeGame, withGame, outsideGames, game, setGameEnterHook,
+} = require('./server/game-context.cjs');
+setDefaultGame(mainGame);
+// The shared modules' tuning, each game's own: flag effects follow the config
+// of the game in hand; `TANK`'s dimensions, read in collision's hot loops,
+// are laid in as a game's work starts.
+useFlagEffectsSource(() => currentGame().GAME_CONFIG);
+let tankDimensionsGame = null;
+function layTankDimensions(each) {
+  if (each === tankDimensionsGame || !each?.tankDimensions) return;
+  applyTankDimensions(each.tankDimensions);
+  tankDimensionsGame = each;
+}
+setGameEnterHook(layTankDimensions);
+// Every game this process hosts, the main one first.
+const allGames = [mainGame];
+// Whether `entry` is a map some game is playing: the live map of any game.
+function isLiveMapEntry(entry) {
+  return Boolean(entry) && allGames.some((each) => each.LIVE_MAP_ENTRY === entry);
+}
+// Runs `fn` as the work of each game in turn.
+function forEachGame(fn) {
+  for (const each of allGames) withGame(each, fn);
+}
+// Each game's own setup, in file order: run here for the main game, and
+// again by `createGame` for each of server.json's `games`.
+const gameSetupSteps = [];
+function gameSetup(step) {
+  gameSetupSteps.push(step);
+  withGame(mainGame, step);
+}
+// `options` with each of its callbacks run as `owner`'s work, for a module
+// that calls back from its own sockets and timers.
+function inGameCallbacks(owner, options) {
+  return Object.fromEntries(Object.entries(options).map(([key, value]) => [key,
+    typeof value === 'function' ? (...args) => withGame(owner, () => value(...args)) : value]));
+}
+// `emitter.on(event, fn)`, with `fn` run as the work of the game it is
+// registered in: a socket's events come from the socket, not from the game.
+function onInGame(emitter, event, fn) {
+  const owner = currentGame();
+  emitter.on(event, (...args) => withGame(owner, () => fn(...args)));
+}
+// The game whose port a connection arrived on: the BZFlag port's mux tags
+// the socket it hands to the web app, and a TLS socket takes its tag from
+// the one under it. Anything else is the main game's.
+function gameOfSocket(socket) {
+  return socket?.bzoGame ?? socket?._parent?.bzoGame ?? mainGame;
+}
+// A timer of the game it is started in: each run is that game's work, logged
+// as such.
+function gameInterval(fn, ms) {
+  const owner = currentGame();
+  return setInterval(() => withGame(owner, fn), ms);
+}
 const v8 = require('v8');
 const { execFile } = require('child_process');
 const os = require('os');
@@ -431,27 +502,39 @@ function formatLogArgs(args) {
 // (server/loop-watchdog.cjs), from a worker that keeps running when it does.
 require('./server/loop-watchdog.cjs').startLoopWatchdog({ logPath, log: (...args) => log(...args) });
 
+// A line logged as a game's work goes to that game's own file, and to the
+// console tagged with its name; everything else to server.log. A game's file
+// is cleared the first time it is written, as server.log is at startup.
+const gameLogPaths = new Map();
+function logTarget() {
+  const working = activeGame();
+  if (!working?.logName) return { file: logPath, tag: '' };
+  let file = gameLogPaths.get(working);
+  if (!file) {
+    file = path.join(LOG_DIR, `${working.logName}.log`);
+    fs.writeFileSync(file, '');
+    gameLogPaths.set(working, file);
+  }
+  return { file, tag: `[${working.logName}] ` };
+}
+
 function log(...args) {
-  const now = new Date();
-  const timestamp = now.toISOString();
-  const msg = formatLogArgs(args);
-  const logMsg = `[${timestamp}] ${msg}`;
-  // Write to console
-  console.log(logMsg);
-  // Append to server.log
-  fs.appendFileSync(logPath, logMsg + '\n');
+  const { file, tag } = logTarget();
+  const line = `[${new Date().toISOString()}] ${formatLogArgs(args)}`;
+  console.log(tag ? line.replace('] ', `] ${tag}`) : line);
+  fs.appendFileSync(file, line + '\n');
 }
 
 function logError(...args) {
-  const now = new Date();
-  const timestamp = now.toISOString();
-  const msg = formatLogArgs(args);
-  const logMsg = `[${timestamp}] [ERROR] ${msg}`;
-  console.error(logMsg);
-  fs.appendFileSync(logPath, logMsg + '\n');
+  const { file, tag } = logTarget();
+  const line = `[${new Date().toISOString()}] [ERROR] ${formatLogArgs(args)}`;
+  console.error(tag ? line.replace('] ', `] ${tag}`) : line);
+  fs.appendFileSync(file, line + '\n');
 }
 
 const app = express();
+// A request is the work of the game whose port it came in on.
+app.use((req, res, next) => withGame(gameOfSocket(req.socket), next));
 // Plugins' web pages come ahead of `assetRateLimit` (below), so they carry a
 // limit of their own: a page may read files or ask bzflag.org about a login.
 // Sized as the asset limit is, for a LAN party sharing an address.
@@ -474,10 +557,10 @@ const pluginPageRateLimit = rateLimit({
 app.use('/plugins', pluginPageRateLimit, express.raw({ type: () => true, limit: '1mb' }), (req, res) => {
   const [, name = '', ...rest] = req.path.split('/');
   if (!name) {
-    res.type('html').send(indexPage(plugins?.webPages() ?? [], req.get('host') || ''));
+    res.type('html').send(indexPage(game.plugins?.webPages() ?? [], req.get('host') || ''));
     return;
   }
-  const page = plugins?.webPage(decodeURIComponent(name));
+  const page = game.plugins?.webPage(decodeURIComponent(name));
   if (!page) {
     res.status(404).type('text/plain').send('Not Found\n');
     return;
@@ -957,7 +1040,11 @@ function loginBase(req, base = requestBase(req)) {
     }
   };
   const asked = base && origin(base);
-  return origin(PUBLIC_URLS.find((url) => origin(url) === asked) || PUBLIC_URL);
+  // Each public name on each game's own port too: a game's sign-in comes
+  // back to its port, not to the main game's.
+  const known = [...PUBLIC_URLS, ...allGames.filter((each) => each !== mainGame)
+    .flatMap((each) => PUBLIC_URLS.map((url) => reportedGameUrl(url, each.port)))];
+  return origin(known.find((url) => origin(url) === asked) || PUBLIC_URL);
 }
 
 // The browser sets Host from the address the player typed, so it is the name
@@ -1666,12 +1753,12 @@ app.get('/api/replays', async (req, res) => {
 // that is for operators. Built at most every `PLAYERS_API_MS`, so a poller
 // costs one build however often it asks.
 const PLAYERS_API_MS = 500;
-let playersApiCache = null;
+gameSetup(() => { game.playersApiCache = null; });
 function playersApiBody(now) {
-  if (playersApiCache && now - playersApiCache.at < PLAYERS_API_MS) return playersApiCache.body;
+  if (game.playersApiCache && now - game.playersApiCache.at < PLAYERS_API_MS) return game.playersApiCache.body;
   const body = JSON.stringify({
     now,
-    players: [...players.values()].filter((player) => player.joined).map((player) => {
+    players: [...game.players.values()].filter((player) => player.joined).map((player) => {
       const flag = getPlayerFlag(player.id);
       return {
         id: player.id,
@@ -1705,7 +1792,7 @@ function playersApiBody(now) {
       };
     }),
   });
-  playersApiCache = { at: now, body };
+  game.playersApiCache = { at: now, body };
   return body;
 }
 
@@ -1744,7 +1831,7 @@ app.get('/api/world/:hash/summary', async (req, res) => {
 app.get('/api/world/file/:file', async (req, res) => {
   const { file } = req.params;
   const held = MAP_REGISTRY.get(file);
-  const entry = file === 'live' ? LIVE_MAP_ENTRY
+  const entry = file === 'live' ? game.LIVE_MAP_ENTRY
     : heldMapIsCurrent(held) ? held
       : await prepareMapForView(file);
   if (!entry || !entry.hash) {
@@ -1752,7 +1839,7 @@ app.get('/api/world/file/:file', async (req, res) => {
     return;
   }
   res.set('Cache-Control', 'no-store');
-  res.json({ file: entry.fileName || MAP_SOURCE, hash: entry.hash, url: entry.url });
+  res.json({ file: entry.fileName || game.MAP_SOURCE, hash: entry.hash, url: entry.url });
 });
 
 // A practice game on any map this server holds, bzfs imports included
@@ -1787,16 +1874,16 @@ app.get('/api/practice/:file', async (req, res) => {
       // unless its `-j` says otherwise, as that server ran it; ricochet off
       // unless the map's `+r` turns it on.
       configBase: {
-        ...GAME_CONFIG_DEFAULTS,
+        ...game.GAME_CONFIG_DEFAULTS,
         ALLOW_JUMPING: !parseImportMapFileName(file) && serverConfig.jumping === true,
         ALL_SHOTS_RICOCHET: false,
         // Flags as this server deals them for its own maps; an import has the
         // count its `-s` gave, from every flag but those its `-f` took out.
-        SUPER_FLAG_COUNT: parseImportMapFileName(file) ? 0 : SUPER_FLAGS.count,
-        FLAGS_ON_BUILDINGS: !parseImportMapFileName(file) && FLAGS_ON_BUILDINGS,
-        SPAWN_ON_BUILDINGS: !parseImportMapFileName(file) && SPAWN_ON_BUILDINGS,
+        SUPER_FLAG_COUNT: parseImportMapFileName(file) ? 0 : game.SUPER_FLAGS.count,
+        FLAGS_ON_BUILDINGS: !parseImportMapFileName(file) && game.FLAGS_ON_BUILDINGS,
+        SPAWN_ON_BUILDINGS: !parseImportMapFileName(file) && game.SPAWN_ON_BUILDINGS,
         SUPER_FLAG_POOL: parseImportMapFileName(file) ? FLAG_ABBREVIATIONS.filter((type) => !isTeamFlag(type))
-          : SUPER_FLAGS.allowed,
+          : game.SUPER_FLAGS.allowed,
       },
       world: { url: entry.url, hash: entry.hash },
       currentMap: entry.fileName || file,
@@ -2107,7 +2194,7 @@ function measureImportedWorld(host, port) {
 // Raw byte counts, not formatted strings: a row is rendered where it is
 // shown, and a number survives being compared or summed.
 function measureLiveWorld() {
-  if (!LIVE_MAP_ENTRY) return null;
+  if (!game.LIVE_MAP_ENTRY) return null;
   const sizeOf = (filePath) => {
     try {
       return fs.statSync(filePath).size;
@@ -2116,12 +2203,12 @@ function measureLiveWorld() {
     }
   };
   // A generated world's `.bzw` is the text it was generated as.
-  const mapFilePath = MAP_SOURCE === 'random' ? null : resolveMapFilePath(MAP_SOURCE);
-  const brotliName = `${LIVE_MAP_ENTRY.hash}.json`;
+  const mapFilePath = game.MAP_SOURCE === 'random' ? null : resolveMapFilePath(game.MAP_SOURCE);
+  const brotliName = `${game.LIVE_MAP_ENTRY.hash}.json`;
   return {
-    hash: LIVE_MAP_ENTRY.hash,
-    bzw: mapFilePath ? sizeOf(mapFilePath) : (RANDOM_WORLD_BZW ? Buffer.byteLength(RANDOM_WORLD_BZW) : 0),
-    json: sizeOf(path.join(MAP_CACHE_DIR, `${LIVE_MAP_ENTRY.hash}.json`)),
+    hash: game.LIVE_MAP_ENTRY.hash,
+    bzw: mapFilePath ? sizeOf(mapFilePath) : (game.RANDOM_WORLD_BZW ? Buffer.byteLength(game.RANDOM_WORLD_BZW) : 0),
+    json: sizeOf(path.join(MAP_CACHE_DIR, `${game.LIVE_MAP_ENTRY.hash}.json`)),
     brotli: sizeOf(path.join(MAP_CACHE_BR_DIR, brotliSidecarName(brotliName) || '\0')),
   };
 }
@@ -3596,8 +3683,8 @@ function renderListTables({
   // carrying one target read as two ways in rather than two servers
   // (`docs/proxy.md`).
   const bzoEntry = (s, proxy, index) => {
-    const game = proxy || s;
-    const maxima = Array.isArray(game.teamMaximums) ? game.teamMaximums : [];
+    const listed = proxy || s;
+    const maxima = Array.isArray(listed.teamMaximums) ? listed.teamMaximums : [];
     // The reported name is the identity (`host:port`); a link spells it the
     // way a URL should, which is the one derivation between the two.
     const href = proxy ? `${s.url}/?proxy=${encodeURIComponent(proxyUrlKey(proxy.target))}` : s.url;
@@ -3639,9 +3726,9 @@ function renderListTables({
           + action(`${s.url}/login/${encodeURIComponent(proxyUrlKey(proxy.target))}/-/automatic`, t('Login and Play'))
           + action(`bzflag://${proxy.target}`, t('Launch'))
         : '',
-      style: game.style,
-      maxShots: game.maxShots,
-      gameOptionsBits: game.gameOptionsBits,
+      style: listed.style,
+      maxShots: listed.maxShots,
+      gameOptionsBits: listed.gameOptionsBits,
       // A carrier counts its target with `MsgQueryGame`, whose team sizes are
       // every tank, robots too (bzfs.cxx:3123). The bzfs row for the same
       // address has the people from the BZFlag list and the robots apart, so
@@ -3650,24 +3737,24 @@ function renderListTables({
       // BZFlag list counts them as players, and this list counts people at
       // the controls.
       players: relayed?.info && proxy
-        ? Math.max(0, relayed.info.players - (game.autopilot ?? 0))
-        : (relayed?.info ? relayed.info.players : game.players),
-      bots: proxy ? relayed?.bots : game.bots,
-      autopilot: game.autopilot,
+        ? Math.max(0, relayed.info.players - (listed.autopilot ?? 0))
+        : (relayed?.info ? relayed.info.players : listed.players),
+      bots: proxy ? relayed?.bots : listed.bots,
+      autopilot: listed.autopilot,
       disableBots: proxy
         ? proxyVars.some(([name, value]) => name === '_disableBots' && bzdbIsTrue(value))
-        : game.disableBots === true,
+        : listed.disableBots === true,
       botsKnown: !proxy || proxyVars.length > 0,
-      maxPlayers: game.maxPlayers,
-      observers: Array.isArray(game.teamCounts) ? game.teamCounts[5] : undefined,
+      maxPlayers: listed.maxPlayers,
+      observers: Array.isArray(listed.teamCounts) ? listed.teamCounts[5] : undefined,
       observerMax: maxima[5],
-      teamCounts: game.teamCounts,
+      teamCounts: listed.teamCounts,
       teamMaximums: maxima,
-      shakeTimeout: game.shakeTimeout,
-      shakeWins: game.shakeWins,
-      maxTime: game.maxTime,
-      maxTeamScore: game.maxTeamScore,
-      maxPlayerScore: game.maxPlayerScore,
+      shakeTimeout: listed.shakeTimeout,
+      shakeWins: listed.shakeWins,
+      maxTime: listed.maxTime,
+      maxTeamScore: listed.maxTeamScore,
+      maxPlayerScore: listed.maxPlayerScore,
       // A row is one thing or the other: a game bzo is running on a map of its
       // own, or a real BZFlag server it is carrying. The map's extension is
       // the report's business, not a reader's.
@@ -4345,7 +4432,7 @@ function discoveryContext(req) {
     listServerUrl: IS_DESIGNATED_LIST_SERVER || !LIST_SERVER_URL ? base : LIST_SERVER_URL,
     helpMarkdown: helpDocs.helpMarkdown(),
     // Linked Roles' page, while the discord plugin serves it.
-    discordLink: Boolean(plugins?.webPage('discord')),
+    discordLink: Boolean(game.plugins?.webPage('discord')),
   };
 }
 
@@ -4500,6 +4587,7 @@ wss.on('error', (err) => {
 // connection, and HTTP/1.1 otherwise -- which is also how a WebSocket comes,
 // handed to the plain server's handler. Express runs on HTTP/2 through
 // server/http2-bridge.cjs.
+let sharedHttpsServer;
 function loadHttpsServer() {
   const config = serverConfig.https;
   if (!config || typeof config !== 'object') return null;
@@ -4512,6 +4600,7 @@ function loadHttpsServer() {
     // TLS socket over it asks the kernel instead, so it is told.
     tlsServer.on('secureConnection', (tlsSocket) => {
       const parent = tlsSocket._parent;
+      tlsSocket.bzoGame = parent?.bzoGame;
       if (parent && Object.hasOwn(parent, 'remoteAddress')) {
         setSocketPeer(tlsSocket, parent.remoteAddress, parent.remotePort);
       }
@@ -4527,194 +4616,196 @@ function loadHttpsServer() {
 }
 
 // Game constants
-const GAME_CONFIG = {
-  // `_worldSize` (global.cxx:184), which upstream defaults to 800 and states as
-  // the full width -- so a world with no `world` block spans +/-400. A BZW
-  // `world`'s `size` is the half width and `CustomWorld::read` doubles it
-  // (CustomWorld.cxx:38), which is why the parser below does the same. Matching
-  // upstream's default matters for any map that omits the block: `fountains.bzw`
-  // puts towers at +/-200 with room to spare at 800 and straddling the boundary
-  // wall at anything smaller.
-  MAP_SIZE: 800,
-  TANK_SPEED: 25.0, // BZFlag-like default (units per second)
-  TANK_ROTATION_SPEED: 0.785398, // BZFlag _tankAngVel default (radians per second)
-  REVERSE_SPEED_RATIO: 0.5, // Max reverse speed as fraction of forward speed
-  // -a <vel> <rot> upstream: the acceleration limit, zero meaning none, which is
-  // upstream's default and so bzo's. See the flags module for what the numbers
-  // mean and why the linear one is scaled by 20.
-  LINEAR_ACCELERATION: 0,
-  ANGULAR_ACCELERATION: 0,
-  SHOT_SPEED: 100, // BZFlag _shotSpeed default (units per second)
-  SHOT_RANGE: 350, // BZFlag _shotRange default (world units)
-  SHOT_DISTANCE: 350, // Legacy alias for client/radar code
-  // ms; upstream's `_reloadTime`, which is how long a shot lives and the basis
-  // the per-slot reload below is derived from. Null until a map states one,
-  // which leaves upstream's own default of _shotRange / _shotSpeed standing.
-  SHOT_LIFETIME: null,
-  SHOT_RELOAD_TIME: null, // ms; derived below from BZFlag's _reloadTime / maxShots
-  SHOT_COOLDOWN: null, // Legacy alias used by existing client fire gating
-  SHOT_MAX_ACTIVE: 1, // BZFlag maxShots default
-  SHOT_RADIUS: 0.5, // BZFlag _shotRadius default
-  SHOT_TAIL_LENGTH: 4.0, // BZFlag _shotTailLength default
-  SHOTS_KEEP_VERTICAL_VELOCITY: false, // BZFlag _shotsKeepVerticalVelocity default
-  // ms between player updates when nothing has changed. bzo's own server
-  // extrapolates between packets and keeps the socket alive with WebSocket
-  // pings, so this only has to be often enough that a resting tank is not
-  // mistaken for a gone one. A proxied connection overrides it, because a
-  // bzfs measures silence against `_notRespondingTime` and takes the flag of
-  // whoever exceeds it (`buildProxyInit`).
-  MAX_UPDATE_INTERVAL: 5000,
-  MAX_SPEED_TOLERANCE: 1.5, // Allow 50% tolerance for latency
-  SHOT_POSITION_TOLERANCE: 2, // Max distance shot can be from claimed position
-  // cmdPause() counts down five seconds before a pause takes hold, so a tank
-  // about to be shot cannot become invulnerable on the frame it is hit.
-  PAUSE_COUNTDOWN: 5000, // ms; BZFlag clientCommands.cxx:481
-  PAUSE_DROP_TIME: 15000, // ms; BZFlag _pauseDropTime default
-  // ms; BZFlag _explodeTime: how long a dead tank waits to spawn again
-  // (`setSpawnDelay`, bzfs.cxx:3371), and how long its pieces tumble.
-  RESPAWN_DELAY: 5000,
-  // ms; BZFlag _rejoinTime: how long a player who left after playing waits to
-  // spawn again on coming back (RejoinList.cxx). Null is upstream's default,
-  // `_explodeTime`.
-  REJOIN_TIME: null,
-  JUMP_VELOCITY: 19, // BZFlag _jumpVelocity default
-  JUMP_FLAG_VELOCITY: 0, // bzo's _jumpFlagVelocity: a Jumping flag's Super Jump; 0 is off
-  // bzo's _shotsNeedFlag: only a tank carrying a flag may fire, as on a race
-  // whose weapons are the flags on the course. Today's BZFlag client does not
-  // read it: it fires, and its shot is ended before anyone else sees it
-  // (`refuseFlaglessShot`).
-  SHOTS_NEED_FLAG: false,
-  GRAVITY: -9.8, // BZFlag _gravity: an acceleration, negative down
-  // Wings' four BZDB variables. Locked upstream, which means the server sets
-  // them and the client obeys, so they travel with the rest of the world's
-  // physics. The two nulls are upstream's own defaults, which are the strings
-  // "_jumpVelocity" and "_gravity" rather than numbers; they are resolved to the
-  // world's values below.
-  WINGS_JUMP_COUNT: DEFAULT_WINGS_JUMP_COUNT, // BZFlag _wingsJumpCount
-  MAX_FLAG_GRABS, // BZFlag _maxFlagGrabs
-  MAX_BUMP_HEIGHT: DEFAULT_MAX_BUMP_HEIGHT, // BZFlag _maxBumpHeight
-  WINGS_JUMP_VELOCITY: null, // BZFlag _wingsJumpVelocity; defaults to JUMP_VELOCITY
-  WINGS_GRAVITY: null, // BZFlag _wingsGravity; defaults to GRAVITY
-  WINGS_SLIDE_TIME: DEFAULT_WINGS_SLIDE_TIME, // BZFlag _wingsSlideTime
-  // Machine Gun's three, locked upstream like the rest. The life is null for
-  // upstream's default, "1.0 / _mGunAdRate" (`configureFlagEffects`).
-  MGUN_AD_VEL: MACHINE_GUN_AD_VEL, // BZFlag _mGunAdVel
-  MGUN_AD_RATE: MACHINE_GUN_AD_RATE, // BZFlag _mGunAdRate
-  MGUN_AD_LIFE: null, // BZFlag _mGunAdLife
-  LASER_AD_VEL, // BZFlag _laserAdVel
-  LASER_AD_RATE, // BZFlag _laserAdRate
-  LASER_AD_LIFE, // BZFlag _laserAdLife
-  SHOCK_AD_LIFE, // BZFlag _shockAdLife
-  SHOCK_IN_RADIUS, // BZFlag _shockInRadius
-  SHOCK_OUT_RADIUS, // BZFlag _shockOutRadius
-  GM_AD_LIFE, // BZFlag _gmAdLife
-  GM_TURN_ANGLE, // BZFlag _gmTurnAngle
-  GM_ACTIVATION_TIME, // BZFlag _gmActivationTime
-  BURROW_SPEED_AD, // BZFlag _burrowSpeedAd
-  BURROW_ANGULAR_AD, // BZFlag _burrowAngularAd
-  RFIRE_AD_VEL: RAPID_FIRE_AD_VEL, // BZFlag _rFireAdVel
-  RFIRE_AD_RATE: RAPID_FIRE_AD_RATE, // BZFlag _rFireAdRate
-  RFIRE_AD_LIFE: null, // BZFlag _rFireAdLife; null follows the rate
-  THIEF_AD_SHOT_VEL, // BZFlag _thiefAdShotVel
-  THIEF_AD_RATE, // BZFlag _thiefAdRate
-  THIEF_AD_LIFE, // BZFlag _thiefAdLife
-  THIEF_VEL_AD, // BZFlag _thiefVelAd
-  THIEF_TINY_FACTOR, // BZFlag _thiefTinyFactor
-  THIEF_DROP_TIME: null, // BZFlag _thiefDropTime, seconds; null is _reloadTime * 0.5
-  VELOCITY_AD, // BZFlag _velocityAd
-  ANGULAR_AD, // BZFlag _angularAd
-  TINY_FACTOR, // BZFlag _tinyFactor
-  OBESE_FACTOR, // BZFlag _obeseFactor
-  NARROW_FACTOR, // BZFlag _narrowFactor
-  AGILITY_AD_VEL, // BZFlag _agilityAdVel
-  AGILITY_TIME_WINDOW, // BZFlag _agilityTimeWindow
-  AGILITY_VEL_DELTA, // BZFlag _agilityVelDelta
-  SR_RADIUS_MULT, // BZFlag _srRadiusMult
-  FLAG_EFFECT_TIME, // BZFlag _flagEffectTime
-  SQUISH_FACTOR: 1.0, // BZFlag _squishFactor; how far a hard landing flattens a tank
-  SQUISH_TIME: 1.0, // BZFlag _squishTime; how long it takes to stand back up
-  NO_CLIMB: true, // BZFlag _noClimb; a jump from a slope goes straight up
-  // The world's scene switches, which upstream locks: what a viewer may not
-  // draw, and how long tread marks last (seconds; 0 draws none).
-  DRAW_MOUNTAINS: true, // BZFlag _drawMountains
-  DRAW_CLOUDS: true, // BZFlag _drawClouds
-  DRAW_CELESTIAL: true, // BZFlag _drawCelestial
-  DRAW_GROUND: true, // BZFlag _drawGround
-  NO_SHADOWS: false, // BZFlag _noShadows
-  TRACK_FADE: 3.0, // BZFlag _trackFade
-  // BZFlag _radarLimit: the farthest the radar reaches, and with 0 or less
-  // (`-noradar`) no radar at all. Null is upstream's default, the world size.
-  RADAR_LIMIT: null,
-  // Flags on the field (`flagTuning`): how high one is thrown, its pole.
-  FLAG_ALTITUDE, // BZFlag _flagAltitude
-  FLAG_POLE_SIZE, // BZFlag _flagPoleSize
-  SPEED_CHECKS_LOG_ONLY: false, // BZFlag _speedChecksLogOnly
-  DISABLE_SPEED_CHECKS: false, // BZFlag _disableSpeedChecks
-  UPDATE_THROTTLE_RATE: 30, // BZFlag _updateThrottleRate, updates a second at most
-  FORBID_MARKERS: false, // BZFlag _forbidMarkers
-  // SpawnPolicy (`findSafeSpawn`): tank radii from a tank facing the spot, from
-  // a Steamroller or Burrow, the share of a Shock Wave's reach, and ms to look.
-  SPAWN_SAFE_RAD_MOD: 20, // BZFlag _spawnSafeRadMod
-  SPAWN_SAFE_SR_MOD: 3, // BZFlag _spawnSafeSRMod
-  SPAWN_SAFE_SW_MOD: 1.5, // BZFlag _spawnSafeSWMod
-  SPAWN_MAX_COMP_TIME: 10, // BZFlag _spawnMaxCompTime
-  // The tank itself (`configureTankDimensions`). Null radius and muzzle front
-  // are upstream's own formulas, `0.72 * _tankLength` and `_tankRadius + 0.1`.
-  TANK_LENGTH: 6.0, // BZFlag _tankLength
-  TANK_WIDTH: 2.8, // BZFlag _tankWidth
-  TANK_HEIGHT: 2.05, // BZFlag _tankHeight
-  TANK_RADIUS: null, // BZFlag _tankRadius
-  MUZZLE_HEIGHT: 1.57, // BZFlag _muzzleHeight
-  MUZZLE_FRONT: null, // BZFlag _muzzleFront
-  TANK_EXPLOSION_SIZE: 3.5 * 6.0, // BZFlag _tankExplosionSize, upstream's 3.5 * _tankLength
-  // What a `box` or `pyramid` with no `size` line is, and what box walls tile
-  // by (`0.2 * _boxHeight`, SceneBuilder.cxx:198). Upstream's defaults are
-  // formulas over the tank: `6.0*_muzzleHeight`, `4.0*_tankHeight`,
-  // `5.0*_tankHeight`.
-  BOX_BASE: 30.0, // BZFlag _boxBase, a half width
-  BOX_HEIGHT: 6.0 * 1.57, // BZFlag _boxHeight
-  PYR_BASE: 4.0 * 2.05, // BZFlag _pyrBase, a half width
-  PYR_HEIGHT: 5.0 * 2.05, // BZFlag _pyrHeight
-  // How high the visible border wall stands, which is where a shot stops
-  // bouncing off it. 0 is a world whose shots all leave it.
-  WALL_HEIGHT: WORLD_WALL_HEIGHT, // BZFlag _wallHeight
-  // How fast the sky's day runs against a real one: 1 is a real day, the 72
-  // here a 20-minute one, 0 a sky that stands still. bzo's own clock, not
-  // upstream's astronomy (AGENTS.md).
-  DAY_SPEED: 72,
-  JUMP_COOLDOWN: 500, // ms between jumps
-  FOG_MODE: 'none', // BZFlag _fogMode default
-  FOG_DENSITY: 0.001, // BZFlag _fogDensity default
-  FOG_START: null, // Defaults to 0.5 * map size like BZFlag
-  FOG_END: null, // Defaults to map size like BZFlag
-  FOG_COLOR: [0.25, 0.25, 0.25], // BZFlag _fogColor default
-  MIRROR: null, // BZFlag _mirror: [r, g, b, a] tint over a mirrored ground, null for none
-  // BZFlag _skyColor, which tints the sky; null is upstream's "white", no tint.
-  SKY_COLOR: null,
-  // BZFlag _syncTime: 0 or more freezes every viewer's sky at that many seconds
-  // past the Unix epoch, which `_longitude` (west positive, upstream's 122 by
-  // default) turns into a local hour on bzo's clock. -1 lets the sky run.
-  SYNC_TIME: -1,
-  LONGITUDE: 122,
-  // BZFlag _latitude, degrees north: where the upstream sky stands.
-  LATITUDE: 37.5,
-  // Which sky: upstream's sun, moon and stars at the world's place and the
-  // real time (#166), or 'minecraft', bzo's day clock (`timeOfDay`,
-  // `daySpeed`).
-  SKY: 'upstream',
-  VOICE_NEARBY_RADIUS: 60, // Maximum distance for the initial Nearby voice channel
-  // -time upstream (CmdLineOptions.h:79), seconds until the match ends; 0 is no
-  // limit, which is bzfs's own default -- see "Match end" in
-  // docs/game-modes-plan.md and issue #66.
-  TIME_LIMIT: 0,
-  // -timemanual upstream: the clock above waits for /countdown instead of
-  // starting the moment the server has a limit to run.
-  TIME_MANUAL_START: false,
-  // -mps/-mts upstream (CmdLineOptions.h): a player's or a colour team's wins
-  // minus losses ending the match; 0 is no limit either way.
-  MAX_PLAYER_SCORE: 0,
-  MAX_TEAM_SCORE: 0,
-};
+gameSetup(() => {
+  game.GAME_CONFIG = {
+    // `_worldSize` (global.cxx:184), which upstream defaults to 800 and states as
+    // the full width -- so a world with no `world` block spans +/-400. A BZW
+    // `world`'s `size` is the half width and `CustomWorld::read` doubles it
+    // (CustomWorld.cxx:38), which is why the parser below does the same. Matching
+    // upstream's default matters for any map that omits the block: `fountains.bzw`
+    // puts towers at +/-200 with room to spare at 800 and straddling the boundary
+    // wall at anything smaller.
+    MAP_SIZE: 800,
+    TANK_SPEED: 25.0, // BZFlag-like default (units per second)
+    TANK_ROTATION_SPEED: 0.785398, // BZFlag _tankAngVel default (radians per second)
+    REVERSE_SPEED_RATIO: 0.5, // Max reverse speed as fraction of forward speed
+    // -a <vel> <rot> upstream: the acceleration limit, zero meaning none, which is
+    // upstream's default and so bzo's. See the flags module for what the numbers
+    // mean and why the linear one is scaled by 20.
+    LINEAR_ACCELERATION: 0,
+    ANGULAR_ACCELERATION: 0,
+    SHOT_SPEED: 100, // BZFlag _shotSpeed default (units per second)
+    SHOT_RANGE: 350, // BZFlag _shotRange default (world units)
+    SHOT_DISTANCE: 350, // Legacy alias for client/radar code
+    // ms; upstream's `_reloadTime`, which is how long a shot lives and the basis
+    // the per-slot reload below is derived from. Null until a map states one,
+    // which leaves upstream's own default of _shotRange / _shotSpeed standing.
+    SHOT_LIFETIME: null,
+    SHOT_RELOAD_TIME: null, // ms; derived below from BZFlag's _reloadTime / maxShots
+    SHOT_COOLDOWN: null, // Legacy alias used by existing client fire gating
+    SHOT_MAX_ACTIVE: 1, // BZFlag maxShots default
+    SHOT_RADIUS: 0.5, // BZFlag _shotRadius default
+    SHOT_TAIL_LENGTH: 4.0, // BZFlag _shotTailLength default
+    SHOTS_KEEP_VERTICAL_VELOCITY: false, // BZFlag _shotsKeepVerticalVelocity default
+    // ms between player updates when nothing has changed. bzo's own server
+    // extrapolates between packets and keeps the socket alive with WebSocket
+    // pings, so this only has to be often enough that a resting tank is not
+    // mistaken for a gone one. A proxied connection overrides it, because a
+    // bzfs measures silence against `_notRespondingTime` and takes the flag of
+    // whoever exceeds it (`buildProxyInit`).
+    MAX_UPDATE_INTERVAL: 5000,
+    MAX_SPEED_TOLERANCE: 1.5, // Allow 50% tolerance for latency
+    SHOT_POSITION_TOLERANCE: 2, // Max distance shot can be from claimed position
+    // cmdPause() counts down five seconds before a pause takes hold, so a tank
+    // about to be shot cannot become invulnerable on the frame it is hit.
+    PAUSE_COUNTDOWN: 5000, // ms; BZFlag clientCommands.cxx:481
+    PAUSE_DROP_TIME: 15000, // ms; BZFlag _pauseDropTime default
+    // ms; BZFlag _explodeTime: how long a dead tank waits to spawn again
+    // (`setSpawnDelay`, bzfs.cxx:3371), and how long its pieces tumble.
+    RESPAWN_DELAY: 5000,
+    // ms; BZFlag _rejoinTime: how long a player who left after playing waits to
+    // spawn again on coming back (RejoinList.cxx). Null is upstream's default,
+    // `_explodeTime`.
+    REJOIN_TIME: null,
+    JUMP_VELOCITY: 19, // BZFlag _jumpVelocity default
+    JUMP_FLAG_VELOCITY: 0, // bzo's _jumpFlagVelocity: a Jumping flag's Super Jump; 0 is off
+    // bzo's _shotsNeedFlag: only a tank carrying a flag may fire, as on a race
+    // whose weapons are the flags on the course. Today's BZFlag client does not
+    // read it: it fires, and its shot is ended before anyone else sees it
+    // (`refuseFlaglessShot`).
+    SHOTS_NEED_FLAG: false,
+    GRAVITY: -9.8, // BZFlag _gravity: an acceleration, negative down
+    // Wings' four BZDB variables. Locked upstream, which means the server sets
+    // them and the client obeys, so they travel with the rest of the world's
+    // physics. The two nulls are upstream's own defaults, which are the strings
+    // "_jumpVelocity" and "_gravity" rather than numbers; they are resolved to the
+    // world's values below.
+    WINGS_JUMP_COUNT: DEFAULT_WINGS_JUMP_COUNT, // BZFlag _wingsJumpCount
+    MAX_FLAG_GRABS, // BZFlag _maxFlagGrabs
+    MAX_BUMP_HEIGHT: DEFAULT_MAX_BUMP_HEIGHT, // BZFlag _maxBumpHeight
+    WINGS_JUMP_VELOCITY: null, // BZFlag _wingsJumpVelocity; defaults to JUMP_VELOCITY
+    WINGS_GRAVITY: null, // BZFlag _wingsGravity; defaults to GRAVITY
+    WINGS_SLIDE_TIME: DEFAULT_WINGS_SLIDE_TIME, // BZFlag _wingsSlideTime
+    // Machine Gun's three, locked upstream like the rest. The life is null for
+    // upstream's default, "1.0 / _mGunAdRate" (`configureFlagEffects`).
+    MGUN_AD_VEL: MACHINE_GUN_AD_VEL, // BZFlag _mGunAdVel
+    MGUN_AD_RATE: MACHINE_GUN_AD_RATE, // BZFlag _mGunAdRate
+    MGUN_AD_LIFE: null, // BZFlag _mGunAdLife
+    LASER_AD_VEL, // BZFlag _laserAdVel
+    LASER_AD_RATE, // BZFlag _laserAdRate
+    LASER_AD_LIFE, // BZFlag _laserAdLife
+    SHOCK_AD_LIFE, // BZFlag _shockAdLife
+    SHOCK_IN_RADIUS, // BZFlag _shockInRadius
+    SHOCK_OUT_RADIUS, // BZFlag _shockOutRadius
+    GM_AD_LIFE, // BZFlag _gmAdLife
+    GM_TURN_ANGLE, // BZFlag _gmTurnAngle
+    GM_ACTIVATION_TIME, // BZFlag _gmActivationTime
+    BURROW_SPEED_AD, // BZFlag _burrowSpeedAd
+    BURROW_ANGULAR_AD, // BZFlag _burrowAngularAd
+    RFIRE_AD_VEL: RAPID_FIRE_AD_VEL, // BZFlag _rFireAdVel
+    RFIRE_AD_RATE: RAPID_FIRE_AD_RATE, // BZFlag _rFireAdRate
+    RFIRE_AD_LIFE: null, // BZFlag _rFireAdLife; null follows the rate
+    THIEF_AD_SHOT_VEL, // BZFlag _thiefAdShotVel
+    THIEF_AD_RATE, // BZFlag _thiefAdRate
+    THIEF_AD_LIFE, // BZFlag _thiefAdLife
+    THIEF_VEL_AD, // BZFlag _thiefVelAd
+    THIEF_TINY_FACTOR, // BZFlag _thiefTinyFactor
+    THIEF_DROP_TIME: null, // BZFlag _thiefDropTime, seconds; null is _reloadTime * 0.5
+    VELOCITY_AD, // BZFlag _velocityAd
+    ANGULAR_AD, // BZFlag _angularAd
+    TINY_FACTOR, // BZFlag _tinyFactor
+    OBESE_FACTOR, // BZFlag _obeseFactor
+    NARROW_FACTOR, // BZFlag _narrowFactor
+    AGILITY_AD_VEL, // BZFlag _agilityAdVel
+    AGILITY_TIME_WINDOW, // BZFlag _agilityTimeWindow
+    AGILITY_VEL_DELTA, // BZFlag _agilityVelDelta
+    SR_RADIUS_MULT, // BZFlag _srRadiusMult
+    FLAG_EFFECT_TIME, // BZFlag _flagEffectTime
+    SQUISH_FACTOR: 1.0, // BZFlag _squishFactor; how far a hard landing flattens a tank
+    SQUISH_TIME: 1.0, // BZFlag _squishTime; how long it takes to stand back up
+    NO_CLIMB: true, // BZFlag _noClimb; a jump from a slope goes straight up
+    // The world's scene switches, which upstream locks: what a viewer may not
+    // draw, and how long tread marks last (seconds; 0 draws none).
+    DRAW_MOUNTAINS: true, // BZFlag _drawMountains
+    DRAW_CLOUDS: true, // BZFlag _drawClouds
+    DRAW_CELESTIAL: true, // BZFlag _drawCelestial
+    DRAW_GROUND: true, // BZFlag _drawGround
+    NO_SHADOWS: false, // BZFlag _noShadows
+    TRACK_FADE: 3.0, // BZFlag _trackFade
+    // BZFlag _radarLimit: the farthest the radar reaches, and with 0 or less
+    // (`-noradar`) no radar at all. Null is upstream's default, the world size.
+    RADAR_LIMIT: null,
+    // Flags on the field (`flagTuning`): how high one is thrown, its pole.
+    FLAG_ALTITUDE, // BZFlag _flagAltitude
+    FLAG_POLE_SIZE, // BZFlag _flagPoleSize
+    SPEED_CHECKS_LOG_ONLY: false, // BZFlag _speedChecksLogOnly
+    DISABLE_SPEED_CHECKS: false, // BZFlag _disableSpeedChecks
+    UPDATE_THROTTLE_RATE: 30, // BZFlag _updateThrottleRate, updates a second at most
+    FORBID_MARKERS: false, // BZFlag _forbidMarkers
+    // SpawnPolicy (`findSafeSpawn`): tank radii from a tank facing the spot, from
+    // a Steamroller or Burrow, the share of a Shock Wave's reach, and ms to look.
+    SPAWN_SAFE_RAD_MOD: 20, // BZFlag _spawnSafeRadMod
+    SPAWN_SAFE_SR_MOD: 3, // BZFlag _spawnSafeSRMod
+    SPAWN_SAFE_SW_MOD: 1.5, // BZFlag _spawnSafeSWMod
+    SPAWN_MAX_COMP_TIME: 10, // BZFlag _spawnMaxCompTime
+    // The tank itself (`configureTankDimensions`). Null radius and muzzle front
+    // are upstream's own formulas, `0.72 * _tankLength` and `_tankRadius + 0.1`.
+    TANK_LENGTH: 6.0, // BZFlag _tankLength
+    TANK_WIDTH: 2.8, // BZFlag _tankWidth
+    TANK_HEIGHT: 2.05, // BZFlag _tankHeight
+    TANK_RADIUS: null, // BZFlag _tankRadius
+    MUZZLE_HEIGHT: 1.57, // BZFlag _muzzleHeight
+    MUZZLE_FRONT: null, // BZFlag _muzzleFront
+    TANK_EXPLOSION_SIZE: 3.5 * 6.0, // BZFlag _tankExplosionSize, upstream's 3.5 * _tankLength
+    // What a `box` or `pyramid` with no `size` line is, and what box walls tile
+    // by (`0.2 * _boxHeight`, SceneBuilder.cxx:198). Upstream's defaults are
+    // formulas over the tank: `6.0*_muzzleHeight`, `4.0*_tankHeight`,
+    // `5.0*_tankHeight`.
+    BOX_BASE: 30.0, // BZFlag _boxBase, a half width
+    BOX_HEIGHT: 6.0 * 1.57, // BZFlag _boxHeight
+    PYR_BASE: 4.0 * 2.05, // BZFlag _pyrBase, a half width
+    PYR_HEIGHT: 5.0 * 2.05, // BZFlag _pyrHeight
+    // How high the visible border wall stands, which is where a shot stops
+    // bouncing off it. 0 is a world whose shots all leave it.
+    WALL_HEIGHT: WORLD_WALL_HEIGHT, // BZFlag _wallHeight
+    // How fast the sky's day runs against a real one: 1 is a real day, the 72
+    // here a 20-minute one, 0 a sky that stands still. bzo's own clock, not
+    // upstream's astronomy (AGENTS.md).
+    DAY_SPEED: 72,
+    JUMP_COOLDOWN: 500, // ms between jumps
+    FOG_MODE: 'none', // BZFlag _fogMode default
+    FOG_DENSITY: 0.001, // BZFlag _fogDensity default
+    FOG_START: null, // Defaults to 0.5 * map size like BZFlag
+    FOG_END: null, // Defaults to map size like BZFlag
+    FOG_COLOR: [0.25, 0.25, 0.25], // BZFlag _fogColor default
+    MIRROR: null, // BZFlag _mirror: [r, g, b, a] tint over a mirrored ground, null for none
+    // BZFlag _skyColor, which tints the sky; null is upstream's "white", no tint.
+    SKY_COLOR: null,
+    // BZFlag _syncTime: 0 or more freezes every viewer's sky at that many seconds
+    // past the Unix epoch, which `_longitude` (west positive, upstream's 122 by
+    // default) turns into a local hour on bzo's clock. -1 lets the sky run.
+    SYNC_TIME: -1,
+    LONGITUDE: 122,
+    // BZFlag _latitude, degrees north: where the upstream sky stands.
+    LATITUDE: 37.5,
+    // Which sky: upstream's sun, moon and stars at the world's place and the
+    // real time (#166), or 'minecraft', bzo's day clock (`timeOfDay`,
+    // `daySpeed`).
+    SKY: 'upstream',
+    VOICE_NEARBY_RADIUS: 60, // Maximum distance for the initial Nearby voice channel
+    // -time upstream (CmdLineOptions.h:79), seconds until the match ends; 0 is no
+    // limit, which is bzfs's own default -- see "Match end" in
+    // docs/game-modes-plan.md and issue #66.
+    TIME_LIMIT: 0,
+    // -timemanual upstream: the clock above waits for /countdown instead of
+    // starting the moment the server has a limit to run.
+    TIME_MANUAL_START: false,
+    // -mps/-mts upstream (CmdLineOptions.h): a player's or a colour team's wins
+    // minus losses ending the match; 0 is no limit either way.
+    MAX_PLAYER_SCORE: 0,
+    MAX_TEAM_SCORE: 0,
+  };
+});
 
 // WebSocket keep-alive configuration
 // One frame serves both purposes: it is what proves the socket is alive and
@@ -4758,6 +4849,15 @@ function sortJsonKeys(value) {
 function writeServerConfig(config) {
   fs.writeFileSync(configPath, `${JSON.stringify(sortJsonKeys(config), null, 2)}\n`);
 }
+// Where the current game's own settings are in server.json as read: the top
+// level for the main game, its entry in `games` for another.
+function gameConfigSection(config) {
+  const own = currentGame();
+  if (own === mainGame) return config;
+  config.games ??= {};
+  config.games[own.name] ??= {};
+  return config.games[own.name];
+}
 const BUNDLED_MAPS_DIR = path.join(__dirname, 'maps');
 const RUNTIME_MAPS_DIR = process.env.MAPS_PATH
   ? path.resolve(process.env.MAPS_PATH)
@@ -4776,7 +4876,7 @@ const RUNTIME_REPLAYS_DIR = process.env.REPLAYS_PATH
 const BUNDLED_PLUGINS_DIR = path.join(__dirname, 'plugins');
 // The plugin host, made last of all (below) so a plugin's Init finds the whole
 // server defined; null until then, so a hook run during boot is a no-op.
-let plugins = null;
+gameSetup(() => { game.plugins = null; });
 const RUNTIME_PLUGINS_DIR = process.env.PLUGINS_PATH
   ? path.resolve(process.env.PLUGINS_PATH)
   : path.join(path.dirname(configPath), 'plugins');
@@ -4896,7 +4996,10 @@ function purgeUnreferencedOverviews() {
   // The bzo list as it is published: a key gone stale is off the list, so
   // its picture's day starts.
   for (const record of listServerKeys.listAll()) {
-    if (record.live?.mapHash && !isListServerKeyStale(record)) referenced.add(record.live.mapHash);
+    if (!record.live || isListServerKeyStale(record)) continue;
+    for (const hash of [record.live.mapHash, ...(record.live.games || []).map((each) => each.mapHash)]) {
+      if (hash) referenced.add(hash);
+    }
   }
   for (const worldHash of bzfsWorlds.worldHashes()) referenced.add(`bzfs-${worldHash}`);
   const now = Date.now();
@@ -5327,7 +5430,7 @@ const mapViewPreparations = new Map();
 // for its next viewer. The live map's entry is the game's and stays.
 function heldMapIsCurrent(entry) {
   if (!entry || !fs.existsSync(path.join(MAP_CACHE_DIR, `${entry.hash}.json`))) return false;
-  if (entry === LIVE_MAP_ENTRY) return true;
+  if (isLiveMapEntry(entry)) return true;
   const filePath = resolveMapFilePath(entry.fileName);
   if (!filePath) return true;
   try {
@@ -5382,7 +5485,7 @@ function obstacleSourcesFor(hash) {
   const filePath = entry && resolveMapFilePath(entry.fileName);
   if (!filePath) return Promise.resolve(null);
   const pending = inMapWorkerTurn(() => runMapBuild({
-    task: 'spans', filePath, configure: { gameConfigDefaults: GAME_CONFIG_DEFAULTS },
+    task: 'spans', filePath, configure: { gameConfigDefaults: game.GAME_CONFIG_DEFAULTS },
   }, { log: () => {} }).then((result) => {
     const current = !entry.bzfsHash || result.bzfsHash === entry.bzfsHash;
     return current ? {
@@ -5920,7 +6023,7 @@ function ensureRuntimeMapsDir(dirPath) {
 // so it is neither parsed at boot nor listed as a local map.
 function listLocalMapFiles() {
   return listAvailableMapFiles()
-    .filter((fileName) => fileName === MAP_SOURCE
+    .filter((fileName) => fileName === game.MAP_SOURCE
       || (!parseImportMapFileName(fileName) && !isReplayWorldFile(fileName)));
 }
 
@@ -5969,11 +6072,11 @@ function resolveMapFilePath(mapFile) {
   return '';
 }
 
-let serverConfig = {};
+let baseServerConfig = {};
 ensureServerConfig(configPath);
 ensureRuntimeMapsDir(RUNTIME_MAPS_DIR);
 try {
-  serverConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  baseServerConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 } catch (e) {
   logError(`Could not load server config at ${configPath}:`, e);
 }
@@ -5996,6 +6099,20 @@ function readServerTitle(config) {
   }
   return title;
 }
+// The settings of the game the work in hand belongs to: a game from `games`
+// has its own over server.json's (`createGame`); the main game, and work of
+// no game, have server.json's.
+const serverConfig = new Proxy({}, {
+  get: (_, key) => Reflect.get(currentGame().config ?? baseServerConfig, key),
+  set: (_, key, value) => Reflect.set(currentGame().config ?? baseServerConfig, key, value),
+  has: (_, key) => Reflect.has(currentGame().config ?? baseServerConfig, key),
+  deleteProperty: (_, key) => Reflect.deleteProperty(currentGame().config ?? baseServerConfig, key),
+  ownKeys: () => Reflect.ownKeys(currentGame().config ?? baseServerConfig),
+  getOwnPropertyDescriptor: (_, key) => {
+    const descriptor = Reflect.getOwnPropertyDescriptor(currentGame().config ?? baseServerConfig, key);
+    return descriptor && { ...descriptor, configurable: true };
+  },
+});
 serverConfig.title = readServerTitle(serverConfig);
 
 // Where to answer, decided in one place because the two halves of an address
@@ -6592,6 +6709,8 @@ function boundedTeamArray(value) {
 }
 
 const MAX_REPORTED_URLS = 4;
+// The games an instance reports beside its main one (`games` in server.json).
+const MAX_REPORTED_GAMES = 50;
 // A reported URL, as long as any URL an instance has; and the same URL
 // without the slashes it may end with, counted off rather than matched.
 const MAX_REPORTED_URL_LENGTH = 200;
@@ -6601,13 +6720,16 @@ function withoutTrailingSlashes(text) {
   return text.slice(0, end);
 }
 
+// A bzo row's title, which a report cuts to fit rather than have the map's
+// name cut off the end here.
+const LIST_TITLE_MAX = 120;
 function sanitizeListServerStatus(body) {
   const players = Number(body?.players);
   const maxPlayers = Number(body?.maxPlayers);
   const gameOptionsBits = Number(body?.gameOptionsBits);
   const maxShots = Number(body?.maxShots);
   return {
-    title: typeof body?.title === 'string' ? body.title.slice(0, 120) : '',
+    title: typeof body?.title === 'string' ? body.title.slice(0, LIST_TITLE_MAX) : '',
     description: typeof body?.description === 'string' ? body.description.slice(0, 500) : '',
     players: Number.isFinite(players) ? players : 0,
     maxPlayers: Number.isFinite(maxPlayers) ? maxPlayers : 0,
@@ -6649,8 +6771,36 @@ function sanitizeListServerStatus(body) {
         .filter((url) => /^https?:\/\/[^\s/]+$/.test(url))
         .slice(0, MAX_REPORTED_URLS)
       : [],
+    // An instance's other games, each a row of its own on its own port.
+    games: Array.isArray(body?.games)
+      ? body.games.slice(0, MAX_REPORTED_GAMES).map(sanitizeReportedGame).filter(Boolean)
+      : [],
     ...sanitizeListServerReadout(body),
   };
+}
+
+// One of an instance's other games: a name, a port, and what the main row
+// says, less what belongs to the instance (its proxies and names).
+function sanitizeReportedGame(body) {
+  const port = Number(body?.port);
+  if (typeof body?.name !== 'string' || !/^[\w-]{1,40}$/.test(body.name)) return null;
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) return null;
+  const status = sanitizeListServerStatus({ ...body, games: null });
+  delete status.proxies;
+  delete status.urls;
+  delete status.games;
+  return { name: body.name, port, ...status };
+}
+
+// A game's address: the key's URL on the game's port.
+function reportedGameUrl(recordUrl, port) {
+  try {
+    const url = new URL(recordUrl);
+    url.port = String(port);
+    return withoutTrailingSlashes(url.origin);
+  } catch {
+    return '';
+  }
 }
 
 // The readout-pane fields (`renderListReadout`), which a proxied target
@@ -6823,7 +6973,9 @@ function scheduleListServerRetry(record) {
 // way its key's own URL is and kept only when it answers with that key: a
 // report can claim any host, and a row links to what it names.
 async function verifyListServerAlternates(record) {
-  const claimed = (record.live?.urls || []).filter((url) => url !== record.url);
+  // Each game's port is called back too: a row links to it.
+  const gameUrls = (record.live?.games || []).map((each) => reportedGameUrl(record.url, each.port)).filter(Boolean);
+  const claimed = [...new Set([...(record.live?.urls || []), ...gameUrls])].filter((url) => url !== record.url);
   const verified = [];
   for (const url of claimed) {
     const nonce = crypto.randomBytes(16).toString('hex');
@@ -6840,7 +6992,8 @@ async function verifyListServerAlternates(record) {
       log(`[LISTSERVER] ${record.url} also names ${url}, which did not verify: ${error.message}`);
     }
   }
-  record.alsoAt = verified;
+  record.alsoAt = verified.filter((url) => !gameUrls.includes(url));
+  record.gamesAt = verified.filter((url) => gameUrls.includes(url));
 }
 
 async function validateListServerKey(record, { retry = false } = {}) {
@@ -6876,8 +7029,8 @@ async function validateListServerKey(record, { retry = false } = {}) {
     // never from a bare join or part, on the same rule that keeps an active
     // game from costing an outbound round trip per player. A world already
     // drawn returns immediately, so the usual case is a file check.
-    if (record.live?.mapHash) {
-      ensureInstanceOverview(record.url, record.live.mapHash);
+    for (const hash of [record.live?.mapHash, ...(record.live?.games || []).map((each) => each.mapHash)]) {
+      if (hash) ensureInstanceOverview(record.url, hash);
     }
   } catch (error) {
     listServerKeys.markChecked(record, false, error.message);
@@ -6992,64 +7145,78 @@ function listPublicListServerRows() {
     // every key's last check and last error to whoever owns it. Upstream
     // drops a server that stops re-ADDing for the same reason.
     .filter((record) => record.live !== null && !isListServerKeyStale(record))
-    .map((record) => {
-      return {
-        url: record.url,
-        // Verified, and still named by the latest report.
-        alsoAt: (record.alsoAt || []).filter((url) => (record.live.urls || []).includes(url)),
-        title: record.live.title,
-        description: record.live.description,
-        // Public, as the BZFlag list makes every bzfs server's owner. Only a
-        // real account: an instance's own key with no operator BZID set
-        // carries the server's name there instead.
-        owner: isForumBzid(record.bzid) ? record.callsign : '',
-        ownerBzid: isForumBzid(record.bzid) ? record.bzid : '',
-        players: record.live.players,
-        maxPlayers: record.live.maxPlayers,
-        version: record.live.version,
-        gameOptionsBits: record.live.gameOptionsBits,
-        maxShots: record.live.maxShots,
-        style: record.live.style,
-        map: String(record.live.map || ''),
-        mapMeta: listMapMeta(record.live.mapMeta),
-        // Where that instance's overview picture is, or null while this
-        // server has not drawn one yet. An absolute URL on the designated
-        // instance, stated here rather than assembled by each reader: this is
-        // the only server that knows which pictures exist.
-        overviewUrl: instanceOverviewUrl(record.live.mapHash),
-        // Shaped the way `describeRelayedWorld` renders a bzfs row's, so
-        // both panes read the same however the figures were come by: this
-        // instance measured its own, the bzfs one was measured off an
-        // import.
-        world: describeReportedWorld(record.live.world),
-        voiceEnabled: record.live.voiceEnabled,
-        // Observed, never reported: `sanitizeListServerStatus` deliberately
-        // does not read this from a payload, because a server claiming its own
-        // uptime is the thing issue #106 said was worthless.
-        upSince: record.upSince ?? null,
-        ...sanitizeListServerReadout(record.live),
-        // One entry per server this instance proxies, each describing that
-        // target's own game rather than this instance's (`docs/proxy.md`).
-        // A target the proxy could not reach on its last dial is left out on
-        // the same rule as a stale instance: the row would lead nowhere.
-        proxies: Array.isArray(record.live.proxies)
-          ? record.live.proxies
-            .filter((proxy) => proxy && proxy.reachable === true)
-            .slice(0, MAX_REPORTED_PROXIES)
-            .map((proxy) => ({
-              target: String(proxy.target || '').slice(0, 128),
-              title: String(proxy.title || '').slice(0, 128),
-              requireLogin: proxy.requireLogin !== false,
-              players: Number(proxy.players) || 0,
-              maxPlayers: Number(proxy.maxPlayers) || 0,
-              maxShots: Number(proxy.maxShots) || 0,
-              style: String(proxy.style || '').slice(0, 32),
-              gameOptionsBits: Number(proxy.gameOptionsBits) || 0,
-              ...sanitizeListServerReadout(proxy),
-            }))
-          : [],
-      };
+    .flatMap((record) => {
+      const main = listServerRow(record, record.live, record.url);
+      // Verified, and still named by the latest report.
+      main.alsoAt = (record.alsoAt || []).filter((url) => (record.live.urls || []).includes(url));
+      // Each of its other games, at its own port, once that port has
+      // answered with the key.
+      const games = (record.live.games || [])
+        .map((each) => ({ each, url: reportedGameUrl(record.url, each.port) }))
+        .filter(({ url }) => url && (record.gamesAt || []).includes(url))
+        .map(({ each, url }) => ({ ...listServerRow(record, each, url), proxies: [] }));
+      return [main, ...games];
     });
+}
+
+// One `/list` row from what an instance reported of a game: `live` is its
+// main game's report or one of its `games`.
+function listServerRow(record, live, url) {
+  return {
+    url,
+    alsoAt: [],
+    title: live.title,
+    description: live.description,
+    // Public, as the BZFlag list makes every bzfs server's owner. Only a
+    // real account: an instance's own key with no operator BZID set
+    // carries the server's name there instead.
+    owner: isForumBzid(record.bzid) ? record.callsign : '',
+    ownerBzid: isForumBzid(record.bzid) ? record.bzid : '',
+    players: live.players,
+    maxPlayers: live.maxPlayers,
+    version: live.version,
+    gameOptionsBits: live.gameOptionsBits,
+    maxShots: live.maxShots,
+    style: live.style,
+    map: String(live.map || ''),
+    mapMeta: listMapMeta(live.mapMeta),
+    // Where that instance's overview picture is, or null while this
+    // server has not drawn one yet. An absolute URL on the designated
+    // instance, stated here rather than assembled by each reader: this is
+    // the only server that knows which pictures exist.
+    overviewUrl: instanceOverviewUrl(live.mapHash),
+    // Shaped the way `describeRelayedWorld` renders a bzfs row's, so
+    // both panes read the same however the figures were come by: this
+    // instance measured its own, the bzfs one was measured off an
+    // import.
+    world: describeReportedWorld(live.world),
+    voiceEnabled: live.voiceEnabled,
+    // Observed, never reported: `sanitizeListServerStatus` deliberately
+    // does not read this from a payload, because a server claiming its own
+    // uptime is the thing issue #106 said was worthless.
+    upSince: record.upSince ?? null,
+    ...sanitizeListServerReadout(live),
+    // One entry per server this instance proxies, each describing that
+    // target's own game rather than this instance's (`docs/proxy.md`).
+    // A target the proxy could not reach on its last dial is left out on
+    // the same rule as a stale instance: the row would lead nowhere.
+    proxies: Array.isArray(live.proxies)
+      ? live.proxies
+        .filter((proxy) => proxy && proxy.reachable === true)
+        .slice(0, MAX_REPORTED_PROXIES)
+        .map((proxy) => ({
+          target: String(proxy.target || '').slice(0, 128),
+          title: String(proxy.title || '').slice(0, 128),
+          requireLogin: proxy.requireLogin !== false,
+          players: Number(proxy.players) || 0,
+          maxPlayers: Number(proxy.maxPlayers) || 0,
+          maxShots: Number(proxy.maxShots) || 0,
+          style: String(proxy.style || '').slice(0, 32),
+          gameOptionsBits: Number(proxy.gameOptionsBits) || 0,
+          ...sanitizeListServerReadout(proxy),
+        }))
+      : [],
+  };
 }
 
 // The reasons a report may name. `join`/`part` only update the live counts
@@ -7217,7 +7384,7 @@ app.get('/api/list-server/challenge', listServerRateLimit, (req, res) => {
   // anything) gets the same fields a report would have carried, so a
   // validation poll can restore a row's live state, not just its
   // reachability. See "Speeding up a restart" in docs/list-server.md.
-  res.json({ signature: signListServerChallenge(LIST_SERVER_KEY, nonce), status: computeListServerStatus() });
+  res.json({ signature: signListServerChallenge(LIST_SERVER_KEY, nonce), status: computeInstanceListStatus() });
 });
 
 if (IS_DESIGNATED_LIST_SERVER) {
@@ -7459,23 +7626,25 @@ loadKeys();
 </script>`;
 }
 
-let MAP_SOURCE = serverConfig.mapFile || 'random';
-let mapPath = '';
+gameSetup(() => {
+  game.MAP_SOURCE = serverConfig.mapFile || 'random';
+  game.mapPath = '';
 
-// Anti-cheat configuration
-const ANTICHEAT_CONFIG = {
-  mode: serverConfig.antiCheat?.mode || 'strict', // 'strict', 'warning', or 'disabled'
-  linearDriftThreshold: serverConfig.antiCheat?.linearDriftThreshold || 3.0,
-  linearDriftThresholdVelocityChanged: serverConfig.antiCheat?.linearDriftThresholdVelocityChanged || 20.0,
-  angularDriftThreshold: serverConfig.antiCheat?.angularDriftThreshold || 0.5,
-  // The server must be strictly more permissive than the client, or it rejects
-  // moves an unmodified client legitimately made. Move packets quantize
-  // position to 0.01 (client.js sends toFixed(2)), which is ~0.007 of radial
-  // error in the XZ plane -- far more than the ~0.001 margin the client keeps
-  // when it slides along a surface. Without slack the server rejects most of a
-  // slide and the player rubber-bands down every slope.
-  collisionSlack: serverConfig.antiCheat?.collisionSlack ?? 0.05,
-};
+  // Anti-cheat configuration
+  game.ANTICHEAT_CONFIG = {
+    mode: serverConfig.antiCheat?.mode || 'strict', // 'strict', 'warning', or 'disabled'
+    linearDriftThreshold: serverConfig.antiCheat?.linearDriftThreshold || 3.0,
+    linearDriftThresholdVelocityChanged: serverConfig.antiCheat?.linearDriftThresholdVelocityChanged || 20.0,
+    angularDriftThreshold: serverConfig.antiCheat?.angularDriftThreshold || 0.5,
+    // The server must be strictly more permissive than the client, or it rejects
+    // moves an unmodified client legitimately made. Move packets quantize
+    // position to 0.01 (client.js sends toFixed(2)), which is ~0.007 of radial
+    // error in the XZ plane -- far more than the ~0.001 margin the client keeps
+    // when it slides along a surface. Without slack the server rejects most of a
+    // slide and the player rubber-bands down every slope.
+    collisionSlack: serverConfig.antiCheat?.collisionSlack ?? 0.05,
+  };
+});
 
 // Move packets quantize `fs` and `rs` with toFixed(2), so a difference between
 // two of them carries up to 0.02 that is rounding rather than a finding.
@@ -7488,8 +7657,10 @@ const SDT_JITTER_ALLOWANCE = 0.25;
 
 // What GAME_CONFIG holds before server.json touches it, so the startup line
 // can name only what an operator changed.
-const GAME_CONFIG_DEFAULTS = { ...GAME_CONFIG };
-configureBzwParse({ log, gameConfigDefaults: GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() });
+gameSetup(() => {
+  game.GAME_CONFIG_DEFAULTS = { ...game.GAME_CONFIG };
+  configureBzwParse({ log, gameConfigDefaults: game.GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() });
+});
 
 
 // server.json's `bzdb`: upstream's command-line `-set`, by upstream's names and
@@ -7557,72 +7728,74 @@ function readServerBzdb(config) {
   if (legacy.length > 0) log(`Config: server.json keys read as BZDB, move them to "bzdb": ${legacy.join(', ')}`);
   return vars;
 }
-const SERVER_BZDB = readServerBzdb(serverConfig);
-// bzo's own puff clouds, off unless server.json's `puffClouds` asks for them:
-// upstream's sky is one flat cloud layer, which every client draws for itself
-// (`_drawClouds`).
-const PUFF_CLOUDS = serverConfig.puffClouds === true;
+gameSetup(() => {
+  game.SERVER_BZDB = readServerBzdb(serverConfig);
+  // bzo's own puff clouds, off unless server.json's `puffClouds` asks for them:
+  // upstream's sky is one flat cloud layer, which every client draws for itself
+  // (`_drawClouds`).
+  game.PUFF_CLOUDS = serverConfig.puffClouds === true;
 
-const configReverseSpeedRatio = Number(serverConfig.reverseSpeedRatio);
-if (Number.isFinite(configReverseSpeedRatio) && configReverseSpeedRatio >= 0 && configReverseSpeedRatio <= 1) {
-  GAME_CONFIG.REVERSE_SPEED_RATIO = configReverseSpeedRatio;
-}
+  const configReverseSpeedRatio = Number(serverConfig.reverseSpeedRatio);
+  if (Number.isFinite(configReverseSpeedRatio) && configReverseSpeedRatio >= 0 && configReverseSpeedRatio <= 1) {
+    game.GAME_CONFIG.REVERSE_SPEED_RATIO = configReverseSpeedRatio;
+  }
 
-// `-a <vel> <rot>`, as `linearAcceleration` and `angularAcceleration`. Upstream
-// clamps a negative to zero rather than refusing it, and so does this.
-const configLinearAcceleration = Number(serverConfig.linearAcceleration);
-if (Number.isFinite(configLinearAcceleration)) {
-  GAME_CONFIG.LINEAR_ACCELERATION = Math.max(0, configLinearAcceleration);
-}
+  // `-a <vel> <rot>`, as `linearAcceleration` and `angularAcceleration`. Upstream
+  // clamps a negative to zero rather than refusing it, and so does this.
+  const configLinearAcceleration = Number(serverConfig.linearAcceleration);
+  if (Number.isFinite(configLinearAcceleration)) {
+    game.GAME_CONFIG.LINEAR_ACCELERATION = Math.max(0, configLinearAcceleration);
+  }
 
-const configAngularAcceleration = Number(serverConfig.angularAcceleration);
-if (Number.isFinite(configAngularAcceleration)) {
-  GAME_CONFIG.ANGULAR_ACCELERATION = Math.max(0, configAngularAcceleration);
-}
-
-
-
-// The sky's clock: `timeOfDay` is the hour it starts at, 0-24 (random when
-// unset), and `daySpeed` how fast it runs.
-const configTimeOfDay = Number(serverConfig.timeOfDay ?? NaN);
-const configDaySpeed = Number(serverConfig.daySpeed ?? NaN);
-if (Number.isFinite(configDaySpeed) && configDaySpeed >= 0) GAME_CONFIG.DAY_SPEED = configDaySpeed;
-// `sky` in server.json: upstream's sky unless it asks for the day clock.
-if (serverConfig.sky === 'minecraft') GAME_CONFIG.SKY = 'minecraft';
+  const configAngularAcceleration = Number(serverConfig.angularAcceleration);
+  if (Number.isFinite(configAngularAcceleration)) {
+    game.GAME_CONFIG.ANGULAR_ACCELERATION = Math.max(0, configAngularAcceleration);
+  }
 
 
 
-const configShotReloadTime = Number(serverConfig.shotReloadTime);
-if (Number.isFinite(configShotReloadTime) && configShotReloadTime > 0) {
-  GAME_CONFIG.SHOT_RELOAD_TIME = configShotReloadTime;
-}
-
-const configShotCooldown = Number(serverConfig.shotCooldown);
-if (Number.isFinite(configShotCooldown) && configShotCooldown > 0) {
-  GAME_CONFIG.SHOT_RELOAD_TIME = configShotCooldown;
-}
-
-// `>= 0`, not `> 0`: zero is upstream's own "tanks cannot shoot" (`-ms 0`),
-// and `server.json` is where bzo keeps what upstream keeps on its command
-// line, so an operator can ask for it here as a map can ask for it in its
-// `options` block.
-const configShotMaxActive = Number(serverConfig.shotMaxActive);
-if (Number.isInteger(configShotMaxActive) && configShotMaxActive >= 0) {
-  GAME_CONFIG.SHOT_MAX_ACTIVE = normalizeShotSlotCount(configShotMaxActive);
-}
+  // The sky's clock: `timeOfDay` is the hour it starts at, 0-24 (random when
+  // unset), and `daySpeed` how fast it runs.
+  game.configTimeOfDay = Number(serverConfig.timeOfDay ?? NaN);
+  const configDaySpeed = Number(serverConfig.daySpeed ?? NaN);
+  if (Number.isFinite(configDaySpeed) && configDaySpeed >= 0) game.GAME_CONFIG.DAY_SPEED = configDaySpeed;
+  // `sky` in server.json: upstream's sky unless it asks for the day clock.
+  if (serverConfig.sky === 'minecraft') game.GAME_CONFIG.SKY = 'minecraft';
 
 
-const configShotTailLength = Number(serverConfig.shotTailLength);
-if (Number.isFinite(configShotTailLength) && configShotTailLength >= 0) {
-  GAME_CONFIG.SHOT_TAIL_LENGTH = configShotTailLength;
-}
 
-const configuredVoiceNearbyRadius = Number(
-  process.env.VOICE_NEARBY_RADIUS ?? serverConfig.voiceNearbyRadius
-);
-if (Number.isFinite(configuredVoiceNearbyRadius) && configuredVoiceNearbyRadius > 0) {
-  GAME_CONFIG.VOICE_NEARBY_RADIUS = configuredVoiceNearbyRadius;
-}
+  const configShotReloadTime = Number(serverConfig.shotReloadTime);
+  if (Number.isFinite(configShotReloadTime) && configShotReloadTime > 0) {
+    game.GAME_CONFIG.SHOT_RELOAD_TIME = configShotReloadTime;
+  }
+
+  const configShotCooldown = Number(serverConfig.shotCooldown);
+  if (Number.isFinite(configShotCooldown) && configShotCooldown > 0) {
+    game.GAME_CONFIG.SHOT_RELOAD_TIME = configShotCooldown;
+  }
+
+  // `>= 0`, not `> 0`: zero is upstream's own "tanks cannot shoot" (`-ms 0`),
+  // and `server.json` is where bzo keeps what upstream keeps on its command
+  // line, so an operator can ask for it here as a map can ask for it in its
+  // `options` block.
+  const configShotMaxActive = Number(serverConfig.shotMaxActive);
+  if (Number.isInteger(configShotMaxActive) && configShotMaxActive >= 0) {
+    game.GAME_CONFIG.SHOT_MAX_ACTIVE = normalizeShotSlotCount(configShotMaxActive);
+  }
+
+
+  const configShotTailLength = Number(serverConfig.shotTailLength);
+  if (Number.isFinite(configShotTailLength) && configShotTailLength >= 0) {
+    game.GAME_CONFIG.SHOT_TAIL_LENGTH = configShotTailLength;
+  }
+
+  const configuredVoiceNearbyRadius = Number(
+    process.env.VOICE_NEARBY_RADIUS ?? serverConfig.voiceNearbyRadius
+  );
+  if (Number.isFinite(configuredVoiceNearbyRadius) && configuredVoiceNearbyRadius > 0) {
+    game.GAME_CONFIG.VOICE_NEARBY_RADIUS = configuredVoiceNearbyRadius;
+  }
+});
 
 function parseVoiceIceServers(value) {
   let source = value;
@@ -7702,9 +7875,11 @@ let UDP_CHANNELS = null;
 // lost stop would leave a tank coasting on every screen until its next
 // update. Upstream's answer is an update at least once a second
 // (`MaxUpdateTime`, Player.cxx:38), so a resting tank is corrected within one.
-if (WEBRTC_ON || serverConfig.webtransport !== false) {
-  GAME_CONFIG.MAX_UPDATE_INTERVAL = Math.min(GAME_CONFIG.MAX_UPDATE_INTERVAL, 1000);
-}
+gameSetup(() => {
+  if (WEBRTC_ON || serverConfig.webtransport !== false) {
+    game.GAME_CONFIG.MAX_UPDATE_INTERVAL = Math.min(game.GAME_CONFIG.MAX_UPDATE_INTERVAL, 1000);
+  }
+});
 
 function voiceRtcConfigFor(playerId) {
   if (!VOICE_TURN_SECRET) {
@@ -7732,57 +7907,59 @@ function voiceRtcConfigFor(playerId) {
 // So a shot lives for the full reload time while each slot comes back after
 // _reloadTime / maxShots. Firing continuously then sustains exactly maxShots in
 // flight. `worldConfig` derives it, unless the operator pinned `shotReloadTime`.
-const SHOT_RELOAD_TIME_PINNED = GAME_CONFIG.SHOT_RELOAD_TIME !== null;
+gameSetup(() => {
+  game.SHOT_RELOAD_TIME_PINNED = game.GAME_CONFIG.SHOT_RELOAD_TIME !== null;
 
 
-if (!Number.isFinite(GAME_CONFIG.FOG_START)) {
-  GAME_CONFIG.FOG_START = 0.5 * GAME_CONFIG.MAP_SIZE;
-}
+  if (!Number.isFinite(game.GAME_CONFIG.FOG_START)) {
+    game.GAME_CONFIG.FOG_START = 0.5 * game.GAME_CONFIG.MAP_SIZE;
+  }
 
-if (!Number.isFinite(GAME_CONFIG.FOG_END)) {
-  GAME_CONFIG.FOG_END = GAME_CONFIG.MAP_SIZE;
-}
+  if (!Number.isFinite(game.GAME_CONFIG.FOG_END)) {
+    game.GAME_CONFIG.FOG_END = game.GAME_CONFIG.MAP_SIZE;
+  }
 
-// One line for the whole of server.json's say: a setting at its default is
-// not named, and a map's own overrides are logged when the map loads.
-{
-  const gameplay = [
-    ['reverseSpeedRatio', 'REVERSE_SPEED_RATIO'],
-    ['linearAcceleration', 'LINEAR_ACCELERATION'],
-    ['angularAcceleration', 'ANGULAR_ACCELERATION'],
-    ['shotMaxActive', 'SHOT_MAX_ACTIVE'],
-    ['shotTailLength', 'SHOT_TAIL_LENGTH'],
-  ].filter(([, key]) => GAME_CONFIG[key] !== GAME_CONFIG_DEFAULTS[key])
-    .map(([name, key]) => `${name}=${GAME_CONFIG[key]}`);
-  if (SHOT_RELOAD_TIME_PINNED) gameplay.push(`shotReloadTime=${GAME_CONFIG.SHOT_RELOAD_TIME}ms`);
-  for (const [name, value] of SERVER_BZDB) gameplay.push(`${name}=${value}`);
-  const maps = RUNTIME_MAPS_DIR === BUNDLED_MAPS_DIR
-    ? RUNTIME_MAPS_DIR
-    : `${RUNTIME_MAPS_DIR} + bundled ${BUNDLED_MAPS_DIR}`;
-  log(`Config: anti-cheat ${ANTICHEAT_CONFIG.mode}; gameplay ${gameplay.join(', ') || 'defaults'};`
-    + ` voice radius ${GAME_CONFIG.VOICE_NEARBY_RADIUS},`
-    + ` ${VOICE_ICE_SERVERS.length} ICE; maps ${maps}`);
-}
-if (MAP_SOURCE !== 'random') {
-  mapPath = resolveMapFilePath(MAP_SOURCE);
-  if (!fs.existsSync(mapPath)) {
-    logError(`Map file not found: ${MAP_SOURCE}. Reverting to random map.`);
-    MAP_SOURCE = 'random';
-  } else {
-    // Watch the map file for changes and restart the server if it changes
-    try {
-      fs.watch(mapPath, (eventType, filename) => {
-        if (eventType === 'change' || eventType === 'rename') {
-          console.log(`\n📝 Map file changed: ${filename || path.basename(mapPath)}`);
-          console.log('🔄 Restarting server due to map file change...\n');
-          requestServerRestart('map file change');
-        }
-      });
-    } catch (err) {
-      logError(`Failed to watch map file: ${mapPath}`, err);
+  // One line for the whole of server.json's say: a setting at its default is
+  // not named, and a map's own overrides are logged when the map loads.
+  {
+    const gameplay = [
+      ['reverseSpeedRatio', 'REVERSE_SPEED_RATIO'],
+      ['linearAcceleration', 'LINEAR_ACCELERATION'],
+      ['angularAcceleration', 'ANGULAR_ACCELERATION'],
+      ['shotMaxActive', 'SHOT_MAX_ACTIVE'],
+      ['shotTailLength', 'SHOT_TAIL_LENGTH'],
+    ].filter(([, key]) => game.GAME_CONFIG[key] !== game.GAME_CONFIG_DEFAULTS[key])
+      .map(([name, key]) => `${name}=${game.GAME_CONFIG[key]}`);
+    if (game.SHOT_RELOAD_TIME_PINNED) gameplay.push(`shotReloadTime=${game.GAME_CONFIG.SHOT_RELOAD_TIME}ms`);
+    for (const [name, value] of game.SERVER_BZDB) gameplay.push(`${name}=${value}`);
+    const maps = RUNTIME_MAPS_DIR === BUNDLED_MAPS_DIR
+      ? RUNTIME_MAPS_DIR
+      : `${RUNTIME_MAPS_DIR} + bundled ${BUNDLED_MAPS_DIR}`;
+    log(`Config: anti-cheat ${game.ANTICHEAT_CONFIG.mode}; gameplay ${gameplay.join(', ') || 'defaults'};`
+      + ` voice radius ${game.GAME_CONFIG.VOICE_NEARBY_RADIUS},`
+      + ` ${VOICE_ICE_SERVERS.length} ICE; maps ${maps}`);
+  }
+  if (game.MAP_SOURCE !== 'random') {
+    game.mapPath = resolveMapFilePath(game.MAP_SOURCE);
+    if (!fs.existsSync(game.mapPath)) {
+      logError(`Map file not found: ${game.MAP_SOURCE}. Reverting to random map.`);
+      game.MAP_SOURCE = 'random';
+    } else {
+      // Watch the map file for changes and restart the server if it changes
+      try {
+        fs.watch(game.mapPath, (eventType, filename) => {
+          if (eventType === 'change' || eventType === 'rename') {
+            console.log(`\n📝 Map file changed: ${filename || path.basename(game.mapPath)}`);
+            console.log('🔄 Restarting server due to map file change...\n');
+            requestServerRestart('map file change');
+          }
+        });
+      } catch (err) {
+        logError(`Failed to watch map file: ${game.mapPath}`, err);
+      }
     }
   }
-}
+});
 
 // The `options` block of a BZW file carries bzfs command-line switches. Team
 // mode is read out of it by the `teams` pair, because both sides need it; these
@@ -7846,40 +8023,41 @@ function normalizeScoreLimit(score) {
 
 
 
-let OBSTACLES;
-let TELEPORTER_GRAPH = { teleporters: [], links: [] };
-let mapTeamMode = null;
-let mapServerOptions = {};
-// The plugin objects in the live map, `{ name: count }` (bz_registerCustomMapObject).
-let mapCustomObjects = {};
-// The map's `zone` blocks, in map order, so a flag slot can name the one it
-// belongs to by index the way upstream's `#<flagId>` qualifier does.
-let MAP_ZONES = [];
-// The zones with world variables of their own (`set`), which a BZFlag client
-// is sent as it drives in and out (`updateZoneVars`).
-let MAP_VAR_ZONES = [];
-// The map's `weapon` blocks. Upstream's `WorldWeapons` list, which is the
-// world's and not any player's.
-let WORLD_WEAPONS = [];
-// The ceiling `hasFlagClearance` searches under for a flag to spawn --
-// upstream's `_flagHeight` (default 10, CustomWorld.cxx:41-44), overridable by
-// a map's own `flagHeight` line. Purely a spawn-positioning detail: flags are
-// never predicted client-side, so unlike `MAP_SIZE` this never needs to leave
-// the server.
-let FLAG_HEIGHT = FLAG_CLEARANCE;
-// `noWalls` -- skips the world border entirely. Read by the client from its
-// own copy of the live map's JSON (its `noWalls` field),
-// not sent here, the same way `MAP_SIZE` is not.
-let mapNoWalls = false;
-// `freeCtfSpawns` -- a colour team spawns in any of its zones on every life,
-// not only the first and post-capture ones `restartOnBase` gates. Read by
-// `getSpawnPosition` alone, so this stays a plain module variable rather than
-// threading through `GAME_CONFIG` or the client's copy of the map.
-let mapFreeCtfSpawns = false;
-// The live world's physics drivers by upstream's index, for a BZFlag client's
-// death-touch and its moves, which name one that way.
-let mapPhysicsDrivers = [];
-const physicsDriverAt = (index) => mapPhysicsDrivers[index] ?? null;
+gameSetup(() => {
+  game.TELEPORTER_GRAPH = { teleporters: [], links: [] };
+  game.mapTeamMode = null;
+  game.mapServerOptions = {};
+  // The plugin objects in the live map, `{ name: count }` (bz_registerCustomMapObject).
+  game.mapCustomObjects = {};
+  // The map's `zone` blocks, in map order, so a flag slot can name the one it
+  // belongs to by index the way upstream's `#<flagId>` qualifier does.
+  game.MAP_ZONES = [];
+  // The zones with world variables of their own (`set`), which a BZFlag client
+  // is sent as it drives in and out (`updateZoneVars`).
+  game.MAP_VAR_ZONES = [];
+  // The map's `weapon` blocks. Upstream's `WorldWeapons` list, which is the
+  // world's and not any player's.
+  game.WORLD_WEAPONS = [];
+  // The ceiling `hasFlagClearance` searches under for a flag to spawn --
+  // upstream's `_flagHeight` (default 10, CustomWorld.cxx:41-44), overridable by
+  // a map's own `flagHeight` line. Purely a spawn-positioning detail: flags are
+  // never predicted client-side, so unlike `MAP_SIZE` this never needs to leave
+  // the server.
+  game.FLAG_HEIGHT = FLAG_CLEARANCE;
+  // `noWalls` -- skips the world border entirely. Read by the client from its
+  // own copy of the live map's JSON (its `noWalls` field),
+  // not sent here, the same way `MAP_SIZE` is not.
+  game.mapNoWalls = false;
+  // `freeCtfSpawns` -- a colour team spawns in any of its zones on every life,
+  // not only the first and post-capture ones `restartOnBase` gates. Read by
+  // `getSpawnPosition` alone, so this stays a plain module variable rather than
+  // threading through `GAME_CONFIG` or the client's copy of the map.
+  game.mapFreeCtfSpawns = false;
+  // The live world's physics drivers by upstream's index, for a BZFlag client's
+  // death-touch and its moves, which name one that way.
+  game.mapPhysicsDrivers = [];
+});
+const physicsDriverAt = (index) => game.mapPhysicsDrivers[index] ?? null;
 
 // A registered world's physics drivers that move a tank, as its JSON carries
 // them (`physicsDrivers`), for a proxy's moves on it; none if it cannot be read.
@@ -7897,49 +8075,51 @@ function worldPhysicsDrivers(entry) {
 // `noWalls` above is the client-side half of: this one also rides along in
 // the live map's own JSON for the client to draw the
 // plane itself.
-let mapWaterLevel = null;
-// The map's `metadata` block, `null` when it has none (server/bzw-metadata.cjs).
-let mapMetadata = null;
-// A world with no map is generated (server/world-generator.cjs, after bzfs's
-// own generators) as the `.bzw` it amounts to, and read exactly as a map file is
-// -- and compiled from the same text for a BZFlag client (`getBzflagWorld`).
-// Kept in memory rather than written out: each process has its own, and two
-// on one checkout must not trade theirs. bzfs builds its team world, with
-// bases, for capture-the-flag (`-c`, bzfs.cxx:1166); bzo's `-c` is its team
-// mode, so the team world goes to a server with colour teams on, with a base
-// for each colour that has player slots, as upstream checks `maxTeam > 0`.
-// Resolved here from the config alone, since a generated world states no team
-// options of its own; `TEAM_MODE` below comes to the same answer.
-let RANDOM_WORLD_BZW = null;
-if (MAP_SOURCE === 'random') {
-  const maxPlayers = Number(serverConfig.maxPlayers);
-  const configTeams = resolveTeamMode(serverConfig.teamMode, null,
-    Number.isInteger(maxPlayers) && maxPlayers > 0 ? maxPlayers : 16, serverConfig.rabbit);
-  const colourTeams = configTeams.enabled
-    ? configTeams.teams
-      .filter((team) => isColorTeam(team) && (configTeams.limits[team] || 0) > 0)
-      .map((team) => BZFLAG_TEAM_ORDER.indexOf(team))
-    : [];
-  const randomWorld = serverConfig.randomWorld && typeof serverConfig.randomWorld === 'object'
-    ? serverConfig.randomWorld : {};
-  RANDOM_WORLD_BZW = generateWorldBzw({
-    bzdb: SERVER_BZDB,
-    teamWorld: colourTeams.length > 0,
-    teams: colourTeams,
-    options: {
-      density: Number(randomWorld.density),
-      teleporters: randomWorld.teleporters,
-      randomHeights: randomWorld.randomHeights,
-      randomCtf: randomWorld.randomCtf,
-      randomBoxes: randomWorld.randomBoxes,
-      randomSizes: randomWorld.randomSizes,
-      floating: randomWorld.floating,
-      upsideDown: randomWorld.upsideDown,
-    },
-  });
-  log(`Generated a ${colourTeams.length > 0 ? `team world for ${colourTeams.length} colour(s)` : 'random world'}`
-    + `, ${Buffer.byteLength(RANDOM_WORLD_BZW)} bytes of .bzw`);
-}
+gameSetup(() => {
+  game.mapWaterLevel = null;
+  // The map's `metadata` block, `null` when it has none (server/bzw-metadata.cjs).
+  game.mapMetadata = null;
+  // A world with no map is generated (server/world-generator.cjs, after bzfs's
+  // own generators) as the `.bzw` it amounts to, and read exactly as a map file is
+  // -- and compiled from the same text for a BZFlag client (`getBzflagWorld`).
+  // Kept in memory rather than written out: each process has its own, and two
+  // on one checkout must not trade theirs. bzfs builds its team world, with
+  // bases, for capture-the-flag (`-c`, bzfs.cxx:1166); bzo's `-c` is its team
+  // mode, so the team world goes to a server with colour teams on, with a base
+  // for each colour that has player slots, as upstream checks `maxTeam > 0`.
+  // Resolved here from the config alone, since a generated world states no team
+  // options of its own; `TEAM_MODE` below comes to the same answer.
+  game.RANDOM_WORLD_BZW = null;
+  if (game.MAP_SOURCE === 'random') {
+    const maxPlayers = Number(serverConfig.maxPlayers);
+    const configTeams = resolveTeamMode(serverConfig.teamMode, null,
+      Number.isInteger(maxPlayers) && maxPlayers > 0 ? maxPlayers : 16, serverConfig.rabbit);
+    const colourTeams = configTeams.enabled
+      ? configTeams.teams
+        .filter((team) => isColorTeam(team) && (configTeams.limits[team] || 0) > 0)
+        .map((team) => BZFLAG_TEAM_ORDER.indexOf(team))
+      : [];
+    const randomWorld = serverConfig.randomWorld && typeof serverConfig.randomWorld === 'object'
+      ? serverConfig.randomWorld : {};
+    game.RANDOM_WORLD_BZW = generateWorldBzw({
+      bzdb: game.SERVER_BZDB,
+      teamWorld: colourTeams.length > 0,
+      teams: colourTeams,
+      options: {
+        density: Number(randomWorld.density),
+        teleporters: randomWorld.teleporters,
+        randomHeights: randomWorld.randomHeights,
+        randomCtf: randomWorld.randomCtf,
+        randomBoxes: randomWorld.randomBoxes,
+        randomSizes: randomWorld.randomSizes,
+        floating: randomWorld.floating,
+        upsideDown: randomWorld.upsideDown,
+      },
+    });
+    log(`Generated a ${colourTeams.length > 0 ? `team world for ${colourTeams.length} colour(s)` : 'random world'}`
+      + `, ${Buffer.byteLength(game.RANDOM_WORLD_BZW)} bytes of .bzw`);
+  }
+});
 // The live map, read in a child process (server/map-build.cjs) so the memory
 // a big map takes to read leaves with it: the world file and the plain BZFlag
 // world are written there, and only what the game plays on comes back. Kept
@@ -7958,94 +8138,99 @@ for (const dir of [MAP_CACHE_DIR, LIVE_MAP_CACHE_DIR, BZFLAG_WORLD_DIR]) {
     logError(`Could not create ${dir}:`, error);
   }
 }
-const LIVE_MAP = (() => {
-  const generated = RANDOM_WORLD_BZW !== null;
-  const job = {
-    task: 'live',
-    filePath: generated ? null : mapPath,
-    text: generated ? RANDOM_WORLD_BZW : null,
-    configure: { gameConfigDefaults: GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
-    build: {
-      gameConfig: { ...GAME_CONFIG },
-      serverBzdb: SERVER_BZDB,
-      puffClouds: PUFF_CLOUDS,
-      defaultMapSize: DEFAULT_MAP_SIZE,
-      withOverview: true,
-    },
-    mapSize: GAME_CONFIG.MAP_SIZE,
-    writeDir: MAP_CACHE_DIR,
-    plainDir: BZFLAG_WORLD_DIR,
-  };
-  let cachePath = null;
-  if (!generated) {
-    const { size, mtimeMs } = fs.statSync(mapPath);
-    const key = keyOf(MAP_CODE_DIGEST, mapPath, size, mtimeMs, job.configure, job.build, job.mapSize);
-    cachePath = path.join(LIVE_MAP_CACHE_DIR, `${key}.v8`);
-    try {
-      const cached = v8.deserialize(fs.readFileSync(cachePath));
-      const plainThere = !cached.plain || fs.existsSync(path.join(BZFLAG_WORLD_DIR, `${cached.plain.md5}.bwc`));
-      if (fs.existsSync(path.join(MAP_CACHE_DIR, `${cached.world.hash}.json`)) && plainThere) {
-        for (const line of cached.logs) log(line);
-        log(`${MAP_SOURCE}: read from ${path.relative(process.cwd(), cachePath)}`);
-        return cached;
+gameSetup(() => {
+  game.LIVE_MAP = (() => {
+    const generated = game.RANDOM_WORLD_BZW !== null;
+    const job = {
+      task: 'live',
+      filePath: generated ? null : game.mapPath,
+      text: generated ? game.RANDOM_WORLD_BZW : null,
+      configure: { gameConfigDefaults: game.GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
+      build: {
+        gameConfig: { ...game.GAME_CONFIG },
+        serverBzdb: game.SERVER_BZDB,
+        puffClouds: game.PUFF_CLOUDS,
+        defaultMapSize: DEFAULT_MAP_SIZE,
+        withOverview: true,
+      },
+      mapSize: game.GAME_CONFIG.MAP_SIZE,
+      writeDir: MAP_CACHE_DIR,
+      plainDir: BZFLAG_WORLD_DIR,
+    };
+    let cachePath = null;
+    if (!generated) {
+      const { size, mtimeMs } = fs.statSync(game.mapPath);
+      const key = keyOf(MAP_CODE_DIGEST, game.mapPath, size, mtimeMs, job.configure, job.build, job.mapSize);
+      cachePath = path.join(LIVE_MAP_CACHE_DIR, `${key}.v8`);
+      try {
+        const cached = v8.deserialize(fs.readFileSync(cachePath));
+        const plainThere = !cached.plain || fs.existsSync(path.join(BZFLAG_WORLD_DIR, `${cached.plain.md5}.bwc`));
+        if (fs.existsSync(path.join(MAP_CACHE_DIR, `${cached.world.hash}.json`)) && plainThere) {
+          for (const line of cached.logs) log(line);
+          log(`${game.MAP_SOURCE}: read from ${path.relative(process.cwd(), cachePath)}`);
+          game.liveMapCacheFile = path.basename(cachePath);
+          return cached;
+        }
+      } catch {
+        // Not cached, or not readable: read the map.
       }
-    } catch {
-      // Not cached, or not readable: read the map.
     }
-  }
-  const logs = [];
-  const built = runMapBuildSync(job, {
-    log: (line) => {
-      logs.push(line);
-      log(line);
-    },
-  });
-  if (cachePath) {
-    const kept = { ...built, logs };
-    try {
-      fs.writeFileSync(cachePath, v8.serialize(kept));
-      pruneDir(LIVE_MAP_CACHE_DIR, new Set([path.basename(cachePath)]), log);
-    } catch (error) {
-      logError(`Could not write ${cachePath}:`, error);
+    const logs = [];
+    const built = runMapBuildSync(job, {
+      log: (line) => {
+        logs.push(line);
+        log(line);
+      },
+    });
+    if (cachePath) {
+      const kept = { ...built, logs };
+      try {
+        fs.writeFileSync(cachePath, v8.serialize(kept));
+        // Every game's cache stays, this one's and the others'.
+        game.liveMapCacheFile = path.basename(cachePath);
+        pruneDir(LIVE_MAP_CACHE_DIR, new Set(allGames.map((each) => each.liveMapCacheFile).filter(Boolean)), log);
+      } catch (error) {
+        logError(`Could not write ${cachePath}:`, error);
+      }
     }
+    return built;
+  })();
+  {
+    const mapData = game.LIVE_MAP.map;
+    game.OBSTACLES = mapData.obstacles;
+    game.TELEPORTER_GRAPH = mapData.teleporterGraph;
+    game.mapTeamMode = mapData.teamMode;
+    game.mapServerOptions = mapData.serverOptions;
+    game.mapCustomObjects = mapData.customObjects || {};
+    game.MAP_ZONES = mapData.zones;
+    game.MAP_VAR_ZONES = game.MAP_ZONES.filter((zone) => Object.keys(zone.vars || {}).length > 0);
+    // The map's `world size` directive. Applied here, at the one call site that
+    // loads the *live* map, rather than as a side effect inside `parseBZWMap`
+    // itself -- see that function's own comment on why.
+    if (Number.isFinite(mapData.mapSize)) {
+      game.GAME_CONFIG.MAP_SIZE = mapData.mapSize;
+      log(`Map option world size: MAP_SIZE=${game.GAME_CONFIG.MAP_SIZE}`);
+    }
+    const flagHeight = Number.isFinite(mapData.flagHeight) ? mapData.flagHeight : mapData.serverOptions?.flagHeight;
+    if (Number.isFinite(flagHeight)) {
+      game.FLAG_HEIGHT = flagHeight;
+      log(`Map option flagHeight: ${game.FLAG_HEIGHT}`);
+    }
+    game.mapNoWalls = mapData.noWalls;
+    if (game.mapNoWalls) log('Map option noWalls: the world border will not be built');
+    game.mapFreeCtfSpawns = mapData.freeCtfSpawns;
+    game.mapPhysicsDrivers = mapData.physicsDrivers || [];
+    if (game.mapFreeCtfSpawns) log('Map option freeCtfSpawns: a colour team spawns in any of its zones every life');
+    game.mapWaterLevel = mapData.waterLevel || null;
+    if (game.mapWaterLevel) log(`Map option waterLevel: height=${game.mapWaterLevel.height}`);
+    if (mapData.weather) log(`Map option _rainType: ${mapData.weather.type}`);
+    if (mapData.groundMaterial) {
+      log(`Map option -gndtex: ${mapData.groundMaterial.texture || mapData.groundMaterial.textureUrl}`);
+    }
+    game.mapMetadata = mapData.metadata;
+    game.WORLD_WEAPONS = mapData.weapons;
   }
-  return built;
-})();
-{
-  const mapData = LIVE_MAP.map;
-  OBSTACLES = mapData.obstacles;
-  TELEPORTER_GRAPH = mapData.teleporterGraph;
-  mapTeamMode = mapData.teamMode;
-  mapServerOptions = mapData.serverOptions;
-  mapCustomObjects = mapData.customObjects || {};
-  MAP_ZONES = mapData.zones;
-  MAP_VAR_ZONES = MAP_ZONES.filter((zone) => Object.keys(zone.vars || {}).length > 0);
-  // The map's `world size` directive. Applied here, at the one call site that
-  // loads the *live* map, rather than as a side effect inside `parseBZWMap`
-  // itself -- see that function's own comment on why.
-  if (Number.isFinite(mapData.mapSize)) {
-    GAME_CONFIG.MAP_SIZE = mapData.mapSize;
-    log(`Map option world size: MAP_SIZE=${GAME_CONFIG.MAP_SIZE}`);
-  }
-  const flagHeight = Number.isFinite(mapData.flagHeight) ? mapData.flagHeight : mapData.serverOptions?.flagHeight;
-  if (Number.isFinite(flagHeight)) {
-    FLAG_HEIGHT = flagHeight;
-    log(`Map option flagHeight: ${FLAG_HEIGHT}`);
-  }
-  mapNoWalls = mapData.noWalls;
-  if (mapNoWalls) log('Map option noWalls: the world border will not be built');
-  mapFreeCtfSpawns = mapData.freeCtfSpawns;
-  mapPhysicsDrivers = mapData.physicsDrivers || [];
-  if (mapFreeCtfSpawns) log('Map option freeCtfSpawns: a colour team spawns in any of its zones every life');
-  mapWaterLevel = mapData.waterLevel || null;
-  if (mapWaterLevel) log(`Map option waterLevel: height=${mapWaterLevel.height}`);
-  if (mapData.weather) log(`Map option _rainType: ${mapData.weather.type}`);
-  if (mapData.groundMaterial) {
-    log(`Map option -gndtex: ${mapData.groundMaterial.texture || mapData.groundMaterial.textureUrl}`);
-  }
-  mapMetadata = mapData.metadata;
-  WORLD_WEAPONS = mapData.weapons;
-}
+});
 
 
 // Content-hashed, HTTP-cacheable world files, so a client fetches a map's
@@ -8103,11 +8288,11 @@ function compressNewCacheFilesSoon() {
 // Local maps row shows.
 function worldBuildOptions(fileName) {
   return {
-    gameConfig: { ...GAME_CONFIG },
-    serverBzdb: SERVER_BZDB,
-    puffClouds: PUFF_CLOUDS,
+    gameConfig: { ...game.GAME_CONFIG },
+    serverBzdb: game.SERVER_BZDB,
+    puffClouds: game.PUFF_CLOUDS,
     defaultMapSize: DEFAULT_MAP_SIZE,
-    withOverview: drawsBzfsPictures() || !parseImportMapFileName(fileName) || fileName === MAP_SOURCE,
+    withOverview: drawsBzfsPictures() || !parseImportMapFileName(fileName) || fileName === game.MAP_SOURCE,
   };
 }
 
@@ -8134,7 +8319,7 @@ function convertMapFile(fileName, filePath, { quiet = true, keepWorld = true } =
     task: 'convert',
     filePath,
     quiet,
-    configure: { gameConfigDefaults: GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
+    configure: { gameConfigDefaults: game.GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
     build: worldBuildOptions(fileName),
     writeDir: keepWorld ? MAP_CACHE_DIR : null,
   }, { log }));
@@ -8228,14 +8413,15 @@ function registerWorldFile(fileName, world, { keepWorld = true } = {}) {
 function sweepMapCache() {
   // Pictures are not here: they live in `OVERVIEW_CACHE_DIR` and are cleared
   // by `purgeUnreferencedOverviews` on its own rule.
-  // A world's JSON is kept for the live map, for an import (aged out with
+  // A world's JSON is kept for every game's live map, for an import (aged out with
   // its `.bzw` by `sweepStaleImports`), and for an hour after somebody last
   // asked to view it (`prepareMapForView`). A picture is kept for every map.
   const expected = new Set();
   const playing = replayWorldsPlaying();
   for (const entry of MAP_REGISTRY.values()) {
     if (entry.overviewUrl) expected.add(path.basename(entry.overviewUrl));
-    const keep = entry.fileName === MAP_SOURCE || parseImportMapFileName(entry.fileName)
+    const keep = isLiveMapEntry(entry) || allGames.some((each) => entry.fileName === each.MAP_SOURCE)
+      || parseImportMapFileName(entry.fileName)
       || playing.has(entry.fileName)
       || (entry.keptAt && Date.now() - entry.keptAt < IMPORT_REUSE_MS);
     if (keep) expected.add(`${entry.hash}.json`);
@@ -8325,7 +8511,7 @@ function sweepStaleImports() {
     // what makes this quiet: the damage lands on the next restart, where
     // `resolveMapFilePath` finds nothing and the server comes back on a
     // random map instead.
-    if (fileName === MAP_SOURCE) continue;
+    if (fileName === game.MAP_SOURCE) continue;
     // Nor a proxy target's world, which `keepProxyWorldCurrent` keeps current.
     if (proxyWorlds.has(fileName)) continue;
     const filePath = path.join(RUNTIME_MAPS_DIR, fileName);
@@ -8358,7 +8544,13 @@ function sweepStaleImports() {
   }
 }
 
-const LIVE_MAP_ENTRY = registerWorldFile(MAP_SOURCE, LIVE_MAP.world);
+gameSetup(() => {
+  game.LIVE_MAP_ENTRY = registerWorldFile(game.MAP_SOURCE, game.LIVE_MAP.world);
+  // The client's world is on disk now, and the parse is in the game's own
+  // state: neither is read again, and a big map's is tens of MB.
+  game.LIVE_MAP.world = null;
+  game.LIVE_MAP.map = null;
+});
 
 // A Map Viewer's requested map file, checked against what this process has
 // actually hashed -- the client fetched its preview from `init.viewableMaps`
@@ -8399,7 +8591,7 @@ function mapFileMtimeMs(fileName) {
 // edited in place is. The live map's entry is the game's and stays.
 function registeredMapIsStale(fileName) {
   const entry = MAP_REGISTRY.get(fileName);
-  if (!entry || entry === LIVE_MAP_ENTRY) return false;
+  if (!entry || isLiveMapEntry(entry)) return false;
   const mtimeMs = mapFileMtimeMs(fileName);
   return mtimeMs !== null && mtimeMs > entry.registeredAt;
 }
@@ -8477,6 +8669,8 @@ function hashRemainingMapsInBackground() {
         }
       }
     } catch (error) {
+      // A restart stops the child mid-map; the next boot hashes it again.
+      if (restartPending) return;
       logError(`Could not hash map ${fileName}:`, error);
       const mtimeMs = mapFileMtimeMs(fileName);
       if (mtimeMs !== null) mapHashFailures.set(fileName, mtimeMs);
@@ -8499,42 +8693,45 @@ setInterval(() => hashRemainingMapsInBackground(), 15 * 60 * 1000).unref?.();
 // observer or a Map Viewer -- and, each time, the bzfs servers last seen
 // running a local map's world (docs/map-archive-plan.md, "Use counts").
 // This server's own listing is not one of them.
-setInterval(() => {
-  const whos = [...players.values()]
-    .filter((player) => player.joined && !player.serverBot && !isObserverTeam(player.team) && !player.viewMap)
-    .map((player) => player.mapStatsWho ?? mapStatsWho(player.clientIP, player.clientVersion))
-    .filter(Boolean);
-  if (listLocalMapFiles().includes(MAP_SOURCE)) mapStats.addPlay(MAP_SOURCE, 60, whos);
-  const own = new Set(ownOrigins());
-  for (const entry of MAP_REGISTRY.values()) {
-    if (!entry.bzfsHash || parseImportMapFileName(entry.fileName)) continue;
-    const seen = {};
-    for (const key of bzfsWorlds.serversWithWorld(entry.bzfsHash)) {
-      if (own.has(key)) continue;
-      const at = key.lastIndexOf(':');
-      const record = bzfsWorlds.recordFor(key.slice(0, at), Number(key.slice(at + 1)));
-      if (record?.checkedAt) seen[key] = record.checkedAt;
+gameSetup(() => {
+  gameInterval(() => {
+    const whos = [...game.players.values()]
+      .filter((player) => player.joined && !player.serverBot && !isObserverTeam(player.team) && !player.viewMap)
+      .map((player) => player.mapStatsWho ?? mapStatsWho(player.clientIP, player.clientVersion))
+      .filter(Boolean);
+    if (listLocalMapFiles().includes(game.MAP_SOURCE)) mapStats.addPlay(game.MAP_SOURCE, 60, whos);
+    const own = new Set(ownOrigins());
+    for (const entry of MAP_REGISTRY.values()) {
+      if (!entry.bzfsHash || parseImportMapFileName(entry.fileName)) continue;
+      const seen = {};
+      for (const key of bzfsWorlds.serversWithWorld(entry.bzfsHash)) {
+        if (own.has(key)) continue;
+        const at = key.lastIndexOf(':');
+        const record = bzfsWorlds.recordFor(key.slice(0, at), Number(key.slice(at + 1)));
+        if (record?.checkedAt) seen[key] = record.checkedAt;
+      }
+      mapStats.noteServers(entry.fileName, seen);
     }
-    mapStats.noteServers(entry.fileName, seen);
+  }, 60 * 1000).unref?.();
+  // The live map's own game settings that are not BZDB -- its `-ms` -- which
+  // upstream sends apart from BZDB and bzo lays straight into the config.
+  {
+    const applied = [];
+    const shown = (value) => (value && typeof value === 'object' ? JSON.stringify(value) : value);
+    for (const [key, value] of Object.entries(game.mapServerOptions.gameplay || {})) {
+      if (game.GAME_CONFIG[key] === value) continue;
+      applied.push(`${key}=${shown(value)} (was ${shown(game.GAME_CONFIG[key])})`);
+      game.GAME_CONFIG[key] = value;
+    }
+    if (applied.length > 0) log(`Map options: ${applied.join(', ')}`);
+    // Upstream prints "WARNING: tanks will not be able to shoot" the moment it
+    // reads `-ms 0` (CmdLineOptions.cxx:904). Said here so that it covers a
+    // server.json asking for it as well as a map, and is said once.
+    if (game.GAME_CONFIG.SHOT_MAX_ACTIVE === 0) {
+      log('Shots: no shot slots -- tanks cannot shoot on this world');
+    }
   }
-}, 60 * 1000).unref?.();
-// The live map's own game settings that are not BZDB -- its `-ms` -- which
-// upstream sends apart from BZDB and bzo lays straight into the config.
-{
-  const applied = [];
-  for (const [key, value] of Object.entries(mapServerOptions.gameplay || {})) {
-    if (GAME_CONFIG[key] === value) continue;
-    applied.push(`${key}=${value} (was ${GAME_CONFIG[key]})`);
-    GAME_CONFIG[key] = value;
-  }
-  if (applied.length > 0) log(`Map options: ${applied.join(', ')}`);
-  // Upstream prints "WARNING: tanks will not be able to shoot" the moment it
-  // reads `-ms 0` (CmdLineOptions.cxx:904). Said here so that it covers a
-  // server.json asking for it as well as a map, and is said once.
-  if (GAME_CONFIG.SHOT_MAX_ACTIVE === 0) {
-    log('Shots: no shot slots -- tanks cannot shoot on this world');
-  }
-}
+});
 
 // The config a client is given, `init` and every change after it alike.
 function buildClientConfig(config) {
@@ -8546,11 +8743,11 @@ function buildClientConfig(config) {
     // this server decides hits by: the client holds one copy of the hit rule
     // (`getShotTankHit`), and a rule it could only answer on one kind of
     // connection would be two rules wearing one name.
-    NO_TEAM_KILLS,
-    TEAMS_ALLOWED,
+    NO_TEAM_KILLS: game.NO_TEAM_KILLS,
+    TEAMS_ALLOWED: game.TEAMS_ALLOWED,
     // `-sl`, so the HUD knows whether to say anything about shots left at all.
     // This server's own: a proxied game's limits are its target's, unknown.
-    SHOT_LIMITS: Object.fromEntries(SHOT_LIMITS),
+    SHOT_LIMITS: Object.fromEntries(game.SHOT_LIMITS),
   };
 }
 
@@ -8564,48 +8761,56 @@ function buildClientConfig(config) {
 // the map's `-ms`. The keys BZDB can move are kept there as they stood before
 // any BZDB touched them, with the reload and Wings' two left to derive unless
 // server.json pinned them.
-const liveBzdb = new Map([...SERVER_BZDB, ...(mapServerOptions.bzdbVars || [])]);
+gameSetup(() => {
+  const mapVars = [...(game.mapServerOptions.bzdbVars || [])]
+    .filter(([name]) => !(serverConfig.disableBots === false && name === '_disableBots'));
+  game.liveBzdb = new Map([...game.SERVER_BZDB, ...mapVars]);
+});
 const BZDB_DRIVEN_KEYS = new Set([
   ...[...BZDB_CONFIG_VARS.values()].map(({ key }) => key),
   'SHOT_DISTANCE', 'SHOT_RELOAD_TIME', 'SHOT_COOLDOWN', 'WINGS_JUMP_VELOCITY', 'WINGS_GRAVITY',
 ]);
-const preBzdbConfig = Object.fromEntries([...BZDB_DRIVEN_KEYS].map((key) => [key, GAME_CONFIG[key]]));
-if (!SHOT_RELOAD_TIME_PINNED) preBzdbConfig.SHOT_RELOAD_TIME = null;
-preBzdbConfig.WINGS_JUMP_VELOCITY = null;
-preBzdbConfig.WINGS_GRAVITY = null;
+gameSetup(() => {
+  game.preBzdbConfig = Object.fromEntries([...BZDB_DRIVEN_KEYS].map((key) => [key, game.GAME_CONFIG[key]]));
+  if (!game.SHOT_RELOAD_TIME_PINNED) game.preBzdbConfig.SHOT_RELOAD_TIME = null;
+  game.preBzdbConfig.WINGS_JUMP_VELOCITY = null;
+  game.preBzdbConfig.WINGS_GRAVITY = null;
+});
 
 function worldBase() {
-  return { ...GAME_CONFIG, ...preBzdbConfig };
+  return { ...game.GAME_CONFIG, ...game.preBzdbConfig };
 }
 
 // Lays the world's BZDB over the base and tells every shared module the
 // result. Returns the config keys that moved.
 function applyWorldBzdb() {
-  const next = worldConfig(worldBase(), liveBzdb);
+  const next = worldConfig(worldBase(), game.liveBzdb);
   const moved = [];
   for (const key of BZDB_DRIVEN_KEYS) {
-    if (JSON.stringify(GAME_CONFIG[key]) === JSON.stringify(next[key])) continue;
-    GAME_CONFIG[key] = next[key];
+    if (JSON.stringify(game.GAME_CONFIG[key]) === JSON.stringify(next[key])) continue;
+    game.GAME_CONFIG[key] = next[key];
     moved.push(key);
   }
-  configureFlagEffects(GAME_CONFIG);
-  configureTankDimensions(GAME_CONFIG);
+  configureFlagEffects(game.GAME_CONFIG);
+  game.tankDimensions = tankDimensionsFor(game.GAME_CONFIG);
+  tankDimensionsGame = null;
+  layTankDimensions(currentGame());
   return moved;
 }
-{
+gameSetup(() => {
   const moved = applyWorldBzdb();
   if (moved.length > 0) {
-    log(`Map variables: ${moved.map((key) => `${key}=${JSON.stringify(GAME_CONFIG[key])}`).join(', ')}`);
+    log(`Map variables: ${moved.map((key) => `${key}=${JSON.stringify(game.GAME_CONFIG[key])}`).join(', ')}`);
   }
-}
+});
 
 // One variable set (`raw` a value as `-set` would write it) or, with `raw`
 // null, reset -- back to upstream's default, which is the BZDB with the name
 // gone. Every client is told, as upstream's MsgSetVar tells it, and evaluates
 // the change itself. Returns the config keys that moved.
 function setWorldVariable(name, raw) {
-  if (raw === null) liveBzdb.delete(name);
-  else liveBzdb.set(name, raw);
+  if (raw === null) game.liveBzdb.delete(name);
+  else game.liveBzdb.set(name, raw);
   const moved = applyWorldBzdb();
   broadcastAll({ type: 'setVar', name, value: raw });
   pluginEvent('bz_eBZDBChange', () => ({ key: name, value: raw ?? worldVariableDefault(name) ?? '' }));
@@ -8616,51 +8821,53 @@ function setWorldVariable(name, raw) {
 // excludes the observers (CmdLineOptions.cxx:458). bzo's `maxPlayers` is that
 // number -- the default per-team limit, and the cap every playing team's own
 // limit is clamped down to. A map's own `-mp N` wins over it.
-const configuredMaxPlayers = Number(serverConfig.maxPlayers);
-const MAX_REAL_PLAYERS = mapTeamMode?.maxRealPlayers
-  ?? (Number.isInteger(configuredMaxPlayers) && configuredMaxPlayers > 0 ? configuredMaxPlayers : 16);
-const TEAM_MODE = resolveTeamMode(
-  serverConfig.teamMode, mapTeamMode, MAX_REAL_PLAYERS, serverConfig.rabbit);
-// `maxPlayers = maxRealPlayers + maxTeam[ObserverTeam]` (CmdLineOptions.cxx:458).
-// Derived and never configured, which is why the panel offers a playing limit and
-// an observer limit and not this: reaching it refuses a connection outright
-// (bzfs.cxx:2339), where reaching the playing limit only turns an arrival into an
-// observer. See docs/operator-panel-plan.md.
-const MAX_TOTAL_PLAYERS = MAX_REAL_PLAYERS + (TEAM_MODE.limits[PLAYER_TEAM.OBSERVER] || 0);
-log(`Player limits: playing=${MAX_REAL_PLAYERS};`
-  + ` observers=${TEAM_MODE.limits[PLAYER_TEAM.OBSERVER] || 0}; total=${MAX_TOTAL_PLAYERS}`);
-log(`Team mode: ${TEAM_MODE.enabled ? 'enabled' : 'disabled'}; autoTeam=${TEAM_MODE.autoTeam}; teams=${TEAM_MODE.teams.map((team) => `${team}:${TEAM_MODE.limits[team]}`).join(',')}`);
-// RabbitChase upstream, `-rabbit [score|killer|random]`: one rabbit against every
-// hunter, and null when the world is not playing it. Resolved here rather than
-// beside GAME_TYPE because it is what decides whether the world has colour teams
-// at all -- `resolveTeamMode` above has already zeroed them if it is on
-// (CmdLineOptions.cxx:1586).
-const RABBIT_SELECTION = TEAM_MODE.rabbitSelection;
-if (RABBIT_SELECTION) {
-  log(`Rabbit chase: on; selection=${RABBIT_SELECTION}`);
-  // Upstream's own "only rogues are allowed in Rabbit Chase; zeroing out <team>".
-  if (TEAM_MODE.colorTeamsRefused) {
-    log('Rabbit chase: only hunters are allowed, so the configured colour teams are off');
+gameSetup(() => {
+  const configuredMaxPlayers = Number(serverConfig.maxPlayers);
+  game.MAX_REAL_PLAYERS = game.mapTeamMode?.maxRealPlayers
+    ?? (Number.isInteger(configuredMaxPlayers) && configuredMaxPlayers > 0 ? configuredMaxPlayers : 16);
+  game.TEAM_MODE = resolveTeamMode(
+    serverConfig.teamMode, game.mapTeamMode, game.MAX_REAL_PLAYERS, serverConfig.rabbit);
+  // `maxPlayers = maxRealPlayers + maxTeam[ObserverTeam]` (CmdLineOptions.cxx:458).
+  // Derived and never configured, which is why the panel offers a playing limit and
+  // an observer limit and not this: reaching it refuses a connection outright
+  // (bzfs.cxx:2339), where reaching the playing limit only turns an arrival into an
+  // observer. See docs/operator-panel-plan.md.
+  game.MAX_TOTAL_PLAYERS = game.MAX_REAL_PLAYERS + (game.TEAM_MODE.limits[PLAYER_TEAM.OBSERVER] || 0);
+  log(`Player limits: playing=${game.MAX_REAL_PLAYERS};`
+    + ` observers=${game.TEAM_MODE.limits[PLAYER_TEAM.OBSERVER] || 0}; total=${game.MAX_TOTAL_PLAYERS}`);
+  log(`Team mode: ${game.TEAM_MODE.enabled ? 'enabled' : 'disabled'}; autoTeam=${game.TEAM_MODE.autoTeam}; teams=${game.TEAM_MODE.teams.map((team) => `${team}:${game.TEAM_MODE.limits[team]}`).join(',')}`);
+  // RabbitChase upstream, `-rabbit [score|killer|random]`: one rabbit against every
+  // hunter, and null when the world is not playing it. Resolved here rather than
+  // beside GAME_TYPE because it is what decides whether the world has colour teams
+  // at all -- `resolveTeamMode` above has already zeroed them if it is on
+  // (CmdLineOptions.cxx:1586).
+  game.RABBIT_SELECTION = game.TEAM_MODE.rabbitSelection;
+  if (game.RABBIT_SELECTION) {
+    log(`Rabbit chase: on; selection=${game.RABBIT_SELECTION}`);
+    // Upstream's own "only rogues are allowed in Rabbit Chase; zeroing out <team>".
+    if (game.TEAM_MODE.colorTeamsRefused) {
+      log('Rabbit chase: only hunters are allowed, so the configured colour teams are off');
+    }
   }
-}
 
-// Team scores follow bzfs: a team's score is wins minus losses, only colour
-// teams keep one, and a team's tally resets when its first player joins an
-// empty team (bzfs.cxx:2380) or when the world does (bzfs.cxx:1231).
-const teamScores = new Map();
+  // Team scores follow bzfs: a team's score is wins minus losses, only colour
+  // teams keep one, and a team's tally resets when its first player joins an
+  // empty team (bzfs.cxx:2380) or when the world does (bzfs.cxx:1231).
+  game.teamScores = new Map();
+});
 
 function getTeamScore(team) {
-  let score = teamScores.get(team);
+  let score = game.teamScores.get(team);
   if (!score) {
     score = { wins: 0, losses: 0 };
-    teamScores.set(team, score);
+    game.teamScores.set(team, score);
   }
   return score;
 }
 
 function getTeamSizes() {
   const sizes = {};
-  players.forEach((candidate) => {
+  game.players.forEach((candidate) => {
     if (!candidate.joined) return;
     sizes[candidate.team] = (sizes[candidate.team] || 0) + 1;
   });
@@ -8671,7 +8878,7 @@ function getTeamSizes() {
 // empties mid-match keeps its score on screen until it is reset.
 function getTeamScoreState() {
   const sizes = getTeamSizes();
-  return TEAM_MODE.teams.filter(isColorTeam).map((team) => ({
+  return game.TEAM_MODE.teams.filter(isColorTeam).map((team) => ({
     team,
     size: sizes[team] || 0,
     ...getTeamScore(team),
@@ -8679,13 +8886,13 @@ function getTeamScoreState() {
 }
 
 function broadcastTeamScores() {
-  if (!TEAM_MODE.enabled) return;
+  if (!game.TEAM_MODE.enabled) return;
   broadcastAll({ type: 'teamUpdate', teams: getTeamScoreState() });
 }
 
 // A capture moves the team score, and nothing else does outside a kill.
 function recordTeamScoreForCapture(cappingTeam, cappedTeam) {
-  if (!TEAM_MODE.enabled) return;
+  if (!game.TEAM_MODE.enabled) return;
   const deltas = getTeamScoreDeltasForCapture(cappingTeam, cappedTeam);
   if (deltas.length === 0) return;
   deltas.forEach(({ team, wins, losses }) => {
@@ -8700,8 +8907,8 @@ function recordTeamScoreForCapture(cappingTeam, cappedTeam) {
 // `teamScoreMovesOnKill` is bzfs.cxx:3539's gate: a kill leaves the team score
 // alone in ClassicCTF, where only a capture moves it.
 function recordTeamScoreForKill(killer, victim) {
-  if (!TEAM_MODE.enabled || !victim) return;
-  if (!teamScoreMovesOnKill(GAME_TYPE)) return;
+  if (!game.TEAM_MODE.enabled || !victim) return;
+  if (!teamScoreMovesOnKill(game.GAME_TYPE)) return;
   const deltas = getTeamScoreDeltasForKill(killer?.team, victim.team, killer?.id === victim.id);
   if (!deltas.length) return;
   for (const delta of deltas) {
@@ -8719,22 +8926,24 @@ function recordTeamScoreForKill(killer, victim) {
 // "3...2...1...GO" pre-match delay is not reproduced -- /countdown starts the
 // match at once, and `pause`/`resume` are the two verbs that still mean
 // something without it.
-let matchClock = {
-  active: false,       // a match is running, whether or not it is paused
-  paused: false,
-  gameOver: false,
-  startTime: null,      // Date.now() the match began; shifted forward on resume
-  pauseStartedAt: null,
-};
+gameSetup(() => {
+  game.matchClock = {
+    active: false,       // a match is running, whether or not it is paused
+    paused: false,
+    gameOver: false,
+    startTime: null,      // Date.now() the match began; shifted forward on resume
+    pauseStartedAt: null,
+  };
+});
 
 // bzfs.cxx:7182: timeLimit minus elapsed, clamped to zero. `-1` upstream's own
 // paused value, and `null` for no clock running at all -- which is what a
 // clockless world, or one waiting on /countdown, reports.
 function getMatchTimeLeft() {
-  if (!matchClock.active || !GAME_CONFIG.TIME_LIMIT) return null;
-  if (matchClock.paused) return -1;
-  const elapsed = (Date.now() - matchClock.startTime) / 1000;
-  return Math.max(0, Math.ceil(GAME_CONFIG.TIME_LIMIT - elapsed));
+  if (!game.matchClock.active || !game.GAME_CONFIG.TIME_LIMIT) return null;
+  if (game.matchClock.paused) return -1;
+  const elapsed = (Date.now() - game.matchClock.startTime) / 1000;
+  return Math.max(0, Math.ceil(game.GAME_CONFIG.TIME_LIMIT - elapsed));
 }
 
 // startCountdown() (bzfs.cxx:780). A fresh match: every score back to zero,
@@ -8747,11 +8956,11 @@ function getMatchTimeLeft() {
 // server with neither still gets a working reset out of /countdown. Only the
 // clock-specific state below is conditional on one being configured.
 function startMatch() {
-  teamScores.clear();
+  game.teamScores.clear();
   // resetPlayerScores (bzfs.cxx:695): everybody back to nothing, which every
   // browser does too on `matchStart`, and a BZFlag client hears as MsgScore.
   broadcastAll({ type: 'matchStart' });
-  players.forEach((candidate) => {
+  game.players.forEach((candidate) => {
     candidate.wins = 0;
     candidate.losses = 0;
     candidate.tks = 0;
@@ -8761,21 +8970,21 @@ function startMatch() {
     // A BZFlag client asks for itself, with MsgAlive.
     if (!isObserverTeam(candidate.team) && !candidate.alive && !candidate.spawnsOnAsk) bringBack(candidate);
   });
-  matchClock.paused = false;
-  matchClock.gameOver = false;
+  game.matchClock.paused = false;
+  game.matchClock.gameOver = false;
   broadcastTeamScores();
-  if (GAME_CONFIG.TIME_LIMIT > 0) {
-    matchClock.active = true;
-    matchClock.startTime = Date.now();
-    matchClock.pauseStartedAt = null;
-    broadcastAll({ type: 'timeUpdate', timeLeft: GAME_CONFIG.TIME_LIMIT });
+  if (game.GAME_CONFIG.TIME_LIMIT > 0) {
+    game.matchClock.active = true;
+    game.matchClock.startTime = Date.now();
+    game.matchClock.pauseStartedAt = null;
+    broadcastAll({ type: 'timeUpdate', timeLeft: game.GAME_CONFIG.TIME_LIMIT });
     broadcastAll({
       type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server',
-      ...localized('Match duration is {duration}', { duration: formatDuration(GAME_CONFIG.TIME_LIMIT) }), ts: Date.now(),
+      ...localized('Match duration is {duration}', { duration: formatDuration(game.GAME_CONFIG.TIME_LIMIT) }), ts: Date.now(),
     });
-    log(`Match started: ${GAME_CONFIG.TIME_LIMIT}s`);
+    log(`Match started: ${game.GAME_CONFIG.TIME_LIMIT}s`);
   } else {
-    matchClock.active = false;
+    game.matchClock.active = false;
     // Clears a client's stale "GAME OVER" from a previous score-limit ending,
     // which nothing else would: with no clock there is no zero-crossing
     // `timeUpdate` to double as that signal.
@@ -8789,19 +8998,19 @@ function startMatch() {
 }
 
 function pauseMatch() {
-  if (!matchClock.active || matchClock.gameOver || matchClock.paused) return false;
-  matchClock.paused = true;
-  matchClock.pauseStartedAt = Date.now();
+  if (!game.matchClock.active || game.matchClock.gameOver || game.matchClock.paused) return false;
+  game.matchClock.paused = true;
+  game.matchClock.pauseStartedAt = Date.now();
   broadcastAll({ type: 'timeUpdate', timeLeft: -1 });
   log('Match paused');
   return true;
 }
 
 function resumeMatch() {
-  if (!matchClock.active || !matchClock.paused) return false;
-  matchClock.startTime += Date.now() - matchClock.pauseStartedAt;
-  matchClock.paused = false;
-  matchClock.pauseStartedAt = null;
+  if (!game.matchClock.active || !game.matchClock.paused) return false;
+  game.matchClock.startTime += Date.now() - game.matchClock.pauseStartedAt;
+  game.matchClock.paused = false;
+  game.matchClock.pauseStartedAt = null;
   broadcastAll({ type: 'timeUpdate', timeLeft: getMatchTimeLeft() });
   log('Match resumed');
   return true;
@@ -8828,11 +9037,11 @@ function resumeMatch() {
 // which upstream fires for a time-up and an operator's ending but not for a
 // score limit.
 function endMatch(winner = null, endedBy = null) {
-  if (matchClock.gameOver) return false;
-  matchClock.active = false;
-  matchClock.paused = false;
-  matchClock.gameOver = true;
-  players.forEach((victim) => {
+  if (game.matchClock.gameOver) return false;
+  game.matchClock.active = false;
+  game.matchClock.paused = false;
+  game.matchClock.gameOver = true;
+  game.players.forEach((victim) => {
     if (isObserverTeam(victim.team) || !victim.alive) return;
     applyDeath(victim, WORLD_WEAPON_PLAYER_ID, {
       projectileId: null,
@@ -8844,14 +9053,14 @@ function endMatch(winner = null, endedBy = null) {
   });
   // Only a server with a clock concept has one to zero out; a score-limit
   // ending on a clockless server has nothing for this to mean.
-  if (GAME_CONFIG.TIME_LIMIT > 0) broadcastAll({ type: 'timeUpdate', timeLeft: 0 });
+  if (game.GAME_CONFIG.TIME_LIMIT > 0) broadcastAll({ type: 'timeUpdate', timeLeft: 0 });
   if (winner) {
     broadcastAll({ type: 'scoreOver', playerId: winner.playerId ?? null, team: winner.team ?? null });
     log(`Match ended: ${winner.team ? `the ${winner.team} team` : `player ${winner.playerId}`} reached the score limit`);
   } else {
     log('Match ended');
     pluginEvent('bz_eGameEndEvent', () => ({
-      duration: GAME_CONFIG.TIME_LIMIT || 0,
+      duration: game.GAME_CONFIG.TIME_LIMIT || 0,
       playerID: endedBy ? Number(endedBy.id) : Number(SERVER_PLAYER),
       gameOver: Boolean(endedBy),
     }));
@@ -8863,8 +9072,8 @@ function endMatch(winner = null, endedBy = null) {
 // kill: wins minus losses reaching `-mps` ends the match with that player as
 // the winner.
 function checkPlayerScoreLimit(player) {
-  if (!GAME_CONFIG.MAX_PLAYER_SCORE) return;
-  if ((player.wins - player.losses) >= GAME_CONFIG.MAX_PLAYER_SCORE) {
+  if (!game.GAME_CONFIG.MAX_PLAYER_SCORE) return;
+  if ((player.wins - player.losses) >= game.GAME_CONFIG.MAX_PLAYER_SCORE) {
     endMatch({ playerId: player.id });
   }
 }
@@ -8872,11 +9081,11 @@ function checkPlayerScoreLimit(player) {
 // checkTeamScore (bzfs.cxx:3313): the same question asked of every colour
 // team after any move to a team's score, capture or kill alike.
 function checkTeamScoreLimit() {
-  if (!GAME_CONFIG.MAX_TEAM_SCORE) return;
-  for (const team of TEAM_MODE.teams) {
+  if (!game.GAME_CONFIG.MAX_TEAM_SCORE) return;
+  for (const team of game.TEAM_MODE.teams) {
     if (!isColorTeam(team)) continue;
     const score = getTeamScore(team);
-    if ((score.wins - score.losses) >= GAME_CONFIG.MAX_TEAM_SCORE) {
+    if ((score.wins - score.losses) >= game.GAME_CONFIG.MAX_TEAM_SCORE) {
       endMatch({ team });
       return;
     }
@@ -8886,7 +9095,7 @@ function checkTeamScoreLimit() {
 // `rabbitIndex` (bzfs.cxx:158). Who the rabbit is, or null when the world has no
 // rabbit -- which happens between the last player leaving and the next one
 // spawning, and whenever everybody who could hold it is paused or observing.
-let rabbitPlayerId = null;
+gameSetup(() => { game.rabbitPlayerId = null; });
 
 // anointNewRabbit (bzfs.cxx:2737). Run whenever the rabbit dies, pauses, leaves,
 // goes to observer or rejoins, and whenever a player spawns while there is no
@@ -8897,11 +9106,11 @@ let rabbitPlayerId = null;
 // while paused (bzfs.cxx:5196); bzo needs no such message, because the server
 // already knows who is paused and `canBeRabbit` refuses them here.
 function anointNewRabbit(killerId = null) {
-  if (!RABBIT_SELECTION) return;
+  if (!game.RABBIT_SELECTION) return;
 
-  const oldRabbitId = rabbitPlayerId;
+  const oldRabbitId = game.rabbitPlayerId;
   const candidates = [];
-  players.forEach((candidate) => {
+  game.players.forEach((candidate) => {
     if (!candidate.joined) return;
     candidates.push({
       id: candidate.id,
@@ -8914,21 +9123,21 @@ function anointNewRabbit(killerId = null) {
       // Score::ranking, or a random number under `-rabbit random` -- upstream
       // replaces the whole function for that mode (Score::setRandomRanking)
       // rather than branching inside the selection loop.
-      ranking: RABBIT_SELECTION === 'random'
+      ranking: game.RABBIT_SELECTION === 'random'
         ? Math.random()
         : getPlayerRanking(candidate.wins, candidate.losses),
     });
   });
 
-  rabbitPlayerId = pickNewRabbit({
+  game.rabbitPlayerId = pickNewRabbit({
     candidates,
     oldRabbitId,
     killerId,
-    selection: RABBIT_SELECTION,
+    selection: game.RABBIT_SELECTION,
   });
 
-  let changed = rabbitPlayerId !== oldRabbitId;
-  const oldRabbit = oldRabbitId !== null ? players.get(oldRabbitId) : null;
+  let changed = game.rabbitPlayerId !== oldRabbitId;
+  const oldRabbit = oldRabbitId !== null ? game.players.get(oldRabbitId) : null;
   // PlayerInfo::wasARabbit (PlayerInfo.cxx:419): a deposed rabbit becomes a
   // hunter and is marked, which is what excuses its shots until it spawns again.
   // Guarded on the team because the observer case gets here having already left
@@ -8937,7 +9146,7 @@ function anointNewRabbit(killerId = null) {
     oldRabbit.team = PLAYER_TEAM.HUNTER;
     oldRabbit.wasRabbit = true;
   }
-  const rabbit = rabbitPlayerId !== null ? players.get(rabbitPlayerId) : null;
+  const rabbit = game.rabbitPlayerId !== null ? game.players.get(game.rabbitPlayerId) : null;
   // Also the rejoin case, where the same player keeps the post but arrived back
   // as a hunter: upstream broadcasts only on a change of holder, and bzo has to
   // broadcast a change of team as well because the team is what it draws.
@@ -8950,7 +9159,7 @@ function anointNewRabbit(killerId = null) {
   log(`Rabbit chase: ${rabbit ? `"${rabbit.name}" is now the rabbit` : 'no rabbit'}`);
   // MsgNewRabbit. One id, or none: the client paints that player the rabbit and
   // everybody else a hunter, as playing.cxx:2851 does.
-  broadcastAll({ type: 'newRabbit', playerId: rabbitPlayerId });
+  broadcastAll({ type: 'newRabbit', playerId: game.rabbitPlayerId });
 }
 
 // What every spawn does, the first one at join and each respawn after
@@ -8991,10 +9200,10 @@ function spawnAllowed(player) {
   // A BZFlag client is refused and asks again itself, as on bzfs.
   if (player.spawnsOnAsk) return false;
   player.spawnRetryTimer = setTimeout(() => {
-    if (players.get(player.id) !== player || !player.joined || player.alive) return;
-    if (matchClock.gameOver || isObserverTeam(player.team)) return;
+    if (game.players.get(player.id) !== player || !player.joined || player.alive) return;
+    if (game.matchClock.gameOver || isObserverTeam(player.team)) return;
     bringBack(player);
-  }, GAME_CONFIG.RESPAWN_DELAY);
+  }, game.GAME_CONFIG.RESPAWN_DELAY);
   return false;
 }
 
@@ -9013,7 +9222,7 @@ function bringBack(player) {
 // the end of the rejoin wait, which is announced in bzfs's words
 // (bzfs.cxx:4851).
 function requestNativeSpawn(player) {
-  if (!player.joined || player.alive || isObserverTeam(player.team) || matchClock.gameOver) return;
+  if (!player.joined || player.alive || isObserverTeam(player.team) || game.matchClock.gameOver) return;
   const now = Date.now();
   const rejoin = rejoinWaitMs(player.name, now);
   if (rejoin > 0) {
@@ -9026,8 +9235,8 @@ function requestNativeSpawn(player) {
     return;
   }
   player.spawnQueueTimer = setTimeout(() => {
-    if (players.get(player.id) !== player || !player.joined || player.alive) return;
-    if (matchClock.gameOver || isObserverTeam(player.team)) return;
+    if (game.players.get(player.id) !== player || !player.joined || player.alive) return;
+    if (game.matchClock.gameOver || isObserverTeam(player.team)) return;
     bringBack(player);
   }, at - now);
 }
@@ -9035,31 +9244,33 @@ function requestNativeSpawn(player) {
 // bzfs.cxx:3287. Spawning closes the window in which a deposed rabbit's shots
 // are nobody's team kill, and takes the rabbit if the world has none.
 function handleRabbitSpawn(player) {
-  if (!RABBIT_SELECTION) return;
+  if (!game.RABBIT_SELECTION) return;
   player.wasRabbit = false;
-  if (rabbitPlayerId === null) anointNewRabbit();
+  if (game.rabbitPlayerId === null) anointNewRabbit();
 }
 // What the live world holds, and where its real object geometry is for
 // whoever needs to read it back -- `LIVE_MAP_ENTRY` (above) already hashed and
 // wrote it to `MAP_CACHE_DIR`/`<hash>.json` before this line runs, so the file
 // is there to open directly instead of a multi-hundred-KB single log line.
-log(`${MAP_SOURCE}: obstacles/meshes/links/zones/weapons  `
-  + `${OBSTACLES.length}/${OBSTACLES.filter((obs) => obs.type === 'mesh').length}`
-  + `/${TELEPORTER_GRAPH.links.length}/${MAP_ZONES.length}/${WORLD_WEAPONS.length}`
-  + ` at ${path.join(MAP_CACHE_DIR, `${LIVE_MAP_ENTRY.hash}.json`)}`);
+gameSetup(() => {
+  log(`${game.MAP_SOURCE}: obstacles/meshes/links/zones/weapons  `
+    + `${game.OBSTACLES.length}/${game.OBSTACLES.filter((obs) => obs.type === 'mesh').length}`
+    + `/${game.TELEPORTER_GRAPH.links.length}/${game.MAP_ZONES.length}/${game.WORLD_WEAPONS.length}`
+    + ` at ${path.join(MAP_CACHE_DIR, `${game.LIVE_MAP_ENTRY.hash}.json`)}`);
 
-let TELEPORTER_OBSTACLES_BY_INDEX = new Map();
-let TELEPORTER_LINKS_BY_SOURCE_FACE = new Map();
-// Both, as the shared `teleport` module reads them.
-let TELEPORTER_INDEX = { teleporters: TELEPORTER_OBSTACLES_BY_INDEX, links: TELEPORTER_LINKS_BY_SOURCE_FACE };
+  game.TELEPORTER_OBSTACLES_BY_INDEX = new Map();
+  game.TELEPORTER_LINKS_BY_SOURCE_FACE = new Map();
+  // Both, as the shared `teleport` module reads them.
+  game.TELEPORTER_INDEX = { teleporters: game.TELEPORTER_OBSTACLES_BY_INDEX, links: game.TELEPORTER_LINKS_BY_SOURCE_FACE };
+});
 
 function rebuildTeleporterRuntimeState() {
-  TELEPORTER_INDEX = buildTeleporterIndex(OBSTACLES, TELEPORTER_GRAPH.links);
-  TELEPORTER_OBSTACLES_BY_INDEX = TELEPORTER_INDEX.teleporters;
-  TELEPORTER_LINKS_BY_SOURCE_FACE = TELEPORTER_INDEX.links;
+  game.TELEPORTER_INDEX = buildTeleporterIndex(game.OBSTACLES, game.TELEPORTER_GRAPH.links);
+  game.TELEPORTER_OBSTACLES_BY_INDEX = game.TELEPORTER_INDEX.teleporters;
+  game.TELEPORTER_LINKS_BY_SOURCE_FACE = game.TELEPORTER_INDEX.links;
 }
 
-rebuildTeleporterRuntimeState();
+gameSetup(() => { rebuildTeleporterRuntimeState(); });
 
 
 
@@ -9073,18 +9284,18 @@ rebuildTeleporterRuntimeState();
 // press -- and is told so, in upstream's words. It is what stops quitting to
 // dodge a shot. A bot this server runs comes and goes with the fill, and is
 // not on it.
-const rejoinList = new Map();
+gameSetup(() => { game.rejoinList = new Map(); });
 
 function rejoinTimeMs() {
-  return Number.isFinite(GAME_CONFIG.REJOIN_TIME) ? GAME_CONFIG.REJOIN_TIME : GAME_CONFIG.RESPAWN_DELAY;
+  return Number.isFinite(game.GAME_CONFIG.REJOIN_TIME) ? game.GAME_CONFIG.REJOIN_TIME : game.GAME_CONFIG.RESPAWN_DELAY;
 }
 
 function rejoinWaitMs(callsign, now = Date.now()) {
   const limit = rejoinTimeMs();
-  for (const [key, leftAt] of rejoinList) {
-    if (now - leftAt >= limit) rejoinList.delete(key);
+  for (const [key, leftAt] of game.rejoinList) {
+    if (now - leftAt >= limit) game.rejoinList.delete(key);
   }
-  const leftAt = rejoinList.get(String(callsign || '').toLowerCase());
+  const leftAt = game.rejoinList.get(String(callsign || '').toLowerCase());
   return leftAt === undefined ? 0 : Math.max(0, limit - (now - leftAt));
 }
 
@@ -9093,10 +9304,10 @@ function rejoinWaitMs(callsign, now = Date.now()) {
 // from the same address within `_scoreSaveTime` seconds, 120 unless a world
 // says otherwise (`PLUGIN_BZDB_DEFAULTS`). Keyed by lower-case callsign. An observer coming back keeps
 // the record waiting, timed again from when it leaves.
-const savedScores = new Map();
+gameSetup(() => { game.savedScores = new Map(); });
 
 function scoreSaveTimeMs() {
-  const seconds = Number(GAME_CONFIG.SCORE_SAVE_TIME ?? PLUGIN_BZDB_DEFAULTS._scoreSaveTime);
+  const seconds = Number(game.GAME_CONFIG.SCORE_SAVE_TIME ?? PLUGIN_BZDB_DEFAULTS._scoreSaveTime);
   return (Number.isFinite(seconds) ? seconds : 0) * 1000;
 }
 
@@ -9105,11 +9316,11 @@ function scoreSaveTimeMs() {
 // it however long that takes.
 function saveScore(player) {
   const key = String(player.name || '').toLowerCase();
-  const saved = savedScores.get(key);
+  const saved = game.savedScores.get(key);
   if (saved && isObserverTeam(player.team)) {
     saved.leftAt = Date.now();
   } else if (player.wins || player.losses) {
-    savedScores.set(key, {
+    game.savedScores.set(key, {
       address: player.clientIP, wins: player.wins, losses: player.losses, tks: player.tks, leftAt: Date.now(),
       ...(player.serverBot ? { serverBot: true } : {}),
     });
@@ -9124,22 +9335,24 @@ function saveScore(player) {
 // would: the scores are kept only when this process booted on the same
 // `server.json` and the same world as the one that saved them.
 const SCORES_PATH = path.join(path.dirname(configPath), 'scores.json');
-const BOOT_GAME_FINGERPRINT = (() => {
-  const hash = crypto.createHash('sha256');
-  try {
-    hash.update(fs.readFileSync(configPath));
-  } catch {
-    hash.update('no config');
-  }
-  hash.update('\0');
-  try {
-    hash.update(RANDOM_WORLD_BZW ?? (mapPath ? fs.readFileSync(mapPath) : MAP_SOURCE));
-  } catch {
-    hash.update(MAP_SOURCE);
-  }
-  return hash.digest('hex');
-})();
-let scoresSavedForRestart = false;
+gameSetup(() => {
+  game.BOOT_GAME_FINGERPRINT = (() => {
+    const hash = crypto.createHash('sha256');
+    try {
+      hash.update(fs.readFileSync(configPath));
+    } catch {
+      hash.update('no config');
+    }
+    hash.update('\0');
+    try {
+      hash.update(game.RANDOM_WORLD_BZW ?? (game.mapPath ? fs.readFileSync(game.mapPath) : game.MAP_SOURCE));
+    } catch {
+      hash.update(game.MAP_SOURCE);
+    }
+    return hash.digest('hex');
+  })();
+  game.scoresSavedForRestart = false;
+});
 
 // When each player connected, kept across a restart the same way, matched by
 // callsign and address, so `/api/players` says how long somebody has been on
@@ -9159,11 +9372,11 @@ function restoreConnectTime(player, now = Date.now()) {
 }
 
 function saveScoresForRestart() {
-  if (scoresSavedForRestart) return;
-  scoresSavedForRestart = true;
+  if (game.scoresSavedForRestart) return;
+  game.scoresSavedForRestart = true;
   const savedAt = Date.now();
   const connects = [];
-  for (const player of players.values()) {
+  for (const player of game.players.values()) {
     if (!player.joined) continue;
     saveScore(player);
     if (player.connectDate) {
@@ -9175,10 +9388,10 @@ function saveScoresForRestart() {
       });
     }
   }
-  const records = [...savedScores].map(([key, record]) => ({ key, ...record }));
+  const records = [...game.savedScores].map(([key, record]) => ({ key, ...record }));
   try {
     if (records.length === 0 && connects.length === 0) fs.rmSync(SCORES_PATH, { force: true });
-    else fs.writeFileSync(SCORES_PATH, JSON.stringify({ game: BOOT_GAME_FINGERPRINT, records, connects }));
+    else fs.writeFileSync(SCORES_PATH, JSON.stringify({ game: game.BOOT_GAME_FINGERPRINT, records, connects }));
   } catch (err) {
     logError(`[SCORES] could not save for the restart: ${err.message}`);
   }
@@ -9195,25 +9408,25 @@ function loadScoresAfterRestart() {
   for (const { key, ...connect } of Array.isArray(saved?.connects) ? saved.connects : []) {
     if (typeof key === 'string' && Number.isFinite(connect.savedAt)) savedConnects.set(key, connect);
   }
-  if (saved?.game !== BOOT_GAME_FINGERPRINT || !Array.isArray(saved.records)) {
+  if (saved?.game !== game.BOOT_GAME_FINGERPRINT || !Array.isArray(saved.records)) {
     log('[SCORES] not kept: the map or the server options changed');
     return;
   }
   for (const { key, ...record } of saved.records) {
-    if (typeof key === 'string' && Number.isFinite(record.leftAt)) savedScores.set(key, record);
+    if (typeof key === 'string' && Number.isFinite(record.leftAt)) game.savedScores.set(key, record);
   }
-  if (savedScores.size > 0) log(`[SCORES] ${savedScores.size} kept across the restart`);
+  if (game.savedScores.size > 0) log(`[SCORES] ${game.savedScores.size} kept across the restart`);
 }
-loadScoresAfterRestart();
+gameSetup(() => { loadScoresAfterRestart(); });
 process.on('exit', saveScoresForRestart);
 
 // The record's words to say to it, or null.
 function restoreScore(player, now = Date.now()) {
   const key = String(player.name || '').toLowerCase();
-  const saved = savedScores.get(key);
+  const saved = game.savedScores.get(key);
   if (!saved) return null;
   if (scoreSaveTimeMs() <= 0 || (!saved.serverBot && saved.leftAt + scoreSaveTimeMs() <= now)) {
-    savedScores.delete(key);
+    game.savedScores.delete(key);
     return null;
   }
   if (!saved.address || saved.address !== player.clientIP) return null;
@@ -9221,21 +9434,23 @@ function restoreScore(player, now = Date.now()) {
   player.wins = saved.wins;
   player.losses = saved.losses;
   player.tks = saved.tks;
-  savedScores.delete(key);
+  game.savedScores.delete(key);
   return N_('Your score has been restored.');
 }
 
 // bzfs.cxx:2939: on leaving, if they ever spawned and are not already waiting.
 function noteRejoinWait(player) {
-  if (bots.has(player.id) || !player.hasSpawned || isObserverTeam(player.team)) return;
+  if (game.bots.has(player.id) || !player.hasSpawned || isObserverTeam(player.team)) return;
   if (rejoinWaitMs(player.name) > 0) return;
-  rejoinList.set(String(player.name || '').toLowerCase(), Date.now());
+  game.rejoinList.set(String(player.name || '').toLowerCase(), Date.now());
 }
 
 // Game state
-const players = new Map();
-const projectiles = new Map();
-let projectileIdCounter = 0;
+gameSetup(() => {
+  game.players = new Map();
+  game.projectiles = new Map();
+  game.projectileIdCounter = 0;
+});
 // Minecraft-style world time: 0-23999, 0 at 6:00 and 6000 at noon, a real
 // day's worth at `DAY_SPEED` 1. Read off the wall clock rather than counted, so
 // it is the same for every client that asks, however the game loop is paced.
@@ -9243,15 +9458,17 @@ const WORLD_TICKS_PER_DAY = 24000;
 const WORLD_TICKS_PER_SECOND = WORLD_TICKS_PER_DAY / 86400;
 // A world's `_syncTime` (`syncedHourOfDay`) holds the sky still at the hour it
 // names, as upstream holds every client's at that instant.
-const syncedHour = syncedHourOfDay(GAME_CONFIG);
-if (syncedHour !== null) GAME_CONFIG.DAY_SPEED = 0;
-const startHour = syncedHour ?? (Number.isFinite(configTimeOfDay) && configTimeOfDay >= 0 && configTimeOfDay <= 24
-  ? configTimeOfDay
-  : null);
-const worldTimeStart = startHour !== null
-  ? ((((startHour - 6) / 24) * WORLD_TICKS_PER_DAY) + WORLD_TICKS_PER_DAY) % WORLD_TICKS_PER_DAY
-  : Math.floor(Math.random() * WORLD_TICKS_PER_DAY);
-const worldTimeEpoch = Date.now();
+gameSetup(() => {
+  game.syncedHour = syncedHourOfDay(game.GAME_CONFIG);
+  if (game.syncedHour !== null) game.GAME_CONFIG.DAY_SPEED = 0;
+  const startHour = game.syncedHour ?? (Number.isFinite(game.configTimeOfDay) && game.configTimeOfDay >= 0 && game.configTimeOfDay <= 24
+    ? game.configTimeOfDay
+    : null);
+  game.worldTimeStart = startHour !== null
+    ? ((((startHour - 6) / 24) * WORLD_TICKS_PER_DAY) + WORLD_TICKS_PER_DAY) % WORLD_TICKS_PER_DAY
+    : Math.floor(Math.random() * WORLD_TICKS_PER_DAY);
+  game.worldTimeEpoch = Date.now();
+});
 // Upstream's `_syncTime` is seconds past the Unix epoch (`updateDaylight`,
 // playing.cxx:4590), and its sun stands where that instant puts it at the
 // world's longitude, west positive. bzo's sky is a clock rather than an
@@ -9266,8 +9483,8 @@ function syncedHourOfDay(config) {
 }
 
 function currentWorldTime(now = Date.now()) {
-  const elapsed = ((now - worldTimeEpoch) / 1000) * WORLD_TICKS_PER_SECOND * GAME_CONFIG.DAY_SPEED;
-  return (worldTimeStart + elapsed) % WORLD_TICKS_PER_DAY;
+  const elapsed = ((now - game.worldTimeEpoch) / 1000) * WORLD_TICKS_PER_SECOND * game.GAME_CONFIG.DAY_SPEED;
+  return (game.worldTimeStart + elapsed) % WORLD_TICKS_PER_DAY;
 }
 
 // Get next available player number
@@ -9279,11 +9496,11 @@ function currentWorldTime(now = Date.now()) {
 // same slot.
 // Numbers held for a native BZFlag client between its handshake, which has to
 // name its id, and the player that MsgEnter creates with it.
-const reservedPlayerNumbers = new Set();
+gameSetup(() => { game.reservedPlayerNumbers = new Set(); });
 
 function getNextPlayerNumber() {
   let num = 0;
-  const takenNumbers = new Set([...Array.from(players.values()).map(p => p.playerNumber), ...reservedPlayerNumbers]);
+  const takenNumbers = new Set([...Array.from(game.players.values()).map(p => p.playerNumber), ...game.reservedPlayerNumbers]);
   while (takenNumbers.has(num)) {
     num++;
   }
@@ -9379,7 +9596,7 @@ class Player {
     // Set on a Map Viewer join (issue #68), cleared on any other -- see
     // `getState()`.
     this.viewMap = null;
-    this.color = getInitialPlayerColor(TEAM_MODE, this.team, (team) => Player.pickDistinctColor(team));
+    this.color = getInitialPlayerColor(game.TEAM_MODE, this.team, (team) => Player.pickDistinctColor(team));
     this.joined = false;
     // PlayerInfo::wasRabbit (PlayerInfo.h:204). Set when this player is deposed as
     // the rabbit and cleared on its next spawn. In that window its shots are
@@ -9447,7 +9664,7 @@ class Player {
   // The shared rule (public/js/player-colors.mjs), clear of every player but
   // `exclude`.
   static pickDistinctColor(team = null, exclude = null) {
-    const others = Array.from(players.values()).filter((player) => player !== exclude);
+    const others = Array.from(game.players.values()).filter((player) => player !== exclude);
     return pickDistinctColor(team, others);
   }
 
@@ -9586,7 +9803,7 @@ class Player {
       verticalVelocity: this.verticalVelocity, jumpAzimuth: this.jumpAzimuth,
       slideAzimuth: this.slideAzimuth, airVelocityX: this.airVelocityX, airVelocityY: this.airVelocityY,
       flagType: getPlayerFlag(this.id)?.type ?? null, paused: this.paused,
-    }, dt, GAME_CONFIG, driver);
+    }, dt, game.GAME_CONFIG, driver);
   }
 }
 
@@ -9611,7 +9828,7 @@ function wireShot(proj) {
 function firedVelocity(proj) {
   const effects = getShotEffects(proj.flag);
   const speed = effects.shockwave ? 0
-    : (effects.guided ? GAME_CONFIG.SHOT_SPEED : proj.speed / effects.velocityFactor);
+    : (effects.guided ? game.GAME_CONFIG.SHOT_SPEED : proj.speed / effects.velocityFactor);
   return {
     vx: proj.dirX * speed,
     vy: proj.dirY * speed,
@@ -9631,11 +9848,11 @@ class Projectile {
     // upstream's per-shot ShotStrategy gives it for free.
     this.flag = flag;
     const effects = getShotEffects(flag);
-    this.ricochet = shotRicochets(flag, GAME_CONFIG.ALL_SHOTS_RICOCHET);
+    this.ricochet = shotRicochets(flag, game.GAME_CONFIG.ALL_SHOTS_RICOCHET);
     // A tank's shot carries its own speed, which its tank's velocity is part
     // of (`getShotFlight`); a world weapon has no tank, and fires at the
     // world's.
-    this.speed = Number.isFinite(speed) ? speed : GAME_CONFIG.SHOT_SPEED * effects.velocityFactor;
+    this.speed = Number.isFinite(speed) ? speed : game.GAME_CONFIG.SHOT_SPEED * effects.velocityFactor;
     this.throughBuildings = effects.throughBuildings;
     // A beam does not fly: `traceShotBeam` walks its whole path when it is
     // fired and leaves it here, and the projectile is a clock from then on.
@@ -9674,7 +9891,7 @@ class Projectile {
     // the slot that fired it is out of action -- see `getSlotReloadMs`. For an
     // ordinary shot the two are the same number, which is the coincidence the
     // pair used to be conflated on.
-    this.lifetimeSeconds = getWorldReloadSeconds(GAME_CONFIG) * effects.lifeFactor;
+    this.lifetimeSeconds = getWorldReloadSeconds(game.GAME_CONFIG) * effects.lifeFactor;
     this.teleportReentryBlockTeleporterIndex = null;
     this.teleportReentryBlockDistance = 0;
     // `_muzzleFront`, for the first step's wall test to start behind the
@@ -9849,7 +10066,7 @@ function defineCommand(name, tier, help, run) {
 // commands; bzo's do, since Tab completes from this list too.
 function allServerCommands() {
   const all = new Map(SERVER_COMMANDS);
-  for (const command of plugins?.commands() ?? []) {
+  for (const command of game.plugins?.commands() ?? []) {
     all.set(command.name, {
       name: command.name,
       tier: command.operator ? COMMAND_TIER.OPERATOR : COMMAND_TIER.OPEN,
@@ -9922,19 +10139,19 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
     const [sub = '', ...rest] = args.trim().split(/\s+/);
     const word = sub.toLowerCase();
     if (word === 'start') {
-      recorder.start();
+      game.recorder.start();
       replyToPlayer(player, 'Recording started');
     } else if (word === 'stop') {
-      if (recordFile) {
-        const { name, from } = recordFile;
-        recordFile = null;
+      if (game.recordFile) {
+        const { name, from } = game.recordFile;
+        game.recordFile = null;
         try {
           await saveRecording(name, { from, callsign: player.name });
         } catch (error) {
           replyToPlayer(player, 'Could not open for writing: {name} ({error})', { name, error: error.message });
         }
       }
-      recorder.stop();
+      game.recorder.stop();
       replyToPlayer(player, 'Recording stopped');
     } else if (word === 'size') {
       const mbytes = Number.parseInt(rest[0], 10);
@@ -9942,7 +10159,7 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
         for (const line of RECORD_USAGE) replyToPlayer(player, line);
         return;
       }
-      recorder.setMaxBytes(mbytes * 1024 * 1024);
+      game.recorder.setMaxBytes(mbytes * 1024 * 1024);
       replyToPlayer(player, 'Record size set to {mbytes}', { mbytes });
     } else if (word === 'rate') {
       const seconds = Number.parseInt(rest[0], 10);
@@ -9950,20 +10167,20 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
         for (const line of RECORD_USAGE) replyToPlayer(player, line);
         return;
       }
-      recorder.setRateMs(seconds * 1000);
+      game.recorder.setRateMs(seconds * 1000);
       replyToPlayer(player, 'Record rate set to {seconds}', { seconds });
     } else if (word === 'stats') {
-      const stats = recorder.stats();
+      const stats = game.recorder.stats();
       if (!stats.recording) {
         replyToPlayer(player, 'Not Recording');
         return;
       }
-      if (recordFile) {
-        replyToPlayer(player, 'Filename:  {name}', { name: recordFile.name });
+      if (game.recordFile) {
+        replyToPlayer(player, 'Filename:  {name}', { name: game.recordFile.name });
         replyToPlayer(player, '   saved:  {bytes} bytes / {packets} packets / {seconds} seconds', {
           bytes: stats.bytes,
           packets: stats.entries,
-          seconds: ((Date.now() - recordFile.from) / 1000).toFixed(1),
+          seconds: ((Date.now() - game.recordFile.from) / 1000).toFixed(1),
         });
       } else {
         replyToPlayer(player, 'Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds', {
@@ -9979,7 +10196,7 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
         return;
       }
       const seconds = rest[1] === undefined ? null : Number.parseInt(rest[1], 10);
-      if (!recorder.recording || recorder.entries.length === 0) {
+      if (!game.recorder.recording || game.recorder.entries.length === 0) {
         replyToPlayer(player, 'No buffer to save');
         return;
       }
@@ -9996,9 +10213,9 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
         for (const line of RECORD_USAGE) replyToPlayer(player, line);
         return;
       }
-      recorder.start();
-      recorder.takeSnapshot();
-      recordFile = { name, from: Date.now() };
+      game.recorder.start();
+      game.recorder.takeSnapshot();
+      game.recordFile = { name, from: Date.now() };
       replyToPlayer(player, 'Recording to file: {name}', { name });
     } else if (word === 'list') {
       const lines = fileListLines(await replayFileList(), args.trim().slice(4), 'replays/');
@@ -10048,7 +10265,7 @@ defineCommand('/lagstats', COMMAND_TIER.OPEN,
   (player) => {
     const now = Date.now();
     const showIndex = isAdmin(player);
-    const rows = [...players.values()]
+    const rows = [...game.players.values()]
       .filter((other) => other.joined)
       .map((other) => ({
         callsign: other.name,
@@ -10085,7 +10302,7 @@ function changePlayerTeam(subject, team) {
   // bzfs.cxx:2478 and :2966: a team's flag follows its population.
   const arrivingFirst = isColorTeam(team) && isTeamEmpty(getTeamColorIndex(team));
   subject.team = team;
-  const color = getJoinPlayerColor(TEAM_MODE, team, from, (t) => Player.pickDistinctColor(t, subject));
+  const color = getJoinPlayerColor(game.TEAM_MODE, team, from, (t) => Player.pickDistinctColor(t, subject));
   if (color !== null) subject.color = color;
   if (arrivingFirst) resetTeamFlags(getTeamColorIndex(team));
   if (isColorTeam(from)) retireTeamFlags(getTeamColorIndex(from));
@@ -10097,7 +10314,7 @@ function changePlayerTeam(subject, team) {
 // The teams a tank may move between without a rejoin: not observer, which has
 // no tank, and not Rabbit Chase's, which the server hands out.
 function isSwitchableTeam(team) {
-  return TEAM_MODE.teams.includes(team) && !isObserverTeam(team) && !isRabbitTeam(team)
+  return game.TEAM_MODE.teams.includes(team) && !isObserverTeam(team) && !isRabbitTeam(team)
     && team !== PLAYER_TEAM.HUNTER;
 }
 
@@ -10112,12 +10329,12 @@ defineCommand('/setteam', COMMAND_TIER.OPERATOR,
       else replyToPlayer(player, 'Usage: /setteam <#slot|PlayerName> <team>');
       return;
     }
-    const subject = players.get(target.id);
+    const subject = game.players.get(target.id);
     const team = String(target.rest || '').trim().toLowerCase();
     if (!isSwitchableTeam(team)) {
       // TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
       replyToPlayer(player, 'Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}', {
-        teams: TEAM_MODE.teams.filter(isSwitchableTeam).join(', '),
+        teams: game.TEAM_MODE.teams.filter(isSwitchableTeam).join(', '),
       });
       return;
     }
@@ -10152,7 +10369,7 @@ defineCommand('/setmodel', COMMAND_TIER.OPERATOR,
       });
       return;
     }
-    const subject = players.get(target.id);
+    const subject = game.players.get(target.id);
     if (!subject) return;
     const from = subject.tankModel;
     subject.tankModel = model;
@@ -10220,7 +10437,7 @@ defineCommand('/msg', COMMAND_TIER.OPEN,
 // to "is that player here".
 function resolveCallsign(callsign) {
   const wanted = callsign.trim().toLowerCase();
-  for (const other of players.values()) {
+  for (const other of game.players.values()) {
     if (other.joined && other.name.toLowerCase() === wanted) return other.id;
   }
   return null;
@@ -10238,7 +10455,7 @@ function resolveCommandTarget(args) {
   return parsePlayerTarget(
     args,
     resolveCallsign,
-    (slot) => (players.has(String(slot)) && players.get(String(slot)).joined ? String(slot) : null),
+    (slot) => (game.players.has(String(slot)) && game.players.get(String(slot)).joined ? String(slot) : null),
   );
 }
 
@@ -10254,7 +10471,7 @@ defineCommand('/kill', COMMAND_TIER.OPERATOR,
       else replyToPlayer(player, 'Usage: /kill <#slot|PlayerName> [reason]');
       return;
     }
-    const victim = players.get(target.id);
+    const victim = game.players.get(target.id);
     if (!victim || victim.team === PLAYER_TEAM.OBSERVER) {
       replyToPlayer(player, 'An observer has no tank to kill');
       return;
@@ -10438,7 +10655,7 @@ loadMasterBans();
 
 // rescanForBans (bzfs.cxx): everybody on whom a ban now covers goes.
 function removeBannedPlayers(bannedBy) {
-  for (const other of [...players.values()]) {
+  for (const other of [...game.players.values()]) {
     if (!other.joined || other.bot) continue;
     const ban = bans.ipBanned(other.clientIP) || bans.idBanned(other.bzid);
     if (!ban) continue;
@@ -10573,7 +10790,7 @@ defineCommand('/kick', COMMAND_TIER.OPERATOR,
       }
       return;
     }
-    const victim = players.get(target.id);
+    const victim = game.players.get(target.id);
     replyToPlayer(victim, 'You were kicked off the server');
     replyToPlayer(victim, 'Reason given: {reason}', { reason: target.rest });
     announceToAdmins(null, localized('{player} kicked by {admin}, reason: {reason}', {
@@ -10599,7 +10816,7 @@ defineCommand('/ban', COMMAND_TIER.OPERATOR,
     };
     const trimmed = args.trim();
     const target = resolveCommandTarget(trimmed);
-    const victim = target.id ? players.get(target.id) : null;
+    const victim = target.id ? game.players.get(target.id) : null;
     let mask;
     let rest;
     if (victim) {
@@ -10644,7 +10861,7 @@ defineCommand('/ban', COMMAND_TIER.OPERATOR,
     }
     log(`[CMD] "${player.name}" banned ${stored} for ${length || 'ever'} minutes: ${reason}`);
     replyToPlayer(player, 'Pattern added to the IP banlist');
-    for (const other of [...players.values()]) {
+    for (const other of [...game.players.values()]) {
       if (other !== victim && other.joined && bans.ipBanned(other.clientIP)) banKick(other, player, reason);
     }
   });
@@ -10738,7 +10955,7 @@ defineCommand('/idban', COMMAND_TIER.OPERATOR,
         replyToPlayer(player, 'Error: invalid id pattern');
         return;
       }
-      victim = [...players.values()].find((other) => other.joined && other.bzid === bzid) || null;
+      victim = [...game.players.values()].find((other) => other.joined && other.bzid === bzid) || null;
     } else {
       const target = resolveCommandTarget(trimmed);
       if (!target.id) {
@@ -10746,7 +10963,7 @@ defineCommand('/idban', COMMAND_TIER.OPERATOR,
         else replyToPlayer(player, 'could not find player ({player})', { player: trimmed.split(/\s/)[0] });
         return;
       }
-      victim = players.get(target.id);
+      victim = game.players.get(target.id);
       if (!victim.bzid) {
         replyToPlayer(player, 'no BZID for player ({player})', { player: victim.name });
         return;
@@ -10796,9 +11013,11 @@ defineCommand('/idbanlist', COMMAND_TIER.OPERATOR,
 // block takes upstream's `-poll` settings (`voteTime`, `vetoTime`,
 // `votesRequired`, `votePercentage`, `voteRepeatTime`); a `voteTime` of 0
 // turns polls off. `ban` waits on address bans.
-const POLL_SETTINGS = { ...POLL_DEFAULTS, ...(serverConfig.poll || {}) };
-const pollArbiter = POLL_SETTINGS.voteTime > 0 ? new VotingArbiter(POLL_SETTINGS) : null;
-const pollAnnounced = { opening: false, closure: false, results: false, heartbeatAt: -1, ended: false };
+gameSetup(() => {
+  game.POLL_SETTINGS = { ...POLL_DEFAULTS, ...(serverConfig.poll || {}) };
+  game.pollArbiter = game.POLL_SETTINGS.voteTime > 0 ? new VotingArbiter(game.POLL_SETTINGS) : null;
+  game.pollAnnounced = { opening: false, closure: false, results: false, heartbeatAt: -1, ended: false };
+});
 
 // Upstream's permissions (Permissions.cxx). bzo has no groups file: its
 // groups are upstream's defaults (initGroups, bzfs.cxx:5940) -- EVERYONE,
@@ -10876,7 +11095,7 @@ function pollRights(player) {
 
 // A plugin's poll types (bz_registerCustomPollType): `/poll <option>
 // <parameters>`, opened and closed by the plugin's handler.
-const customPollTypes = new Map(); // option, lowercase -> { parameters, handler }
+gameSetup(() => { game.customPollTypes = new Map(); }); // option, lowercase -> { parameters, handler }
 
 // `message` is what `localized` returns.
 function announceToAll(message) {
@@ -10891,7 +11110,8 @@ function pollUsage(player) {
   if (rights.kill) replyToPlayer(player, '    or /poll kill playername');
   if (rights.set) replyToPlayer(player, '    or /poll set variable value');
   if (rights.flagreset) replyToPlayer(player, '    or /poll flagreset');
-  for (const [option, type] of customPollTypes) {
+  if (game.botFill > 0 && !botsDisabled()) replyToPlayer(player, '    or /poll bots 0-{limit}', { limit: game.botFill });
+  for (const [option, type] of game.customPollTypes) {
     replyToPlayer(player, '    or /poll {action} {parameters}', { action: option, parameters: type.parameters });
   }
 }
@@ -10904,11 +11124,11 @@ defineCommand('/vote', COMMAND_TIER.OPEN,
       replyToPlayer(player, '{player}, you are presently not authorized to run /vote', { player: player.name });
       return;
     }
-    if (!pollArbiter) {
+    if (!game.pollArbiter) {
       replyToPlayer(player, 'ERROR: the poll arbiter has disappeared (this should never happen)');
       return;
     }
-    if (!pollArbiter.knowsPoll()) {
+    if (!game.pollArbiter.knowsPoll()) {
       replyToPlayer(player, 'A poll is not presently in progress.  There is nothing to vote on');
       return;
     }
@@ -10926,19 +11146,19 @@ defineCommand('/vote', COMMAND_TIER.OPEN,
       replyToPlayer(player, asked.reason);
       return;
     }
-    const cast = vote === 'yes' ? pollArbiter.voteYes(player.name) : pollArbiter.voteNo(player.name);
+    const cast = vote === 'yes' ? game.pollArbiter.voteYes(player.name) : game.pollArbiter.voteNo(player.name);
     if (cast) {
-      const params = { player: player.name, action: pollArbiter.action };
+      const params = { player: player.name, action: game.pollArbiter.action };
       // TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
       if (vote === 'yes') replyToPlayer(player, '{player}, your vote in favor of the {action} has been recorded', params);
       else replyToPlayer(player, '{player}, your vote in opposition of the {action} has been recorded', params);
-    } else if (pollArbiter.hasVoted(player.name)) {
+    } else if (game.pollArbiter.hasVoted(player.name)) {
       replyToPlayer(player, '{player}, you have already voted on the poll to {action} {target}', {
-        player: player.name, action: pollArbiter.action, target: pollArbiter.target,
+        player: player.name, action: game.pollArbiter.action, target: game.pollArbiter.target,
       });
     } else {
       replyToPlayer(player, '{player}, there was an error while voting on the poll to {action} {target}', {
-        player: player.name, action: pollArbiter.action, target: pollArbiter.target,
+        player: player.name, action: game.pollArbiter.action, target: game.pollArbiter.target,
       });
     }
   });
@@ -10951,19 +11171,19 @@ defineCommand('/veto', COMMAND_TIER.OPEN,
       replyToPlayer(player, '{player}, you are presently not authorized to run /veto', { player: player.name });
       return;
     }
-    if (!pollArbiter) {
+    if (!game.pollArbiter) {
       replyToPlayer(player, 'ERROR: the poll arbiter has disappeared (this should never happen)');
       return;
     }
-    if (!pollArbiter.knowsPoll()) {
+    if (!game.pollArbiter.knowsPoll()) {
       replyToPlayer(player, '{player}, there is presently no active poll to veto', { player: player.name });
       return;
     }
     replyToPlayer(player, '{player}, you have cancelled the poll to {action} {target}', {
-      player: player.name, action: pollArbiter.action, target: pollArbiter.target,
+      player: player.name, action: game.pollArbiter.action, target: game.pollArbiter.target,
     });
-    log(`[POLL] "${player.name}" vetoed the poll to ${pollArbiter.action} ${pollArbiter.target}`);
-    pollArbiter.forgetPoll();
+    log(`[POLL] "${player.name}" vetoed the poll to ${game.pollArbiter.action} ${game.pollArbiter.target}`);
+    game.pollArbiter.forgetPoll();
     resetPollAnnouncements();
     announceToAll(localized('The poll was cancelled by {player}', { player: player.name }));
     pluginEvent('bz_ePollVetoEvent', () => ({ playerID: Number(player.id) }));
@@ -10978,7 +11198,7 @@ defineCommand('/poll', COMMAND_TIER.OPEN,
       replyToPlayer(player, '{player}, you are presently not authorized to run /poll', { player: player.name });
       return;
     }
-    if (!pollArbiter) {
+    if (!game.pollArbiter) {
       replyToPlayer(player, 'ERROR: the poll arbiter has disappeared (this should never happen)');
       return;
     }
@@ -10994,19 +11214,22 @@ defineCommand('/poll', COMMAND_TIER.OPEN,
       SERVER_COMMANDS.get('/veto').run(player, rest);
       return;
     }
-    if (pollArbiter.knowsPoll()) {
+    if (game.pollArbiter.knowsPoll()) {
       replyToPlayer(player, 'A poll to {action} {target} is presently in progress', {
-        action: pollArbiter.action, target: pollArbiter.target,
+        action: game.pollArbiter.action, target: game.pollArbiter.target,
       });
       replyToPlayer(player, 'Unable to start a new poll until the current one is over');
       return;
     }
-    const voters = [...players.values()].filter((other) => other.joined && pollRights(other).poll);
-    if (voters.length - 1 < pollArbiter.votesRequired) {
+    const voters = [...game.players.values()].filter((other) => other.joined && pollRights(other).poll);
+    // bzo's own `bots` poll (`/bots`) is the people present deciding, so it
+    // needs only one other voter, where upstream's need `votesRequired`.
+    const required = cmd === 'bots' ? BOTS_POLL_VOTES_REQUIRED : game.pollArbiter.votesRequired;
+    if (voters.length - 1 < required) {
       replyToPlayer(player, 'Unable to initiate a new poll.  There are not enough registered players playing.');
       const others = Math.max(0, voters.length - 1);
-      const params = { required: pollArbiter.votesRequired, others };
-      if (pollArbiter.votesRequired === 1) {
+      const params = { required, others };
+      if (required === 1) {
         if (others === 1) replyToPlayer(player, 'There needs to be at least {required} other player and only {others} is available.', params);
         else replyToPlayer(player, 'There needs to be at least {required} other player and only {others} are available.', params);
       } else if (others === 1) {
@@ -11016,9 +11239,30 @@ defineCommand('/poll', COMMAND_TIER.OPEN,
       }
       return;
     }
-    const custom = customPollTypes.get(cmd);
-    if (!custom && !['ban', 'kick', 'kill', 'set', 'flagreset'].includes(cmd)) {
+    const custom = game.customPollTypes.get(cmd);
+    if (!custom && !['ban', 'kick', 'kill', 'set', 'flagreset', 'bots'].includes(cmd)) {
       pollUsage(player);
+      return;
+    }
+    if (cmd === 'bots') {
+      const count = parseBotsCount(rest.trim());
+      if (count === null) {
+        replyToPlayer(player, 'Usage: /bots <0-{limit}|on|off>', { limit: game.botFill });
+        return;
+      }
+      const allowed = pluginEvent('bz_eAllowPollEvent', () => ({
+        playerID: Number(player.id), pollAction: cmd, pollTarget: String(count), allow: true, reason: '',
+      }));
+      if (allowed && !allowed.allow) {
+        replyToPlayer(player, allowed.reason);
+        return;
+      }
+      const target = `bots to ${count}`;
+      if (!game.pollArbiter.poll(target, player.name, 'change', player.id, { votesRequired: BOTS_POLL_VOTES_REQUIRED })) {
+        replyToPlayer(player, 'You are not able to request a {action} poll right now, {player}', { action: cmd, player: player.name });
+        return;
+      }
+      openPoll(player, cmd, target, voters);
       return;
     }
     if (!rest.trim() && cmd !== 'flagreset') {
@@ -11041,7 +11285,7 @@ defineCommand('/poll', COMMAND_TIER.OPEN,
     if (custom && !custom.handler.PollOpen(pluginRecord(player), cmd, target)) return;
     let victimAddress = null;
     if (cmd === 'ban' || cmd === 'kick' || cmd === 'kill') {
-      const victim = players.get(resolveCallsign(target));
+      const victim = game.players.get(resolveCallsign(target));
       if (!victim) {
         replyToPlayer(player, 'The player specified for a {action} vote is not here', { action: cmd });
         return;
@@ -11072,52 +11316,61 @@ defineCommand('/poll', COMMAND_TIER.OPEN,
     }
     let started;
     if (custom) {
-      started = pollArbiter.poll(target, player.name, cmd, player.id);
+      started = game.pollArbiter.poll(target, player.name, cmd, player.id);
     } else if (cmd === 'ban') {
-      started = pollArbiter.pollToBan(target, player.name, player.id, victimAddress);
+      started = game.pollArbiter.pollToBan(target, player.name, player.id, victimAddress);
     } else if (cmd === 'kick') {
-      started = pollArbiter.pollToKick(target, player.name, player.id);
+      started = game.pollArbiter.pollToKick(target, player.name, player.id);
     } else if (cmd === 'kill') {
-      started = pollArbiter.pollToKill(target, player.name, player.id);
+      started = game.pollArbiter.pollToKill(target, player.name, player.id);
     } else if (cmd === 'set') {
-      started = pollArbiter.pollToSet(target, player.name, player.id);
+      started = game.pollArbiter.pollToSet(target, player.name, player.id);
     } else {
-      started = pollArbiter.pollToResetFlags(player.name, player.id);
+      started = game.pollArbiter.pollToResetFlags(player.name, player.id);
     }
     if (!started) {
       replyToPlayer(player, 'You are not able to request a {action} poll right now, {player}', { action: cmd, player: player.name });
       return;
     }
-    log(`[POLL] "${player.name}" asked to ${pollArbiter.action} ${pollArbiter.target}`);
-    pluginEvent('bz_ePollStartEvent', () => ({ playerID: Number(player.id), pollAction: cmd, pollTarget: target }));
-    announceToAll(localized('A poll to {action} {target} has been requested by {player}', {
-      action: cmd, target, player: player.name,
-    }));
-    const available = voters.length;
-    const needed = Math.floor((pollArbiter.votePercentage / 100) * available);
-    const tally = { available, needed, percentage: pollArbiter.votePercentage.toFixed(6) };
-    if (available === 1) {
-      announceToAll(needed === 1
-        ? localized('{available} player is available, {needed} additional affirming vote required to pass the poll ({percentage} %)', tally)
-        : localized('{available} player is available, {needed} additional affirming votes required to pass the poll ({percentage} %)', tally));
-    } else {
-      announceToAll(needed === 1
-        ? localized('{available} players are available, {needed} additional affirming vote required to pass the poll ({percentage} %)', tally)
-        : localized('{available} players are available, {needed} additional affirming votes required to pass the poll ({percentage} %)', tally));
-    }
-    pollArbiter.setAvailableVoters(available);
-    for (const voter of voters) pollArbiter.grantSuffrage(voter.name);
-    if (!pollArbiter.voteYes(player.name)) {
-      replyToPlayer(player, 'Unable to automatically place your vote for some unknown reason');
-    }
+    openPoll(player, cmd, target, voters);
   });
 
+// A poll the arbiter has just taken: said to everyone, and every voter
+// present given a vote, the organizer's cast yes.
+function openPoll(player, cmd, target, voters) {
+  log(`[POLL] "${player.name}" asked to ${game.pollArbiter.action} ${game.pollArbiter.target}`);
+  pluginEvent('bz_ePollStartEvent', () => ({ playerID: Number(player.id), pollAction: cmd, pollTarget: target }));
+  // As upstream says it, the command as typed; `bots` in the arbiter's words.
+  announceToAll(localized('A poll to {action} {target} has been requested by {player}', {
+    action: cmd === 'bots' ? game.pollArbiter.action : cmd,
+    target: cmd === 'bots' ? game.pollArbiter.target : target,
+    player: player.name,
+  }));
+  const available = voters.length;
+  const needed = Math.floor((game.pollArbiter.votePercentage / 100) * available);
+  const tally = { available, needed, percentage: game.pollArbiter.votePercentage.toFixed(6) };
+  if (available === 1) {
+    announceToAll(needed === 1
+      ? localized('{available} player is available, {needed} additional affirming vote required to pass the poll ({percentage} %)', tally)
+      : localized('{available} player is available, {needed} additional affirming votes required to pass the poll ({percentage} %)', tally));
+  } else {
+    announceToAll(needed === 1
+      ? localized('{available} players are available, {needed} additional affirming vote required to pass the poll ({percentage} %)', tally)
+      : localized('{available} players are available, {needed} additional affirming votes required to pass the poll ({percentage} %)', tally));
+  }
+  game.pollArbiter.setAvailableVoters(available);
+  for (const voter of voters) game.pollArbiter.grantSuffrage(voter.name);
+  if (!game.pollArbiter.voteYes(player.name)) {
+    replyToPlayer(player, 'Unable to automatically place your vote for some unknown reason');
+  }
+}
+
 function resetPollAnnouncements() {
-  pollAnnounced.opening = false;
-  pollAnnounced.closure = false;
-  pollAnnounced.results = false;
-  pollAnnounced.heartbeatAt = -1;
-  pollAnnounced.ended = false;
+  game.pollAnnounced.opening = false;
+  game.pollAnnounced.closure = false;
+  game.pollAnnounced.results = false;
+  game.pollAnnounced.heartbeatAt = -1;
+  game.pollAnnounced.ended = false;
 }
 
 // What a successful poll does, once its veto time is over.
@@ -11134,30 +11387,33 @@ function carryOutPoll(action, target, address) {
     // `acl.ban(realIP, target, banTime)`: whatever the victim is called now,
     // the address the poll was about.
     if (address) bans.ipBan(address, { bannedBy: target, minutes: BAN_TIME_MINUTES, reason: 'poll ban' });
-    for (const victim of [...players.values()]) {
+    for (const victim of [...game.players.values()]) {
       if (!victim.joined || (victim.name !== target && !(address && victim.clientIP === address))) continue;
       replyToPlayer(victim, 'You have been temporarily banned due to sufficient votes to have you removed');
       removeFromServer(victim);
     }
   } else if (action === 'kick') {
-    const victim = players.get(resolveCallsign(target));
+    const victim = game.players.get(resolveCallsign(target));
     if (victim) {
       replyToPlayer(victim, 'You have been kicked due to sufficient votes to have you removed');
       removeFromServer(victim);
     }
   } else if (action === 'kill') {
-    const victim = players.get(resolveCallsign(target));
+    const victim = game.players.get(resolveCallsign(target));
     if (victim && victim.alive && !isObserverTeam(victim.team)) {
       replyToPlayer(victim, 'You have been killed due to sufficient votes');
       killPlayer(victim, victim, DEATH_REASON.SELF_DESTRUCT);
     }
+  } else if (action === 'change') {
+    const count = parseBotsCount(target.replace(/^bots to /, ''));
+    if (count !== null) setBotFillWanted(count);
   } else if (action === 'set') {
     const split = target.search(/\s/);
     const name = split === -1 ? target : target.slice(0, split);
     const value = split === -1 ? '' : target.slice(split).trim();
     if (value && worldVariableExists(name) && !READ_ONLY_VARIABLES.has(name)) setWorldVariable(name, value);
   } else if (action === 'reset') {
-    flags.forEach((flag) => {
+    game.flags.forEach((flag) => {
       if (flag.owner === null || flag.owner === undefined) resetFlag(flag);
     });
   }
@@ -11168,81 +11424,83 @@ function carryOutPoll(action, target, address) {
 // the opening, a reminder every fifteen seconds, the result, and once the
 // veto time is over, the action.
 function tickPoll() {
-  if (!pollArbiter?.knowsPoll()) return;
-  const { action, target } = pollArbiter;
-  if (!pollAnnounced.opening) {
+  if (!game.pollArbiter?.knowsPoll()) return;
+  const { action, target } = game.pollArbiter;
+  if (!game.pollAnnounced.opening) {
     announceToAll(localized('A poll to {action} {target} has begun.  Players have up to {seconds} seconds to vote.', {
-      action, target, seconds: pollArbiter.voteTime,
+      action, target, seconds: game.pollArbiter.voteTime,
     }));
-    pollAnnounced.opening = true;
+    game.pollAnnounced.opening = true;
   }
-  const elapsed = Math.floor(pollArbiter.elapsed());
-  if ((pollArbiter.voteTime - elapsed - 1) % 15 === 0 && pollAnnounced.heartbeatAt !== elapsed
-    && pollArbiter.timeRemaining() > 0) {
+  const elapsed = Math.floor(game.pollArbiter.elapsed());
+  if ((game.pollArbiter.voteTime - elapsed - 1) % 15 === 0 && game.pollAnnounced.heartbeatAt !== elapsed
+    && game.pollArbiter.timeRemaining() > 0) {
     announceToAll(localized('{seconds} seconds remain in the poll to {action} {target}.', {
-      seconds: pollArbiter.timeRemaining(), action, target,
+      seconds: game.pollArbiter.timeRemaining(), action, target,
     }));
-    pollAnnounced.heartbeatAt = elapsed;
+    game.pollAnnounced.heartbeatAt = elapsed;
   }
-  if (!pollArbiter.isPollClosed()) {
-    if (pollArbiter.isPollSuccessful()) {
+  if (!game.pollArbiter.isPollClosed()) {
+    if (game.pollArbiter.isPollSuccessful()) {
       announceToAll(action !== 'flagreset'
         ? localized('Enough votes were collected to {action} {target} early.', { action, target })
         : localized('Enough votes were collected to reset all unused flags early.'));
-      pollArbiter.closePoll();
+      game.pollArbiter.closePoll();
     }
     return;
   }
   // bzfs.cxx:7310: the plugins hear the result once, and a plugin's own poll
   // type is closed, before it is announced.
-  if (!pollAnnounced.ended) {
-    pollAnnounced.ended = true;
+  if (!game.pollAnnounced.ended) {
+    game.pollAnnounced.ended = true;
     pluginEvent('bz_ePollEndEvent', () => ({
-      successful: pollArbiter.isPollSuccessful(), yesCount: pollArbiter.getYesCount(),
-      noCount: pollArbiter.getNoCount(), abstentionCount: pollArbiter.getAbstentionCount(),
+      successful: game.pollArbiter.isPollSuccessful(), yesCount: game.pollArbiter.getYesCount(),
+      noCount: game.pollArbiter.getNoCount(), abstentionCount: game.pollArbiter.getAbstentionCount(),
     }));
-    customPollTypes.get(action)?.handler.PollClose(action, target, pollArbiter.isPollSuccessful());
+    game.customPollTypes.get(action)?.handler.PollClose(action, target, game.pollArbiter.isPollSuccessful());
   }
-  if (!pollAnnounced.results) {
+  if (!game.pollAnnounced.results) {
     announceToAll(localized('Poll Results: {yes} in favor, {no} oppose, {abstain} abstain', {
-      yes: pollArbiter.getYesCount(), no: pollArbiter.getNoCount(), abstain: pollArbiter.getAbstentionCount(),
+      yes: game.pollArbiter.getYesCount(), no: game.pollArbiter.getNoCount(), abstain: game.pollArbiter.getAbstentionCount(),
     }));
-    pollAnnounced.results = true;
+    game.pollAnnounced.results = true;
   }
-  const successful = pollArbiter.isPollSuccessful();
+  const successful = game.pollArbiter.isPollSuccessful();
   if (!successful) {
-    if (!pollAnnounced.closure) {
+    if (!game.pollAnnounced.closure) {
       announceToAll(localized('The poll to {action} {target} was not successful', { action, target }));
       log(`[POLL] failed: ${action} ${target}`);
-      pollArbiter.forgetPoll();
+      game.pollArbiter.forgetPoll();
       resetPollAnnouncements();
     }
     return;
   }
-  if (!pollAnnounced.closure) {
+  if (!game.pollAnnounced.closure) {
     const closing = {
+      change: () => localized('The poll is now closed and was successful.  The {target} change is scheduled.', { target }),
       ban: () => localized('The poll is now closed and was successful.  {target} is scheduled to be temporarily banned.', { target }),
       kick: () => localized('The poll is now closed and was successful.  {target} is scheduled to be kicked.', { target }),
       kill: () => localized('The poll is now closed and was successful.  {target} is scheduled to be killed.', { target }),
     }[action];
     announceToAll(closing ? closing()
       : localized('The poll is now closed and was successful.  {target} is scheduled to be {action}.', { target, action }));
-    pollAnnounced.closure = true;
+    game.pollAnnounced.closure = true;
   }
-  if (!pollArbiter.isPollExpired()) return;
+  if (!game.pollArbiter.isPollExpired()) return;
   // The ban's length is upstream's own phrasing, pluralised in English, so
   // that line goes out as it is.
   const outcome = {
+    change: () => localized('The {target} change is made.', { target }),
     ban: () => ({ text: `${target} has been ${pollBanLength()}` }),
     kick: () => localized('{target} has been kicked.', { target }),
     kill: () => localized('{target} has been killed.', { target }),
   }[action];
   announceToAll(outcome ? outcome() : localized('{target} has been {action}', { target, action }));
-  carryOutPoll(action, target, pollArbiter.targetAddress);
-  pollArbiter.forgetPoll();
+  carryOutPoll(action, target, game.pollArbiter.targetAddress);
+  game.pollArbiter.forgetPoll();
   resetPollAnnouncements();
 }
-setInterval(tickPoll, 250).unref?.();
+gameSetup(() => { gameInterval(tickPoll, 250).unref?.(); });
 
 // ClientQueryCommand (commands.cxx:3539): every joined player's client
 // version, observers included (`isPlaying()`), or one player's. Anyone may
@@ -11258,7 +11516,7 @@ defineCommand('/clientquery', COMMAND_TIER.OPEN,
     };
     if (args.trim()) {
       const target = resolveCommandTarget(args);
-      const other = target.id ? players.get(target.id) : null;
+      const other = target.id ? game.players.get(target.id) : null;
       if (!other) {
         replyToPlayer(player, 'Player not found.');
         return;
@@ -11267,7 +11525,7 @@ defineCommand('/clientquery', COMMAND_TIER.OPEN,
       return;
     }
     replyToPlayer(player, 'BZFS Version: {version}', { version: BZO_APP_VERSION });
-    for (const other of players.values()) {
+    for (const other of game.players.values()) {
       if (other.joined) report(other);
     }
   });
@@ -11285,12 +11543,12 @@ defineCommand('/clientquery', COMMAND_TIER.OPEN,
 // already running is refused, as upstream refuses it.
 const COUNTDOWN_DEFAULT_SECONDS = 10;
 const COUNTDOWN_MAX_SECONDS = 120;
-let countdown = null;
+gameSetup(() => { game.countdown = null; });
 
 function cancelMatchCountdown(by) {
-  if (!countdown) return false;
-  clearInterval(countdown.timer);
-  countdown = null;
+  if (!game.countdown) return false;
+  clearInterval(game.countdown.timer);
+  game.countdown = null;
   announceToAll(by ? localized('Countdown cancelled by {player}.', { player: by }) : localized('Countdown cancelled'));
   return true;
 }
@@ -11300,14 +11558,14 @@ function cancelMatchCountdown(by) {
 // match with the last one's. Here and not in `startMatch`, whose boot
 // auto-start must keep what a restart carried over.
 function beginCountedMatch(starter) {
-  countdown = null;
-  const held = savedScores.size;
-  savedScores.clear();
+  game.countdown = null;
+  const held = game.savedScores.size;
+  game.savedScores.clear();
   startMatch();
   log(`[CMD] "${starter.name}" started the match${held ? `, clearing ${held} held score(s)` : ''}`);
   // bzfs.cxx:7135, as the count reaches zero, naming who started it.
   pluginEvent('bz_eGameStartEvent', () => ({
-    duration: GAME_CONFIG.TIME_LIMIT || 0, playerID: Number(starter.id), gameOver: false,
+    duration: game.GAME_CONFIG.TIME_LIMIT || 0, playerID: Number(starter.id), gameOver: false,
   }));
 }
 
@@ -11336,7 +11594,7 @@ defineCommand('/countdown', COMMAND_TIER.OPERATOR,
       else log(`[CMD] "${player.name}" cancelled the countdown`);
       return;
     }
-    let seconds = GAME_CONFIG.TIME_LIMIT > 0 ? COUNTDOWN_DEFAULT_SECONDS : 0;
+    let seconds = game.GAME_CONFIG.TIME_LIMIT > 0 ? COUNTDOWN_DEFAULT_SECONDS : 0;
     if (arg) {
       seconds = Number(arg);
       if (!/^-?\d+$/.test(arg)) {
@@ -11344,11 +11602,11 @@ defineCommand('/countdown', COMMAND_TIER.OPERATOR,
         return;
       }
     }
-    if (countdown) {
+    if (game.countdown) {
       replyToPlayer(player, 'There is a countdown already in progress');
       return;
     }
-    if (GAME_CONFIG.TIME_LIMIT > 0 && matchClock.active && !matchClock.gameOver) {
+    if (game.GAME_CONFIG.TIME_LIMIT > 0 && game.matchClock.active && !game.matchClock.gameOver) {
       replyToPlayer(player, 'A game is already in progress');
       return;
     }
@@ -11369,19 +11627,19 @@ defineCommand('/countdown', COMMAND_TIER.OPERATOR,
     announceToAll(localized('Match begins in about {duration}', { duration: formatDuration(seconds) }));
     log(`[CMD] "${player.name}" started a ${seconds}s countdown`);
     const starter = player;
-    countdown = { left: seconds, first: true, timer: null };
-    countdown.timer = setInterval(() => {
-      if (!countdown) return;
-      if (countdown.left <= 0) {
-        clearInterval(countdown.timer);
+    game.countdown = { left: seconds, first: true, timer: null };
+    game.countdown.timer = setInterval(() => {
+      if (!game.countdown) return;
+      if (game.countdown.left <= 0) {
+        clearInterval(game.countdown.timer);
         announceToAll(localized('The match has started!...Good Luck Teams!'));
         beginCountedMatch(starter);
         return;
       }
-      if (countdown.first) announceToAll(localized('Start your engines!......'));
-      countdown.first = false;
-      announceToAll(localized('{seconds}...', { seconds: countdown.left }));
-      countdown.left--;
+      if (game.countdown.first) announceToAll(localized('Start your engines!......'));
+      game.countdown.first = false;
+      announceToAll(localized('{seconds}...', { seconds: game.countdown.left }));
+      game.countdown.left--;
     }, 1000);
   });
 
@@ -11423,7 +11681,7 @@ defineCommand('/mute', COMMAND_TIER.OPERATOR,
       else replyToPlayer(player, 'Usage: /mute <#slot|PlayerName>');
       return;
     }
-    const victim = players.get(target.id);
+    const victim = game.players.get(target.id);
     victim.muted = true;
     log(`[CMD] "${player.name}" muted "${victim.name}"`);
     replyToPlayer(player, '"{player}" is now muted', { player: victim.name });
@@ -11439,7 +11697,7 @@ defineCommand('/unmute', COMMAND_TIER.OPERATOR,
       else replyToPlayer(player, 'Usage: /unmute <#slot|PlayerName>');
       return;
     }
-    const victim = players.get(target.id);
+    const victim = game.players.get(target.id);
     victim.muted = false;
     log(`[CMD] "${player.name}" unmuted "${victim.name}"`);
     replyToPlayer(player, '"{player}" is no longer muted', { player: victim.name });
@@ -11449,7 +11707,7 @@ defineCommand('/unmute', COMMAND_TIER.OPERATOR,
 defineCommand('/mutelist', COMMAND_TIER.OPERATOR,
   'list the players current muted',
   (player) => {
-    const muted = [...players.values()].filter((other) => other.joined && other.muted);
+    const muted = [...game.players.values()].filter((other) => other.joined && other.muted);
     if (muted.length === 0) {
       replyToPlayer(player, 'Nobody is muted');
       return;
@@ -11466,7 +11724,7 @@ defineCommand('/playerlist', COMMAND_TIER.OPEN,
   (player) => {
     // Everybody may see their own connection, and only an admin everyone's
     // (PlayerListCommand, commands.cxx:2149).
-    const joined = [...players.values()]
+    const joined = [...game.players.values()]
       .filter((other) => other.joined && (isAdmin(player) || other.id === player.id));
     if (joined.length === 0) {
       replyToPlayer(player, 'Nobody is here');
@@ -11567,7 +11825,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
           else replyToPlayer(player, 'Usage: /flag drop [#slot|PlayerName]');
           return;
         }
-        subject = players.get(target.id);
+        subject = game.players.get(target.id);
       }
       const flag = getPlayerFlag(subject.id);
       if (!flag) {
@@ -11587,7 +11845,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
     }
     if (what === 'up') {
       let count = 0;
-      flags.forEach((flag) => {
+      game.flags.forEach((flag) => {
         // Team flags stay: upstream's loop is over flags whose `flagTeam` is
         // NoTeam, because sending a team flag away would end a CTF game.
         if (flag.team !== null) return;
@@ -11601,7 +11859,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
     }
     if (what === 'reset') {
       let count = 0;
-      flags.forEach((flag) => {
+      game.flags.forEach((flag) => {
         resetFlag(flag);
         count += 1;
       });
@@ -11610,7 +11868,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
       return;
     }
     if (what === 'show') {
-      if (flags.length === 0) {
+      if (game.flags.length === 0) {
         replyToPlayer(player, 'No flags are in the world');
         return;
       }
@@ -11622,7 +11880,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
       // (`getFlagState`), and what puts the identities on the field is the
       // client reading these same lines (`parseFlagInfo`) -- one reader, and
       // it works on a proxied server's reply too.
-      flags.forEach((flag) => replyToPlayer(player, formatFlagInfo(describeFlagForCommand(flag))));
+      game.flags.forEach((flag) => replyToPlayer(player, formatFlagInfo(describeFlagForCommand(flag))));
       return;
     }
     if (what === 'take') {
@@ -11632,7 +11890,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
         else replyToPlayer(player, 'Usage: /flag take <#slot|PlayerName>');
         return;
       }
-      const subject = players.get(target.id);
+      const subject = game.players.get(target.id);
       const flag = getPlayerFlag(subject.id);
       if (!flag) {
         // TRANSLATORS: /flag take is a command name; keep it as it is
@@ -11660,7 +11918,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
         else replyToPlayer(player, 'Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]');
         return;
       }
-      const subject = players.get(target.id);
+      const subject = game.players.get(target.id);
       const argv = target.rest.split(/\s+/).filter(Boolean);
       if (argv.length === 0) {
         flagCommandHelp(player);
@@ -11672,7 +11930,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
       let fill = null;
       if (argv[0].startsWith('#')) {
         const index = Number.parseInt(argv[0].slice(1), 10);
-        flag = Number.isInteger(index) ? flags[index] || null : null;
+        flag = Number.isInteger(index) ? game.flags[index] || null : null;
         if (!flag) {
           replyToPlayer(player, 'flag {flag} is not in this world', { flag: argv[0] });
           return;
@@ -11706,7 +11964,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
         // reset.
         let unused = null;
         let forced = null;
-        for (const candidate of flags) {
+        for (const candidate of game.flags) {
           if (candidate.type !== abbreviation) continue;
           forced = candidate;
           if (candidate.owner === null) {
@@ -11725,8 +11983,8 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
         const held = getPlayerFlag(subject.id);
         fill = unused || forced ? null
           : (held && randomSlot(held) ? held : null)
-            ?? flags.find((candidate) => randomSlot(candidate) && !candidate.type)
-            ?? (force ? flags.find((candidate) => randomSlot(candidate) && candidate.type && candidate.owner === null) : null);
+            ?? game.flags.find((candidate) => randomSlot(candidate) && !candidate.type)
+            ?? (force ? game.flags.find((candidate) => randomSlot(candidate) && candidate.type && candidate.owner === null) : null);
         if (fill) flag = fill;
         else if (unused) flag = unused;
         else if (!forced) {
@@ -11762,7 +12020,7 @@ defineCommand('/flag', COMMAND_TIER.OPERATOR,
         addFlag(fill);
         fill.type = argv[0].toUpperCase();
         fill.endurance = getFlagEndurance(fill.type);
-        fill.grabs = getFlagGrabCount(fill.type, GAME_CONFIG.MAX_FLAG_GRABS);
+        fill.grabs = getFlagGrabCount(fill.type, game.GAME_CONFIG.MAX_FLAG_GRABS);
       }
       // And whoever was holding the flag being given, for a forced give. The
       // flag changes hands rather than falling, so this is the drop message
@@ -11803,7 +12061,7 @@ defineCommand('/mv', COMMAND_TIER.OPERATOR,
         else replyToPlayer(player, 'Usage: /mv [player] <x,y> [facing]');
         return;
       }
-      subject = players.get(target.id);
+      subject = game.players.get(target.id);
       rest = target.rest;
     }
 
@@ -11934,7 +12192,7 @@ defineCommand('/pos', COMMAND_TIER.OPEN,
         else replyToPlayer(player, 'Usage: /pos [player]');
         return;
       }
-      subject = players.get(target.id);
+      subject = game.players.get(target.id);
     }
     if (subject.team === PLAYER_TEAM.OBSERVER) {
       replyToPlayer(player, 'An observer has no tank position');
@@ -12009,26 +12267,26 @@ function getOperatorConfigState() {
   // (CmdLineOptions.cxx:453), and a row showing the config's larger number would
   // be describing a limit nobody is held to.
   const limits = clampPlayingLimits(
-    normalizeTeamLimits(serverConfig.teamMode?.limits, PLAYER_TEAMS, MAX_REAL_PLAYERS),
-    MAX_REAL_PLAYERS);
+    normalizeTeamLimits(serverConfig.teamMode?.limits, PLAYER_TEAMS, game.MAX_REAL_PLAYERS),
+    game.MAX_REAL_PLAYERS);
   return {
     title: serverConfig.title || '',
     motd: serverConfig.motd || '',
-    shotMaxActive: GAME_CONFIG.SHOT_MAX_ACTIVE,
-    ricochet: GAME_CONFIG.ALL_SHOTS_RICOCHET,
+    shotMaxActive: game.GAME_CONFIG.SHOT_MAX_ACTIVE,
+    ricochet: game.GAME_CONFIG.ALL_SHOTS_RICOCHET,
     mapFile: serverConfig.mapFile || '',
     teams: serverConfig.teamMode === true || serverConfig.teamMode?.enabled === true,
     rabbit: normalizeRabbitSelection(serverConfig.rabbit) || 'off',
     // In force, a map's `-j` included, as ricochet is shown: server.json's
     // switch alone is off when absent.
-    jumping: ALLOW_JUMPING,
-    timeLimit: GAME_CONFIG.TIME_LIMIT,
-    timeManualStart: GAME_CONFIG.TIME_MANUAL_START,
-    maxPlayerScore: GAME_CONFIG.MAX_PLAYER_SCORE,
-    maxTeamScore: GAME_CONFIG.MAX_TEAM_SCORE,
-    maxPlayers: MAX_REAL_PLAYERS,
-    botFill,
-    botPilot: botFillPilot,
+    jumping: game.ALLOW_JUMPING,
+    timeLimit: game.GAME_CONFIG.TIME_LIMIT,
+    timeManualStart: game.GAME_CONFIG.TIME_MANUAL_START,
+    maxPlayerScore: game.GAME_CONFIG.MAX_PLAYER_SCORE,
+    maxTeamScore: game.GAME_CONFIG.MAX_TEAM_SCORE,
+    maxPlayers: game.MAX_REAL_PLAYERS,
+    botFill: game.botFill,
+    botPilot: game.botFillPilot,
     botModel: botTankModel(),
     tankModel: serverTankModel(),
     ...Object.fromEntries(Object.entries(OPERATOR_TEAM_LIMIT_KEYS)
@@ -12074,7 +12332,7 @@ function isPluginBzdbKey(key) {
 // What a plugin registered, by name: a bool is a checkbox and anything else a
 // text field, since a BZDB value may be an expression.
 function pluginBzdbSpecs() {
-  return new Map((plugins?.list() ?? []).flatMap((entry) => entry.variables
+  return new Map((game.plugins?.list() ?? []).flatMap((entry) => entry.variables
     .map(({ name, kind }) => [name, { name, type: kind === 'Bool' ? 'boolean' : 'string', plugin: entry.id }])));
 }
 
@@ -12130,7 +12388,7 @@ function pluginOptionValue(id, spec) {
 
 function pluginOperatorState() {
   return Object.fromEntries([
-    ...(plugins?.list() ?? []).flatMap((entry) => [
+    ...(game.plugins?.list() ?? []).flatMap((entry) => [
       [`${PLUGIN_KEY_PREFIX}${entry.id}`, entry.state === 'loaded'],
       ...pluginOptionSpecs(entry.meta).map((spec) => [pluginOptionKey(entry.id, spec.name), pluginOptionValue(entry.id, spec)]),
     ]),
@@ -12141,7 +12399,7 @@ function pluginOperatorState() {
 // What the Plugins rows show of each plugin, for admins only: its error can
 // name a path on the server.
 function pluginPanelList() {
-  return (plugins?.list() ?? []).map(({ id, bundled, meta, state, error }) => ({
+  return (game.plugins?.list() ?? []).map(({ id, bundled, meta, state, error }) => ({
     id,
     bundled,
     name: meta?.name ?? id,
@@ -12195,7 +12453,7 @@ function writeOperatorConfigFields(config, next) {
       const setting = config.plugins?.[id];
       const base = setting && typeof setting === 'object'
         ? setting
-        : { enabled: typeof setting === 'boolean' ? setting : plugins.list().find((entry) => entry.id === id)?.state === 'loaded' };
+        : { enabled: typeof setting === 'boolean' ? setting : game.plugins.list().find((entry) => entry.id === id)?.state === 'loaded' };
       config.plugins = { ...config.plugins, [id]: { ...base, [name]: value } };
     } else if (key === 'botFill' || key === 'botPilot' || key === 'botModel') {
       config.bots = { ...config.bots, [{ botFill: 'fill', botPilot: 'pilot', botModel: 'model' }[key]]: value };
@@ -12214,7 +12472,7 @@ function writeOperatorConfigFields(config, next) {
   }
   if (limitKeys.length > 0) {
     const limits = normalizeTeamLimits(
-      config.teamMode.limits, PLAYER_TEAMS, next.maxPlayers ?? MAX_REAL_PLAYERS);
+      config.teamMode.limits, PLAYER_TEAMS, next.maxPlayers ?? game.MAX_REAL_PLAYERS);
     config.teamMode.teams = PLAYER_TEAMS.filter((team) => limits[team] > 0);
   }
 }
@@ -12340,8 +12598,8 @@ function applyServerConfigChanges(requested, byWhom) {
   // and which pilot flies them.
   if (has('botFill')) {
     const fill = Math.round(Number(requested.botFill));
-    if (!Number.isFinite(fill) || fill < 0 || fill > MAX_REAL_PLAYERS) {
-      return { error: `Bot fill is 0 to ${MAX_REAL_PLAYERS}` };
+    if (!Number.isFinite(fill) || fill < 0 || fill > game.MAX_REAL_PLAYERS) {
+      return { error: `Bot fill is 0 to ${game.MAX_REAL_PLAYERS}` };
     }
     if (fill > 0 && botsDisabled()) return { error: 'Bots are disabled on this server (-disableBots)' };
     next.botFill = fill;
@@ -12364,7 +12622,7 @@ function applyServerConfigChanges(requested, byWhom) {
   }
 
   // A plugin on or off, by the id the Plugins rows name it by.
-  const knownPlugins = new Set((plugins?.list() ?? []).map((entry) => entry.id));
+  const knownPlugins = new Set((game.plugins?.list() ?? []).map((entry) => entry.id));
   for (const key of Object.keys(requested).filter(isPluginKey)) {
     if (!knownPlugins.has(key.slice(PLUGIN_KEY_PREFIX.length))) return { error: 'No such plugin' };
     if (typeof requested[key] !== 'boolean') return { error: 'Invalid plugin value' };
@@ -12384,7 +12642,7 @@ function applyServerConfigChanges(requested, byWhom) {
   // A plugin's option, checked against what its `meta` declares.
   for (const key of Object.keys(requested).filter(isPluginOptionKey)) {
     const parsed = parsePluginOptionKey(key);
-    const entry = parsed && (plugins?.list() ?? []).find((candidate) => candidate.id === parsed.id);
+    const entry = parsed && (game.plugins?.list() ?? []).find((candidate) => candidate.id === parsed.id);
     const spec = entry && pluginOptionSpecs(entry.meta).find((candidate) => candidate.name === parsed.name);
     if (!spec) return { error: 'No such plugin option' };
     const value = requested[key];
@@ -12398,9 +12656,10 @@ function applyServerConfigChanges(requested, byWhom) {
 
   try {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    writeOperatorConfigFields(config, next);
+    const section = gameConfigSection(config);
+    writeOperatorConfigFields(section, next);
     writeServerConfig(config);
-    serverConfig.plugins = config.plugins;
+    serverConfig.plugins = section.plugins ?? config.plugins;
   } catch (error) {
     logError(`Failed to update config at ${configPath}:`, error);
     return { error: 'Failed to update config' };
@@ -12416,14 +12675,14 @@ function applyServerConfigChanges(requested, byWhom) {
     serverConfig.motd = next.motd;
     changed.push('motd');
   }
-  if (next.shotMaxActive !== undefined && next.shotMaxActive !== GAME_CONFIG.SHOT_MAX_ACTIVE) {
+  if (next.shotMaxActive !== undefined && next.shotMaxActive !== game.GAME_CONFIG.SHOT_MAX_ACTIVE) {
     serverConfig.shotMaxActive = next.shotMaxActive;
-    GAME_CONFIG.SHOT_MAX_ACTIVE = next.shotMaxActive;
+    game.GAME_CONFIG.SHOT_MAX_ACTIVE = next.shotMaxActive;
     changed.push('shotMaxActive');
   }
-  if (next.ricochet !== undefined && next.ricochet !== GAME_CONFIG.ALL_SHOTS_RICOCHET) {
+  if (next.ricochet !== undefined && next.ricochet !== game.GAME_CONFIG.ALL_SHOTS_RICOCHET) {
     serverConfig.ricochet = next.ricochet;
-    GAME_CONFIG.ALL_SHOTS_RICOCHET = next.ricochet;
+    game.GAME_CONFIG.ALL_SHOTS_RICOCHET = next.ricochet;
     applyRicochetGameStyle();
     // A rule everyone is about to be shot by is worth saying out loud.
     broadcastAll({
@@ -12435,29 +12694,29 @@ function applyServerConfigChanges(requested, byWhom) {
     });
     changed.push('ricochet');
   }
-  if (next.timeLimit !== undefined && next.timeLimit !== GAME_CONFIG.TIME_LIMIT) {
+  if (next.timeLimit !== undefined && next.timeLimit !== game.GAME_CONFIG.TIME_LIMIT) {
     serverConfig.timeLimit = next.timeLimit;
-    GAME_CONFIG.TIME_LIMIT = next.timeLimit;
+    game.GAME_CONFIG.TIME_LIMIT = next.timeLimit;
     // bzfs.cxx:7180 re-broadcasts on any admin adjustment to the limit, not
     // just on the cadence -- a match already running should not wait up to 30
     // seconds to show the new number, and one that is not running has nothing
     // to re-broadcast.
-    if (matchClock.active) broadcastAll({ type: 'timeUpdate', timeLeft: getMatchTimeLeft() });
+    if (game.matchClock.active) broadcastAll({ type: 'timeUpdate', timeLeft: getMatchTimeLeft() });
     changed.push('timeLimit');
   }
-  if (next.timeManualStart !== undefined && next.timeManualStart !== GAME_CONFIG.TIME_MANUAL_START) {
+  if (next.timeManualStart !== undefined && next.timeManualStart !== game.GAME_CONFIG.TIME_MANUAL_START) {
     serverConfig.timeManualStart = next.timeManualStart;
-    GAME_CONFIG.TIME_MANUAL_START = next.timeManualStart;
+    game.GAME_CONFIG.TIME_MANUAL_START = next.timeManualStart;
     changed.push('timeManualStart');
   }
-  if (next.maxPlayerScore !== undefined && next.maxPlayerScore !== GAME_CONFIG.MAX_PLAYER_SCORE) {
+  if (next.maxPlayerScore !== undefined && next.maxPlayerScore !== game.GAME_CONFIG.MAX_PLAYER_SCORE) {
     serverConfig.maxPlayerScore = next.maxPlayerScore;
-    GAME_CONFIG.MAX_PLAYER_SCORE = next.maxPlayerScore;
+    game.GAME_CONFIG.MAX_PLAYER_SCORE = next.maxPlayerScore;
     changed.push('maxPlayerScore');
   }
-  if (next.maxTeamScore !== undefined && next.maxTeamScore !== GAME_CONFIG.MAX_TEAM_SCORE) {
+  if (next.maxTeamScore !== undefined && next.maxTeamScore !== game.GAME_CONFIG.MAX_TEAM_SCORE) {
     serverConfig.maxTeamScore = next.maxTeamScore;
-    GAME_CONFIG.MAX_TEAM_SCORE = next.maxTeamScore;
+    game.GAME_CONFIG.MAX_TEAM_SCORE = next.maxTeamScore;
     changed.push('maxTeamScore');
   }
   // Players who have not picked a model see the new default when they next
@@ -12467,18 +12726,18 @@ function applyServerConfigChanges(requested, byWhom) {
     changed.push('tankModel');
   }
 
-  if (next.botPilot !== undefined && next.botPilot !== botFillPilot) {
-    botFillPilot = next.botPilot;
+  if (next.botPilot !== undefined && next.botPilot !== game.botFillPilot) {
+    game.botFillPilot = next.botPilot;
     changed.push('botPilot');
   }
-  if (next.botFill !== undefined && next.botFill !== botFill) {
-    botFill = next.botFill;
+  if (next.botFill !== undefined && next.botFill !== game.botFill) {
+    game.botFill = next.botFill;
     changed.push('botFill');
   }
   if (next.botModel !== undefined && next.botModel !== botTankModel()) {
     serverConfig.bots = { ...serverConfig.bots, model: next.botModel };
     // The bots already in the game change too, as `/setmodel` changes one.
-    for (const bot of bots.values()) {
+    for (const bot of game.bots.values()) {
       bot.player.tankModel = next.botModel;
       if (bot.player.joined) broadcastPlayerRecord('playerUpdated', bot.player);
     }
@@ -12491,10 +12750,10 @@ function applyServerConfigChanges(requested, byWhom) {
     if (next[key] === current[key]) continue;
     const id = key.slice(PLUGIN_KEY_PREFIX.length);
     if (next[key]) {
-      plugins.discover();
-      if (plugins.load(id)?.state !== 'loaded') return { error: 'Plugin load failed' };
+      game.plugins.discover();
+      if (game.plugins.load(id)?.state !== 'loaded') return { error: 'Plugin load failed' };
     } else {
-      plugins.unload(id);
+      game.plugins.unload(id);
     }
     changed.push(key);
     pluginsChanged = true;
@@ -12516,9 +12775,9 @@ function applyServerConfigChanges(requested, byWhom) {
     changed.push(key);
     pluginsChanged = true;
     const switchedOn = next[`${PLUGIN_KEY_PREFIX}${id}`] === true && current[`${PLUGIN_KEY_PREFIX}${id}`] !== true;
-    if (restarted.has(id) || switchedOn || !plugins.unload(id)) continue;
+    if (restarted.has(id) || switchedOn || !game.plugins.unload(id)) continue;
     restarted.add(id);
-    if (plugins.load(id)?.state !== 'loaded') return { error: 'Plugin load failed' };
+    if (game.plugins.load(id)?.state !== 'loaded') return { error: 'Plugin load failed' };
   }
   if (pluginsChanged) announcePluginChange();
 
@@ -12540,14 +12799,14 @@ function applyServerConfigChanges(requested, byWhom) {
     type: 'serverConfigUpdate',
     title: serverConfig.title || '',
     motd: serverConfig.motd || '',
-    shotMaxActive: GAME_CONFIG.SHOT_MAX_ACTIVE,
-    ricochet: GAME_CONFIG.ALL_SHOTS_RICOCHET,
-    timeLimit: GAME_CONFIG.TIME_LIMIT,
-    timeManualStart: GAME_CONFIG.TIME_MANUAL_START,
-    maxPlayerScore: GAME_CONFIG.MAX_PLAYER_SCORE,
-    maxTeamScore: GAME_CONFIG.MAX_TEAM_SCORE,
-    botFill,
-    botPilot: botFillPilot,
+    shotMaxActive: game.GAME_CONFIG.SHOT_MAX_ACTIVE,
+    ricochet: game.GAME_CONFIG.ALL_SHOTS_RICOCHET,
+    timeLimit: game.GAME_CONFIG.TIME_LIMIT,
+    timeManualStart: game.GAME_CONFIG.TIME_MANUAL_START,
+    maxPlayerScore: game.GAME_CONFIG.MAX_PLAYER_SCORE,
+    maxTeamScore: game.GAME_CONFIG.MAX_TEAM_SCORE,
+    botFill: game.botFill,
+    botPilot: game.botFillPilot,
     botModel: botTankModel(),
     tankModel: serverTankModel(),
   });
@@ -12570,12 +12829,12 @@ const SETTABLE_VARIABLES = Object.freeze({
       return applyServerConfigChanges(
         { ricochet: ['true', '1', 'on'].includes(text) }, `"${player.name}" via /set`);
     },
-    describe: () => String(GAME_CONFIG.ALL_SHOTS_RICOCHET),
+    describe: () => String(game.GAME_CONFIG.ALL_SHOTS_RICOCHET),
   },
   shotMaxActive: {
     apply: (value, player) => applyServerConfigChanges(
       { shotMaxActive: Number(value) }, `"${player.name}" via /set`),
-    describe: () => String(GAME_CONFIG.SHOT_MAX_ACTIVE),
+    describe: () => String(game.GAME_CONFIG.SHOT_MAX_ACTIVE),
   },
   motd: {
     apply: (value, player) => applyServerConfigChanges(
@@ -12599,14 +12858,14 @@ const READ_ONLY_VARIABLES = new Set(['poll']);
 const PLUGIN_BZDB_DEFAULTS = Object.freeze({
   _scoreSaveTime: '120',
 });
-const pluginBzdbDefaults = new Map();
+gameSetup(() => { game.pluginBzdbDefaults = new Map(); });
 
 function worldVariableDefault(name) {
-  return BZDB_DEFAULTS[name] ?? PLUGIN_BZDB_DEFAULTS[name] ?? pluginBzdbDefaults.get(name);
+  return BZDB_DEFAULTS[name] ?? PLUGIN_BZDB_DEFAULTS[name] ?? game.pluginBzdbDefaults.get(name);
 }
 
 function worldVariableExists(name) {
-  return liveBzdb.has(name) || worldVariableDefault(name) !== undefined;
+  return game.liveBzdb.has(name) || worldVariableDefault(name) !== undefined;
 }
 
 defineCommand('/set', COMMAND_TIER.OPERATOR,
@@ -12640,7 +12899,7 @@ defineCommand('/set', COMMAND_TIER.OPERATOR,
       return;
     }
     if (valueParts.length === 0) {
-      replyToPlayer(player, '{name} is {value}', { name, value: liveBzdb.get(name) ?? worldVariableDefault(name) });
+      replyToPlayer(player, '{name} is {value}', { name, value: game.liveBzdb.get(name) ?? worldVariableDefault(name) });
       return;
     }
     if (READ_ONLY_VARIABLES.has(name)) {
@@ -12666,7 +12925,7 @@ defineCommand('/reset', COMMAND_TIER.OPERATOR,
       return;
     }
     if (name === '*') {
-      for (const variable of [...liveBzdb.keys()]) {
+      for (const variable of [...game.liveBzdb.keys()]) {
         if (!READ_ONLY_VARIABLES.has(variable)) setWorldVariable(variable, null);
       }
     } else if (!worldVariableExists(name)) {
@@ -12682,7 +12941,7 @@ defineCommand('/reset', COMMAND_TIER.OPERATOR,
     if (name === '*') replyToPlayer(player, 'all variables reset');
     else replyToPlayer(player, '{name} reset', { name });
     // To admins only, as upstream says it (`AdminPlayers`).
-    players.forEach((other) => {
+    game.players.forEach((other) => {
       if (isAdmin(other)) {
         replyToPlayer(other, 'Variable Reset Notice by {player} of reset {name}', { player: player.name, name });
       }
@@ -12735,7 +12994,7 @@ function handleServerCommand(player, text, channel = ALL_PLAYERS) {
       replyToPlayer(player, 'You do not have permission to run the {command} command', { command: pluginCommand.name });
       return true;
     }
-    if (plugins?.slashCommand(Number(player.id), Number(channel), text)) {
+    if (game.plugins?.slashCommand(Number(player.id), Number(channel), text)) {
       log(`[CMD] "${player.name}": ${text}`);
       return true;
     }
@@ -12820,7 +13079,7 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
     if (id === SERVER_PLAYER) return 'SERVER';
     if (channelTeam(id) !== null) return `[${String(getTeamFromColorIndex(channelTeam(id))).toUpperCase()}]`;
     if (id === ADMIN_PLAYERS) return '[ADMIN]';
-    return players.has(id) ? `"${players.get(id).name}"` : `"Player ${id}"`;
+    return game.players.has(id) ? `"${game.players.get(id).name}"` : `"Player ${id}"`;
   };
   const toName = describeChatTarget(targetId);
 
@@ -12865,7 +13124,7 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
       ts: Date.now(),
     };
     const encoded = JSON.stringify(payload);
-    players.forEach((other) => {
+    game.players.forEach((other) => {
       if (other.team !== chatTeam && other !== player) return;
       if (other.ws && other.ws.readyState === 1) other.ws.send(encoded);
     });
@@ -12903,9 +13162,9 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
   }
 
   // Send to specific player if id exists
-  if (typeof targetId === 'string' && players.has(targetId)) {
+  if (typeof targetId === 'string' && game.players.has(targetId)) {
     log(`[CHAT] "${fromName}"->${toName}: ${text}`);
-    const targetPlayer = players.get(targetId);
+    const targetPlayer = game.players.get(targetId);
     const payload = {
       type: 'message',
       src: fromId,
@@ -12931,7 +13190,7 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
 // The admin channel's audience: everyone `adminMessageReceive` would allow.
 function getAdmins() {
   const admins = [];
-  players.forEach((candidate) => {
+  game.players.forEach((candidate) => {
     if (isAdmin(candidate)) admins.push(candidate);
   });
   return admins;
@@ -12973,7 +13232,7 @@ function nameCheck(requestedName, excludeId = null) {
   // Get the player number for excludeId
   let playerNumber = null;
   if (excludeId) {
-    const playerObj = Array.from(players.values()).find(p => p.id === excludeId);
+    const playerObj = Array.from(game.players.values()).find(p => p.id === excludeId);
     if (playerObj) playerNumber = playerObj.playerNumber;
   }
   // If name is empty, assign 'Player n' for their own player number
@@ -12992,7 +13251,7 @@ function nameCheck(requestedName, excludeId = null) {
     }
   }
   // Check if name is already taken
-  const nameTaken = Array.from(players.values()).some(p => p.id !== excludeId && !p.superseded && p.name && p.name.toLowerCase() === name.toLowerCase());
+  const nameTaken = Array.from(game.players.values()).some(p => p.id !== excludeId && !p.superseded && p.name && p.name.toLowerCase() === name.toLowerCase());
   if (nameTaken) {
     // Assign 'Player n' for their own player number
     if (playerNumber !== null) {
@@ -13009,7 +13268,7 @@ function nameCheck(requestedName, excludeId = null) {
 function supersedeEarlierConnection(player, token) {
   if (typeof token !== 'string' || !/^[0-9a-f]{32}$/.test(token)) return;
   player.pageToken = token;
-  for (const other of players.values()) {
+  for (const other of game.players.values()) {
     if (other === player || other.superseded || other.pageToken !== token) continue;
     other.superseded = true;
     log(`"${other.name}" (#${other.playerNumber}) replaced by its own reconnect, player ${player.playerNumber}`);
@@ -13036,7 +13295,7 @@ function resolveJoinName(player, requestedName) {
   if (!session) return nameCheck(requestedName, player.id);
 
   const callsign = session.callsign;
-  for (const other of players.values()) {
+  for (const other of game.players.values()) {
     if (other.id === player.id || !other.joined || other.superseded) continue;
     if ((other.name || '').toLowerCase() !== callsign.toLowerCase()) continue;
 
@@ -13109,7 +13368,7 @@ function getBoxCollisionDistanceSquared(localX, localZ, halfW, halfD) {
 
 
 function getCollisionColliders() {
-  return buildCollisionColliders(OBSTACLES, GAME_CONFIG.MAP_SIZE, mapNoWalls, GAME_CONFIG.WALL_HEIGHT);
+  return buildCollisionColliders(game.OBSTACLES, game.GAME_CONFIG.MAP_SIZE, game.mapNoWalls, game.GAME_CONFIG.WALL_HEIGHT);
 }
 
 // `options.rotation` selects BZFlag's two occupant shapes: a heading makes the
@@ -13247,7 +13506,7 @@ function chooseSpawnPosition(player) {
   // the choice rather than only skipping it once: `restartOnBase` is left set
   // rather than cleared, because upstream never consults it again while the
   // BZDB var is true, and a map may still flip it off mid-match.
-  if (player.restartOnBase && !mapFreeCtfSpawns) {
+  if (player.restartOnBase && !game.mapFreeCtfSpawns) {
     player.restartOnBase = false;
     const base = getRandomTeamBase(colorIndex);
     if (base) {
@@ -13260,7 +13519,7 @@ function chooseSpawnPosition(player) {
   // only forces `restartOnBase` back to true on a capture, never on a kill --
   // so a `team` zone is what a self-destructed or shot-down colour tank comes
   // back on, not only what rogue always does.
-  const tanks = [...players.values()]
+  const tanks = [...game.players.values()]
     .filter((other) => other !== player && other.joined && other.alive && !isObserverTeam(other.team))
     .map((other) => ({
       x: other.x, y: other.y, z: other.z, azimuth: other.azimuth, team: other.team,
@@ -13268,13 +13527,13 @@ function chooseSpawnPosition(player) {
     }));
   return pickSpawnPosition({
     colliders: getCollisionColliders(),
-    mapSize: GAME_CONFIG.MAP_SIZE,
-    waterLevel: mapWaterLevel?.height,
-    zones: teamSpawnZones(MAP_ZONES, colorIndex),
-    config: GAME_CONFIG,
+    mapSize: game.GAME_CONFIG.MAP_SIZE,
+    waterLevel: game.mapWaterLevel?.height,
+    zones: teamSpawnZones(game.MAP_ZONES, colorIndex),
+    config: game.GAME_CONFIG,
     tanks,
-    isFoe: (other) => areFoes(other.team, player.team, TEAMS_ALLOWED),
-    onBuildings: spawnsOnBuildings(GAME_CONFIG, mapWaterLevel?.height),
+    isFoe: (other) => areFoes(other.team, player.team, game.TEAMS_ALLOWED),
+    onBuildings: spawnsOnBuildings(game.GAME_CONFIG, game.mapWaterLevel?.height),
   });
 }
 
@@ -13292,22 +13551,22 @@ function chooseSpawnPosition(player) {
 // resolved against the world that actually loaded rather than trusted: see
 // `dropSpawnPosition`.
 function getTestSpawn(name) {
-  return TEST_SPAWNS.get(name) || null;
+  return game.TEST_SPAWNS.get(name) || null;
 }
 
 // `dropSpawnPosition` in public/js/spawn.mjs, on this world.
 function dropSpawnPosition(x, y, z, azimuth) {
-  return dropSpawnPositionOn(getCollisionColliders(), x, y, z, azimuth, mapWaterLevel?.height);
+  return dropSpawnPositionOn(getCollisionColliders(), x, y, z, azimuth, game.mapWaterLevel?.height);
 }
 
 // Resolved once, when the world is loaded, and held in memory for as long as
 // that world is. `server.json` is the operator's own file and is never written
 // back to: the coordinates they typed are what they meant, and this is only
 // where those coordinates put a tank on the map that loaded.
-const TEST_SPAWNS = new Map();
+gameSetup(() => { game.TEST_SPAWNS = new Map(); });
 
 function rebuildTestSpawns() {
-  TEST_SPAWNS.clear();
+  game.TEST_SPAWNS.clear();
   const configured = serverConfig.testSpawn;
   const spawns = Array.isArray(configured) ? configured : (configured ? [configured] : []);
   for (const spawn of spawns) {
@@ -13334,7 +13593,7 @@ function rebuildTestSpawns() {
 
       );
     }
-    TEST_SPAWNS.set(spawn.name, { x: at.x, y: at.y, z: droppedY, azimuth });
+    game.TEST_SPAWNS.set(spawn.name, { x: at.x, y: at.y, z: droppedY, azimuth });
   }
 }
 
@@ -13353,7 +13612,7 @@ function rebuildTestSpawns() {
 // Every caller must route its rejection through this function and obey the
 // return value. Returns true when the packet must be refused.
 function reportCheat(player, kind, headline, detail = null, enforceable = true) {
-  if (ANTICHEAT_CONFIG.mode === 'disabled') return false;
+  if (game.ANTICHEAT_CONFIG.mode === 'disabled') return false;
 
   const counters = player.cheatWarnings;
   if (counters[kind] !== undefined) counters[kind]++;
@@ -13362,12 +13621,12 @@ function reportCheat(player, kind, headline, detail = null, enforceable = true) 
 
   // A BZFlag client's tank is its own physics, which bzo cannot correct and
   // does not yet match, so a finding about one is reported, not refused.
-  const refused = enforceable && ANTICHEAT_CONFIG.mode === 'strict' && !player.native;
+  const refused = enforceable && game.ANTICHEAT_CONFIG.mode === 'strict' && !player.native;
   // One line per finding, the detail after the headline, so a finding is
   // one grep hit and never interleaves with another player's.
   const parts = [headline, ...(detail ? [].concat(detail) : [])];
   log(
-    `[ANTICHEAT:${ANTICHEAT_CONFIG.mode.toUpperCase()}] "${player.name}" ${parts.join(' | ')}`
+    `[ANTICHEAT:${game.ANTICHEAT_CONFIG.mode.toUpperCase()}] "${player.name}" ${parts.join(' | ')}`
     + ` | ${refused ? 'REFUSED' : 'ALLOWED'} | Warnings: ${counters.totalWarnings}`
   );
   return refused;
@@ -13433,7 +13692,7 @@ function validateMovement(player, newX, newY, newZ, newAzimuth, extrapolationSec
     return false;
   }
 
-  if (ANTICHEAT_CONFIG.mode !== 'disabled') {
+  if (game.ANTICHEAT_CONFIG.mode !== 'disabled') {
     // Get extrapolated position based on last known velocities
     const timeSinceLastUpdate = Number.isFinite(extrapolationSeconds)
       ? extrapolationSeconds
@@ -13445,7 +13704,7 @@ function validateMovement(player, newX, newY, newZ, newAzimuth, extrapolationSec
     // We allow a tolerance based on physics drift, network jitter, and rounding errors
     // If velocity changed, use much looser validation since extrapolation doesn't account for it
     const distMoved = distance(extrapolated.x, extrapolated.y, newX, newY);
-    const maxDrift = velocityChanged ? ANTICHEAT_CONFIG.linearDriftThresholdVelocityChanged : ANTICHEAT_CONFIG.linearDriftThreshold;
+    const maxDrift = velocityChanged ? game.ANTICHEAT_CONFIG.linearDriftThresholdVelocityChanged : game.ANTICHEAT_CONFIG.linearDriftThreshold;
 
     if (distMoved > maxDrift) {
       const exceedAmount = distMoved - maxDrift;
@@ -13466,7 +13725,7 @@ function validateMovement(player, newX, newY, newZ, newAzimuth, extrapolationSec
 
     // Calculate rotation change from extrapolated rotation
     const rotDiff = Math.abs(normalizeAngle(newAzimuth - extrapolated.azimuth));
-    const maxRotDrift = ANTICHEAT_CONFIG.angularDriftThreshold;
+    const maxRotDrift = game.ANTICHEAT_CONFIG.angularDriftThreshold;
 
     if (rotDiff > maxRotDrift) {
       const exceedAmount = rotDiff - maxRotDrift;
@@ -13489,7 +13748,7 @@ function validateMovement(player, newX, newY, newZ, newAzimuth, extrapolationSec
   // as position drift and is reported the same way -- in warning mode the move
   // stands and the disagreement goes to the log, because a refusal here is what
   // rubber-bands an honest player and hides the geometry bug that caused it.
-  if (ANTICHEAT_CONFIG.mode !== 'disabled') {
+  if (game.ANTICHEAT_CONFIG.mode !== 'disabled') {
     // Only Burrow has any ground below zero, and being down there is what makes
     // a tank impervious to a level shot -- the height gate in the hit test is
     // the whole of the immunity, so a client that lied about its z would be
@@ -13513,7 +13772,7 @@ function validateMovement(player, newX, newY, newZ, newAzimuth, extrapolationSec
     const collision = checkCollision(newX, newY, newZ, 2, {
       ignoreTeleporters,
       azimuth: newAzimuth,
-      slack: ANTICHEAT_CONFIG.collisionSlack,
+      slack: game.ANTICHEAT_CONFIG.collisionSlack,
       tankScale: getPlayerTankScale(player),
       phased: isPlayerPhased(player),
     });
@@ -13573,7 +13832,7 @@ function validateMovement(player, newX, newY, newZ, newAzimuth, extrapolationSec
   // twice for it. `height > 0` is upstream's own guard too: a `waterLevel 0`
   // plane sits exactly on the ground every tank already stands on, so this
   // would otherwise kill on arrival.
-  if (mapWaterLevel && mapWaterLevel.height > 0 && newZ <= mapWaterLevel.height) {
+  if (game.mapWaterLevel && game.mapWaterLevel.height > 0 && newZ <= game.mapWaterLevel.height) {
     killPlayer(player, null, DEATH_REASON.WATER);
   }
 
@@ -13643,10 +13902,10 @@ function getShotRejection(player, shotX, shotY, shotZ, now = Date.now()) {
   // of those first would let warning mode fire a shot in a world that has no
   // shooting. An overrun of a real slot count stays non-fatal -- that is the
   // honest disagreement warning mode exists to measure.
-  if (GAME_CONFIG.SHOT_MAX_ACTIVE === 0) {
+  if (game.GAME_CONFIG.SHOT_MAX_ACTIVE === 0) {
     return { reason: 'this world has no shot slots', fatal: true };
   }
-  if (GAME_CONFIG.SHOTS_NEED_FLAG && !getPlayerFlag(player.id)) {
+  if (game.GAME_CONFIG.SHOTS_NEED_FLAG && !getPlayerFlag(player.id)) {
     return { reason: 'shots need a flag on this server', fatal: true };
   }
 
@@ -13679,10 +13938,10 @@ function getShotRejection(player, shotX, shotY, shotZ, now = Date.now()) {
   // absorbing a frame of tank motion and flag effects. bzo allows ~5. Watch the
   // ANTICHEAT log for position rejections during testing and widen this if
   // honest shots are being refused.
-  if (dist > barrelLength + GAME_CONFIG.SHOT_POSITION_TOLERANCE) {
+  if (dist > barrelLength + game.GAME_CONFIG.SHOT_POSITION_TOLERANCE) {
     return {
       reason: `shot from invalid position: ${dist.toFixed(2)} units from the barrel,`
-        + ` limit ${(barrelLength + GAME_CONFIG.SHOT_POSITION_TOLERANCE).toFixed(2)}`
+        + ` limit ${(barrelLength + game.GAME_CONFIG.SHOT_POSITION_TOLERANCE).toFixed(2)}`
         + ` (extrapolated ${formatShotPoint(extrapolated.x, extrapolated.y, extrapolated.z)},`
         + ` shot ${formatShotPoint(shotX, shotY, shotZ)})`,
       fatal: false,
@@ -13703,9 +13962,9 @@ function getShotRejection(player, shotX, shotY, shotZ, now = Date.now()) {
   }
 
   if (getAvailableShotSlot(player, now) < 0) {
-    const soonest = Math.min(...player.shotSlotFreeAt.slice(0, GAME_CONFIG.SHOT_MAX_ACTIVE));
+    const soonest = Math.min(...player.shotSlotFreeAt.slice(0, game.GAME_CONFIG.SHOT_MAX_ACTIVE));
     return {
-      reason: `every shot slot is still reloading (${GAME_CONFIG.SHOT_MAX_ACTIVE} slots,`
+      reason: `every shot slot is still reloading (${game.GAME_CONFIG.SHOT_MAX_ACTIVE} slots,`
         + ` next in ${Math.max(0, soonest - now)}ms)`,
       fatal: false,
     };
@@ -13732,7 +13991,7 @@ const SHOT_VELOCITY_TOLERANCE = 0.5;
 // with every shot, so anything older is a client that did not.
 const SHOT_MOVE_FRESH_MS = 1000;
 function getShotVelocityRejection(player, velocity, now) {
-  const keepVertical = GAME_CONFIG.SHOTS_KEEP_VERTICAL_VELOCITY === true;
+  const keepVertical = game.GAME_CONFIG.SHOTS_KEEP_VERTICAL_VELOCITY === true;
   if (!keepVertical && Math.abs(velocity.z) > SHOT_VELOCITY_TOLERANCE) {
     return `shot climbs at ${velocity.z.toFixed(2)} in a world that keeps shots level`;
   }
@@ -13750,8 +14009,8 @@ function getShotVelocityRejection(player, velocity, now) {
     keepVertical ? velocity.z - tank.vz : 0,
   );
 
-  if (Math.abs(muzzleSpeed - GAME_CONFIG.SHOT_SPEED) > SHOT_VELOCITY_TOLERANCE) {
-    return `shot leaves the tank at ${muzzleSpeed.toFixed(2)}, not the world's ${GAME_CONFIG.SHOT_SPEED}`
+  if (Math.abs(muzzleSpeed - game.GAME_CONFIG.SHOT_SPEED) > SHOT_VELOCITY_TOLERANCE) {
+    return `shot leaves the tank at ${muzzleSpeed.toFixed(2)}, not the world's ${game.GAME_CONFIG.SHOT_SPEED}`
       + ` (tank moving at (${tank.vx.toFixed(2)},${tank.vy.toFixed(2)},${tank.vz.toFixed(2)}))`;
   }
   return null;
@@ -13761,7 +14020,7 @@ function getShotVelocityRejection(player, velocity, now) {
 // tank the move says is in the air, and on the ground `fs` along the slide
 // heading or the tank's own. `fields` is the move's own, `a`, `sd`, `vx`, `vy`.
 function moveVelocity(fields) {
-  return packetVelocity(fields, GAME_CONFIG, getNamedSupportPhysicsDriver(fields.x, fields.y, fields.z, fields.pd));
+  return packetVelocity(fields, game.GAME_CONFIG, getNamedSupportPhysicsDriver(fields.x, fields.y, fields.z, fields.pd));
 }
 
 function reportShotRejection(player, reason, message, fatal) {
@@ -13793,12 +14052,12 @@ function reportJumpRejection(player, flagType) {
 
 // How long the slot a shot of this flag fills stays out of action, in ms.
 function getSlotReloadMs(flag) {
-  const worldReload = getWorldReloadSeconds(GAME_CONFIG);
+  const worldReload = getWorldReloadSeconds(game.GAME_CONFIG);
   return getSlotReloadSeconds(worldReload, getShotEffects(flag).rateFactor) * 1000;
 }
 
 function getAvailableShotSlot(player, now) {
-  return findFreeShotSlot(player.shotSlotFreeAt, GAME_CONFIG.SHOT_MAX_ACTIVE, now);
+  return findFreeShotSlot(player.shotSlotFreeAt, game.GAME_CONFIG.SHOT_MAX_ACTIVE, now);
 }
 
 // Take the slot. Nothing gives it back early -- not a hit, not the shot running
@@ -13813,19 +14072,21 @@ function occupyShotSlot(player, slot, flag, now) {
 // broadcast, buffered, and a recording only when an operator saves one
 // (`/record`, `server/bzo-recorder.cjs`). On from boot, as the plan has it,
 // so a game worth keeping can be kept after it happens.
-const recorder = new BroadcastBuffer({ snapshot: recorderSnapshot });
-// `/record file`: where the file being "streamed" started, and its name. The
-// buffer is what holds it, so it is as long as the buffer is.
-let recordFile = null;
+gameSetup(() => {
+  game.recorder = new BroadcastBuffer({ snapshot: recorderSnapshot });
+  // `/record file`: where the file being "streamed" started, and its name. The
+  // buffer is what holds it, so it is as long as the buffer is.
+  game.recordFile = null;
+});
 
 // The game as a joining observer would be told it, everyone's view of it.
 function recorderSnapshot() {
   return {
     bzdb: clientBzdb(),
     flags: getFlagStates(),
-    players: [...players.values()].filter((player) => player.joined).map((player) => player.getState(false)),
+    players: [...game.players.values()].filter((player) => player.joined).map((player) => player.getState(false)),
     teamScores: getTeamScoreState(),
-    rabbitId: rabbitPlayerId,
+    rabbitId: game.rabbitPlayerId,
   };
 }
 
@@ -13833,24 +14094,24 @@ function recorderSnapshot() {
 // that the game will have forgotten by then: the scores a kill left (tallied
 // before it is sent, `killPlayer`), and the guided missiles a lock steers.
 function recordBroadcast(data, message) {
-  if (!recorder.recording) return;
-  const entry = recorder.record(data);
+  if (!game.recorder.recording) return;
+  const entry = game.recorder.record(data);
   if (!entry || !message) return;
   if (message.type === 'killed') {
     entry.extra = { scores: {} };
     for (const id of [message.victimId, message.shooterId]) {
-      const player = id === null || id === undefined ? null : players.get(String(id));
+      const player = id === null || id === undefined ? null : game.players.get(String(id));
       if (player) entry.extra.scores[player.id] = { wins: player.wins, losses: player.losses, tks: player.tks };
     }
   } else if (message.type === 'gmUpdate') {
     entry.extra = {
       guided: {
-        [String(message.playerId)]: [...projectiles.values()]
+        [String(message.playerId)]: [...game.projectiles.values()]
           .filter((proj) => proj.guided && String(proj.playerId) === String(message.playerId))
           .map((proj) => ({
             id: proj.id, x: proj.x, y: proj.y, z: proj.z,
             dirX: proj.dirX, dirY: proj.dirY, dirZ: proj.dirZ, speed: proj.speed,
-            team: players.get(String(proj.playerId))?.team ?? null,
+            team: game.players.get(String(proj.playerId))?.team ?? null,
           })),
       },
     };
@@ -13864,15 +14125,15 @@ function recordBroadcast(data, message) {
 // written as it was read (`LIVE_MAP.plain`); one with a plugin's objects in
 // it, or a generated one, is compiled in a child process.
 async function recordingHeader(callsign) {
-  const generated = MAP_SOURCE === 'random';
-  const mapPath = generated ? null : resolveMapFilePath(MAP_SOURCE);
-  if (!generated && !mapPath) throw new Error(`no map file for ${MAP_SOURCE}`);
-  const customObjects = plugins?.mapObjects() ?? new Set();
-  const file = LIVE_MAP.plain && customObjects.size === 0 ? LIVE_MAP.plain : await runMapBuild({
+  const generated = game.MAP_SOURCE === 'random';
+  const mapPath = generated ? null : resolveMapFilePath(game.MAP_SOURCE);
+  if (!generated && !mapPath) throw new Error(`no map file for ${game.MAP_SOURCE}`);
+  const customObjects = game.plugins?.mapObjects() ?? new Set();
+  const file = game.LIVE_MAP.plain && customObjects.size === 0 ? game.LIVE_MAP.plain : await runMapBuild({
     task: 'native',
     filePath: mapPath,
-    text: generated ? RANDOM_WORLD_BZW : null,
-    configure: { gameConfigDefaults: GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
+    text: generated ? game.RANDOM_WORLD_BZW : null,
+    configure: { gameConfigDefaults: game.GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
     customObjects,
     writeDir: BZFLAG_WORLD_DIR,
     evenUnsupported: true,
@@ -13884,7 +14145,7 @@ async function recordingHeader(callsign) {
   frame.write('gs', 2, 'latin1');
   settings.copy(frame, 4);
   // `packFlagTypes`: each type in play, by its two-letter code.
-  const types = [...new Set(flags.map((flag) => flag.type).filter(Boolean))];
+  const types = [...new Set(game.flags.map((flag) => flag.type).filter(Boolean))];
   const flagTypes = Buffer.alloc(types.length * 2);
   types.forEach((type, index) => flagTypes.write(String(type).slice(0, 2), index * 2, 'latin1'));
   return {
@@ -13903,7 +14164,7 @@ async function recordingHeader(callsign) {
 // The last `seconds` of the buffer, or all of it, to `replays/<name>.rec`.
 // Recorded as an upload so the Operator panel may delete it.
 async function saveRecording(name, { seconds = null, from = null, callsign = '' } = {}) {
-  const entries = from === null ? recorder.slice(seconds) : recorder.entries.filter((entry, index, all) => {
+  const entries = from === null ? game.recorder.slice(seconds) : game.recorder.entries.filter((entry, index, all) => {
     const start = all.findLastIndex((e) => e.snapshot && e.at <= from);
     return index >= Math.max(0, start);
   });
@@ -13912,7 +14173,7 @@ async function saveRecording(name, { seconds = null, from = null, callsign = '' 
     header: await recordingHeader(callsign),
     translator: {
       teamIndex: bzflagTeamIndex,
-      config: () => GAME_CONFIG,
+      config: () => game.GAME_CONFIG,
       flagName: (type) => getFlagType(type)?.name || '',
       driverAt: physicsDriverAt,
     },
@@ -13932,7 +14193,7 @@ async function saveRecording(name, { seconds = null, from = null, callsign = '' 
 function broadcast(message, excludeWs = null) {
   const data = JSON.stringify(message);
   recordBroadcast(data, message);
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.ws !== excludeWs && player.ws.readyState === 1) {
       sendBroadcast(player.ws, data, message);
     }
@@ -13970,7 +14231,7 @@ function broadcastPlayerRecord(type, subject) {
   const forAdmins = JSON.stringify({ type, player: subject.getState(true) });
   const forEveryone = JSON.stringify({ type, player: subject.getState(false) });
   recordBroadcast(forEveryone, null);
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.ws.readyState !== 1) return;
     player.ws.send(isAdmin(player) ? forAdmins : forEveryone);
   });
@@ -13988,7 +14249,7 @@ function broadcastAll(message) {
     pluginEvent('bz_eServerMsgEvent', () => ({ to: BZ_ALLUSERS, team: -1, message: message.text }));
   }
   const byChannel = UDP_CHANNEL_DOWN_TYPES.has(message.type) && data.length <= UDP_CHANNEL_CHUNK_BYTES;
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.ws.readyState !== 1) return;
     if (byChannel && player.udpChannel?.send(data)) {
       serverStats.countOut(data.length);
@@ -14029,20 +14290,20 @@ const FLAG_LAUNCH_TANK_HEIGHT = 2;
 
 // Team bases, as bzfs keeps them in its `bases` map. A BZW `base` object carries
 // a BZFlag colour index, which parseBZWMap already clamps to 1-4.
-let BASES_BY_TEAM = new Map();
+gameSetup(() => { game.BASES_BY_TEAM = new Map(); });
 
-function rebuildTeamBases(obstacles = OBSTACLES) {
-  BASES_BY_TEAM = new Map();
+function rebuildTeamBases(obstacles = game.OBSTACLES) {
+  game.BASES_BY_TEAM = new Map();
   obstacles.forEach((obs) => {
     if (obs.kind !== 'base') return;
-    const bases = BASES_BY_TEAM.get(obs.team) || [];
+    const bases = game.BASES_BY_TEAM.get(obs.team) || [];
     bases.push(obs);
-    BASES_BY_TEAM.set(obs.team, bases);
+    game.BASES_BY_TEAM.set(obs.team, bases);
   });
 }
 
 function getTeamBases(colorIndex) {
-  return BASES_BY_TEAM.get(colorIndex) || [];
+  return game.BASES_BY_TEAM.get(colorIndex) || [];
 }
 
 // One point per colour team, the mean of its bases, for weighing where the
@@ -14051,7 +14312,7 @@ function getTeamBases(colorIndex) {
 // having nothing to weigh and falls back to an even pick.
 function getTeamBaseCenters() {
   const centers = {};
-  BASES_BY_TEAM.forEach((bases, colorIndex) => {
+  game.BASES_BY_TEAM.forEach((bases, colorIndex) => {
     const team = getTeamFromColorIndex(colorIndex);
     if (!team || bases.length === 0) return;
     let sumX = 0;
@@ -14088,72 +14349,78 @@ function getRandomBasePosition(base) {
 
 }
 
-rebuildTeamBases(OBSTACLES);
+gameSetup(() => { rebuildTeamBases(game.OBSTACLES); });
 // Once the world is loaded, and only then: a hand-written spawn is resolved
 // against the geometry that actually arrived.
-rebuildTestSpawns();
+gameSetup(() => { rebuildTestSpawns(); });
 // ClassicCTF upstream. Team flags need both a team game and bases to stand on,
 // so a team-mode map with no bases plays without them.
-const CTF_ENABLED = TEAM_MODE.enabled && BASES_BY_TEAM.size > 0;
-// Upstream names the game once and several rules read that name rather than
-// re-deriving it. `CTF_ENABLED` and `TEAM_MODE` stay the ones to ask about
-// bases and about colour teams; this is for the rules upstream writes in terms
-// of the type as a whole.
-const GAME_TYPE = getGameType(TEAM_MODE.enabled, BASES_BY_TEAM.size > 0, Boolean(RABBIT_SELECTION));
-log(`Game type: ${GAME_TYPE}`);
-// allowTeams (bzfs.cxx:3334). Whether this world has sides at all, which is what
-// every team-kill question actually asks. Not `TEAM_MODE.enabled`: Rabbit Chase
-// has sides -- the rabbit against the hunters -- while having no colour teams,
-// so the two come apart there and only there.
-const TEAMS_ALLOWED = allowTeams(GAME_TYPE);
-// World::allowJumping, upstream's -j: off until the switch turns it on.
-// `jumping: true` in server.json is the server-config equivalent of an
-// operator passing `-j` themselves, and a map's own `-j` can still turn it
-// on the same way it can on a real bzfs -- but, matching upstream, neither
-// switch is on by default. With jumping off, `JP` is the only way a tank
-// leaves the ground (except `WG`, which never asks) and is forbidden the
-// other way around, once jumping is already on for everyone.
-const ALLOW_JUMPING = serverConfig.jumping === true || mapServerOptions.jumping === true;
-GAME_CONFIG.ALLOW_JUMPING = ALLOW_JUMPING;
-// The upward velocity that counts as leaving the ground; see `isJumpStart`.
-const JUMP_START_VERTICAL_VELOCITY = Math.max(
-  0.05, (Number(GAME_CONFIG.JUMP_VELOCITY) || 19) * 0.1);
-// RicochetGameStyle upstream, `+r`. Every shot bounces off walls whatever flag
-// fired it. `ricochet` in `server.json` and `+r` in a map's `options` block both
-// reach it, and as with every bzfs switch a map may turn it on and nothing turns
-// it back off. Unlike upstream an operator may also flip it while the server
-// runs, which is why the flag pool is filtered per draw rather than at startup.
-GAME_CONFIG.ALL_SHOTS_RICOCHET = serverConfig.ricochet === true
-  || mapServerOptions.ricochet === true;
-// NoTeamKillsGameStyle upstream, `-noTeamKills`: players on the same team are
-// immune to each other, and rogue is excepted because every rogue is every other
-// rogue's foe. Off by default, as upstream has it, and a map may turn it on
-// where nothing turns it back off.
-//
-// Upstream refuses the hit on each client, in LocalPlayer::checkHit, and its
-// server scores whatever the client reports. bzo's server is the only thing that
-// decides a hit, so this is asked once, there.
-// `-a` from a map's `options` block. Upstream reads that block through the same
-// parser as its command line, so a map may set the world's inertia exactly as it
-// sets `-ms` or `+r`; the map's number simply replaces whatever came before it.
-if (Number.isFinite(mapServerOptions.linearAcceleration)) {
-  GAME_CONFIG.LINEAR_ACCELERATION = mapServerOptions.linearAcceleration;
-}
-if (Number.isFinite(mapServerOptions.angularAcceleration)) {
-  GAME_CONFIG.ANGULAR_ACCELERATION = mapServerOptions.angularAcceleration;
-}
+gameSetup(() => {
+  // `"ctf": false` plays a world with bases as TeamFFA, as bzfs does
+  // without `-c`: no team flags, nothing to capture.
+  game.CTF_ENABLED = game.TEAM_MODE.enabled && game.BASES_BY_TEAM.size > 0 && serverConfig.ctf !== false;
+  // Upstream names the game once and several rules read that name rather than
+  // re-deriving it. `CTF_ENABLED` and `TEAM_MODE` stay the ones to ask about
+  // bases and about colour teams; this is for the rules upstream writes in terms
+  // of the type as a whole.
+  game.GAME_TYPE = getGameType(game.TEAM_MODE.enabled, game.CTF_ENABLED, Boolean(game.RABBIT_SELECTION));
+  log(`Game type: ${game.GAME_TYPE}`);
+  // allowTeams (bzfs.cxx:3334). Whether this world has sides at all, which is what
+  // every team-kill question actually asks. Not `TEAM_MODE.enabled`: Rabbit Chase
+  // has sides -- the rabbit against the hunters -- while having no colour teams,
+  // so the two come apart there and only there.
+  game.TEAMS_ALLOWED = allowTeams(game.GAME_TYPE);
+  // World::allowJumping, upstream's -j: off until the switch turns it on.
+  // `jumping: true` in server.json is the server-config equivalent of an
+  // operator passing `-j` themselves, and a map's own `-j` can still turn it
+  // on the same way it can on a real bzfs -- but, matching upstream, neither
+  // switch is on by default. With jumping off, `JP` is the only way a tank
+  // leaves the ground (except `WG`, which never asks) and is forbidden the
+  // other way around, once jumping is already on for everyone.
+  game.ALLOW_JUMPING = serverConfig.jumping === true || game.mapServerOptions.jumping === true;
+  game.GAME_CONFIG.ALLOW_JUMPING = game.ALLOW_JUMPING;
+  // The upward velocity that counts as leaving the ground; see `isJumpStart`.
+  game.JUMP_START_VERTICAL_VELOCITY = Math.max(
+    0.05, (Number(game.GAME_CONFIG.JUMP_VELOCITY) || 19) * 0.1);
+  // RicochetGameStyle upstream, `+r`. Every shot bounces off walls whatever flag
+  // fired it. `ricochet` in `server.json` and `+r` in a map's `options` block both
+  // reach it, and as with every bzfs switch a map may turn it on and nothing turns
+  // it back off. Unlike upstream an operator may also flip it while the server
+  // runs, which is why the flag pool is filtered per draw rather than at startup.
+  game.GAME_CONFIG.ALL_SHOTS_RICOCHET = serverConfig.ricochet === true
+    || game.mapServerOptions.ricochet === true;
+  // NoTeamKillsGameStyle upstream, `-noTeamKills`: players on the same team are
+  // immune to each other, and rogue is excepted because every rogue is every other
+  // rogue's foe. Off by default, as upstream has it, and a map may turn it on
+  // where nothing turns it back off.
+  //
+  // Upstream refuses the hit on each client, in LocalPlayer::checkHit, and its
+  // server scores whatever the client reports. bzo's server is the only thing that
+  // decides a hit, so this is asked once, there.
+  // `-a` from a map's `options` block. Upstream reads that block through the same
+  // parser as its command line, so a map may set the world's inertia exactly as it
+  // sets `-ms` or `+r`; the map's number simply replaces whatever came before it.
+  if (Number.isFinite(game.mapServerOptions.linearAcceleration)) {
+    game.GAME_CONFIG.LINEAR_ACCELERATION = game.mapServerOptions.linearAcceleration;
+  }
+  if (Number.isFinite(game.mapServerOptions.angularAcceleration)) {
+    game.GAME_CONFIG.ANGULAR_ACCELERATION = game.mapServerOptions.angularAcceleration;
+  }
 
-const NO_TEAM_KILLS = serverConfig.noTeamKills === true
-  || mapServerOptions.noTeamKills === true;
-// `-disableBots`, which upstream publishes as `_disableBots` so a client
-// knows before it asks; a map may `-set` that directly instead, and `/set`
-// changes it live. Off by default, as upstream has it.
-preBzdbConfig.DISABLE_BOTS = serverConfig.disableBots === true
-  || mapServerOptions.disableBots === true;
-if (preBzdbConfig.DISABLE_BOTS) GAME_CONFIG.DISABLE_BOTS = true;
-else GAME_CONFIG.DISABLE_BOTS = GAME_CONFIG.DISABLE_BOTS === true;
+  game.NO_TEAM_KILLS = serverConfig.noTeamKills === true
+    || game.mapServerOptions.noTeamKills === true;
+  // `-disableBots`, which upstream publishes as `_disableBots` so a client
+  // knows before it asks; a map may `-set` that directly instead, and `/set`
+  // changes it live. Off by default, as upstream has it.
+  // An explicit `false` is the operator's yes to bots, over a map's
+  // `-disableBots` (and its `_disableBots`, left out of `liveBzdb`).
+  game.preBzdbConfig.DISABLE_BOTS = serverConfig.disableBots !== false
+    && (serverConfig.disableBots === true || game.mapServerOptions.disableBots === true);
+  if (game.preBzdbConfig.DISABLE_BOTS) game.GAME_CONFIG.DISABLE_BOTS = true;
+  else game.GAME_CONFIG.DISABLE_BOTS = game.GAME_CONFIG.DISABLE_BOTS === true;
+});
 function botsDisabled() {
-  return GAME_CONFIG.DISABLE_BOTS === true;
+  return game.GAME_CONFIG.DISABLE_BOTS === true;
 }
 // `-tk`, which runs the opposite way round from its name: upstream kills a team
 // killer *by default* (`teamKillerDies` starts true, CmdLineOptions.h:79) and
@@ -14163,95 +14430,98 @@ function botsDisabled() {
 //
 // With friendly fire off there is no team kill left to answer for, so the two
 // switches never both apply.
-const TEAM_KILLER_DIES = serverConfig.teamKillerDies !== false
-  && mapServerOptions.teamKillerDies !== false;
-log(
-  `Team wins: ${NO_TEAM_KILLS ? 'friendly fire off (-noTeamKills)' : 'friendly fire on'}` +
-  `; a team killer ${TEAM_KILLER_DIES ? 'dies for it' : 'does not die (-tk)'}`
-);
-// -st upstream, the shake timeout: seconds a bad flag sticks before it falls off
-// by itself. Off by default, as upstream has it, so a bad flag is otherwise
-// carried until it kills you. `flagShakeTimeout` in `server.json` and `-st` in a
-// map's `options` block both reach it, and as with every bzfs switch the map may
-// turn it on where nothing turns it back off -- so the larger of the two wins.
-// The client runs the countdown and the server re-asks; see canShakeFlag.
-// Tenths of a second, as bzfs holds and sends it; `flagShakeTimeout` is
-// seconds, as `-st` is.
-const FLAG_SHAKE_TIMEOUT = Math.max(
-  shakeTimeoutTenths(serverConfig.flagShakeTimeout),
-  mapServerOptions.flagShakeTimeout || 0,
-);
-GAME_CONFIG.FLAG_SHAKE_TIMEOUT = FLAG_SHAKE_TIMEOUT;
-// -sw upstream, the shake win count: kills that shed a bad flag. Off by default
-// like the timeout, and reached the same two ways. Upstream counts this down on
-// the client and asks for the drop (`LocalPlayer::changeScore`); bzo's server
-// owns the score, so it counts and drops, and the client is simply told.
-const FLAG_SHAKE_WINS = Math.max(
-  normalizeShakeWins(serverConfig.flagShakeWins),
-  normalizeShakeWins(mapServerOptions.flagShakeWins)
-);
-GAME_CONFIG.FLAG_SHAKE_WINS = FLAG_SHAKE_WINS;
-// -sa upstream, antidote flags: a yellow flag put in the world for as long as
-// you are carrying a bad one, which sheds it when you drive onto it.
-const ANTIDOTE_FLAGS = serverConfig.antidoteFlags === true
-  || mapServerOptions.antidoteFlags === true;
-GAME_CONFIG.ANTIDOTE_FLAGS = ANTIDOTE_FLAGS;
-// -sl upstream, shot limits: a flag of a limited type is used up after that
-// many shots. `shotLimits` in `server.json` ({ "GM": 5 }) and `-sl GM 5` in a
-// map's `options` block; the map's count for a flag replaces the config's, as
-// upstream reads a map's options after the command line.
-const SHOT_LIMITS = new Map();
-for (const source of [serverConfig.shotLimits, mapServerOptions.shotLimits]) {
-  if (!source || typeof source !== 'object') continue;
-  for (const [abbreviation, count] of Object.entries(source)) {
-    const type = String(abbreviation).toUpperCase();
-    const limit = normalizeShotLimit(count);
-    if (!getFlagType(type) || limit === null) {
-      logError(`[CONFIG] shot limit ignored: ${abbreviation} ${count}`);
-      continue;
+gameSetup(() => {
+  game.TEAM_KILLER_DIES = serverConfig.teamKillerDies !== false
+    && game.mapServerOptions.teamKillerDies !== false;
+  log(
+    `Team wins: ${game.NO_TEAM_KILLS ? 'friendly fire off (-noTeamKills)' : 'friendly fire on'}` +
+    `; a team killer ${game.TEAM_KILLER_DIES ? 'dies for it' : 'does not die (-tk)'}`
+  );
+  // -st upstream, the shake timeout: seconds a bad flag sticks before it falls off
+  // by itself. Off by default, as upstream has it, so a bad flag is otherwise
+  // carried until it kills you. `flagShakeTimeout` in `server.json` and `-st` in a
+  // map's `options` block both reach it, and as with every bzfs switch the map may
+  // turn it on where nothing turns it back off -- so the larger of the two wins.
+  // The client runs the countdown and the server re-asks; see canShakeFlag.
+  // Tenths of a second, as bzfs holds and sends it; `flagShakeTimeout` is
+  // seconds, as `-st` is.
+  game.FLAG_SHAKE_TIMEOUT = Math.max(
+    shakeTimeoutTenths(serverConfig.flagShakeTimeout),
+    game.mapServerOptions.flagShakeTimeout || 0,
+  );
+  game.GAME_CONFIG.FLAG_SHAKE_TIMEOUT = game.FLAG_SHAKE_TIMEOUT;
+  // -sw upstream, the shake win count: kills that shed a bad flag. Off by default
+  // like the timeout, and reached the same two ways. Upstream counts this down on
+  // the client and asks for the drop (`LocalPlayer::changeScore`); bzo's server
+  // owns the score, so it counts and drops, and the client is simply told.
+  game.FLAG_SHAKE_WINS = Math.max(
+    normalizeShakeWins(serverConfig.flagShakeWins),
+    normalizeShakeWins(game.mapServerOptions.flagShakeWins)
+  );
+  game.GAME_CONFIG.FLAG_SHAKE_WINS = game.FLAG_SHAKE_WINS;
+  // -sa upstream, antidote flags: a yellow flag put in the world for as long as
+  // you are carrying a bad one, which sheds it when you drive onto it.
+  // An explicit `false` is the operator's no, over a map's `-sa`.
+  game.ANTIDOTE_FLAGS = serverConfig.antidoteFlags !== false
+    && (serverConfig.antidoteFlags === true || game.mapServerOptions.antidoteFlags === true);
+  game.GAME_CONFIG.ANTIDOTE_FLAGS = game.ANTIDOTE_FLAGS;
+  // -sl upstream, shot limits: a flag of a limited type is used up after that
+  // many shots. `shotLimits` in `server.json` ({ "GM": 5 }) and `-sl GM 5` in a
+  // map's `options` block; the map's count for a flag replaces the config's, as
+  // upstream reads a map's options after the command line.
+  game.SHOT_LIMITS = new Map();
+  for (const source of [serverConfig.shotLimits, game.mapServerOptions.shotLimits]) {
+    if (!source || typeof source !== 'object') continue;
+    for (const [abbreviation, count] of Object.entries(source)) {
+      const type = String(abbreviation).toUpperCase();
+      const limit = normalizeShotLimit(count);
+      if (!getFlagType(type) || limit === null) {
+        logError(`[CONFIG] shot limit ignored: ${abbreviation} ${count}`);
+        continue;
+      }
+      game.SHOT_LIMITS.set(type, limit);
     }
-    SHOT_LIMITS.set(type, limit);
   }
-}
-// -time upstream, the match clock: seconds until the match ends. Off by
-// default -- no limit -- and reached the same two ways as -st: a map may only
-// raise it, never shrink an operator's own setting.
-GAME_CONFIG.TIME_LIMIT = Math.max(
-  normalizeTimeLimit(serverConfig.timeLimit),
-  normalizeTimeLimit(mapServerOptions.timeLimit),
-);
-// -timemanual upstream: the clock waits for /countdown instead of starting the
-// moment the server has a limit to run.
-GAME_CONFIG.TIME_MANUAL_START = serverConfig.timeManualStart === true
-  || mapServerOptions.timeManualStart === true;
-// -mps upstream, a player score limit: `Score::reached()` is wins minus losses
-// reaching this, asked of the killer after every kill. Reached the same two
-// ways as -st and -time.
-GAME_CONFIG.MAX_PLAYER_SCORE = Math.max(
-  normalizeScoreLimit(serverConfig.maxPlayerScore),
-  normalizeScoreLimit(mapServerOptions.maxPlayerScore),
-);
-// -mts upstream, a colour team score limit: `checkTeamScore` ends the game the
-// moment any one team's wins minus losses reaches this.
-GAME_CONFIG.MAX_TEAM_SCORE = Math.max(
-  normalizeScoreLimit(serverConfig.maxTeamScore),
-  normalizeScoreLimit(mapServerOptions.maxTeamScore),
-);
+  // -time upstream, the match clock: seconds until the match ends. Off by
+  // default -- no limit -- and reached the same two ways as -st: a map may only
+  // raise it, never shrink an operator's own setting.
+  game.GAME_CONFIG.TIME_LIMIT = Math.max(
+    normalizeTimeLimit(serverConfig.timeLimit),
+    normalizeTimeLimit(game.mapServerOptions.timeLimit),
+  );
+  // -timemanual upstream: the clock waits for /countdown instead of starting the
+  // moment the server has a limit to run.
+  game.GAME_CONFIG.TIME_MANUAL_START = serverConfig.timeManualStart === true
+    || game.mapServerOptions.timeManualStart === true;
+  // -mps upstream, a player score limit: `Score::reached()` is wins minus losses
+  // reaching this, asked of the killer after every kill. Reached the same two
+  // ways as -st and -time.
+  game.GAME_CONFIG.MAX_PLAYER_SCORE = Math.max(
+    normalizeScoreLimit(serverConfig.maxPlayerScore),
+    normalizeScoreLimit(game.mapServerOptions.maxPlayerScore),
+  );
+  // -mts upstream, a colour team score limit: `checkTeamScore` ends the game the
+  // moment any one team's wins minus losses reaches this.
+  game.GAME_CONFIG.MAX_TEAM_SCORE = Math.max(
+    normalizeScoreLimit(serverConfig.maxTeamScore),
+    normalizeScoreLimit(game.mapServerOptions.maxTeamScore),
+  );
+});
 // The three ways upstream lets you shed a bad flag, for the startup log and for
 // the message a player gets when they pick one up. With none of them on, dying
 // is the only way out -- which is upstream's default.
 function describeBadFlagRelease() {
   const ways = [];
-  if (FLAG_SHAKE_TIMEOUT > 0) ways.push(`after ${shakeTimeoutSeconds(FLAG_SHAKE_TIMEOUT)}s`);
-  if (FLAG_SHAKE_WINS > 0) ways.push(`after ${FLAG_SHAKE_WINS} ${FLAG_SHAKE_WINS === 1 ? 'win' : 'wins'}`);
-  if (ANTIDOTE_FLAGS) ways.push('on the antidote');
+  if (game.FLAG_SHAKE_TIMEOUT > 0) ways.push(`after ${shakeTimeoutSeconds(game.FLAG_SHAKE_TIMEOUT)}s`);
+  if (game.FLAG_SHAKE_WINS > 0) ways.push(`after ${game.FLAG_SHAKE_WINS} ${game.FLAG_SHAKE_WINS === 1 ? 'win' : 'wins'}`);
+  if (game.ANTIDOTE_FLAGS) ways.push('on the antidote');
   return ways.length > 0 ? ways.join(' or ') : 'only on death';
 }
 // -f upstream. A map may take a flag type out of the pool by abbreviation, or a
 // whole quality out with `good` or `bad`, and nothing puts one back -- which is
 // how every other switch a map carries behaves. Settled at startup because the
 // map does not change under a running server.
-const MAP_FORBIDDEN_FLAGS = Object.freeze(mapServerOptions.forbiddenFlags || []);
+gameSetup(() => { game.MAP_FORBIDDEN_FLAGS = Object.freeze(game.mapServerOptions.forbiddenFlags || []); });
 // CmdLineOptions.cxx:1705. Upstream drops a flag that contradicts the game style
 // from the pool outright rather than leaving it to confuse people. `JP` and `NJ`
 // are the two ends of the jumping switch and exactly one of them is ever worth
@@ -14264,11 +14534,11 @@ const MAP_FORBIDDEN_FLAGS = Object.freeze(mapServerOptions.forbiddenFlags || [])
 // it names is still laid (CmdLineOptions.cxx:1703, `forbidden`).
 function getForbiddenFlags({ pool = true } = {}) {
   // -f upstream, whatever the map took out of the pool by name or by quality.
-  const forbidden = pool ? [...MAP_FORBIDDEN_FLAGS] : [];
+  const forbidden = pool ? [...game.MAP_FORBIDDEN_FLAGS] : [];
   // A world that gives JP a Super Jump (`_jumpFlagVelocity`) keeps it.
-  if (!ALLOW_JUMPING) forbidden.push('NJ');
-  else if (!(GAME_CONFIG.JUMP_FLAG_VELOCITY > 0)) forbidden.push('JP');
-  if (GAME_CONFIG.ALL_SHOTS_RICOCHET) forbidden.push('R');
+  if (!game.ALLOW_JUMPING) forbidden.push('NJ');
+  else if (!(game.GAME_CONFIG.JUMP_FLAG_VELOCITY > 0)) forbidden.push('JP');
+  if (game.GAME_CONFIG.ALL_SHOTS_RICOCHET) forbidden.push('R');
   // "geno only works in team games :)" -- a world with no teams has no team to
   // wipe, so Genocide is an ordinary shot wearing a rare flag's name. Upstream
   // leaves it in the pool and lets it do nothing; bzo takes it out, as it
@@ -14279,12 +14549,12 @@ function getForbiddenFlags({ pool = true } = {}) {
   // upstream forbids `G` when no colour team has a limit (CmdLineOptions.cxx:1693)
   // and Rabbit Chase is what zeroes them all, so `TEAM_MODE.enabled` is already
   // false by the time this is asked.
-  if (!TEAM_MODE.enabled) forbidden.push('G');
+  if (!game.TEAM_MODE.enabled) forbidden.push('G');
   // "if (OBSTACLEMGR.getTeles().size() == 0) forbidden.insert(Flags::PhantomZone)"
   // (CmdLineOptions.cxx:1714). Crossing a teleporter is the only thing that
   // zones a tank, so on a map with none the flag can never be switched on --
   // which is the same reason `JP` goes out on a world that always jumps.
-  if (!OBSTACLES.some((obs) => obs.kind === 'teleporter')) forbidden.push('PZ');
+  if (!game.OBSTACLES.some((obs) => obs.kind === 'teleporter')) forbidden.push('PZ');
   // `WA` Wide Angle has no effect in bzo (docs/flags.md), so like `JP` on a
   // world that always jumps it is taken out rather than handed out to do
   // nothing. A proxied or replayed target can still hand one over.
@@ -14303,34 +14573,36 @@ function getForbiddenFlags({ pool = true } = {}) {
 // which warns and does the same: with the ground itself underwater, "off the
 // ground" is the only kind of surface `findFlagSpawnPosition` has left to put
 // a flag on.
-const FLAGS_ON_BUILDINGS = mapServerOptions.flagsOnBuildings === true
-  || serverConfig.flagsOnBuildings === true
-  || !!(mapWaterLevel && mapWaterLevel.height > 0);
-if (mapWaterLevel && mapWaterLevel.height > 0 && !(mapServerOptions.flagsOnBuildings === true || serverConfig.flagsOnBuildings === true)) {
-  log('Map option waterLevel: enabling flag spawns on buildings, the ground is underwater');
-}
+gameSetup(() => {
+  game.FLAGS_ON_BUILDINGS = game.mapServerOptions.flagsOnBuildings === true
+    || serverConfig.flagsOnBuildings === true
+    || !!(game.mapWaterLevel && game.mapWaterLevel.height > 0);
+  if (game.mapWaterLevel && game.mapWaterLevel.height > 0 && !(game.mapServerOptions.flagsOnBuildings === true || serverConfig.flagsOnBuildings === true)) {
+    log('Map option waterLevel: enabling flag spawns on buildings, the ground is underwater');
+  }
 
-// -sb upstream: tanks may spawn on buildings, not only on the ground. A map's
-// `options` block or `server.json`'s `spawnOnBuildings` turns it on; a water
-// level does too (`spawnsOnBuildings`, public/js/spawn.mjs).
-const SPAWN_ON_BUILDINGS = mapServerOptions.spawnOnBuildings === true
-  || serverConfig.spawnOnBuildings === true;
+  // -sb upstream: tanks may spawn on buildings, not only on the ground. A map's
+  // `options` block or `server.json`'s `spawnOnBuildings` turns it on; a water
+  // level does too (`spawnsOnBuildings`, public/js/spawn.mjs).
+  game.SPAWN_ON_BUILDINGS = game.mapServerOptions.spawnOnBuildings === true
+    || serverConfig.spawnOnBuildings === true;
 
-// -tft upstream. How long a team flag survives once its team has emptied and
-// nobody is carrying it.
-const configuredTeamFlagTimeout = Number(serverConfig.teamFlagTimeout);
-const TEAM_FLAG_TIMEOUT_SECONDS = Number.isFinite(configuredTeamFlagTimeout) && configuredTeamFlagTimeout >= 0
-  ? configuredTeamFlagTimeout
-  : 30;
+  // -tft upstream. How long a team flag survives once its team has emptied and
+  // nobody is carrying it.
+  game.configuredTeamFlagTimeout = Number(serverConfig.teamFlagTimeout);
+  game.TEAM_FLAG_TIMEOUT_SECONDS = Number.isFinite(game.configuredTeamFlagTimeout) && game.configuredTeamFlagTimeout >= 0
+    ? game.configuredTeamFlagTimeout
+    : 30;
 
-const flags = [];
-// Colour index -> when that team's abandoned flag stops existing.
-const teamFlagTimeouts = new Map();
-let nextSuperFlagInsertionAt = 0;
+  game.flags = [];
+  // Colour index -> when that team's abandoned flag stops existing.
+  game.teamFlagTimeouts = new Map();
+  game.nextSuperFlagInsertionAt = 0;
+});
 
 function isTeamEmpty(colorIndex) {
   const team = getTeamFromColorIndex(colorIndex);
-  for (const candidate of players.values()) {
+  for (const candidate of game.players.values()) {
     if (candidate.joined && candidate.team === team) return false;
   }
   return true;
@@ -14342,12 +14614,14 @@ function isTeamEmpty(colorIndex) {
 // generated world, or a map written without flags -- takes the server's,
 // server.json's `requiredFlags` (each a `+f` value, `["good", "bad"]` being
 // bzfs's `+f good +f bad`) and `superFlags`.
-const MAP_NAMES_ITS_FLAGS = Object.keys(mapServerOptions.requiredFlagCounts || {}).length > 0
-  || Number.isInteger(mapServerOptions.superFlagCount);
-const REQUIRED_FLAG_COUNTS = MAP_NAMES_ITS_FLAGS
-  ? (mapServerOptions.requiredFlagCounts || {})
-  : (Array.isArray(serverConfig.requiredFlags) ? serverConfig.requiredFlags : [])
-    .reduce((into, spec) => addRequiredFlags(spec, into), {});
+gameSetup(() => {
+  game.MAP_NAMES_ITS_FLAGS = Object.keys(game.mapServerOptions.requiredFlagCounts || {}).length > 0
+    || Number.isInteger(game.mapServerOptions.superFlagCount);
+  game.REQUIRED_FLAG_COUNTS = game.MAP_NAMES_ITS_FLAGS
+    ? (game.mapServerOptions.requiredFlagCounts || {})
+    : (Array.isArray(serverConfig.requiredFlags) ? serverConfig.requiredFlags : [])
+      .reduce((into, spec) => addRequiredFlags(spec, into), {});
+});
 
 // +s/-s upstream: how many superflag slots the world carries, and which types
 // may fill them. A server carries none unless it is asked, as upstream's
@@ -14360,9 +14634,16 @@ function normalizeSuperFlagConfig(value) {
   const count = Number.isInteger(requestedCount) && requestedCount >= 0
     ? requestedCount
     : (value ? 16 : 0);
-  const requestedTypes = Array.isArray(value?.allowed) ? value.allowed : FLAG_ABBREVIATIONS;
-  const allowed = requestedTypes
-    .map((abbreviation) => (typeof abbreviation === 'string' ? abbreviation.trim().toUpperCase() : ''))
+  // `good` and `bad` name every flag of that kind, as upstream's `-f` does.
+  const requestedTypes = (Array.isArray(value?.allowed) ? value.allowed : FLAG_ABBREVIATIONS)
+    .flatMap((entry) => {
+      const word = typeof entry === 'string' ? entry.trim().toLowerCase() : '';
+      if (word === 'good') return FLAG_ABBREVIATIONS.filter((abbreviation) => !isBadFlag(abbreviation));
+      if (word === 'bad') return FLAG_ABBREVIATIONS.filter((abbreviation) => isBadFlag(abbreviation));
+      return [entry];
+    });
+  const allowed = [...new Set(requestedTypes
+    .map((abbreviation) => (typeof abbreviation === 'string' ? abbreviation.trim().toUpperCase() : '')))]
     .filter((abbreviation) => getFlagType(abbreviation) && !isTeamFlag(abbreviation));
   return {
     count: allowed.length > 0 ? count : 0,
@@ -14374,20 +14655,38 @@ function normalizeSuperFlagConfig(value) {
 // than only raising it, for the same reason `-ms` does: upstream reads a map's
 // `options` block where `-world` sits on its own command line, so the map's
 // number is simply the later assignment.
-const SUPER_FLAGS = normalizeSuperFlagConfig(
-  Number.isInteger(mapServerOptions.superFlagCount)
-    ? { ...serverConfig.superFlags, count: mapServerOptions.superFlagCount }
-    : (MAP_NAMES_ITS_FLAGS ? { ...serverConfig.superFlags, count: 0 } : serverConfig.superFlags)
-);
+gameSetup(() => {
+  game.SUPER_FLAGS = normalizeSuperFlagConfig(
+    Number.isInteger(game.mapServerOptions.superFlagCount)
+      ? { ...serverConfig.superFlags, count: game.mapServerOptions.superFlagCount }
+      : (game.MAP_NAMES_ITS_FLAGS ? { ...serverConfig.superFlags, count: 0 } : serverConfig.superFlags)
+  );
 
-// The flags this server plays with, in the config every client is sent, so
-// practice on the last world played has them too.
-GAME_CONFIG.SUPER_FLAG_COUNT = SUPER_FLAGS.count;
-GAME_CONFIG.FLAGS_ON_BUILDINGS = FLAGS_ON_BUILDINGS;
-GAME_CONFIG.SPAWN_ON_BUILDINGS = SPAWN_ON_BUILDINGS;
-GAME_CONFIG.SUPER_FLAG_POOL = SUPER_FLAGS.allowed;
-GAME_CONFIG.REQUIRED_FLAGS = { ...REQUIRED_FLAG_COUNTS };
-GAME_CONFIG.FORBIDDEN_FLAGS = [...MAP_FORBIDDEN_FLAGS];
+  // The flags this server plays with, in the config every client is sent, so
+  // practice on the last world played has them too.
+  game.GAME_CONFIG.SUPER_FLAG_COUNT = game.SUPER_FLAGS.count;
+  game.GAME_CONFIG.FLAGS_ON_BUILDINGS = game.FLAGS_ON_BUILDINGS;
+  game.GAME_CONFIG.SPAWN_ON_BUILDINGS = game.SPAWN_ON_BUILDINGS;
+  game.GAME_CONFIG.SUPER_FLAG_POOL = game.SUPER_FLAGS.allowed;
+  game.GAME_CONFIG.REQUIRED_FLAGS = { ...game.REQUIRED_FLAG_COUNTS };
+  game.GAME_CONFIG.FORBIDDEN_FLAGS = [...game.MAP_FORBIDDEN_FLAGS];
+});
+
+// Shaking and antidote flags are for bad flags. With none that can spawn,
+// they do nothing, so they are off and neither list is told otherwise.
+gameSetup(() => {
+  const forbidden = new Set(game.MAP_FORBIDDEN_FLAGS);
+  game.BAD_FLAGS_IN_PLAY = (game.SUPER_FLAGS.count > 0
+    && game.SUPER_FLAGS.allowed.some((abbreviation) => isBadFlag(abbreviation) && !forbidden.has(abbreviation)))
+    || Object.keys(game.REQUIRED_FLAG_COUNTS).some((abbreviation) => isBadFlag(abbreviation));
+  if (game.BAD_FLAGS_IN_PLAY) return;
+  game.FLAG_SHAKE_TIMEOUT = 0;
+  game.FLAG_SHAKE_WINS = 0;
+  game.GAME_CONFIG.FLAG_SHAKE_TIMEOUT = 0;
+  game.GAME_CONFIG.FLAG_SHAKE_WINS = 0;
+  game.ANTIDOTE_FLAGS = false;
+  game.GAME_CONFIG.ANTIDOTE_FLAGS = false;
+});
 
 // What a slot is actually drawn from: everything the config allows, less
 // whatever the map and the game style forbid right now. The game style can
@@ -14395,7 +14694,7 @@ GAME_CONFIG.FORBIDDEN_FLAGS = [...MAP_FORBIDDEN_FLAGS];
 // startup.
 function getSuperFlagPool() {
   const forbidden = getForbiddenFlags();
-  return SUPER_FLAGS.allowed.filter((abbreviation) => !forbidden.includes(abbreviation));
+  return game.SUPER_FLAGS.allowed.filter((abbreviation) => !forbidden.includes(abbreviation));
 }
 
 // The same option bits `/list` already computes for a remote bzfs row
@@ -14410,13 +14709,13 @@ function computeLocalGameOptionsBits() {
   // is that resolved world: a team flag always carries a non-null `team`,
   // so anything else (a zone flag or a pool slot) is what upstream calls a
   // super flag here.
-  if (flags.some((flag) => flag.team === null)) bits |= GAME_OPTION_BITS.flags;
-  if (GAME_CONFIG.ALLOW_JUMPING) bits |= GAME_OPTION_BITS.jumping;
-  if (GAME_CONFIG.LINEAR_ACCELERATION > 0 || GAME_CONFIG.ANGULAR_ACCELERATION > 0) bits |= GAME_OPTION_BITS.inertia;
-  if (GAME_CONFIG.ALL_SHOTS_RICOCHET) bits |= GAME_OPTION_BITS.ricochet;
-  if (FLAG_SHAKE_TIMEOUT > 0 || FLAG_SHAKE_WINS > 0) bits |= GAME_OPTION_BITS.shaking;
-  if (GAME_CONFIG.ANTIDOTE_FLAGS) bits |= GAME_OPTION_BITS.antidote;
-  if (NO_TEAM_KILLS) bits |= GAME_OPTION_BITS.noTeamKills;
+  if (game.flags.some((flag) => flag.team === null)) bits |= GAME_OPTION_BITS.flags;
+  if (game.GAME_CONFIG.ALLOW_JUMPING) bits |= GAME_OPTION_BITS.jumping;
+  if (game.GAME_CONFIG.LINEAR_ACCELERATION > 0 || game.GAME_CONFIG.ANGULAR_ACCELERATION > 0) bits |= GAME_OPTION_BITS.inertia;
+  if (game.GAME_CONFIG.ALL_SHOTS_RICOCHET) bits |= GAME_OPTION_BITS.ricochet;
+  if (game.FLAG_SHAKE_TIMEOUT > 0 || game.FLAG_SHAKE_WINS > 0) bits |= GAME_OPTION_BITS.shaking;
+  if (game.GAME_CONFIG.ANTIDOTE_FLAGS) bits |= GAME_OPTION_BITS.antidote;
+  if (game.NO_TEAM_KILLS) bits |= GAME_OPTION_BITS.noTeamKills;
   return bits;
 }
 
@@ -14512,7 +14811,7 @@ function getProxyDestinations() {
         requireLogin: target.requireLogin,
         style: status.style || '',
         teams: teamModeFromMaximums(
-          status.teamMaximums, status.maxPlayers ?? MAX_REAL_PLAYERS).teams,
+          status.teamMaximums, status.maxPlayers ?? game.MAX_REAL_PLAYERS).teams,
       };
     })
     .filter(Boolean);
@@ -14561,14 +14860,14 @@ function computeListServerStatus() {
   // Per-team, in `-mp` order, so a bzo row's readout pane reads the same as a
   // bzfs row's (`decodePingHex`'s `teamCounts`/`teamMaximums`). One pass:
   // this runs on every join and part, not just the periodic report.
-  const counts = listCounts(players.values(), BZFLAG_MP_TEAM_ORDER);
+  const counts = listCounts(game.players.values(), BZFLAG_MP_TEAM_ORDER);
   return {
     proxies: computeProxyRows(),
     // Which world this is, which a row had no way to say. `random` for a
     // generated one, as `MAP_SOURCE` itself spells it.
-    map: MAP_SOURCE,
+    map: game.MAP_SOURCE,
     // Who made it and when, from its `metadata` block, for the row's pane.
-    mapMeta: listMapMeta(mapMetadata),
+    mapMeta: listMapMeta(game.mapMetadata),
     // The live world's content hash, so the list server can draw this
     // instance's overview picture (issue #147). Just the hash, never a URL:
     // the list server derives `<this instance's registered url>/maps/<hash>
@@ -14576,18 +14875,18 @@ function computeListServerStatus() {
     // to fetch but can never name a host to fetch it from. `/maps/` is public
     // and immutable already, and the hash is what makes the answer checkable
     // -- see `ensureInstanceOverview`.
-    mapHash: LIVE_MAP_ENTRY ? LIVE_MAP_ENTRY.hash : '',
+    mapHash: game.LIVE_MAP_ENTRY ? game.LIVE_MAP_ENTRY.hash : '',
     // What that world costs, so a bzo row can say the same things the bzfs
     // pane beside it says about an imported one.
     world: measureLiveWorld(),
-    title: listTitle(),
+    title: listTitle(LIST_TITLE_MAX),
     // People at the controls, which is what the list sorts on. Bots, and
     // people whose autopilot is flying, are in the team counts, as upstream's
     // ping has every tank, and counted on their own beside this.
     players: counts.players,
     bots: counts.bots,
     autopilot: counts.autopilot,
-    maxPlayers: MAX_REAL_PLAYERS,
+    maxPlayers: game.MAX_REAL_PLAYERS,
     version: BZO_APP_VERSION,
     gameOptionsBits: computeLocalGameOptionsBits(),
     // Whether bots are refused, autopilot included (`-disableBots`), which a
@@ -14596,8 +14895,8 @@ function computeListServerStatus() {
     // The two fields the bzfs table on this same page already shows
     // (Shots, Style) that a bzo row was missing -- GAME_TYPE is already the
     // same vocabulary GAME_STYLES uses to decode a remote server's style.
-    maxShots: GAME_CONFIG.SHOT_MAX_ACTIVE,
-    style: GAME_TYPE,
+    maxShots: game.GAME_CONFIG.SHOT_MAX_ACTIVE,
+    style: game.GAME_TYPE,
     // Off with `"voice": false`; and without at least one ICE server a peer
     // connection across anything but a LAN typically never completes, so this
     // is "will voice actually work here" rather than "is it switched on."
@@ -14609,14 +14908,28 @@ function computeListServerStatus() {
     // this free from its ping packet, so without it a bzo row -- the one this
     // instance knows most about -- was the thinner of the two.
     teamCounts: counts.teamCounts,
-    teamMaximums: BZFLAG_MP_TEAM_ORDER.map((team) => TEAM_MODE.limits[team] || 0),
+    teamMaximums: BZFLAG_MP_TEAM_ORDER.map((team) => game.TEAM_MODE.limits[team] || 0),
     // Tenths of a second, the ping packet's own unit and bzo's.
-    shakeTimeout: FLAG_SHAKE_TIMEOUT,
-    shakeWins: FLAG_SHAKE_WINS,
-    maxTime: GAME_CONFIG.TIME_LIMIT,
-    maxTeamScore: GAME_CONFIG.MAX_TEAM_SCORE,
-    maxPlayerScore: GAME_CONFIG.MAX_PLAYER_SCORE,
+    shakeTimeout: game.FLAG_SHAKE_TIMEOUT,
+    shakeWins: game.FLAG_SHAKE_WINS,
+    maxTime: game.GAME_CONFIG.TIME_LIMIT,
+    maxTeamScore: game.GAME_CONFIG.MAX_TEAM_SCORE,
+    maxPlayerScore: game.GAME_CONFIG.MAX_PLAYER_SCORE,
   };
+}
+
+// What this instance reports to its bzo list server: the main game's status,
+// and each other game's, by name and port, without the instance's own
+// proxies and names.
+function computeInstanceListStatus() {
+  const status = withGame(mainGame, computeListServerStatus);
+  status.games = allGames.filter((each) => each !== mainGame).map((each) => withGame(each, () => {
+    const own = computeListServerStatus();
+    delete own.proxies;
+    delete own.urls;
+    return { name: each.name, port: each.port, ...own };
+  }));
+  return status;
 }
 
 // Whether this instance is on its bzo list server, which is what lets it ADD
@@ -14631,7 +14944,7 @@ function exitBannedFromList(message) {
   logError(`[LISTSERVER] ${LIST_SERVER_URL} declined this server's listing: ${message}`);
   console.error(`${LIST_SERVER_URL} declined this server's listing: ${message}`);
   bzoListing = 'refused';
-  publishToBzflagListServer('shutdown');
+  forEachGame(() => publishToBzflagListServer('shutdown'));
   setTimeout(() => process.exit(1), 2000).unref?.();
 }
 
@@ -14639,13 +14952,18 @@ function reportToListServer(reason) {
   // Before it can answer, a server says nothing (`serverReady`); the boot
   // report covers whatever joined meanwhile. Leaving is said at once.
   if (!serverIsReady && reason !== 'shutdown') return;
-  if (reason === 'shutdown' || bzoListing === 'ok') publishToBzflagListServer(reason);
+  // A game's own news (a join, a part) is that game's ADD; the rest is
+  // every game's.
+  if (reason === 'shutdown' || bzoListing === 'ok') {
+    if (activeGame() && reason !== 'shutdown') publishToBzflagListServer(reason);
+    else forEachGame(() => publishToBzflagListServer(reason));
+  }
   if (!LIST_SERVER_URL) {
     if (bzoListing !== 'refused') log('[LISTSERVER] not listed: no listServerUrl, so not on BZFlag\'s list either');
     bzoListing = 'refused';
     return;
   }
-  const payload = { reason, ...computeListServerStatus() };
+  const payload = { reason, ...computeInstanceListStatus() };
   if (IS_DESIGNATED_LIST_SERVER) {
     // No key exists for "this server reporting to itself" -- report straight
     // into the registry instead. Found by `url` (this instance's own
@@ -14691,6 +15009,7 @@ function reportToListServer(reason) {
       listServerKeys.report(self, payload, Date.now(), reason);
       listServerKeys.markChecked(self, true);
       self.alsoAt = PUBLIC_URLS.slice(1);
+      self.gamesAt = payload.games.map((each) => reportedGameUrl(self.url, each.port)).filter(Boolean);
     }
     return;
   }
@@ -14713,7 +15032,7 @@ function reportToListServer(reason) {
       }
       if (reason !== 'shutdown' && response.status === 403 && bzoListing !== 'refused') {
         bzoListing = 'refused';
-        publishToBzflagListServer('shutdown');
+        forEachGame(() => publishToBzflagListServer('shutdown'));
       }
       throw new Error(body.error || `HTTP ${response.status}`);
     }
@@ -14722,7 +15041,7 @@ function reportToListServer(reason) {
     // The first report taken is the first ADD to BZFlag's list.
     const first = bzoListing !== 'ok';
     bzoListing = 'ok';
-    if (first) publishToBzflagListServer(reason);
+    if (first) forEachGame(() => publishToBzflagListServer(reason));
   }).catch((error) => {
     log(`[LISTSERVER] report (${reason}) to ${LIST_SERVER_URL} failed: ${error.message}`);
   });
@@ -14732,13 +15051,15 @@ function reportToListServer(reason) {
 // away, and publishes it to the BZFlag list server with bzfs's own key.
 // The `bzflag` block's own settings -- list, UPnP, cache -- or none; BZFlag
 // clients are taken unless it is `false` (`LISTEN_IS_BZFLAG`).
-const BZFLAG_CONFIG = serverConfig.bzflag && typeof serverConfig.bzflag === 'object'
-  ? serverConfig.bzflag : {};
-// `let`: with `upnp` and no `publicAddr`, the gateway's external address
-// fills it in, as bzfs's `-UPnP` does (`UPnP::setRemoteInterface`).
-let bzflagPublicAddr = typeof BZFLAG_CONFIG?.publicAddr === 'string' ? BZFLAG_CONFIG.publicAddr.trim() : '';
-const BZFLAG_PUBLIC_KEY = typeof BZFLAG_CONFIG?.publicKey === 'string' ? BZFLAG_CONFIG.publicKey.trim() : '';
-const BZFLAG_LIST_URL = typeof BZFLAG_CONFIG?.listUrl === 'string' ? BZFLAG_CONFIG.listUrl : DEFAULT_LIST_SERVER;
+gameSetup(() => {
+  game.BZFLAG_CONFIG = serverConfig.bzflag && typeof serverConfig.bzflag === 'object'
+    ? serverConfig.bzflag : {};
+  // `let`: with `upnp` and no `publicAddr`, the gateway's external address
+  // fills it in, as bzfs's `-UPnP` does (`UPnP::setRemoteInterface`).
+  game.bzflagPublicAddr = typeof game.BZFLAG_CONFIG?.publicAddr === 'string' ? game.BZFLAG_CONFIG.publicAddr.trim() : '';
+  game.BZFLAG_PUBLIC_KEY = typeof game.BZFLAG_CONFIG?.publicKey === 'string' ? game.BZFLAG_CONFIG.publicKey.trim() : '';
+  game.BZFLAG_LIST_URL = typeof game.BZFLAG_CONFIG?.listUrl === 'string' ? game.BZFLAG_CONFIG.listUrl : DEFAULT_LIST_SERVER;
+});
 const BZFLAG_PLAYER_TYPE = { TANK: 0, COMPUTER: 1 };
 
 // The list row in a bzfs ping's terms (`getTeamCounts`, bzfs.cxx:830): only
@@ -14750,9 +15071,9 @@ const BZFLAG_PLAYER_TYPE = { TANK: 0, COMPUTER: 1 };
 function computeBzflagStatus({ withBots = false } = {}) {
   const status = computeListServerStatus();
   const rogueSlot = BZFLAG_MP_TEAM_ORDER.indexOf(PLAYER_TEAM.ROGUE);
-  const counts = bzflagTeamCounts(players.values(), BZFLAG_MP_TEAM_ORDER, { withBots });
+  const counts = bzflagTeamCounts(game.players.values(), BZFLAG_MP_TEAM_ORDER, { withBots });
   const maximums = [...status.teamMaximums];
-  maximums[rogueSlot] = Math.max(maximums[rogueSlot] || 0, TEAM_MODE.limits[PLAYER_TEAM.HUNTER] || 0);
+  maximums[rogueSlot] = Math.max(maximums[rogueSlot] || 0, game.TEAM_MODE.limits[PLAYER_TEAM.HUNTER] || 0);
   return { ...status, teamCounts: counts, teamMaximums: maximums };
 }
 
@@ -14761,87 +15082,108 @@ function bzflagTeamIndex(team) {
   return index >= 0 ? index : 0;
 }
 
-let bzflagServer = null;
-{
-  // A BZFlag client hears from every tank at least once a second
-  // (`MaxUpdateTime`, Player.cxx:38) and dead-reckons from that; bzo's own
-  // five-second heartbeat would leave a resting bzo tank stale on its screen.
-  // So with native clients in the game, every bzo client keeps upstream's
-  // pace, as a proxied one already does (`PROXY_MAX_UPDATE_INTERVAL`).
-  GAME_CONFIG.MAX_UPDATE_INTERVAL = 1000;
-  const httpsServer = loadHttpsServer();
-  // `proxyProtocolFrom`: the TCP proxies, addresses or CIDR blocks, that may
-  // open a connection with a PROXY header naming the client.
-  const { entries: proxyProtocolFrom, refused: refusedProxyProtocolFrom } =
-    parseAdminWhitelist(serverConfig.proxyProtocolFrom);
-  if (refusedProxyProtocolFrom.length > 0) {
-    log(`proxyProtocolFrom entries refused (not an address or CIDR block):`
-      + ` ${refusedProxyProtocolFrom.map((entry) => JSON.stringify(entry)).join(', ')}`);
+gameSetup(() => {
+  game.bzflagServer = null;
+  {
+    // A BZFlag client hears from every tank at least once a second
+    // (`MaxUpdateTime`, Player.cxx:38) and dead-reckons from that; bzo's own
+    // five-second heartbeat would leave a resting bzo tank stale on its screen.
+    // So with native clients in the game, every bzo client keeps upstream's
+    // pace, as a proxied one already does (`PROXY_MAX_UPDATE_INTERVAL`).
+    game.GAME_CONFIG.MAX_UPDATE_INTERVAL = 1000;
+    if (sharedHttpsServer === undefined) sharedHttpsServer = loadHttpsServer();
+    const httpsServer = sharedHttpsServer;
+    // Everything the port is asked is this game's work; a socket it hands to
+    // the web app carries the game with it (`gameOfSocket`).
+    const owner = currentGame();
+    const port = game.port ?? PORT;
+    // `proxyProtocolFrom`: the TCP proxies, addresses or CIDR blocks, that may
+    // open a connection with a PROXY header naming the client.
+    const { entries: proxyProtocolFrom, refused: refusedProxyProtocolFrom } =
+      parseAdminWhitelist(serverConfig.proxyProtocolFrom);
+    if (refusedProxyProtocolFrom.length > 0) {
+      log(`proxyProtocolFrom entries refused (not an address or CIDR block):`
+        + ` ${refusedProxyProtocolFrom.map((entry) => JSON.stringify(entry)).join(', ')}`);
+    }
+    game.bzflagServer = createBzflagServer(inGameCallbacks(owner, {
+      acceptBzflag: LISTEN_IS_BZFLAG,
+      getCustomFlagTypes: () => game.pluginFlagTypes,
+      trustsProxyHeader: (address) => addressMatchesWhitelist(address, proxyProtocolFrom),
+      banRefusal: (address) => {
+        const ban = bans.ipBanned(address);
+        return ban ? bans.ipBanRefusal(ban) : null;
+      },
+      // The rest of what the port is asked: the web app, plain or over TLS.
+      onHttp: (socket) => {
+        socket.bzoGame = owner;
+        server.emit('connection', socket);
+      },
+      onTls: httpsServer ? (socket) => {
+        socket.bzoGame = owner;
+        httpsServer.emit('connection', socket);
+      } : null,
+      countIn: (bytes) => serverStats.countIn(bytes),
+      countOut: (bytes) => serverStats.countOut(bytes),
+      getStatus: computeBzflagStatus,
+      getPingStatus: () => computeBzflagStatus({ withBots: true }),
+      getPlayers: () => [...game.players.values()]
+        .filter((player) => player.joined)
+        .map((player, index) => ({
+          id: index,
+          type: player.bot ? BZFLAG_PLAYER_TYPE.COMPUTER : BZFLAG_PLAYER_TYPE.TANK,
+          team: bzflagTeamIndex(player.team),
+          wins: player.wins,
+          losses: player.losses,
+          tks: player.tks,
+          callsign: player.name,
+          motto: player.motto,
+        })),
+      getTeams: () => {
+        const sizes = getTeamSizes();
+        return BZFLAG_TEAM_ORDER.map((team, index) => {
+          const score = game.teamScores.get(team) || { wins: 0, losses: 0 };
+          return { team: index, size: sizes[team] || 0, wins: score.wins, losses: score.losses };
+        });
+      },
+      getGameSettings: () => bzflagGameSettings({ live: true }),
+      getWorld: getBzflagWorld,
+      getCacheUrl: bzflagCacheUrl,
+      // The handshake's id is the player's bzo number, so every id a native
+      // client sees is the one bzo's own scoreboard shows.
+      reserveId: () => {
+        const number = getNextPlayerNumber();
+        if (number > 243) return 0xff;
+        game.reservedPlayerNumbers.add(number);
+        return number;
+      },
+      releaseId: (id) => game.reservedPlayerNumbers.delete(id),
+      onEnter: (link, payload) => {
+        seatNativeClient(link, payload).catch((error) => {
+          logError(`[BZFLAG] seating ${link.address} failed: ${error.message}`);
+          link.reject('server error');
+        });
+      },
+      rejectReason: () => `This world can't be sent to BZFlag clients yet; play in a browser at ${PUBLIC_URL || 'this server\'s web page'}`,
+      log,
+    }));
+    game.bzflagServer.listen(LISTEN_HOST, port)
+      .then(() => {
+        // WebTransport and WebRTC are the main port's, whichever game a
+        // player is in: their token finds the player.
+        if (owner !== mainGame) {
+          log(`Game ${owner.name} on ${describeListenTarget(LISTEN_HOST, port)}`);
+          return;
+        }
+        if (LISTEN_IS_BZFLAG && game.BZFLAG_CONFIG.upnp === true) startBzflagUpnp(port);
+        outsideGames(() => {
+          onHttpListening();
+          if (serverConfig.webtransport !== false) startWebTransport();
+          if (WEBRTC_ON) startUdpChannels();
+        });
+      })
+      .catch((error) => logError(`[BZFLAG] listen on ${describeListenTarget(LISTEN_HOST, port)} failed: ${error.message}`));
   }
-  bzflagServer = createBzflagServer({
-    acceptBzflag: LISTEN_IS_BZFLAG,
-    getCustomFlagTypes: () => pluginFlagTypes,
-    trustsProxyHeader: (address) => addressMatchesWhitelist(address, proxyProtocolFrom),
-    banRefusal: (address) => {
-      const ban = bans.ipBanned(address);
-      return ban ? bans.ipBanRefusal(ban) : null;
-    },
-    // The rest of what the port is asked: the web app, plain or over TLS.
-    onHttp: (socket) => server.emit('connection', socket),
-    onTls: httpsServer ? (socket) => httpsServer.emit('connection', socket) : null,
-    countIn: (bytes) => serverStats.countIn(bytes),
-    countOut: (bytes) => serverStats.countOut(bytes),
-    getStatus: computeBzflagStatus,
-    getPingStatus: () => computeBzflagStatus({ withBots: true }),
-    getPlayers: () => [...players.values()]
-      .filter((player) => player.joined)
-      .map((player, index) => ({
-        id: index,
-        type: player.bot ? BZFLAG_PLAYER_TYPE.COMPUTER : BZFLAG_PLAYER_TYPE.TANK,
-        team: bzflagTeamIndex(player.team),
-        wins: player.wins,
-        losses: player.losses,
-        tks: player.tks,
-        callsign: player.name,
-        motto: player.motto,
-      })),
-    getTeams: () => {
-      const sizes = getTeamSizes();
-      return BZFLAG_TEAM_ORDER.map((team, index) => {
-        const score = teamScores.get(team) || { wins: 0, losses: 0 };
-        return { team: index, size: sizes[team] || 0, wins: score.wins, losses: score.losses };
-      });
-    },
-    getGameSettings: () => bzflagGameSettings({ live: true }),
-    getWorld: getBzflagWorld,
-    getCacheUrl: bzflagCacheUrl,
-    // The handshake's id is the player's bzo number, so every id a native
-    // client sees is the one bzo's own scoreboard shows.
-    reserveId: () => {
-      const number = getNextPlayerNumber();
-      if (number > 243) return 0xff;
-      reservedPlayerNumbers.add(number);
-      return number;
-    },
-    releaseId: (id) => reservedPlayerNumbers.delete(id),
-    onEnter: (link, payload) => {
-      seatNativeClient(link, payload).catch((error) => {
-        logError(`[BZFLAG] seating ${link.address} failed: ${error.message}`);
-        link.reject('server error');
-      });
-    },
-    rejectReason: () => `This world can't be sent to BZFlag clients yet; play in a browser at ${PUBLIC_URL || 'this server\'s web page'}`,
-    log,
-  });
-  bzflagServer.listen(LISTEN_HOST, PORT)
-    .then(() => {
-      onHttpListening();
-      if (LISTEN_IS_BZFLAG && BZFLAG_CONFIG.upnp === true) startBzflagUpnp(PORT);
-      if (serverConfig.webtransport !== false) startWebTransport();
-      if (WEBRTC_ON) startUdpChannels();
-    })
-    .catch((error) => logError(`[BZFLAG] listen on ${describeListenTarget(LISTEN_HOST, PORT)} failed: ${error.message}`));
-}
+});
 
 // WebTransport, unless `"webtransport": false`: HTTP/3 on the port's UDP,
 // with the `https` certificate, which has to name the host a browser asks for
@@ -14865,8 +15207,8 @@ function startWebTransport() {
     return;
   }
   createWebTransport({
-    socket: bzflagServer.udpSocket(),
-    routeQuic: (handler) => bzflagServer.routeUdp('quic', handler),
+    socket: game.bzflagServer.udpSocket(),
+    routeQuic: (handler) => game.bzflagServer.routeUdp('quic', handler),
     cert,
     key,
     claim: claimWebTransport,
@@ -14898,8 +15240,8 @@ function startUdpChannels() {
   }
   createUdpChannels({
     isRelay: (address) => relayAddresses.has(address),
-    socket: bzflagServer.udpSocket(),
-    routeUdp: (kind, handler) => bzflagServer.routeUdp(kind, handler),
+    socket: game.bzflagServer.udpSocket(),
+    routeUdp: (kind, handler) => game.bzflagServer.routeUdp(kind, handler),
     port: PORT,
     iceServers: UDP_CHANNEL_STUN,
     log,
@@ -14910,18 +15252,18 @@ function startUdpChannels() {
 
 // `bzflag.upnp`, bzfs's `-UPnP`: the gateway forwards `publicAddr`'s port
 // (5154 without one, `UPnP::setPorts`) to the listening one, TCP and UDP.
-let bzflagUpnp = null;
+gameSetup(() => { game.bzflagUpnp = null; });
 function startBzflagUpnp(localPort) {
-  const publicPort = Number(/:(\d+)$/.exec(bzflagPublicAddr)?.[1]) || 5154;
+  const publicPort = Number(/:(\d+)$/.exec(game.bzflagPublicAddr)?.[1]) || 5154;
   const mapping = createUpnpMapping({ publicPort, localPort, log });
   mapping.start()
     .then((externalAddress) => {
-      bzflagUpnp = mapping;
-      if (bzflagPublicAddr || !externalAddress) return;
+      game.bzflagUpnp = mapping;
+      if (game.bzflagPublicAddr || !externalAddress) return;
       return nameForAddress(externalAddress).then((name) => {
-        if (bzflagPublicAddr) return;
-        bzflagPublicAddr = `${name || externalAddress}:${publicPort}`;
-        log(`[UPNP] publicAddr ${bzflagPublicAddr}`);
+        if (game.bzflagPublicAddr) return;
+        game.bzflagPublicAddr = `${name || externalAddress}:${publicPort}`;
+        log(`[UPNP] publicAddr ${game.bzflagPublicAddr}`);
         if (serverIsReady) publishToBzflagListServer('boot');
       });
     })
@@ -14938,18 +15280,18 @@ function startBzflagUpnp(localPort) {
 // pings, and a recording, keep the game's own type.
 function bzflagGameSettings({ live = false } = {}) {
   return {
-    worldSize: GAME_CONFIG.MAP_SIZE,
-    style: live && GAME_TYPE === 'TeamFFA' ? 'ClassicCTF' : GAME_TYPE,
+    worldSize: game.GAME_CONFIG.MAP_SIZE,
+    style: live && game.GAME_TYPE === 'TeamFFA' ? 'ClassicCTF' : game.GAME_TYPE,
     gameOptionsBits: computeLocalGameOptionsBits(),
-    maxShots: GAME_CONFIG.SHOT_MAX_ACTIVE,
+    maxShots: game.GAME_CONFIG.SHOT_MAX_ACTIVE,
     // One past the world's own: the slot a BZFlag client is shown its
     // waypoint's flag in (`NativeTranslator.waypoint`). A client sizes its
     // flag table from this, and drops an update for an index past it.
-    numFlags: flags.length + 1,
-    linearAcceleration: GAME_CONFIG.LINEAR_ACCELERATION,
-    angularAcceleration: GAME_CONFIG.ANGULAR_ACCELERATION,
-    shakeTimeout: FLAG_SHAKE_TIMEOUT,
-    shakeWins: FLAG_SHAKE_WINS,
+    numFlags: game.flags.length + 1,
+    linearAcceleration: game.GAME_CONFIG.LINEAR_ACCELERATION,
+    angularAcceleration: game.GAME_CONFIG.ANGULAR_ACCELERATION,
+    shakeTimeout: game.FLAG_SHAKE_TIMEOUT,
+    shakeWins: game.FLAG_SHAKE_WINS,
   };
 }
 
@@ -14963,14 +15305,14 @@ function bzflagGameSettings({ live = false } = {}) {
 // `BZFLAG_WORLD_DIR` as `<md5>.bwc`, which is what a client is sent, by
 // HTTP or in MsgGetWorld chunks: nothing holds it in memory. The file is
 // kept under a key naming every input, so a restart reuses it.
-let bzflagWorld = null;
+gameSetup(() => { game.bzflagWorld = null; });
 
 // `'p'` for a world from a file and `'t'` for one made up at start, which a
 // client caches only for the session; then the MD5 of the world
 // (bzfs.cxx:1208).
 function bzflagWorldFromFile(md5, size, how, generated = false) {
   const hash = `${generated ? 't' : 'p'}${md5}`;
-  log(`[BZFLAG] world for ${MAP_SOURCE} (${how}): ${size} bytes, ${hash}`);
+  log(`[BZFLAG] world for ${game.MAP_SOURCE} (${how}): ${size} bytes, ${hash}`);
   return { hash, path: path.join(BZFLAG_WORLD_DIR, `${md5}.bwc`), size };
 }
 
@@ -14981,11 +15323,15 @@ function writeBzflagWorld(blob) {
   return { md5, size: blob.length };
 }
 
-// Everything in `BZFLAG_WORLD_DIR` but the live map's plain world and the
-// files named.
+// Everything in `BZFLAG_WORLD_DIR` but every game's world: the files named,
+// now this game's, and each game's live map's plain world.
 function pruneBzflagWorlds(...names) {
-  const keep = new Set(names);
-  if (LIVE_MAP.plain) keep.add(`${LIVE_MAP.plain.md5}.bwc`);
+  game.bzflagWorldFiles = names;
+  const keep = new Set();
+  for (const each of allGames) {
+    for (const name of each.bzflagWorldFiles || []) keep.add(name);
+    if (each.LIVE_MAP?.plain) keep.add(`${each.LIVE_MAP.plain.md5}.bwc`);
+  }
   pruneDir(BZFLAG_WORLD_DIR, keep, (text) => logError(`[BZFLAG] ${text}`));
 }
 
@@ -15001,7 +15347,7 @@ function bzfsCacheout(mapPath, reason) {
       }
       fs.rm(out, { force: true }, () => {});
       if (!blob || blob.length === 0) {
-        logError(`[BZFLAG] ${MAP_SOURCE} cannot be sent to BZFlag clients: ${reason}, and bzfs -cacheout`
+        logError(`[BZFLAG] ${game.MAP_SOURCE} cannot be sent to BZFlag clients: ${reason}, and bzfs -cacheout`
           + ` failed${error ? `: ${error.message}` : ''}`);
         resolve(null);
         return;
@@ -15019,11 +15365,11 @@ function bzfsCacheout(mapPath, reason) {
 function worldEventData(world) {
   return {
     world,
-    generated: MAP_SOURCE === 'random',
-    ctf: GAME_TYPE === 'ClassicCTF',
-    rabbit: GAME_TYPE === 'RabbitChase',
-    openFFA: GAME_TYPE === 'OpenFFA',
-    worldFile: MAP_SOURCE === 'random' ? '' : (resolveMapFilePath(MAP_SOURCE) || ''),
+    generated: game.MAP_SOURCE === 'random',
+    ctf: game.GAME_TYPE === 'ClassicCTF',
+    rabbit: game.GAME_TYPE === 'RabbitChase',
+    openFFA: game.GAME_TYPE === 'OpenFFA',
+    worldFile: game.MAP_SOURCE === 'random' ? '' : (resolveMapFilePath(game.MAP_SOURCE) || ''),
   };
 }
 
@@ -15036,8 +15382,8 @@ function worldEventData(world) {
 // stays as it is, for the client's own data directory, as upstream.
 // A browser needs none of this: it is sent the path, on its own origin.
 const NATIVE_TEXTURE_HOST = (() => {
-  if (typeof BZFLAG_CONFIG?.publicAddr === 'string' && BZFLAG_CONFIG.publicAddr.trim()) {
-    return BZFLAG_CONFIG.publicAddr.trim();
+  if (typeof game.BZFLAG_CONFIG?.publicAddr === 'string' && game.BZFLAG_CONFIG.publicAddr.trim()) {
+    return game.BZFLAG_CONFIG.publicAddr.trim();
   }
   try {
     return PUBLIC_URL ? new URL(PUBLIC_URL).host : '';
@@ -15047,28 +15393,28 @@ const NATIVE_TEXTURE_HOST = (() => {
 })();
 
 function getBzflagWorld() {
-  if (bzflagWorld && bzflagWorld.mapHash === LIVE_MAP_ENTRY?.hash
-    && bzflagWorld.plugins === plugins?.generation()) return bzflagWorld.promise;
-  const generated = MAP_SOURCE === 'random';
-  const mapPath = generated ? null : resolveMapFilePath(MAP_SOURCE);
+  if (game.bzflagWorld && game.bzflagWorld.mapHash === game.LIVE_MAP_ENTRY?.hash
+    && game.bzflagWorld.plugins === game.plugins?.generation()) return game.bzflagWorld.promise;
+  const generated = game.MAP_SOURCE === 'random';
+  const mapPath = generated ? null : resolveMapFilePath(game.MAP_SOURCE);
   if (!generated && !mapPath) return Promise.resolve(null);
   // A plugin may add to the world as compiled (`parseWorldDatabase`'s
   // shape), compassletters among them, so the tree comes back for it. bzo's
   // server never sees what it adds, so what it adds must be passable or out
   // of reach.
-  const pluginAdds = !!plugins?.listening('bz_eGetWorldEvent');
-  const customObjects = plugins?.mapObjects() ?? new Set();
+  const pluginAdds = !!game.plugins?.listening('bz_eGetWorldEvent');
+  const customObjects = game.plugins?.mapObjects() ?? new Set();
   let recordPath = null;
   if (!generated && !pluginAdds) {
     const { size, mtimeMs } = fs.statSync(mapPath);
-    const key = keyOf(MAP_CODE_DIGEST, mapPath, size, mtimeMs, SERVER_BZDB, [...customObjects].sort());
+    const key = keyOf(MAP_CODE_DIGEST, mapPath, size, mtimeMs, game.SERVER_BZDB, [...customObjects].sort());
     recordPath = path.join(BZFLAG_WORLD_DIR, `${key}.json`);
     try {
       const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
       if (fs.existsSync(path.join(BZFLAG_WORLD_DIR, `${record.md5}.bwc`))
         && (record.imgTextures === 0 || record.host === NATIVE_TEXTURE_HOST)) {
         const promise = Promise.resolve(bzflagWorldFromFile(record.md5, record.size, 'kept'));
-        bzflagWorld = { mapHash: LIVE_MAP_ENTRY?.hash, plugins: plugins?.generation(), promise };
+        game.bzflagWorld = { mapHash: game.LIVE_MAP_ENTRY?.hash, plugins: game.plugins?.generation(), promise };
         return promise;
       }
     } catch {
@@ -15078,9 +15424,9 @@ function getBzflagWorld() {
   const promise = runMapBuild({
     task: 'native',
     filePath: mapPath,
-    text: generated ? RANDOM_WORLD_BZW : null,
-    configure: { gameConfigDefaults: GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
-    bzdb: SERVER_BZDB,
+    text: generated ? game.RANDOM_WORLD_BZW : null,
+    configure: { gameConfigDefaults: game.GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
+    bzdb: game.SERVER_BZDB,
     textureHost: NATIVE_TEXTURE_HOST,
     customObjects,
     writeDir: BZFLAG_WORLD_DIR,
@@ -15090,17 +15436,17 @@ function getBzflagWorld() {
       return generated ? null : bzfsCacheout(mapPath, `the compiler cannot reproduce ${result.unsupported.join(', ')}`);
     }
     if (result.imgTextures > 0 && !NATIVE_TEXTURE_HOST) {
-      log(`[BZFLAG] ${MAP_SOURCE}: ${result.imgTextures} /img/ texture(s) stay bare for BZFlag clients;`
+      log(`[BZFLAG] ${game.MAP_SOURCE}: ${result.imgTextures} /img/ texture(s) stay bare for BZFlag clients;`
         + ' set publicUrl or bzflag.publicAddr to serve them');
     }
     let { md5, size } = result;
     if (result.tree) {
-      plugins.callEvents('bz_eGetWorldEvent', {
+      game.plugins.callEvents('bz_eGetWorldEvent', {
         ...worldEventData('bzflag'),
         tree: result.tree,
-        worldSize: GAME_CONFIG.MAP_SIZE,
-        wallHeight: GAME_CONFIG.WALL_HEIGHT || 0,
-        maxHeight: OBSTACLES.reduce((top, obstacle) => Math.max(top, obstacle.bounds?.maxZ ?? 0), 0),
+        worldSize: game.GAME_CONFIG.MAP_SIZE,
+        wallHeight: game.GAME_CONFIG.WALL_HEIGHT || 0,
+        maxHeight: game.OBSTACLES.reduce((top, obstacle) => Math.max(top, obstacle.bounds?.maxZ ?? 0), 0),
       });
       ({ md5, size } = writeBzflagWorld(packWorldDatabase(result.tree)));
     }
@@ -15114,7 +15460,7 @@ function getBzflagWorld() {
   }).catch((error) => (generated
     ? (logError(`[BZFLAG] the generated world did not compile: ${error.message}`), null)
     : bzfsCacheout(mapPath, `the compiler failed (${error.message})`)));
-  bzflagWorld = { mapHash: LIVE_MAP_ENTRY?.hash, plugins: plugins?.generation(), promise };
+  game.bzflagWorld = { mapHash: game.LIVE_MAP_ENTRY?.hash, plugins: game.plugins?.generation(), promise };
   return promise;
 }
 
@@ -15143,18 +15489,19 @@ function ownOrigins() {
 // answers. `cacheUrl` false turns it off, and a string is used as written,
 // as bzfs uses it.
 function bzflagCacheUrl(world, socket) {
-  const configured = BZFLAG_CONFIG?.cacheUrl;
+  const configured = game.BZFLAG_CONFIG?.cacheUrl;
   if (configured === false) return null;
   if (typeof configured === 'string' && configured.trim()) return configured.trim();
   const file = `/bzflag/world/${world.hash.slice(1)}.bwc`;
-  if (PUBLIC_URL) return `${PUBLIC_URL}${file}`;
+  // Each game's own port serves its world, and only its world.
+  if (PUBLIC_URL) return `${currentGame() === mainGame ? PUBLIC_URL : reportedGameUrl(PUBLIC_URL, game.port)}${file}`;
   const address = String(socket?.localAddress || '').replace(/^::ffff:/, '');
   if (!address) return null;
   return `http://${net.isIPv6(address) ? `[${address}]` : address}:${socket.localPort}${file}`;
 }
 
 app.get('/bzflag/world/:md5.bwc', (req, res) => {
-  if (!bzflagServer || !LISTEN_IS_BZFLAG) {
+  if (!game.bzflagServer || !LISTEN_IS_BZFLAG) {
     res.status(404).end();
     return;
   }
@@ -15217,17 +15564,17 @@ async function seatNativeClient(link, payload) {
     selfSlot: link.id,
     send: (code, body) => link.send(code, body),
     teamIndex: bzflagTeamIndex,
-    config: () => GAME_CONFIG,
+    config: () => game.GAME_CONFIG,
     driverAt: physicsDriverAt,
-    waypointFlagIndex: () => flags.length,
+    waypointFlagIndex: () => game.flags.length,
     flagName: (type) => getFlagType(type)?.name || '',
-    addressOf: (id) => players.get(id)?.clientIP ?? null,
+    addressOf: (id) => game.players.get(id)?.clientIP ?? null,
     scoreOf: (id) => {
-      const player = players.get(id);
+      const player = game.players.get(id);
       return player ? { wins: player.wins, losses: player.losses, tks: player.tks } : null;
     },
     selfIsAdmin: () => Boolean(seated && isAdmin(seated)),
-    guidedShots: (shooterId) => [...projectiles.values()]
+    guidedShots: (shooterId) => [...game.projectiles.values()]
       .filter((proj) => proj.guided && String(proj.playerId) === shooterId)
       .map((proj) => ({
         id: proj.id,
@@ -15238,7 +15585,7 @@ async function seatNativeClient(link, payload) {
         dirY: proj.dirY,
         dirZ: proj.dirZ,
         speed: proj.speed,
-        team: players.get(String(proj.playerId))?.team ?? null,
+        team: game.players.get(String(proj.playerId))?.team ?? null,
       })),
   });
   socket.send = (data) => socket.sendMessage(JSON.parse(data));
@@ -15288,7 +15635,8 @@ async function seatNativeClient(link, payload) {
   socket.terminate = close;
   const say = (message) => socket.emit('message', asIfFromWire(message));
   link.onClose = close;
-  link.onFrame = (code, body) => {
+  link.onFrame = (code, body) => withGame(seated?.game, () => onNativeFrame(code, body));
+  const onNativeFrame = (code, body) => {
     if (code === 'ex') {
       close();
     } else if (code === 'mg') {
@@ -15319,7 +15667,7 @@ async function seatNativeClient(link, payload) {
       const zonedFlag = getPlayerFlag(seated.id);
       const flagActive = (update.status & BZFS_PLAYER_STATUS.FLAG_ACTIVE) !== 0;
       if (zonedFlag && togglesZoneOnTeleport(zonedFlag.type) && zonedFlag.zoned !== flagActive) {
-        const to = moveFromBzfs(update, GAME_CONFIG, physicsDriverAt);
+        const to = moveFromBzfs(update, game.GAME_CONFIG, physicsDriverAt);
         const crossing = findCrossedTeleporterFace({ x: seated.x, y: seated.y, z: seated.z }, to);
         const refusal = crossing
           ? getZoneRefusal(seated, { ...crossing.at, azimuth: to.a }, crossing.faceId, Date.now())
@@ -15331,11 +15679,11 @@ async function seatNativeClient(link, payload) {
       }
       // The update after a MsgTeleport is the far side of it.
       if (seated.nativeTeleport) {
-        applyNativeTeleport(seated, moveFromBzfs(update, GAME_CONFIG, physicsDriverAt), seated.nativeTeleport);
+        applyNativeTeleport(seated, moveFromBzfs(update, game.GAME_CONFIG, physicsDriverAt), seated.nativeTeleport);
         seated.nativeTeleport = null;
         return;
       }
-      say(moveFromBzfs(update, GAME_CONFIG, physicsDriverAt));
+      say(moveFromBzfs(update, game.GAME_CONFIG, physicsDriverAt));
       // bzfs answers Identify on every update its holder sends
       // (`sendClosestFlagMessage`); the translator passes on only a change.
       searchFlag(seated);
@@ -15383,7 +15731,7 @@ async function seatNativeClient(link, payload) {
         return;
       }
       if (update.player !== link.id) return;
-      const target = players.get(String(update.target));
+      const target = game.players.get(String(update.target));
       const refused = !target ? `names slot ${update.target}`
         : !canLockOn(seated) ? 'has no missile to steer'
           : !canLockOnto(target) ? `"${target.name}" is not lockable` : null;
@@ -15401,7 +15749,7 @@ async function seatNativeClient(link, payload) {
         return;
       }
       if (shot.player !== link.id) return;
-      if (GAME_CONFIG.SHOTS_NEED_FLAG && !getPlayerFlag(seated.id)) {
+      if (game.GAME_CONFIG.SHOTS_NEED_FLAG && !getPlayerFlag(seated.id)) {
         refuseFlaglessShot(seated, translator, shot.id);
         return;
       }
@@ -15431,7 +15779,7 @@ async function seatNativeClient(link, payload) {
     headers: { 'user-agent': `BZFlag ${enter.version}` },
     socket: { remoteAddress: link.remoteAddress, remotePort: 0 },
   });
-  const player = [...players.values()].find((candidate) => candidate.ws === socket);
+  const player = [...game.players.values()].find((candidate) => candidate.ws === socket);
   if (!player) return;
   seated = player;
   player.clientVersion = enter.version;
@@ -15494,19 +15842,20 @@ async function seatNativeClient(link, payload) {
 // before the map's, and the title is cut first.
 const BZFLAG_TITLE_MAX = 80;
 function bzflagListTitle() {
-  const base = String(serverConfig.title || '').trim();
-  const suffix = `${pluginTitleSuffix ? ` | ${pluginTitleSuffix}` : ''}`
-    + ` - ${path.basename(MAP_SOURCE).replace(/\.bzw$/i, '')}`;
-  return `${base.slice(0, Math.max(0, BZFLAG_TITLE_MAX - suffix.length))}${suffix}`;
+  return listTitle(BZFLAG_TITLE_MAX);
 }
 
 // What a plugin adds to the title on both lists, a lap record say: carried by
 // the next push to each, never written into server.json.
 const PLUGIN_TITLE_SUFFIX_MAX = 48;
-let pluginTitleSuffix = '';
-function listTitle() {
+gameSetup(() => { game.pluginTitleSuffix = ''; });
+// Both lists' title: the server's, a plugin's words, and the map, as
+// `HiX 3 - bzo`, cut from the title to fit `max`.
+function listTitle(max = Infinity) {
   const base = String(serverConfig.title || '').trim();
-  return pluginTitleSuffix ? `${base} | ${pluginTitleSuffix}` : base;
+  const suffix = `${game.pluginTitleSuffix ? ` | ${game.pluginTitleSuffix}` : ''}`
+    + ` - ${path.basename(game.MAP_SOURCE).replace(/\.bzw$/i, '')}`;
+  return `${base.slice(0, Math.max(0, max - suffix.length))}${suffix}`;
 }
 
 // The far side of a native teleport: where the client says it came out, which
@@ -15517,7 +15866,7 @@ function listTitle() {
 // `moveFromBzfs` spells it.
 function applyNativeTeleport(player, move, { from, to }) {
   const now = Date.now();
-  const known = getTeleportDestinationFace(TELEPORTER_LINKS_BY_SOURCE_FACE, from) === to;
+  const known = getTeleportDestinationFace(game.TELEPORTER_LINKS_BY_SOURCE_FACE, from) === to;
   player.x = move.x;
   player.y = move.y;
   player.z = move.z;
@@ -15569,13 +15918,13 @@ function applyNativeDeath(victim, body, translator) {
   // (`MsgKilled`, bzfs.cxx:4884).
   const shotFlag = body.length >= 7 ? body.toString('latin1', 5, 7).replace(/\0.*$/s, '') : '';
   const phydrv = body.length >= 11 ? body.readInt32BE(7) : -1;
-  const killer = players.get(killerId) || null;
+  const killer = game.players.get(killerId) || null;
   if (reason === BLOWED_UP.GOT_SHOT) {
     // The bzo shot the client means: the one it was told about under that id.
     const entry = [...translator.shots.entries()]
       .find(([, shot]) => shot.id === shotId && String(shot.shooter) === killerId);
     const projectileId = entry ? entry[0] : null;
-    const proj = projectileId !== null ? projectiles.get(projectileId) : null;
+    const proj = projectileId !== null ? game.projectiles.get(projectileId) : null;
     if (proj) {
       applyShotPlayerHit(proj, projectileId, victim, { x: victim.x, y: victim.y, z: victim.z });
     } else if (killer) {
@@ -15594,7 +15943,7 @@ function applyNativeDeath(victim, body, translator) {
   } else if (reason === BLOWED_UP.WATER_DEATH) {
     killPlayer(victim, null, DEATH_REASON.WATER);
   } else if (reason === BLOWED_UP.DEATH_TOUCH) {
-    killPlayer(victim, null, DEATH_REASON.PHYSICS_DRIVER, null, null, mapPhysicsDrivers[phydrv] ?? null);
+    killPlayer(victim, null, DEATH_REASON.PHYSICS_DRIVER, null, null, game.mapPhysicsDrivers[phydrv] ?? null);
   }
   if (victim.alive) log(`[BZFLAG] "${victim.name}" reported a death bzo did not take (reason ${reason})`);
 }
@@ -15604,45 +15953,47 @@ function applyNativeDeath(victim, body, translator) {
 // `ListServerLink::queueMessage` (ListServerConnection.cxx:334): one request
 // in flight, and whatever is asked for meanwhile collapses into one more, sent
 // when it returns -- a burst of joins is two ADDs, not one each.
-let bzflagListInFlight = false;
-let bzflagListQueued = null;
+gameSetup(() => {
+  game.bzflagListInFlight = false;
+  game.bzflagListQueued = null;
 
-// Whether this world can be sent to BZFlag clients: null until the build
-// that starts once the server is ready has finished. Built then rather than
-// on the first client's request, so no client and no list check waits on
-// it, and nothing is ADDed to BZFlag's list until it is there to send.
-let bzflagWorldReady = null;
-serverReady.then(() => {
-  if (!bzflagServer || !LISTEN_IS_BZFLAG) return;
-  Promise.resolve(getBzflagWorld()).then((world) => {
-    bzflagWorldReady = Boolean(world);
-    if (!world) {
-      log('[BZFLAG] not on BZFlag\'s list: this world can\'t be sent to BZFlag clients');
-      return;
-    }
-    if (bzoListing === 'ok') publishToBzflagListServer('boot');
-  }, (error) => {
-    bzflagWorldReady = false;
-    logError(`[BZFLAG] not on BZFlag's list: the world did not build (${error.message})`);
+  // Whether this world can be sent to BZFlag clients: null until the build
+  // that starts once the server is ready has finished. Built then rather than
+  // on the first client's request, so no client and no list check waits on
+  // it, and nothing is ADDed to BZFlag's list until it is there to send.
+  game.bzflagWorldReady = null;
+  serverReady.then(() => {
+    if (!game.bzflagServer || !LISTEN_IS_BZFLAG) return;
+    Promise.resolve(getBzflagWorld()).then((world) => {
+      game.bzflagWorldReady = Boolean(world);
+      if (!world) {
+        log('[BZFLAG] not on BZFlag\'s list: this world can\'t be sent to BZFlag clients');
+        return;
+      }
+      if (bzoListing === 'ok') publishToBzflagListServer('boot');
+    }, (error) => {
+      game.bzflagWorldReady = false;
+      logError(`[BZFLAG] not on BZFlag's list: the world did not build (${error.message})`);
+    });
   });
 });
 
 function publishToBzflagListServer(reason) {
-  if (!bzflagServer || !LISTEN_IS_BZFLAG || !bzflagPublicAddr || !BZFLAG_PUBLIC_KEY) return;
+  if (!game.bzflagServer || !LISTEN_IS_BZFLAG || !game.bzflagPublicAddr || !game.BZFLAG_PUBLIC_KEY) return;
   // Only a server its bzo list takes, with a world BZFlag clients can have,
   // is on BZFlag's list (`bzoListing`, `bzflagWorldReady`).
-  if (reason !== 'shutdown' && (bzoListing !== 'ok' || bzflagWorldReady !== true)) return;
-  if (bzflagListInFlight && reason !== 'shutdown') {
-    bzflagListQueued = reason;
+  if (reason !== 'shutdown' && (bzoListing !== 'ok' || game.bzflagWorldReady !== true)) return;
+  if (game.bzflagListInFlight && reason !== 'shutdown') {
+    game.bzflagListQueued = reason;
     return;
   }
-  bzflagListInFlight = true;
+  game.bzflagListInFlight = true;
   const action = reason === 'shutdown' ? 'REMOVE' : 'ADD';
   publishToBzflagList({
-    listUrl: BZFLAG_LIST_URL,
+    listUrl: game.BZFLAG_LIST_URL,
     action,
-    nameport: bzflagPublicAddr,
-    key: BZFLAG_PUBLIC_KEY,
+    nameport: game.bzflagPublicAddr,
+    key: game.BZFLAG_PUBLIC_KEY,
     title: bzflagListTitle(),
     status: computeBzflagStatus(),
     build: BZO_APP_VERSION,
@@ -15656,9 +16007,9 @@ function publishToBzflagListServer(reason) {
     else log(`[BZFLAG] list ${action} (${reason}): ${lines[lines.length - 1] || '(empty reply)'}`);
   }).catch((error) => logError(`[BZFLAG] list ${action} (${reason}) failed: ${error.message}`))
     .finally(() => {
-      bzflagListInFlight = false;
-      const next = bzflagListQueued;
-      bzflagListQueued = null;
+      game.bzflagListInFlight = false;
+      const next = game.bzflagListQueued;
+      game.bzflagListQueued = null;
       if (next) publishToBzflagListServer(next);
     });
 }
@@ -15683,7 +16034,7 @@ setInterval(() => {
 // stands in. Each step is a test as tall as the spawn radius, whatever the
 // radius, so a drop's thin one still reaches into what it stands in.
 function hasFlagClearance(x, y, z, radius = FLAG_DROP_TEST_RADIUS) {
-  return flagDrop.hasFlagClearance(getCollisionColliders(), x, y, z, radius, FLAG_HEIGHT);
+  return flagDrop.hasFlagClearance(getCollisionColliders(), x, y, z, radius, game.FLAG_HEIGHT);
 }
 
 // resetFlag() for a flag with no team: a random spot with room for the flag and
@@ -15699,16 +16050,16 @@ function hasFlagClearance(x, y, z, radius = FLAG_DROP_TEST_RADIUS) {
 // area between them give no answer, as upstream's division by their total
 // does, and the flag goes anywhere.
 function getFlagSpawnZone(flag) {
-  return flagSpawn.getFlagSpawnZone(flag, MAP_ZONES);
+  return flagSpawn.getFlagSpawnZone(flag, game.MAP_ZONES);
 }
 
 function findFlagSpawnPosition(flag = null) {
   const spot = flagSpawn.findFlagSpawnPosition(flag, {
-    zones: MAP_ZONES,
-    mapSize: GAME_CONFIG.MAP_SIZE,
+    zones: game.MAP_ZONES,
+    mapSize: game.GAME_CONFIG.MAP_SIZE,
     baseSize: BASE_SIZE,
-    maxHeight: getMaxObstacleTopY(OBSTACLES),
-    flagsOnBuildings: FLAGS_ON_BUILDINGS,
+    maxHeight: getMaxObstacleTopY(game.OBSTACLES),
+    flagsOnBuildings: game.FLAGS_ON_BUILDINGS,
     landingZ: findFlagLandingZ,
     clearance: (x, y, z) => hasFlagClearance(x, y, z),
   });
@@ -15719,7 +16070,7 @@ function findFlagSpawnPosition(flag = null) {
 }
 
 function getFlagOwner(flag) {
-  return flag.owner === null ? null : players.get(flag.owner) || null;
+  return flag.owner === null ? null : game.players.get(flag.owner) || null;
 }
 
 // FlagInfo::pack. A superflag nobody is holding goes out without its type,
@@ -15748,7 +16099,7 @@ function describeFlagForCommand(flag) {
 
 function getFlagStates() {
   const now = Date.now();
-  return flags.filter((flag) => flag.status !== FLAG_STATUS.NO_EXIST).map((flag) => getFlagState(flag, now));
+  return game.flags.filter((flag) => flag.status !== FLAG_STATUS.NO_EXIST).map((flag) => getFlagState(flag, now));
 }
 
 function broadcastFlagUpdate(flag) {
@@ -15764,7 +16115,7 @@ function addFlag(flag) {
   // never draws from the pool.
   const pool = flag.requiredType === null ? getSuperFlagPool() : null;
   if (pool !== null && pool.length === 0) return;
-  const flight = computeFlagFlight(getFlagTuning().flagAltitude, GAME_CONFIG.GRAVITY);
+  const flight = computeFlagFlight(getFlagTuning().flagAltitude, game.GAME_CONFIG.GRAVITY);
   flag.type = flag.requiredType ?? pool[Math.floor(Math.random() * pool.length)];
   flag.status = FLAG_STATUS.COMING;
   flag.owner = null;
@@ -15780,7 +16131,7 @@ function addFlag(flag) {
   // world rather than lying in wait for the next tank -- and names Thief in the
   // same test, which is what makes a theft spend the flag that took it.
   flag.endurance = getFlagEndurance(flag.type);
-  flag.grabs = getFlagGrabCount(flag.type, GAME_CONFIG.MAX_FLAG_GRABS);
+  flag.grabs = getFlagGrabCount(flag.type, game.GAME_CONFIG.MAX_FLAG_GRABS);
 }
 
 // resetFlag(). Takes the flag off whoever holds it and sends it home: a team
@@ -15863,7 +16214,7 @@ function sendFlagUp(flag) {
 // every client was told when they began.
 function applyRicochetGameStyle() {
   if (!getForbiddenFlags().includes('R')) return;
-  flags.forEach((flag) => {
+  game.flags.forEach((flag) => {
     if (flag.type !== 'R') return;
     zapFlag(flag);
   });
@@ -15879,7 +16230,7 @@ function applyRicochetGameStyle() {
 // through `DropGeometry::dropIt`'s `if (pos[2] < minZ) pos[2] = minZ`). `0`
 // with no water on the map, since the ground itself is always a valid floor.
 function getFlagFloorY() {
-  return (mapWaterLevel && mapWaterLevel.height > 0) ? mapWaterLevel.height : 0;
+  return (game.mapWaterLevel && game.mapWaterLevel.height > 0) ? game.mapWaterLevel.height : 0;
 }
 
 // `DropGeometry::dropIt`'s own two-way split -- "check the ground" only when
@@ -15900,14 +16251,14 @@ function findFlagLandingZ(x, y, fromZ) {
 // top above it with room on it, and has nowhere to land when there is none.
 // The radius is a drop's, `FLAG_DROP_POINT_RADIUS`.
 function findFlagClimbZ(x, y, fromZ) {
-  return flagDrop.findFlagClimbZ(getCollisionColliders(), x, y, fromZ, FLAG_HEIGHT);
+  return flagDrop.findFlagClimbZ(getCollisionColliders(), x, y, fromZ, game.FLAG_HEIGHT);
 }
 
 // isOpposingTeam(). A team flag may not come to rest on another team's base:
 // anyone picking it up there would instantly have carried their own team flag
 // into enemy territory and blown up their whole team.
 function isOpposingBaseAt(position, colorIndex) {
-  const baseTeam = getBaseTeamAtPoint(OBSTACLES, position.x, position.y, position.z);
+  const baseTeam = getBaseTeamAtPoint(game.OBSTACLES, position.x, position.y, position.z);
   return baseTeam !== null && baseTeam !== colorIndex;
 }
 
@@ -15921,7 +16272,7 @@ function isOpposingBaseAt(position, colorIndex) {
 function getSafetyZonePosition(colorIndex, position) {
   let closest = null;
   let closestDistSq = Infinity;
-  for (const zone of MAP_ZONES) {
+  for (const zone of game.MAP_ZONES) {
     if (!zone.safety.has(colorIndex)) continue;
     const dx = zone.x - position.x;
     const dy = zone.y - position.y;
@@ -15940,18 +16291,18 @@ function getSafetyZonePosition(colorIndex, position) {
 // off before that team emptied.
 function startTeamFlagTimeoutIfAbandoned(flag) {
   if (!isTeamEmpty(flag.team)) return;
-  const stillCarried = flags.some((other) => (
+  const stillCarried = game.flags.some((other) => (
     other !== flag && other.team === flag.team && other.owner !== null
   ));
   if (stillCarried) return;
-  teamFlagTimeouts.set(flag.team, Date.now() + (TEAM_FLAG_TIMEOUT_SECONDS * 1000));
+  game.teamFlagTimeouts.set(flag.team, Date.now() + (game.TEAM_FLAG_TIMEOUT_SECONDS * 1000));
 }
 
 // bzfs.cxx:2478. The first player on a team brings its flag back into the world.
 function resetTeamFlags(colorIndex) {
-  if (!CTF_ENABLED) return;
-  teamFlagTimeouts.delete(colorIndex);
-  flags.forEach((flag) => {
+  if (!game.CTF_ENABLED) return;
+  game.teamFlagTimeouts.delete(colorIndex);
+  game.flags.forEach((flag) => {
     if (flag.team !== colorIndex) return;
     if (flag.status !== FLAG_STATUS.NO_EXIST) return;
     resetFlag(flag);
@@ -15961,10 +16312,10 @@ function resetTeamFlags(colorIndex) {
 // bzfs.cxx:2966. The last player leaving a team takes its flag out of the world,
 // unless an enemy is carrying it -- then the timeout above deals with it.
 function retireTeamFlags(colorIndex) {
-  if (!CTF_ENABLED) return;
+  if (!game.CTF_ENABLED) return;
   if (colorIndex === null) return;
   if (!isTeamEmpty(colorIndex)) return;
-  flags.forEach((flag) => {
+  game.flags.forEach((flag) => {
     if (flag.team !== colorIndex) return;
     if (flag.status === FLAG_STATUS.NO_EXIST) return;
     const owner = getFlagOwner(flag);
@@ -15998,7 +16349,7 @@ function clearFlagShedState(owner) {
 }
 
 function getPlayerFlag(playerId) {
-  return flags.find((flag) => flag.owner === playerId) || null;
+  return game.flags.find((flag) => flag.owner === playerId) || null;
 }
 
 // The size a tank is, from the flag it is carrying. Upstream eases this in over
@@ -16047,7 +16398,7 @@ function isPlayerInsideBuilding(player, x, y, z, azimuth) {
   if (!isPlayerPhased(player)) return false;
   return checkCollision(x, y, z, 2, {
     azimuth,
-    slack: ANTICHEAT_CONFIG.collisionSlack,
+    slack: game.ANTICHEAT_CONFIG.collisionSlack,
     tankScale: getPlayerTankScale(player),
     suppressLog: true,
   }) !== false;
@@ -16084,10 +16435,10 @@ function grabFlag(player, flag, now = Date.now(), { checkPos = true } = {}) {
   }
 
   const gap = checkPos ? flagRules.grabOutOfReach(
-    player.getExtrapolatedPosition(now), flag, GAME_CONFIG.TANK_SPEED, TANK.radius, FLAG_RADIUS,
+    player.getExtrapolatedPosition(now), flag, game.GAME_CONFIG.TANK_SPEED, TANK.radius, FLAG_RADIUS,
   ) : null;
   if (gap !== null) {
-    const reach = GAME_CONFIG.TANK_SPEED + TANK.radius + FLAG_RADIUS;
+    const reach = game.GAME_CONFIG.TANK_SPEED + TANK.radius + FLAG_RADIUS;
     const refused = reportCheat(player, 'flagRejected',
       `FLAG GRAB REJECTED flag ${flag.index} `
       + `${flag.position.x.toFixed(2)},${flag.position.y.toFixed(2)} is ${gap.toFixed(2)} away`
@@ -16114,8 +16465,8 @@ function grabFlag(player, flag, now = Date.now(), { checkPos = true } = {}) {
 // BZFlag client, as its tank drives into the zone, and the world's back as it
 // leaves. A browser tests its own view and needs none of this.
 function updateZoneVars(player) {
-  if (!player.native || MAP_VAR_ZONES.length === 0) return;
-  const zone = varZoneAt(MAP_VAR_ZONES, player.x, player.y, player.z);
+  if (!player.native || game.MAP_VAR_ZONES.length === 0) return;
+  const zone = varZoneAt(game.MAP_VAR_ZONES, player.x, player.y, player.z);
   if (zone === (player.varZone ?? null)) return;
   const before = player.varZone?.vars || {};
   const after = zone?.vars || {};
@@ -16129,21 +16480,21 @@ function updateZoneVars(player) {
 
 function sendJumpFlagVelocity(player, holdsJumpFlag) {
   if (!player?.native) return;
-  const superJump = holdsJumpFlag && ALLOW_JUMPING && GAME_CONFIG.JUMP_FLAG_VELOCITY > 0;
+  const superJump = holdsJumpFlag && game.ALLOW_JUMPING && game.GAME_CONFIG.JUMP_FLAG_VELOCITY > 0;
   if (superJump === (player.superJumpSent === true)) return;
   player.superJumpSent = superJump;
   sendToPlayer(player, {
     type: 'playerVar',
     name: '_jumpVelocity',
-    value: superJump ? String(GAME_CONFIG.JUMP_FLAG_VELOCITY) : null,
-    worldValue: String(bzdbValue('_jumpVelocity') ?? GAME_CONFIG.JUMP_VELOCITY),
+    value: superJump ? String(game.GAME_CONFIG.JUMP_FLAG_VELOCITY) : null,
+    worldValue: String(bzdbValue('_jumpVelocity') ?? game.GAME_CONFIG.JUMP_VELOCITY),
   });
 }
 
 // The shots a held flag of a limited type has left, to its holder's HUD. A
 // BZFlag client has no counter and is told in chat instead (countFlagShot).
 function sendShotsLeft(player, flag) {
-  const limit = SHOT_LIMITS.get(flag.type);
+  const limit = game.SHOT_LIMITS.get(flag.type);
   if (limit === undefined || player.native) return;
   sendToPlayer(player, { type: 'shotsLeft', flag: flag.index, left: Math.max(0, limit - (flag.shots || 0)) });
 }
@@ -16156,7 +16507,7 @@ function countFlagShot(player) {
   const flag = getPlayerFlag(player.id);
   if (!flag) return;
   flag.shots = (flag.shots || 0) + 1;
-  const limit = SHOT_LIMITS.get(flag.type);
+  const limit = game.SHOT_LIMITS.get(flag.type);
   if (limit === undefined) return;
   const left = limit - flag.shots;
   if (left > 0) {
@@ -16178,12 +16529,12 @@ function countFlagShot(player) {
 // map, the world less a base width otherwise -- and rejects anywhere a tank
 // could not stand, giving up after a hundred tries and taking what it has.
 function findAntidotePosition() {
-  const worldSize = GAME_CONFIG.MAP_SIZE;
+  const worldSize = game.GAME_CONFIG.MAP_SIZE;
   let position = { x: 0, y: 0, z: 0 };
   for (let attempt = 0; attempt < ANTIDOTE_PLACEMENT_ATTEMPTS; attempt++) {
     position = {
-      x: getAntidoteCoordinate(worldSize, BASE_SIZE, CTF_ENABLED, Math.random()),
-      y: getAntidoteCoordinate(worldSize, BASE_SIZE, CTF_ENABLED, Math.random()),
+      x: getAntidoteCoordinate(worldSize, BASE_SIZE, game.CTF_ENABLED, Math.random()),
+      y: getAntidoteCoordinate(worldSize, BASE_SIZE, game.CTF_ENABLED, Math.random()),
       z: 0,
     };
     // inBuilding(pos, tankRadius, tankHeight) upstream: the test is whether a
@@ -16210,8 +16561,8 @@ function findAntidotePosition() {
 // would be two ways off.
 function armBadFlagRelease(player, flag) {
   const sticky = flag.endurance === FLAG_ENDURANCE.STICKY;
-  player.flagShakeWins = sticky ? FLAG_SHAKE_WINS : 0;
-  const antidote = sticky && ANTIDOTE_FLAGS && !player.native ? findAntidotePosition() : null;
+  player.flagShakeWins = sticky ? game.FLAG_SHAKE_WINS : 0;
+  const antidote = sticky && game.ANTIDOTE_FLAGS && !player.native ? findAntidotePosition() : null;
   if (antidote === null && player.antidote === null) return;
   player.antidote = antidote;
   sendToPlayer(player, { type: 'antidoteFlag', position: antidote });
@@ -16265,7 +16616,7 @@ function searchFlag(player) {
   if (getPlayerFlag(player.id)?.type !== 'ID') return;
   if (!player.alive || player.paused) return;
 
-  const closest = findNearestGroundFlag(flags, player.x, player.y, player.z, getFlagTuning().identifyRange);
+  const closest = findNearestGroundFlag(game.flags, player.x, player.y, player.z, getFlagTuning().identifyRange);
   if (!closest) return;
 
   sendToPlayer(player, {
@@ -16301,8 +16652,8 @@ function getFlagDropPosition(owner, now = Date.now()) {
   // a connection that stopped sending is the usual reason, and it still carries
   // whatever speed it had -- so the stored position beats extrapolating seconds
   // of travel that may never have happened.
-  const pull = GAME_CONFIG.GRAVITY < 0 ? -GAME_CONFIG.GRAVITY : 9.8;
-  const maxSilence = (2 * GAME_CONFIG.JUMP_VELOCITY / pull) * 1000;
+  const pull = game.GAME_CONFIG.GRAVITY < 0 ? -game.GAME_CONFIG.GRAVITY : 9.8;
+  const maxSilence = (2 * game.GAME_CONFIG.JUMP_VELOCITY / pull) * 1000;
   if (now - owner.lastUpdate > maxSilence) {
     return { x: owner.x, y: owner.y, z: owner.z };
   }
@@ -16324,7 +16675,7 @@ function dropFlag(flag, now = Date.now(), { placedBy = null } = {}) {
   flag.placedBy = placedBy;
 
   const from = getFlagDropPosition(owner, now);
-  const half = GAME_CONFIG.MAP_SIZE / 2;
+  const half = game.GAME_CONFIG.MAP_SIZE / 2;
   const launch = {
     x: (from.x < -half || from.x > half) ? 0 : from.x,
     y: (from.y < -half || from.y > half) ? 0 : from.y,
@@ -16370,7 +16721,7 @@ function dropFlag(flag, now = Date.now(), { placedBy = null } = {}) {
         // upstream re-runs `dropTeamFlag` at `{0,0,0}` rather than trusting
         // it blindly, and on a water map the centre may itself be a platform
         // (`maps/water.bzw`'s own hub) rather than the bare ground at `y=0`.
-        const centreY = findFlagLandingZ(0, 0, getMaxObstacleTopY(OBSTACLES));
+        const centreY = findFlagLandingZ(0, 0, getMaxObstacleTopY(game.OBSTACLES));
         const centre = { x: 0, y: 0, z: centreY === null ? getFlagFloorY() : centreY };
         if (centreY === null || isOpposingBaseAt(centre, flag.team)) {
           const base = getRandomTeamBase(flag.team);
@@ -16390,17 +16741,17 @@ function dropFlag(flag, now = Date.now(), { placedBy = null } = {}) {
     // buildings are otherwise allowed.
     // bzfs.cxx:3764: a limited flag that has been fired is used up when it
     // is dropped, however many shots it had left.
-    if (SHOT_LIMITS.has(flag.type) && flag.shots > 0) flag.grabs = 0;
+    if (game.SHOT_LIMITS.has(flag.type) && flag.shots > 0) flag.grabs = 0;
     flag.grabs -= 1;
     if (flag.grabs <= 0 || landingY === null) {
       vanish = true;
       flag.grabs = 0;
-    } else if (!FLAGS_ON_BUILDINGS && landing.z > 0) {
+    } else if (!game.FLAGS_ON_BUILDINGS && landing.z > 0) {
       vanish = true;
     }
   }
 
-  const flight = computeFlagFlight(getFlagThrownAltitude(flag.type), GAME_CONFIG.GRAVITY);
+  const flight = computeFlagFlight(getFlagThrownAltitude(flag.type), game.GAME_CONFIG.GRAVITY);
   flag.status = vanish ? FLAG_STATUS.GOING : FLAG_STATUS.IN_AIR;
   flag.launchPosition = launch;
   flag.landingPosition = landing;
@@ -16435,7 +16786,7 @@ function captureFlag(player, baseColorIndex) {
   // Upstream's cheat check only logs, and so does this one: a legitimate capture
   // and a quantized position are hard to tell apart, and refusing an honest one
   // is worse than trusting a modified client about a base it has to drive to.
-  const standingOn = getBaseTeamAtPoint(OBSTACLES, player.x, player.y, player.z);
+  const standingOn = getBaseTeamAtPoint(game.OBSTACLES, player.x, player.y, player.z);
   if (standingOn !== baseColorIndex) {
     reportCheat(player, 'flagRejected',
       `CAPTURE CLAIMED base ${baseColorIndex} `
@@ -16480,7 +16831,7 @@ function captureFlag(player, baseColorIndex) {
 
   // Everyone on the losing team dies and comes back on their own base. Upstream
   // scores no deaths for them -- the team loss is the whole penalty.
-  players.forEach((victim) => {
+  game.players.forEach((victim) => {
     if (!killTeam || victim.team !== cappedTeam) return;
     // Even for a tank that is already dead: the capture is what decides where it
     // comes back, whether or not it was standing when the flag went.
@@ -16504,24 +16855,24 @@ function captureFlag(player, baseColorIndex) {
 // (bzfs.cxx:5808): a new rabbit, and its flag dropped where it was last seen.
 // Browsers mark it `[nr]` and say so in chat, as upstream's client does.
 function notRespondingLimitMs() {
-  const seconds = Number(GAME_CONFIG.NOT_RESPONDING_TIME);
+  const seconds = Number(game.GAME_CONFIG.NOT_RESPONDING_TIME);
   return Math.max((Number.isFinite(seconds) && seconds > 0 ? seconds : 5) * 1000,
-    2 * GAME_CONFIG.MAX_UPDATE_INTERVAL);
+    2 * game.GAME_CONFIG.MAX_UPDATE_INTERVAL);
 }
 
 function checkNotResponding(now = Date.now()) {
   const limit = notRespondingLimitMs();
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.notResponding || !player.joined || !player.alive || isObserverTeam(player.team)) return;
     if (now - player.lastHeardAt <= limit) return;
     player.notResponding = true;
     log(`"${player.name}" not responding (${((now - player.lastHeardAt) / 1000).toFixed(1)}s)`);
-    if (RABBIT_SELECTION && rabbitPlayerId === player.id) anointNewRabbit();
+    if (game.RABBIT_SELECTION && game.rabbitPlayerId === player.id) anointNewRabbit();
     dropPlayerFlag(player.id);
     broadcastPlayerRecord('playerUpdated', player);
   });
 }
-setInterval(() => checkNotResponding(), 1000).unref?.();
+gameSetup(() => { gameInterval(() => checkNotResponding(), 1000).unref?.(); });
 
 function noteHeardFrom(player, now = Date.now()) {
   player.lastHeardAt = now;
@@ -16595,8 +16946,8 @@ function setPaused(player, paused) {
   // bzfs.cxx:2802. A rabbit that pauses gives the post up, because a rabbit
   // nobody can shoot is not a rabbit; and a player coming back takes it if the
   // world has none, which is how a game where everybody paused recovers.
-  if (RABBIT_SELECTION) {
-    if (paused ? rabbitPlayerId === player.id : rabbitPlayerId === null) anointNewRabbit();
+  if (game.RABBIT_SELECTION) {
+    if (paused ? game.rabbitPlayerId === player.id : game.rabbitPlayerId === null) anointNewRabbit();
   }
 
   if (!paused) {
@@ -16615,8 +16966,8 @@ function setPaused(player, paused) {
   // what stops a player parking a superflag somewhere nobody can take it back.
   player.pauseDropTimer = setTimeout(() => {
     player.pauseDropTimer = null;
-    if (players.has(player.id) && player.paused) dropPlayerFlag(player.id);
-  }, GAME_CONFIG.PAUSE_DROP_TIME);
+    if (game.players.has(player.id) && player.paused) dropPlayerFlag(player.id);
+  }, game.GAME_CONFIG.PAUSE_DROP_TIME);
 
   broadcastAll({
     type: 'playerPaused',
@@ -16697,7 +17048,7 @@ function requestPause(player) {
   const startedLife = player.losses;
   player.pauseTimer = setTimeout(() => {
     player.pauseTimer = null;
-    if (!players.has(player.id) || player.losses !== startedLife || !player.alive) {
+    if (!game.players.has(player.id) || player.losses !== startedLife || !player.alive) {
       player.pauseCountdownStart = 0;
       return;
     }
@@ -16709,7 +17060,7 @@ function requestPause(player) {
       return;
     }
     setPaused(player, true);
-  }, GAME_CONFIG.PAUSE_COUNTDOWN);
+  }, game.GAME_CONFIG.PAUSE_COUNTDOWN);
 
   broadcastAll({ type: 'pauseCountdown', playerId: player.id });
 }
@@ -16717,26 +17068,26 @@ function requestPause(player) {
 // A team flag's identity is fixed and never hidden; a superflag slot starts
 // empty and the insertion schedule gives it one.
 function createFlags() {
-  flags.length = 0;
+  game.flags.length = 0;
   // Team flags first, as upstream, so a team's flag index does not move when
   // the superflag count changes; then `+f`, zone and `-s` slots
   // (`planFlagSlots`). A team flag is only for a team with a base here.
-  const teamFlagTeams = CTF_ENABLED
-    ? TEAM_MODE.teams.filter((team) => isColorTeam(team) && getTeamBases(getTeamColorIndex(team)).length > 0)
+  const teamFlagTeams = game.CTF_ENABLED
+    ? game.TEAM_MODE.teams.filter((team) => isColorTeam(team) && getTeamBases(getTeamColorIndex(team)).length > 0)
     : [];
   const zoneForbiddenFlags = getForbiddenFlags({ pool: false });
   // "if none allowed then no extra flags either" (CmdLineOptions.cxx:1779).
-  const superCount = getSuperFlagPool().length > 0 ? SUPER_FLAGS.count : 0;
+  const superCount = getSuperFlagPool().length > 0 ? game.SUPER_FLAGS.count : 0;
   const { slots, skipped: skippedZoneFlags } = flagSpawn.planFlagSlots({
     teamColors: teamFlagTeams.map(getTeamColorIndex),
-    requiredCounts: REQUIRED_FLAG_COUNTS,
-    zones: MAP_ZONES,
+    requiredCounts: game.REQUIRED_FLAG_COUNTS,
+    zones: game.MAP_ZONES,
     forbidden: zoneForbiddenFlags,
     superCount,
   });
-  flags.push(...slots);
+  game.flags.push(...slots);
 
-  flags.forEach((flag) => {
+  game.flags.forEach((flag) => {
     // A team flag waits at its base for its team's first player; upstream starts
     // the superflag slots empty too and lets the insertion schedule fill them,
     // which would leave a fresh server flagless for a minute, so bzo spawns
@@ -16750,9 +17101,9 @@ function createFlags() {
   });
 
   if (teamFlagTeams.length > 0) log(`Flags: team flags for ${teamFlagTeams.join(', ')}`);
-  const zoneFlagCount = flags.filter((flag) => flag.zoneIndex !== null).length;
+  const zoneFlagCount = game.flags.filter((flag) => flag.zoneIndex !== null).length;
   // The zones the flags came from, not every zone: a spawn zone holds none.
-  const flagZoneCount = new Set(flags.filter((flag) => flag.zoneIndex !== null).map((flag) => flag.zoneIndex)).size;
+  const flagZoneCount = new Set(game.flags.filter((flag) => flag.zoneIndex !== null).map((flag) => flag.zoneIndex)).size;
   // A forbidden type is named once, on the forbidden list below; this names
   // only what bzo does not have and team types, which live on bases.
   const skippedUnforbidden = Array.from(skippedZoneFlags)
@@ -16766,22 +17117,22 @@ function createFlags() {
   if (superCount > 0) {
     log(
       `Flags: ${superCount} superflag slots (${getSuperFlagPool().join(', ')});` +
-      ` flagsOnBuildings=${FLAGS_ON_BUILDINGS}` +
-      (MAP_FORBIDDEN_FLAGS.length > 0 ? `; map forbids ${MAP_FORBIDDEN_FLAGS.join(', ')}` : '')
+      ` flagsOnBuildings=${game.FLAGS_ON_BUILDINGS}` +
+      (game.MAP_FORBIDDEN_FLAGS.length > 0 ? `; map forbids ${game.MAP_FORBIDDEN_FLAGS.join(', ')}` : '')
     );
   }
   const forbidden = getForbiddenFlags();
   log(
-    `Jumping: ${ALLOW_JUMPING ? 'allowed' : 'flag only'};`
-    + ` ricochet: ${GAME_CONFIG.ALL_SHOTS_RICOCHET ? 'all shots' : 'flag only'};`
+    `Jumping: ${game.ALLOW_JUMPING ? 'allowed' : 'flag only'};`
+    + ` ricochet: ${game.GAME_CONFIG.ALL_SHOTS_RICOCHET ? 'all shots' : 'flag only'};`
     + ` bad flags shake off ${describeBadFlagRelease()}`
     + (forbidden.length > 0 ? `; forbidden flags ${forbidden.join(', ')}` : '')
   );
   if (getSuperFlagPool().includes('WG')) {
     log(
-      `Wings: jumpCount=${GAME_CONFIG.WINGS_JUMP_COUNT},`
-      + ` jumpVelocity=${GAME_CONFIG.WINGS_JUMP_VELOCITY},`
-      + ` gravity=${GAME_CONFIG.WINGS_GRAVITY}, slideTime=${GAME_CONFIG.WINGS_SLIDE_TIME}`
+      `Wings: jumpCount=${game.GAME_CONFIG.WINGS_JUMP_COUNT},`
+      + ` jumpVelocity=${game.GAME_CONFIG.WINGS_JUMP_VELOCITY},`
+      + ` gravity=${game.GAME_CONFIG.WINGS_GRAVITY}, slideTime=${game.GAME_CONFIG.WINGS_SLIDE_TIME}`
     );
   }
 }
@@ -16790,7 +17141,7 @@ function createFlags() {
 // flight that has run its course either settles the flag or empties its slot;
 // an empty slot refills on a halflife distribution.
 function updateFlags(now) {
-  flags.forEach((flag) => {
+  game.flags.forEach((flag) => {
     if (flag.flightStartedAt === 0) return;
     if (flag.status !== FLAG_STATUS.IN_AIR
       && flag.status !== FLAG_STATUS.COMING
@@ -16807,11 +17158,11 @@ function updateFlags(now) {
     broadcastFlagUpdate(flag);
   });
 
-  teamFlagTimeouts.forEach((deadline, colorIndex) => {
+  game.teamFlagTimeouts.forEach((deadline, colorIndex) => {
     if (now < deadline) return;
-    teamFlagTimeouts.delete(colorIndex);
+    game.teamFlagTimeouts.delete(colorIndex);
     if (!isTeamEmpty(colorIndex)) return;
-    flags.forEach((flag) => {
+    game.flags.forEach((flag) => {
       if (flag.team !== colorIndex) return;
       if (flag.status === FLAG_STATUS.NO_EXIST || flag.owner !== null) return;
       log(`Flag timeout for ${getTeamFromColorIndex(colorIndex)} team`);
@@ -16819,15 +17170,15 @@ function updateFlags(now) {
     });
   });
 
-  if (SUPER_FLAGS.count === 0) return;
-  if (now < nextSuperFlagInsertionAt) return;
+  if (game.SUPER_FLAGS.count === 0) return;
+  if (now < game.nextSuperFlagInsertionAt) return;
   // -logf(bzfrand()) / (-logf(0.5) / FlagHalfLife) seconds until the next one.
   const roll = Math.random() + 0.01;
   const flagExp = -Math.log(0.5) / SUPER_FLAG_HALF_LIFE_SECONDS;
-  nextSuperFlagInsertionAt = now + ((-Math.log(roll) / flagExp) * 1000);
+  game.nextSuperFlagInsertionAt = now + ((-Math.log(roll) / flagExp) * 1000);
   // resetFlag already chose where the empty slot's next flag belongs, as
   // upstream does; the insertion only decides when it arrives.
-  const empty = flags.find((flag) => flag.team === null && flag.status === FLAG_STATUS.NO_EXIST);
+  const empty = game.flags.find((flag) => flag.team === null && flag.status === FLAG_STATUS.NO_EXIST);
   if (!empty) return;
   addFlag(empty);
   broadcastFlagUpdate(empty);
@@ -16952,7 +17303,7 @@ function isVoicePeer(source, target) {
   if (!source.joined || !target.joined) return false;
   // A server bot has no browser behind it to answer an offer, so a connection
   // to one would only sit at `new` -- and take a place a person could have.
-  if (bots.has(source.id) || bots.has(target.id)) return false;
+  if (game.bots.has(source.id) || game.bots.has(target.id)) return false;
   // Infinity rather than 0 for a player with no position yet: out of earshot is
   // the safe reading, and only Nearby consults it at all.
   const planar = Number.isFinite(source.x) && Number.isFinite(source.y)
@@ -16960,11 +17311,11 @@ function isVoicePeer(source, target) {
     ? distance(source.x, source.y, target.x, target.y)
 
     : Infinity;
-  return areVoicePeers(source, target, planar, GAME_CONFIG.VOICE_NEARBY_RADIUS);
+  return areVoicePeers(source, target, planar, game.GAME_CONFIG.VOICE_NEARBY_RADIUS);
 }
 
 function getVoicePeers(player) {
-  return Array.from(players.values())
+  return Array.from(game.players.values())
     .filter((candidate) => isVoicePeer(player, candidate))
     .sort((left, right) => Number(left.id) - Number(right.id));
 }
@@ -16994,13 +17345,13 @@ function sendVoiceRoster(player, force = false) {
   sendToPlayer(player, {
     type: 'voiceRoster',
     channel: player.voiceChannel,
-    nearbyRadius: GAME_CONFIG.VOICE_NEARBY_RADIUS,
+    nearbyRadius: game.GAME_CONFIG.VOICE_NEARBY_RADIUS,
     peers: peers.map(getVoicePeerState),
   });
 }
 
 function refreshVoiceRosters(force = false) {
-  players.forEach((player) => sendVoiceRoster(player, force));
+  game.players.forEach((player) => sendVoiceRoster(player, force));
 }
 
 function sendVoiceStateUpdate(player) {
@@ -17059,7 +17410,7 @@ function forwardVoiceSignal(player, message) {
   if (!player.joined) return;
 
   const targetId = normalizePlayerId(message.targetId ?? message.to);
-  const target = targetId ? players.get(targetId) : null;
+  const target = targetId ? game.players.get(targetId) : null;
   if (!target || !isVoicePeer(player, target)) return;
 
   if (message.type === 'voiceOffer' || message.type === 'voiceAnswer') {
@@ -17156,7 +17507,7 @@ function findCrossedTeleporterFace(from, to) {
       y: from.y + ((to.y - from.y) * t),
       z: from.z + ((to.z - from.z) * t),
     };
-    for (const [index, obs] of TELEPORTER_OBSTACLES_BY_INDEX) {
+    for (const [index, obs] of game.TELEPORTER_OBSTACLES_BY_INDEX) {
       if (!isPointInsideTeleporterPortal(obs, at.x, at.y, at.z, 2)) continue;
       const side = getColliderLocalPoint(from.x, from.y, obs).x > 0 ? 0 : 1;
       return { faceId: (index * 2) + side, at };
@@ -17170,7 +17521,7 @@ function getZoneRefusal(player, at, faceId, now) {
   if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z)) {
     return `crossing point is not finite (${at.x}, ${at.y}, ${at.z})`;
   }
-  const obs = TELEPORTER_OBSTACLES_BY_INDEX.get(Math.floor(faceId / 2));
+  const obs = game.TELEPORTER_OBSTACLES_BY_INDEX.get(Math.floor(faceId / 2));
   if (!obs) return `no teleporter for face ${faceId}`;
   const azimuth = Number.isFinite(at.azimuth) ? at.azimuth : player.azimuth;
   const deltaTime = Math.max(0, (now - player.lastUpdate) / 1000);
@@ -17205,7 +17556,7 @@ function applyPlayerTeleportMessage(player, sourceState, fromFaceId, toFaceId, n
     return { ok: false, reason: 'cooldown' };
   }
 
-  const expectedToFaceId = getTeleportDestinationFace(TELEPORTER_LINKS_BY_SOURCE_FACE, fromFaceId);
+  const expectedToFaceId = getTeleportDestinationFace(game.TELEPORTER_LINKS_BY_SOURCE_FACE, fromFaceId);
   if (toFaceId !== expectedToFaceId) {
     return { ok: false, reason: 'invalid_link' };
   }
@@ -17214,8 +17565,8 @@ function applyPlayerTeleportMessage(player, sourceState, fromFaceId, toFaceId, n
   const destinationTeleporterIndex = Math.floor(toFaceId / 2);
   const sourceFace = fromFaceId % 2;
   const destinationFace = toFaceId % 2;
-  const sourceObs = TELEPORTER_OBSTACLES_BY_INDEX.get(sourceTeleporterIndex);
-  const destinationObs = TELEPORTER_OBSTACLES_BY_INDEX.get(destinationTeleporterIndex);
+  const sourceObs = game.TELEPORTER_OBSTACLES_BY_INDEX.get(sourceTeleporterIndex);
+  const destinationObs = game.TELEPORTER_OBSTACLES_BY_INDEX.get(destinationTeleporterIndex);
   if (!sourceObs || !destinationObs) {
     return { ok: false, reason: 'missing_teleporter' };
   }
@@ -17319,11 +17670,11 @@ function applyPlayerTeleportMessage(player, sourceState, fromFaceId, toFaceId, n
 // `initdelay` after the world was built -- upstream's `sync`, taken once so
 // every weapon on the map shares one clock and a map can stagger them, which is
 // what `fountains.bzw` does with 10, 13.3 and 16.6.
-let worldWeaponsArmedAt = 0;
+gameSetup(() => { game.worldWeaponsArmedAt = 0; });
 
 function armWorldWeapons(now) {
-  worldWeaponsArmedAt = now;
-  for (const weapon of WORLD_WEAPONS) {
+  game.worldWeaponsArmedAt = now;
+  for (const weapon of game.WORLD_WEAPONS) {
     weapon.nextFireAt = now + (weapon.initDelay * 1000);
     weapon.nextDelayIndex = 0;
   }
@@ -17334,9 +17685,9 @@ function armWorldWeapons(now) {
 // been missed", which stops a server that stalled from firing a burst to make up
 // for it.
 function fireWorldWeapons(now) {
-  if (WORLD_WEAPONS.length === 0) return;
-  if (worldWeaponsArmedAt === 0) armWorldWeapons(now);
-  for (const weapon of WORLD_WEAPONS) {
+  if (game.WORLD_WEAPONS.length === 0) return;
+  if (game.worldWeaponsArmedAt === 0) armWorldWeapons(now);
+  for (const weapon of game.WORLD_WEAPONS) {
     if (weapon.nextFireAt > now) continue;
     fireWorldWeaponShot(weapon, now);
     while (weapon.nextFireAt <= now) {
@@ -17367,7 +17718,7 @@ function fireWorldWeaponShot(weapon, now) {
 // the MsgGMUpdate it sends after the shot (WorldWeapons.cxx:96): the shot's
 // own, since the server has no lock of its own to steer by.
 function fireServerShot(type, origin, direction, team, now = Date.now(), target = null) {
-  const id = (++projectileIdCounter).toString();
+  const id = (++game.projectileIdCounter).toString();
   const proj = new Projectile(
     id,
     WORLD_WEAPON_PLAYER_ID,
@@ -17384,9 +17735,9 @@ function fireServerShot(type, origin, direction, team, now = Date.now(), target 
   proj.team = team;
   proj.targetId = proj.guided && target !== null ? String(target) : null;
   proj.lifetimeSeconds = getWorldMissileLifetimeSeconds(
-    proj.playerId, proj.guided, GAME_CONFIG.MAP_SIZE, proj.speed,
+    proj.playerId, proj.guided, game.GAME_CONFIG.MAP_SIZE, proj.speed,
   ) ?? proj.lifetimeSeconds;
-  projectiles.set(id, proj);
+  game.projectiles.set(id, proj);
   // A beam's whole path is walked when it is fired, as it is for a tank's, and a
   // world weapon can be a `L` Laser -- `fountains.bzw` mounts two.
   const beamHit = proj.beam ? traceShotBeam(proj, proj.createdAt) : null;
@@ -17430,7 +17781,7 @@ function applySteamrollerSweep(now) {
   // sweep at all.
   let anyRoller = false;
   let anyCrushable = false;
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (!player.alive || player.paused || isObserverTeam(player.team)) return;
     const flag = getPlayerFlag(player.id)?.type ?? null;
     if (crushesOnContact(flag)) anyRoller = true;
@@ -17439,7 +17790,7 @@ function applySteamrollerSweep(now) {
   if (!anyRoller && !anyCrushable) return;
 
   const rollers = [];
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (!player.alive || player.paused || isObserverTeam(player.team)) return;
     const flag = getPlayerFlag(player.id)?.type ?? null;
     if (!crushesOnContact(flag) && !anyCrushable) return;
@@ -17452,7 +17803,7 @@ function applySteamrollerSweep(now) {
   });
   if (rollers.length === 0) return;
 
-  players.forEach((victim) => {
+  game.players.forEach((victim) => {
     // A paused tank cannot be hit by a shot in bzo, so it cannot be run over
     // either. Upstream only checks the roller's pause; the victim is the local
     // tank and its own pause is read further up the same chain.
@@ -17464,8 +17815,8 @@ function applySteamrollerSweep(now) {
       if (roller.player.id === victim.id) continue;
       // Squashing is a kill like any other, so friendly fire governs it: the
       // guard is upstream's own, in this very loop (playing.cxx:4212).
-      if (NO_TEAM_KILLS
-        && !areFoes(roller.player.team, victim.team, TEAMS_ALLOWED)) continue;
+      if (game.NO_TEAM_KILLS
+        && !areFoes(roller.player.team, victim.team, game.TEAMS_ALLOWED)) continue;
 
       // Steamroller crushes what it touches; anybody at all crushes a burrowed
       // tank. Both need the roller above ground, which is what stops two
@@ -17543,14 +17894,14 @@ function canLockOnto(player) {
 // allows one to be taken.
 // A server shot's own target, under the rule a player's lock is held to.
 function getServerShotTarget(proj) {
-  const target = proj.targetId === null ? null : players.get(proj.targetId);
+  const target = proj.targetId === null ? null : game.players.get(proj.targetId);
   return canLockOnto(target) ? target : null;
 }
 
 function getLockTarget(shooterId) {
-  const shooter = players.get(shooterId);
+  const shooter = game.players.get(shooterId);
   if (!shooter?.lockTargetId || !canLockOn(shooter)) return null;
-  const target = players.get(shooter.lockTargetId);
+  const target = game.players.get(shooter.lockTargetId);
   return canLockOnto(target) ? target : null;
 }
 
@@ -17564,9 +17915,9 @@ function getLockTarget(shooterId) {
 // bzo lets it go, because a bracket over a tank you have no way to shoot at is
 // saying something that is no longer true.
 function expireLockTargets() {
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.lockTargetId === null) return;
-    const target = players.get(player.lockTargetId);
+    const target = game.players.get(player.lockTargetId);
     if (canLockOn(player) && canLockOnto(target)) return;
     log(`[GM] "${player.name}" ${canLockOn(player) ? `"${target?.name ?? player.lockTargetId}" is not lockable` : 'has no missile to steer'}`);
     setLockTarget(player, null);
@@ -17578,7 +17929,7 @@ function setLockTarget(player, targetId) {
   const next = targetId ?? null;
   if (player.lockTargetId === next) return;
   player.lockTargetId = next;
-  const target = next === null ? null : players.get(next);
+  const target = next === null ? null : game.players.get(next);
   log(next === null
     ? `"${player.name}" lost the lock`
     : `"${player.name}" locked on "${target?.name ?? next}"`);
@@ -17590,7 +17941,7 @@ function setLockTarget(player, targetId) {
 // half of "can lock on or retarget after firing".
 function canLockOn(player) {
   if (getPlayerFlag(player.id)?.type === 'GM') return true;
-  for (const proj of projectiles.values()) {
+  for (const proj of game.projectiles.values()) {
     if (proj.guided && proj.playerId === player.id) return true;
   }
   return false;
@@ -17618,7 +17969,7 @@ function setPlayerTarget(player) {
 
   const lockable = [];
   const visible = [];
-  players.forEach((other) => {
+  game.players.forEach((other) => {
     if (other.id === player.id || !other.joined) return;
     if (isObserverTeam(other.team) || !other.alive) return;
     // Not a tank this one can see at all, on the radar or out of the window
@@ -17650,7 +18001,7 @@ function setPlayerTarget(player) {
 function getShotTeam(proj) {
   // A world weapon's shot carries its own: there is no player to ask.
   if (proj.team) return proj.team;
-  return players.get(proj.playerId)?.team ?? null;
+  return game.players.get(proj.playerId)?.team ?? null;
 }
 
 // The nearest tank a shot's segment reaches, with the point it reaches it at, or
@@ -17672,13 +18023,13 @@ function findShotPlayerHit(proj, from, to, now) {
     team: getShotTeam(proj),
   };
   const rules = {
-    noTeamKills: NO_TEAM_KILLS,
-    teamsAllowed: TEAMS_ALLOWED,
-    shotRadius: GAME_CONFIG.SHOT_RADIUS,
+    noTeamKills: game.NO_TEAM_KILLS,
+    teamsAllowed: game.TEAMS_ALLOWED,
+    shotRadius: game.GAME_CONFIG.SHOT_RADIUS,
   };
 
   let best = null;
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     const hit = getShotTankHit(shot, from, to, {
       id: player.id,
       team: player.team,
@@ -17734,12 +18085,12 @@ const DEATH_REASON = Object.freeze({
 // who, whom, and with what flag in hand -- what a player reads off the kill
 // messages, and what a bot's pilot weighs a camper by. A capture is not a kill.
 const BOT_KILL_FEED_SECONDS = 300;
-const botKillFeed = [];
+gameSetup(() => { game.botKillFeed = []; });
 function noteBotKill(victimId, killerId, hit) {
   if (hit.captured || killerId === WORLD_WEAPON_PLAYER_ID) return;
   const at = Date.now() / 1000;
-  botKillFeed.push({ killerId, victimId, flag: hit.shooterFlag ?? null, at });
-  while (botKillFeed.length && botKillFeed[0].at < at - BOT_KILL_FEED_SECONDS) botKillFeed.shift();
+  game.botKillFeed.push({ killerId, victimId, flag: hit.shooterFlag ?? null, at });
+  while (game.botKillFeed.length && game.botKillFeed[0].at < at - BOT_KILL_FEED_SECONDS) game.botKillFeed.shift();
 }
 
 // Every death in bzo runs this and nothing runs a copy of it -- a shot and a
@@ -17759,7 +18110,7 @@ function applyDeath(victim, killerId, hit) {
   victim.alive = false;
   // The soonest it may spawn again: `_explodeTime` on (`setSpawnDelay`,
   // bzfs.cxx:3371). A BZFlag client asking sooner waits for it.
-  victim.nextSpawnAt = Date.now() + GAME_CONFIG.RESPAWN_DELAY;
+  victim.nextSpawnAt = Date.now() + game.GAME_CONFIG.RESPAWN_DELAY;
   noteBotKill(victim.id, killerId, hit);
   const heldFlag = getPlayerFlag(victim.id);
   // playing.cxx:3827. A dead tank has nothing locked, so the marker goes with
@@ -17782,10 +18133,10 @@ function applyDeath(victim, killerId, hit) {
   // way to depose a rabbit by killing it arrives here, which is the point.
   // After MsgKilled, as upstream sends them, so every client scores the kill
   // with the victim still the rabbit (`getKillScoreDeltas`).
-  if (RABBIT_SELECTION && victim.id === rabbitPlayerId) anointNewRabbit(killerId);
+  if (game.RABBIT_SELECTION && victim.id === game.rabbitPlayerId) anointNewRabbit(killerId);
 
   pluginEvent('bz_ePlayerDieEvent', () => {
-    const killer = players.get(String(killerId));
+    const killer = game.players.get(String(killerId));
     return {
       playerID: Number(victim.id),
       team: bzTeam(victim.team),
@@ -17800,18 +18151,18 @@ function applyDeath(victim, killerId, hit) {
   });
 
   setTimeout(() => {
-    if (!players.has(victim.id)) return;
+    if (!game.players.has(victim.id)) return;
     // cleanupGameOver()'s hold: a tank that died into game over stays dead
     // until the next /countdown, which is what "the server refuses the spawn
     // while the game is over" (docs/game-modes-plan.md, "Match end") means for
     // a death already in flight when the clock hit zero.
-    if (matchClock.gameOver) return;
+    if (game.matchClock.gameOver) return;
     // Gone to observer, or back in through a join, since it died.
     if (isObserverTeam(victim.team) || victim.alive) return;
     // A BZFlag client asks for itself, with MsgAlive (`requestNativeSpawn`).
     if (victim.spawnsOnAsk) return;
     bringBack(victim);
-  }, GAME_CONFIG.RESPAWN_DELAY);
+  }, game.GAME_CONFIG.RESPAWN_DELAY);
 }
 
 function addScore(player, delta) {
@@ -17844,7 +18195,7 @@ function killPlayer(victim, killer, reason, projectileId = null, shooterId = nul
     victimId: victim.id,
     killerTeam: killer?.team ?? null,
     victimTeam: victim.team,
-    teamsAllowed: TEAMS_ALLOWED,
+    teamsAllowed: game.TEAMS_ALLOWED,
     killerWasRabbit: Boolean(killer?.wasRabbit),
   });
   const { teamKill } = deltas;
@@ -17894,7 +18245,7 @@ function killPlayer(victim, killer, reason, projectileId = null, shooterId = nul
   // (`playerKilled(killerIndex, killerIndex, reason, ...)`), by their own hand
   // and for no score. The guard at the top of this function is what stops a
   // genocide that wiped the killer's own team killing them once per victim.
-  if (teamKill && TEAM_KILLER_DIES) {
+  if (teamKill && game.TEAM_KILLER_DIES) {
     log(`Team kill: "${killer.name}" killed "${victim.name}" and dies for it`);
     killPlayer(killer, killer, reason);
   } else if (teamKill) {
@@ -17920,7 +18271,7 @@ function applyShotVictim(proj, id, player) {
     return 'shield';
   }
 
-  killPlayer(player, players.get(proj.playerId), DEATH_REASON.SHOT, id, proj.playerId);
+  killPlayer(player, game.players.get(proj.playerId), DEATH_REASON.SHOT, id, proj.playerId);
 
   // playing.cxx:2655. Genocide is decided off the *shot*, so it is asked here
   // rather than anywhere a tank happens to die: killing one tank kills its whole
@@ -17939,11 +18290,11 @@ function applyShotVictim(proj, id, player) {
 // of the shooter's team too, which is upstream's rule and reads as fair warning.
 function applyGenocide(proj, victim) {
   if (!killsWholeTeam(proj.flag)) return;
-  if (!TEAM_MODE.enabled) return;
+  if (!game.TEAM_MODE.enabled) return;
   if (!isColorTeam(victim.team)) return;
 
-  const killer = players.get(proj.playerId);
-  players.forEach((other) => {
+  const killer = game.players.get(proj.playerId);
+  game.players.forEach((other) => {
     if (other.id === victim.id) return;
     if (other.team !== victim.team) return;
     if (!other.alive) return;
@@ -17968,7 +18319,7 @@ const FLAG_TRANSFER = Object.freeze({ CONTINUE_STEAL: 0, CANCEL_STEAL: 1, DROP_T
 // Returns what became of it -- 'stolen', or a plugin's 'cancelled' or
 // 'dropped' -- or false when the victim had nothing to steal.
 function stealFlag(proj, victim) {
-  const thief = players.get(proj.playerId);
+  const thief = game.players.get(proj.playerId);
   const stolen = getPlayerFlag(victim.id);
   if (!thief || !stolen) return false;
 
@@ -18008,7 +18359,7 @@ function stealFlag(proj, victim) {
 // The tank a travelling shot reached. One hit and the shot is gone, whichever
 // way the tank took it.
 function applyShotPlayerHit(proj, id, player, point) {
-  projectiles.delete(id);
+  game.projectiles.delete(id);
   const outcome = applyShotVictim(proj, id, player);
   logShotEnd(proj, SHOT_END_LABEL[outcome], point, `victim=${player.id}`);
   // `Player::endShot(id, false, false)` -- upstream ends a thief's shot on the
@@ -18047,8 +18398,8 @@ function applyShockWaveHits(proj, id, radius, now) {
     z: proj.z,
     radius,
   };
-  const rules = { noTeamKills: NO_TEAM_KILLS, teamsAllowed: TEAMS_ALLOWED };
-  players.forEach((player) => {
+  const rules = { noTeamKills: game.NO_TEAM_KILLS, teamsAllowed: game.TEAMS_ALLOWED };
+  game.players.forEach((player) => {
     // A wave does not stop at a tank, so it would otherwise sweep the same one
     // again on every tick it is still swelling. This is the only guard the
     // shared rule does not carry: it is about this wave's history, not about
@@ -18083,7 +18434,7 @@ function applyShockWaveHits(proj, id, radius, now) {
 // shot before it is told the shot killed somebody.
 function traceShotBeam(proj, now) {
   const traced = traceBeam(
-    { colliders: getCollisionColliders(), teleports: TELEPORTER_INDEX, mapSize: GAME_CONFIG.MAP_SIZE },
+    { colliders: getCollisionColliders(), teleports: game.TELEPORTER_INDEX, mapSize: game.GAME_CONFIG.MAP_SIZE },
     { x: proj.x, y: proj.y, z: proj.z },
     { x: proj.dirX, y: proj.dirY || 0, z: proj.dirZ },
     proj.speed * proj.lifetimeSeconds,
@@ -18105,7 +18456,7 @@ function traceShotBeam(proj, now) {
 function simulateProjectilesStep(stepSeconds, now) {
   const obstacles = getCollisionColliders();
 
-  projectiles.forEach((proj, id) => {
+  game.projectiles.forEach((proj, id) => {
     const deltaTime = (now - proj.createdAt) / 1000;
 
     // A shock wave never leaves the tank that fired it; what travels is its
@@ -18117,7 +18468,7 @@ function simulateProjectilesStep(stepSeconds, now) {
       applyShockWaveHits(proj, id, radius, now);
       if (deltaTime >= proj.lifetimeSeconds) {
         const at = { x: proj.x, y: proj.y, z: proj.z };
-        projectiles.delete(id);
+        game.projectiles.delete(id);
         broadcastAll({ type: 'shotEnd', id, reason: 1, x: at.x, y: at.y, z: at.z });
         logShotEnd(proj, 'shockwave_faded', at,
           `lifetime=${deltaTime.toFixed(3)}/${proj.lifetimeSeconds.toFixed(3)}`);
@@ -18135,7 +18486,7 @@ function simulateProjectilesStep(stepSeconds, now) {
         // A beam that ran out of range or left the world struck nothing, so it
         // fades rather than sparking, which is what reason 1 says.
         const spent = proj.endReason === 'range' || proj.endReason === 'out_of_bounds';
-        projectiles.delete(id);
+        game.projectiles.delete(id);
         broadcastAll({ type: 'shotEnd', id, reason: spent ? 1 : 0, x: end.x, y: end.y, z: end.z });
         logShotEnd(proj, `beam_${proj.endReason}`, end,
           `lifetime=${deltaTime.toFixed(3)}/${proj.lifetimeSeconds.toFixed(3)}`);
@@ -18170,7 +18521,7 @@ function simulateProjectilesStep(stepSeconds, now) {
     const prevY = proj.y;
     const prevZ = proj.z;
     const traced = traceShotThroughTeleporters(
-      TELEPORTER_INDEX,
+      game.TELEPORTER_INDEX,
       { x: prevX, y: prevY, z: prevZ },
       { x: proj.dirX, y: proj.dirY || 0, z: proj.dirZ },
       stepDistance,
@@ -18209,7 +18560,7 @@ function simulateProjectilesStep(stepSeconds, now) {
         const hitName = traced.frameHitObstacle?.name || 'teleporter frame';
         log(`Projectile ${id} hit obstacle "${hitName}" at (${impact.x.toFixed(2)}, ${impact.y.toFixed(2)}, ${impact.z.toFixed(2)})`);
         logShotEnd(proj, 'frame_hit', impact, `obstacle=${hitName}`);
-        projectiles.delete(id);
+        game.projectiles.delete(id);
         broadcastAll({ type: 'shotEnd', id, reason: 0, x: impact.x, y: impact.y, z: impact.z });
         return;
       }
@@ -18258,7 +18609,7 @@ function simulateProjectilesStep(stepSeconds, now) {
     // Lifetime is time-based and does not shrink from teleports or bounces
     // based on straight-line displacement from spawn, which is BZFlag's rule.
     if (deltaTime > proj.lifetimeSeconds) {
-      projectiles.delete(id);
+      game.projectiles.delete(id);
       const removalPoint = { x: proj.x, y: proj.y, z: proj.z };
       broadcastAll({ type: 'shotEnd', id, reason: 1, x: removalPoint.x, y: removalPoint.y, z: removalPoint.z });
       logShotEnd(proj, 'timeout', removalPoint, `lifetime=${deltaTime.toFixed(3)}/${proj.lifetimeSeconds.toFixed(3)}`);
@@ -18292,7 +18643,7 @@ function simulateProjectilesStep(stepSeconds, now) {
         log(`Projectile ${id} hit obstacle "${step.obstacle.name || 'unnamed'}" at (${impact.x.toFixed(2)}, ${impact.y.toFixed(2)}, ${impact.z.toFixed(2)})`);
       }
       logShotEnd(proj, 'obstacle', impact, `obstacle=${step.obstacle.name || step.obstacle.collisionKind || 'unknown'}`);
-      projectiles.delete(id);
+      game.projectiles.delete(id);
       broadcastAll({ type: 'shotEnd', id, reason: 0, x: impact.x, y: impact.y, z: impact.z });
       return;
     }
@@ -18300,7 +18651,7 @@ function simulateProjectilesStep(stepSeconds, now) {
     if (step.ground) {
       const impact = { x: proj.x, y: proj.y, z: proj.z };
       logShotEnd(proj, 'ground', impact);
-      projectiles.delete(id);
+      game.projectiles.delete(id);
       broadcastAll({ type: 'shotEnd', id, reason: 0, x: impact.x, y: impact.y, z: impact.z });
       return;
     }
@@ -18311,9 +18662,9 @@ function simulateProjectilesStep(stepSeconds, now) {
     // world outright on a step that skipped past that. A Super Bullet meets no
     // border at all (`Through`, SegmentedShotStrategy.cxx:461) and flies on out
     // of the world until its life is up.
-    const halfMap = GAME_CONFIG.MAP_SIZE / 2;
+    const halfMap = game.GAME_CONFIG.MAP_SIZE / 2;
     if (!proj.throughBuildings && (Math.abs(proj.x) > halfMap || Math.abs(proj.y) > halfMap)) {
-      projectiles.delete(id);
+      game.projectiles.delete(id);
       const removalPoint = findMapEdgeImpactPoint(
         stepStart.x, stepStart.y, stepStart.z, proj.x, proj.y, proj.z, halfMap
       );
@@ -18327,34 +18678,36 @@ function simulateProjectilesStep(stepSeconds, now) {
 }
 
 // Game loop - update projectiles and check collisions
-let lastGameLoopAt = Date.now();
-let projectileSimAccumulator = 0;
-let lastVoiceRosterRefreshAt = 0;
+gameSetup(() => {
+  game.lastGameLoopAt = Date.now();
+  game.projectileSimAccumulator = 0;
+  game.lastVoiceRosterRefreshAt = 0;
 
-// Moves accepted since the last flush, one entry per player who sent one this
-// tick. `broadcast(pmPacket, ws)` used to fire the moment each move was
-// validated -- one WS frame per recipient per move. Collecting them here and
-// sending one `pmBatch` per client per tick trades that for one frame per
-// client, whatever the tick's move count.
-let pendingMoveBroadcasts = [];
+  // Moves accepted since the last flush, one entry per player who sent one this
+  // tick. `broadcast(pmPacket, ws)` used to fire the moment each move was
+  // validated -- one WS frame per recipient per move. Collecting them here and
+  // sending one `pmBatch` per client per tick trades that for one frame per
+  // client, whatever the tick's move count.
+  game.pendingMoveBroadcasts = [];
+});
 function flushMoveBroadcasts() {
-  if (pendingMoveBroadcasts.length === 0) return;
-  const moves = pendingMoveBroadcasts;
-  pendingMoveBroadcasts = [];
+  if (game.pendingMoveBroadcasts.length === 0) return;
+  const moves = game.pendingMoveBroadcasts;
+  game.pendingMoveBroadcasts = [];
   // To everyone, the mover included: a mover's own id can ride in the same
   // batch as everyone else's, since the client skips its own id on the way
   // in (see the 'pmBatch' case in client.js). BZFlag clients are skipped,
   // having had each move as it came (`sendMoveToBzflagClients`).
   // `n` orders batches for a browser hearing them on a channel that does
   // not keep them in order (see 'pmBatch' in client.js).
-  moveBatchNumber += 1;
-  const message = { type: 'pmBatch', n: moveBatchNumber, moves };
+  game.moveBatchNumber += 1;
+  const message = { type: 'pmBatch', n: game.moveBatchNumber, moves };
   const data = JSON.stringify(message);
   recordBroadcast(data, message);
   // Not to a BZFlag client nor to a browser with a UDP channel open: both
   // had each move as it was accepted (`sendMoveToBzflagClients`,
   // `queueChannelMove`).
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.ws.readyState !== 1 || player.ws.sendMessage || player.udpChannel?.isOpen()) return;
     sendMoveBatch(player, message, data);
   });
@@ -18364,21 +18717,21 @@ function flushMoveBroadcasts() {
 // arrived with them -- no tick, as bzfs relays a MsgPlayerUpdate on arrival
 // (`relayPlayerPacket`, bzfs.cxx:1036), and one message per tank's worth
 // rather than one per move.
-let pendingChannelMoves = [];
+gameSetup(() => { game.pendingChannelMoves = []; });
 function queueChannelMove(pmPacket) {
   if (!UDP_CHANNELS) return;
-  if (pendingChannelMoves.length === 0) setImmediate(flushChannelMoves);
-  pendingChannelMoves.push(pmPacket);
+  if (game.pendingChannelMoves.length === 0) setImmediate(flushChannelMoves);
+  game.pendingChannelMoves.push(pmPacket);
 }
 
 function flushChannelMoves() {
-  const moves = pendingChannelMoves;
-  pendingChannelMoves = [];
+  const moves = game.pendingChannelMoves;
+  game.pendingChannelMoves = [];
   if (moves.length === 0) return;
-  moveBatchNumber += 1;
-  const n = moveBatchNumber;
+  game.moveBatchNumber += 1;
+  const n = game.moveBatchNumber;
   let chunks = null;
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.ws.readyState !== 1 || player.ws.sendMessage || !player.udpChannel?.isOpen()) return;
     chunks = chunks || moveBatchChunks(n, moves);
     for (const chunk of chunks) {
@@ -18392,7 +18745,7 @@ function flushChannelMoves() {
   });
 }
 
-let moveBatchNumber = 0;
+gameSetup(() => { game.moveBatchNumber = 0; });
 
 // A batch as data channel messages that each fit in one packet. A mover's
 // moves stay in one message, in order.
@@ -18429,7 +18782,7 @@ const UDP_CHANNEL_OFFER_INTERVAL_MS = 2000;
 // client's clock (`ct`) is what orders them, as `order` does a
 // MsgPlayerUpdate (bzfs.cxx:5299).
 function openUdpChannel(player, ws) {
-  const session = UDP_CHANNELS.open({
+  const session = UDP_CHANNELS.open(inGameCallbacks(player.game, {
     name: player.id,
     sendSignal: (signal) => {
       if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'rtc', ...signal }));
@@ -18443,7 +18796,7 @@ function openUdpChannel(player, ws) {
       }
     },
     onMessage: (text) => udpChannelMessage(player, session, ws, text),
-  });
+  }));
   return session;
 }
 
@@ -18480,7 +18833,7 @@ function udpChannelIceServers(playerId) {
 // The scoreboard's `T` letter (server/client-type.cjs).
 function playerClientType(player) {
   return clientTypeOf({
-    serverBot: bots.has(player.id), bot: player.bot, native: player.native,
+    serverBot: game.bots.has(player.id), bot: player.bot, native: player.native,
     xr: player.xr, headset: player.headset, mobile: player.mobile,
   });
 }
@@ -18504,34 +18857,41 @@ function playerLink(player) {
 
 // A change of link goes out as the player's record, checked each second
 // rather than at every place a channel opens, closes or is first heard.
-setInterval(() => {
-  players.forEach((player) => {
-    if (!player.joined) return;
-    const link = playerLink(player);
-    if (link === (player.lastLink ?? '')) return;
-    player.lastLink = link;
-    broadcastPlayerRecord('playerUpdated', player);
-  });
-}, 1000).unref?.();
+gameSetup(() => {
+  gameInterval(() => {
+    game.players.forEach((player) => {
+      if (!player.joined) return;
+      const link = playerLink(player);
+      if (link === (player.lastLink ?? '')) return;
+      player.lastLink = link;
+      broadcastPlayerRecord('playerUpdated', player);
+    });
+  }, 1000).unref?.();
+});
 
 // WebTransport's half (`startWebTransport`): each connection gets a token in
 // its `init`, good while its WebSocket is open; a session that presents it
 // becomes the player's UDP channel, in place of any WebRTC one.
 const webTransportTokens = new Map();
+// The UDP port a browser opens WebTransport on, where the front forwards it
+// somewhere other than the BZFlag port -- 443, say, beside the page itself.
+// Unset, it is `bzflag.publicAddr`'s port, or `listen`'s.
+const WEBTRANSPORT_PORT = Number.isInteger(serverConfig.webTransportPort) && serverConfig.webTransportPort > 0
+  ? serverConfig.webTransportPort : 0;
 function webTransportOffer(player) {
   if (!webTransport) return undefined;
   if (!player.webTransportToken) {
     player.webTransportToken = crypto.randomBytes(18).toString('base64url');
     webTransportTokens.set(player.webTransportToken, player);
   }
-  const port = Number(/:(\d+)$/.exec(bzflagPublicAddr || '')?.[1]) || PORT;
+  const port = WEBTRANSPORT_PORT || Number(/:(\d+)$/.exec(game.bzflagPublicAddr || '')?.[1]) || PORT;
   return { port, token: player.webTransportToken };
 }
 function claimWebTransport(token) {
   const player = webTransportTokens.get(token);
   if (!player || player.ws.readyState !== 1) return null;
   let channel = null;
-  return {
+  return inGameCallbacks(player.game, {
     attach(created) {
       channel = created;
       if (player.udpChannel !== channel) player.udpChannel?.close();
@@ -18545,7 +18905,7 @@ function claimWebTransport(token) {
       player.udpChannel = null;
       if (player.joined) log(`[WT] "${player.name}" closed`);
     },
-  };
+  });
 }
 
 // A move to every BZFlag client the moment it is accepted, as bzfs relays a
@@ -18553,7 +18913,7 @@ function claimWebTransport(token) {
 // own frame to them either way -- and waiting for the tick costs up to 16ms.
 function sendMoveToBzflagClients(pmPacket) {
   let message = null;
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.ws.readyState !== 1 || !player.ws.sendMessage) return;
     message = message || { type: 'pm', ...pmPacket };
     player.ws.sendMessage(message);
@@ -18563,23 +18923,23 @@ function sendMoveToBzflagClients(pmPacket) {
 function gameLoop() {
 
   const now = Date.now();
-  const loopDeltaSeconds = Math.min(0.1, Math.max(0, (now - lastGameLoopAt) / 1000));
-  lastGameLoopAt = now;
+  const loopDeltaSeconds = Math.min(0.1, Math.max(0, (now - game.lastGameLoopAt) / 1000));
+  game.lastGameLoopAt = now;
 
-  if (now - lastVoiceRosterRefreshAt >= VOICE_ROSTER_REFRESH_INTERVAL) {
+  if (now - game.lastVoiceRosterRefreshAt >= VOICE_ROSTER_REFRESH_INTERVAL) {
     refreshVoiceRosters();
-    lastVoiceRosterRefreshAt = now;
+    game.lastVoiceRosterRefreshAt = now;
   }
 
   // Simulate projectiles at a fixed step to avoid path jitter from loop timing variance.
-  projectileSimAccumulator += loopDeltaSeconds;
+  game.projectileSimAccumulator += loopDeltaSeconds;
   const maxAccumulated = SHOT_SIM_STEP_SECONDS * SHOT_SIM_MAX_STEPS_PER_LOOP;
-  if (projectileSimAccumulator > maxAccumulated) {
-    projectileSimAccumulator = maxAccumulated;
+  if (game.projectileSimAccumulator > maxAccumulated) {
+    game.projectileSimAccumulator = maxAccumulated;
   }
-  while (projectileSimAccumulator >= SHOT_SIM_STEP_SECONDS) {
+  while (game.projectileSimAccumulator >= SHOT_SIM_STEP_SECONDS) {
     simulateProjectilesStep(SHOT_SIM_STEP_SECONDS, now);
-    projectileSimAccumulator -= SHOT_SIM_STEP_SECONDS;
+    game.projectileSimAccumulator -= SHOT_SIM_STEP_SECONDS;
   }
 
   fireWorldWeapons(now);
@@ -18592,9 +18952,9 @@ function gameLoop() {
 
 // bzfs.cxx:7180's cadence: every 30 seconds while the clock runs, and once
 // more the instant it crosses zero, which is also what ends the match.
-let lastMatchTimeBroadcastAt = 0;
+gameSetup(() => { game.lastMatchTimeBroadcastAt = 0; });
 function tickMatchClock(now) {
-  if (!matchClock.active || matchClock.paused) return;
+  if (!game.matchClock.active || game.matchClock.paused) return;
   const timeLeft = getMatchTimeLeft();
   // `null` means the limit was cleared out from under a running match (the
   // panel's slider can do this) rather than that it reached zero -- `null <= 0`
@@ -18605,24 +18965,26 @@ function tickMatchClock(now) {
     endMatch();
     return;
   }
-  if (now - lastMatchTimeBroadcastAt >= 30000) {
+  if (now - game.lastMatchTimeBroadcastAt >= 30000) {
     broadcastAll({ type: 'timeUpdate', timeLeft });
-    lastMatchTimeBroadcastAt = now;
+    game.lastMatchTimeBroadcastAt = now;
   }
 }
 
-createFlags();
+gameSetup(() => { createFlags(); });
 
 // -time with no -timemanual starts the clock as soon as the world is ready,
 // mirroring bzfs's own default -- a match server just plays. -timemanual
 // leaves it stopped until an operator runs /countdown.
-if (GAME_CONFIG.TIME_LIMIT > 0 && !GAME_CONFIG.TIME_MANUAL_START) {
-  startMatch();
-}
+gameSetup(() => {
+  if (game.GAME_CONFIG.TIME_LIMIT > 0 && !game.GAME_CONFIG.TIME_MANUAL_START) {
+    startMatch();
+  }
 
-setInterval(gameLoop, 16); // ~60fps
-// Buffering from the first moment there is a game to record.
-recorder.start();
+  gameInterval(gameLoop, 16); // ~60fps
+  // Buffering from the first moment there is a game to record.
+  game.recorder.start();
+});
 
 // The server's own load (`server/server-stats.cjs`), logged while anybody is
 // playing so a slow evening can be read back against what the server was doing.
@@ -18632,67 +18994,69 @@ const serverStatsWindow = serverStats.window();
 let lastServerStats = null;
 setInterval(() => {
   lastServerStats = serverStatsWindow.read();
-  const playing = [...players.values()].filter((player) => player.joined && !bots.has(player.id)).length;
+  const playing = [...game.players.values()].filter((player) => player.joined && !game.bots.has(player.id)).length;
   if (playing > 0) log(`[PERF] ${playing} player(s): ${formatServerStats(lastServerStats)}`);
 }, PERF_LOG_INTERVAL_MS).unref?.();
 
 // WebSocket keep-alive: periodically ping all clients and close dead connections
-setInterval(() => {
-  const now = Date.now();
-  players.forEach((player) => {
-    if (player.ws.readyState === 1) { // OPEN
-      // Check if connection is dead (no pong response)
-      if (now - player.lastPongTime > WS_PONG_TIMEOUT) {
-        log(`"${player.name}" connection timeout (no pong for ${Math.floor((now - player.lastPongTime) / 1000)}s)`);
-        player.ws.terminate();
-        return;
-      }
-      const backlogMs = backlogOverFor(player, now);
-      if (backlogMs !== null) {
-        log(`"${player.name}" connection backlog (${Math.round(player.ws.bufferedAmount / 1024)} KB`
-          + ` for ${Math.floor(backlogMs / 1000)}s)`);
-        player.ws.terminate();
-        return;
-      }
-
-      // Mark as potentially dead and send ping
-      player.isAlive = false;
-      // Before the frame goes out, so a ping that laps an unanswered one counts
-      // that one lost at send time rather than on a timeout.
-      player.lag.pingSent(now);
-      player.ws.ping();
-    }
-  });
-}, WS_PING_INTERVAL);
-
-// Anti-cheat monitoring: periodic summary report (every 5 minutes)
-if (ANTICHEAT_CONFIG.mode !== 'disabled') {
-  setInterval(() => {
+gameSetup(() => {
+  gameInterval(() => {
     const now = Date.now();
-    const playersWithWarnings = Array.from(players.values())
-      .filter(p => p.cheatWarnings.totalWarnings > 0)
-      .sort((a, b) => b.cheatWarnings.totalWarnings - a.cheatWarnings.totalWarnings);
+    game.players.forEach((player) => {
+      if (player.ws.readyState === 1) { // OPEN
+        // Check if connection is dead (no pong response)
+        if (now - player.lastPongTime > WS_PONG_TIMEOUT) {
+          log(`"${player.name}" connection timeout (no pong for ${Math.floor((now - player.lastPongTime) / 1000)}s)`);
+          player.ws.terminate();
+          return;
+        }
+        const backlogMs = backlogOverFor(player, now);
+        if (backlogMs !== null) {
+          log(`"${player.name}" connection backlog (${Math.round(player.ws.bufferedAmount / 1024)} KB`
+            + ` for ${Math.floor(backlogMs / 1000)}s)`);
+          player.ws.terminate();
+          return;
+        }
 
-    if (playersWithWarnings.length > 0) {
-      log(`[ANTICHEAT SUMMARY] ${playersWithWarnings.length} player(s) with warnings:`);
-      playersWithWarnings.forEach(p => {
-        const timeSinceWarning = Math.floor((now - p.cheatWarnings.lastWarningTime) / 1000);
-        log(`  "${p.name}": ${p.cheatWarnings.totalWarnings} total (${formatCheatWarnings(p)}) - last ${timeSinceWarning}s ago`);
-      });
-    }
-  }, 300000); // 5 minutes
-}
+        // Mark as potentially dead and send ping
+        player.isAlive = false;
+        // Before the frame goes out, so a ping that laps an unanswered one counts
+        // that one lost at send time rather than on a timeout.
+        player.lag.pingSent(now);
+        player.ws.ping();
+      }
+    });
+  }, WS_PING_INTERVAL);
 
-// -admsg (bzfs.cxx:7555-7591): a periodic advertisement, every 900 seconds --
-// upstream's own static timer starts counting from server start, which
-// `setInterval`'s first callback already does.
-if (mapServerOptions.adMessages && mapServerOptions.adMessages.length > 0) {
-  setInterval(() => {
-    for (const line of mapServerOptions.adMessages) {
-      broadcastAll({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', text: line, ts: Date.now() });
-    }
-  }, 900000); // 15 minutes
-}
+  // Anti-cheat monitoring: periodic summary report (every 5 minutes)
+  if (game.ANTICHEAT_CONFIG.mode !== 'disabled') {
+    gameInterval(() => {
+      const now = Date.now();
+      const playersWithWarnings = Array.from(game.players.values())
+        .filter(p => p.cheatWarnings.totalWarnings > 0)
+        .sort((a, b) => b.cheatWarnings.totalWarnings - a.cheatWarnings.totalWarnings);
+
+      if (playersWithWarnings.length > 0) {
+        log(`[ANTICHEAT SUMMARY] ${playersWithWarnings.length} player(s) with warnings:`);
+        playersWithWarnings.forEach(p => {
+          const timeSinceWarning = Math.floor((now - p.cheatWarnings.lastWarningTime) / 1000);
+          log(`  "${p.name}": ${p.cheatWarnings.totalWarnings} total (${formatCheatWarnings(p)}) - last ${timeSinceWarning}s ago`);
+        });
+      }
+    }, 300000); // 5 minutes
+  }
+
+  // -admsg (bzfs.cxx:7555-7591): a periodic advertisement, every 900 seconds --
+  // upstream's own static timer starts counting from server start, which
+  // `setInterval`'s first callback already does.
+  if (game.mapServerOptions.adMessages && game.mapServerOptions.adMessages.length > 0) {
+    gameInterval(() => {
+      for (const line of game.mapServerOptions.adMessages) {
+        broadcastAll({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', text: line, ts: Date.now() });
+      }
+    }, 900000); // 15 minutes
+  }
+});
 
 // Function to force all clients to reload
 function forceClientReload() {
@@ -18701,12 +19065,12 @@ function forceClientReload() {
 
   // Close all connections after a short delay
   setTimeout(() => {
-    players.forEach((player) => {
+    game.players.forEach((player) => {
       if (player.ws.readyState === 1) {
         player.ws.close();
       }
     });
-    players.clear();
+    game.players.clear();
   }, 500);
 }
 
@@ -18719,10 +19083,12 @@ let serverGoingSaid = false;
 function sayServerIsGoing(message) {
   if (serverGoingSaid) return;
   serverGoingSaid = true;
-  broadcastAll({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', ...message, ts: Date.now() });
-  broadcastAll({ type: 'superKill' });
+  forEachGame(() => {
+    broadcastAll({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', ...message, ts: Date.now() });
+    broadcastAll({ type: 'superKill' });
+    game.bzflagServer?.close();
+  });
   webTransport?.close();
-  bzflagServer?.close();
 }
 
 // How long nodemon gets to restart the server after a change it should have
@@ -18860,9 +19226,9 @@ function sendMapList(ws, { withViewable = false } = {}) {
       plugins: uploads.list('plugins').filter((name) => fs.existsSync(path.join(RUNTIME_PLUGINS_DIR, name))),
     },
     ...(withViewable ? { viewableMaps: getViewableMapsList() } : {}),
-    currentMap: MAP_SOURCE,
-    shotMaxActive: GAME_CONFIG.SHOT_MAX_ACTIVE,
-    ricochet: GAME_CONFIG.ALL_SHOTS_RICOCHET,
+    currentMap: game.MAP_SOURCE,
+    shotMaxActive: game.GAME_CONFIG.SHOT_MAX_ACTIVE,
+    ricochet: game.GAME_CONFIG.ALL_SHOTS_RICOCHET,
   }));
 }
 
@@ -18871,7 +19237,7 @@ function sendMapList(ws, { withViewable = false } = {}) {
 // neither does this -- except for the recipient itself, which needs its own
 // limbo state to know its id and the name the server would give it.
 function getRosterFor(recipient) {
-  return Array.from(players.values())
+  return Array.from(game.players.values())
     .filter((candidate) => candidate.joined || candidate.id === recipient.id)
     .map((candidate) => candidate.getState(isAdmin(recipient)));
 }
@@ -18894,7 +19260,6 @@ bzfsProxy.useServer({
   log,
   logError,
   MAP_REGISTRY,
-  MAX_REAL_PLAYERS,
   parseHostPort,
   PROXY_LOGIN_COOKIE,
   PROXY_TARGETS,
@@ -18905,7 +19270,6 @@ bzfsProxy.useServer({
   SERVER_VERSION,
   sessions,
   takeProxyToken,
-  TEAM_MODE,
   vec3Point,
   VOICE_ON,
   matchServerLine: l10n.matchServerLine,
@@ -18913,7 +19277,7 @@ bzfsProxy.useServer({
   voiceRtcConfigFor,
   worldBase,
   worldPhysicsDrivers,
-  get MAP_SOURCE() { return MAP_SOURCE; },
+  get MAP_SOURCE() { return game.MAP_SOURCE; },
   get forwardedForPolicy() { return forwardedForPolicy; },
   get forwardedProxyPeer() { return forwardedProxyPeer; },
 });
@@ -18973,7 +19337,7 @@ wss.on('connection', (ws, req) => {
     if (ws.bufferedAmount > ws.backlogPeak) ws.backlogPeak = ws.bufferedAmount;
     return sent;
   };
-  acceptConnection(ws, req);
+  withGame(gameOfSocket(req.socket), () => acceptConnection(ws, req));
 });
 
 function acceptConnection(ws, req) {
@@ -18989,8 +19353,10 @@ function acceptConnection(ws, req) {
 
 
   let player = new Player(ws, null, ws.reservedPlayerNumber ?? null);
-  reservedPlayerNumbers.delete(ws.reservedPlayerNumber);
-  players.set(player.id, player);
+  // The game this connection plays in: its messages run as that game's work.
+  player.game = currentGame();
+  game.reservedPlayerNumbers.delete(ws.reservedPlayerNumber);
+  game.players.set(player.id, player);
 
   // Set player as not yet joined (not alive)
   player.alive = false;
@@ -18999,12 +19365,12 @@ function acceptConnection(ws, req) {
   // reset, killing the whole server. Any client can send a malformed frame, so
   // this listener is what keeps one bad peer from taking everyone down. ws
   // closes the socket itself afterwards; 'close' does the player cleanup.
-  ws.on('error', (err) => {
+  onInGame(ws, 'error', (err) => {
     logError(`Player ${player.id} socket error: ${err.message}`);
   });
 
   // Handle pong responses for keep-alive
-  ws.on('pong', () => {
+  onInGame(ws, 'pong', () => {
     const now = Date.now();
     player.lastPongTime = now;
     player.isAlive = true;
@@ -19137,13 +19503,13 @@ function acceptConnection(ws, req) {
     commands: clientCommandList(),
     config: clientGameConfig,
     bzdb: clientBzdb(),
-    botsPaused,
+    botsPaused: game.botsPaused,
     // The flag types plugins registered (`bz_RegisterCustomFlag`).
-    customFlagTypes: pluginFlagTypes,
+    customFlagTypes: game.pluginFlagTypes,
     // The server's own `-set`s alone, which a Map Viewer preview lays its
     // map's over as the live world's are laid (`configForWorld`).
-    serverBzdb: Object.fromEntries(SERVER_BZDB),
-    teamMode: TEAM_MODE,
+    serverBzdb: Object.fromEntries(game.SERVER_BZDB),
+    teamMode: game.TEAM_MODE,
     teamScores: getTeamScoreState(),
     // Which settings the panel may change without starting a new game. Sent
     // rather than duplicated on the client, because the panel's one button reads
@@ -19167,27 +19533,27 @@ function acceptConnection(ws, req) {
     // bzfs.cxx:2437 sends MsgNewRabbit to a joining player for the same reason:
     // the rabbit is world state, not an event, so a client that arrives mid-game
     // has to be told who it is.
-    rabbitId: rabbitPlayerId,
+    rabbitId: game.rabbitPlayerId,
     // The match clock is world state for the same reason: a client that
     // arrives mid-match, mid-pause, or after time has expired has to be told,
     // not left to assume a clockless world. See "Match end" in
     // docs/game-modes-plan.md.
     timeLeft: getMatchTimeLeft(),
-    gameOver: matchClock.gameOver,
+    gameOver: game.matchClock.gameOver,
     voice: VOICE_ON,
     voiceRtcConfig: VOICE_ON ? voiceRtcConfigFor(player.id) : null,
     // A reference, not the world itself -- see `MAP_REGISTRY` above. The
     // client fetches `url` once; the hash-named, `immutable` response spares
     // a reconnect the re-fetch entirely.
-    world: { hash: LIVE_MAP_ENTRY.hash, url: LIVE_MAP_ENTRY.url },
+    world: { hash: game.LIVE_MAP_ENTRY.hash, url: game.LIVE_MAP_ENTRY.url },
     // Which map the live match is being played on. `mapList` carries the
     // same field, but only in reply to `getMaps`, which nothing asks for
     // until somebody opens the View or Operator dialog -- so without it here
     // a client has no name for the world it is standing in.
-    currentMap: MAP_SOURCE,
+    currentMap: game.MAP_SOURCE,
     // Whether that map can be viewed by link, for the share link. The list of
     // every viewable map is `getMaps`'s, asked for when a player wants it.
-    currentMapViewable: MAP_REGISTRY.has(MAP_SOURCE),
+    currentMapViewable: MAP_REGISTRY.has(game.MAP_SOURCE),
     // The bzfs servers this instance proxies, so a player in the local game
     // can reach one from the entry dialog rather than needing a link
     // (`docs/proxy-plan.md`, "A way in that is not a link"). Empty on an
@@ -19196,12 +19562,12 @@ function acceptConnection(ws, req) {
     // This instance's own game, for the same selector: a proxied player
     // choosing "local" needs to know which teams they would land among, and
     // `teamMode` above describes wherever this connection currently is.
-    localTeams: TEAM_MODE.teams,
+    localTeams: game.TEAM_MODE.teams,
     // And which map it is on, because that is what distinguishes this
     // instance's own game in a list beside a row of `host:port` targets. A
     // proxied connection's `currentMap` above is the *target's*, so the local
     // one has to be said separately.
-    localMap: MAP_SOURCE,
+    localMap: game.MAP_SOURCE,
     // Whether to offer a data channel for moves ('rtc'); a proxied game has
     // none, since its moves go on to a bzfs over its own UDP.
     udpChannel: Boolean(UDP_CHANNELS),
@@ -19222,14 +19588,16 @@ function acceptConnection(ws, req) {
 
       // The handler for this type of message (server/messages-*.cjs), if any.
       // Own properties only: a `type` such as `toString` names nothing here.
-      if (Object.hasOwn(MESSAGE_HANDLERS, message.type)) MESSAGE_HANDLERS[message.type](player, ws, message);
+      if (Object.hasOwn(MESSAGE_HANDLERS, message.type)) {
+        withGame(player.game, () => MESSAGE_HANDLERS[message.type](player, ws, message));
+      }
     } catch (err) {
       logError('Error handling message:', err.stack || err.message);
     }
   });
 
   // Handle disconnect
-  ws.on('close', () => {
+  onInGame(ws, 'close', () => {
     player.udpChannel?.close();
     if (ws.backlogPeak > WS_BACKLOG_SOFT_BYTES) {
       log(`"${player.name}" backlog peak ${Math.round(ws.backlogPeak / 1024)} KB`);
@@ -19248,7 +19616,7 @@ function acceptConnection(ws, req) {
     if (wasJoined) {
       noteRejoinWait(player);
       saveScore(player);
-      pollArbiter?.retractVote(player.name);
+      game.pollArbiter?.retractVote(player.name);
     }
     clearTimeout(player.rejoinTimer);
     clearTimeout(player.spawnQueueTimer);
@@ -19258,32 +19626,32 @@ function acceptConnection(ws, req) {
         playerID: Number(player.id), record: pluginRecord(player), reason: '',
       }));
     }
-    players.delete(player.id);
+    game.players.delete(player.id);
     if (wasJoined) reportToListServer('part');
     scheduleBotReconcile();
     // playing.cxx:1685. A lock onto a player who has gone is cleared rather than
     // left to expire, so nobody is told to steer at an id that no longer names
     // anyone.
-    players.forEach((other) => {
+    game.players.forEach((other) => {
       if (other.lockTargetId === player.id) setLockTarget(other, null);
     });
     // bzfs.cxx:3001. The rabbit leaving vacates the post. It is already out of
     // the roster here, so there is nobody to mark as the ex-rabbit -- which is
     // the same reason upstream reads it off `playerIndex` rather than the player.
-    if (RABBIT_SELECTION && rabbitPlayerId === player.id) anointNewRabbit();
+    if (game.RABBIT_SELECTION && game.rabbitPlayerId === player.id) anointNewRabbit();
     retireTeamFlags(getTeamColorIndex(leavingTeam));
 
     let logMsg = `"${playerName}" (#${playerNum}) disconnected. ${playerWins} kills, ${playerLosses} deaths.`;
     const lagSummary = player.lag.getStallSummary();
-    if (!bots.has(player.id) && (lagSummary.pings || lagSummary.updates)) {
+    if (!game.bots.has(player.id) && (lagSummary.pings || lagSummary.updates)) {
       log(`[LAG] "${playerName}" left: ${lagSummary.rttSpikes} RTT spikes in ${lagSummary.pings} pings,`
         + ` ${lagSummary.stalls} stalls in ${lagSummary.updates} updates`
         + (lagSummary.stalls ? ` (worst ${lagSummary.worstStallMs}ms)` : ''));
     }
-    if (cheatWarnings > 0 && ANTICHEAT_CONFIG.mode !== 'disabled') {
+    if (cheatWarnings > 0 && game.ANTICHEAT_CONFIG.mode !== 'disabled') {
       logMsg += ` [ANTICHEAT: ${cheatWarnings} warnings (${formatCheatWarnings(player)})]`;
     }
-    logMsg += ` Players: ${players.size}`;
+    logMsg += ` Players: ${game.players.size}`;
     log(logMsg);
 
     // Nobody was told about a connection that never joined, so nobody needs
@@ -19319,7 +19687,7 @@ const BOT_TICK_SECONDS = 0.05;
 // The longest step a bot's tank takes when the worker has fallen behind.
 const BOT_MAX_TICK_SECONDS = 0.25;
 const BOT_HEARTBEAT_MS = 1000;
-let lastBotHeartbeatAt = 0;
+gameSetup(() => { game.lastBotHeartbeatAt = 0; });
 const BOT_FAKE_REQUEST = Object.freeze({
   url: '/',
   headers: Object.freeze({ 'user-agent': 'bzo-bot' }),
@@ -19327,7 +19695,7 @@ const BOT_FAKE_REQUEST = Object.freeze({
   socket: Object.freeze({ remoteAddress: 'bot', remotePort: 0 }),
 });
 let AUTOPILOT_MODULE = null;
-const bots = new Map();
+gameSetup(() => { game.bots = new Map(); });
 
 // What the message handlers need of the server (server/messages-*.cjs), handed
 // over before the first connection -- a bot connects in-process, so not before
@@ -19335,12 +19703,12 @@ const bots = new Map();
 const MESSAGE_SERVER = {
   get LIST_SERVER_KEY() { return LIST_SERVER_KEY; },
   set LIST_SERVER_KEY(value) { LIST_SERVER_KEY = value; },
-  get MAP_SOURCE() { return MAP_SOURCE; },
+  get MAP_SOURCE() { return game.MAP_SOURCE; },
   get UDP_CHANNELS() { return UDP_CHANNELS; },
-  get pendingMoveBroadcasts() { return pendingMoveBroadcasts; },
-  get projectileIdCounter() { return projectileIdCounter; },
-  set projectileIdCounter(value) { projectileIdCounter = value; },
-  get rabbitPlayerId() { return rabbitPlayerId; },
+  get pendingMoveBroadcasts() { return game.pendingMoveBroadcasts; },
+  get projectileIdCounter() { return game.projectileIdCounter; },
+  set projectileIdCounter(value) { game.projectileIdCounter = value; },
+  get rabbitPlayerId() { return game.rabbitPlayerId; },
   get serverConfig() { return serverConfig; },
 };
 messagesVoice.useServer({
@@ -19358,27 +19726,16 @@ messagesChat.useServer({
 });
 messagesPlay.useServer({
   updateZoneVars,
-  ALLOW_JUMPING,
-  ANTICHEAT_CONFIG,
-  ANTIDOTE_FLAGS,
-  CTF_ENABLED,
   DEATH_REASON,
-  FLAG_SHAKE_TIMEOUT,
-  GAME_CONFIG,
-  JUMP_START_VERTICAL_VELOCITY,
-  MAX_TOTAL_PLAYERS,
   Player,
   Projectile,
-  RABBIT_SELECTION,
   SPEED_QUANTIZATION_SLACK,
-  TEAM_MODE,
   UDP_CHANNEL_OFFER_INTERVAL_MS,
   anointNewRabbit,
   applyObserverHeartbeat,
   applyPlayerTeleportMessage,
   applyShotPlayerHit,
   bans,
-  bots,
   broadcastAll,
   broadcastFlagUpdate,
   broadcastPlayerRecord,
@@ -19392,7 +19749,6 @@ messagesPlay.useServer({
   decayPlayerTeleportReentryBlock,
   dropFlag,
   dropPlayerFlag,
-  flags,
   flushChannelMoves,
   flushMoveBroadcasts,
   formatShotPoint,
@@ -19419,7 +19775,6 @@ messagesPlay.useServer({
   killPlayer,
   log,
   logMalformed,
-  matchClock,
   normalizeTankModelId,
   noteHeardFrom,
   noteRejoinWait,
@@ -19432,8 +19787,6 @@ messagesPlay.useServer({
   sendPluginsTo,
   occupyShotSlot,
   openUdpChannel,
-  players,
-  projectiles,
   queueChannelMove,
   refreshVoiceRosters,
   rejoinWaitMs,
@@ -19458,16 +19811,16 @@ messagesPlay.useServer({
   setAutopilot,
   setPlayerTarget,
   supersedeEarlierConnection,
-  teamScores,
   traceShotBeam,
   validateMovement,
   wireShot,
 }, MESSAGE_SERVER);
 messagesOperator.useServer({
+  gameConfigSection,
   PLUGIN_UPLOAD_MAX_BYTES,
   RUNTIME_PLUGINS_DIR,
   announcePluginChange,
-  pluginHost: () => plugins,
+  pluginHost: () => game.plugins,
   pluginUploadAllowed: () => serverConfig.pluginUpload === true,
   MAP_REGISTRY,
   OPERATOR_CONFIG_KEYS,
@@ -19489,7 +19842,6 @@ messagesOperator.useServer({
   pauseMatch,
   performRemoteMapImport,
   prepareMapForView,
-  recorder,
   recordingName,
   refuseNonOperator,
   holdImportedWorld,
@@ -19507,31 +19859,35 @@ messagesOperator.useServer({
   uploads,
   writeServerConfig,
 }, MESSAGE_SERVER);
-let botFill = Math.max(0, Math.floor(Number(serverConfig.bots?.fill) || 0));
-// `bots.pilot`, or the pilots' own default once they load.
-let botFillPilot = typeof serverConfig.bots?.pilot === 'string' ? serverConfig.bots.pilot : null;
+gameSetup(() => {
+  game.botFill = Math.max(0, Math.floor(Number(serverConfig.bots?.fill) || 0));
+  // `bots.pilot`, or the pilots' own default once they load.
+  game.botFillPilot = typeof serverConfig.bots?.pilot === 'string' ? serverConfig.bots.pilot : null;
 
-// `bots.model`: the tank model every bot joins in, or the server's own
-// default (`tankModel`) when it names none. Read at each join, so a model
-// added to `data/obj/` later is found; one that is not offered leaves the
-// default, said once.
-let reportedBotModel = null;
+  // `bots.model`: the tank model every bot joins in, or the server's own
+  // default (`tankModel`) when it names none. Read at each join, so a model
+  // added to `data/obj/` later is found; one that is not offered leaves the
+  // default, said once.
+  game.reportedBotModel = null;
+});
 function botTankModel() {
   const configured = serverConfig.bots?.model;
   if (typeof configured !== 'string' || !configured.trim()) return serverTankModel();
   const model = normalizeTankModelId(configured);
   if (isAllowedTankModel(model)) return model;
-  if (reportedBotModel !== model) {
-    reportedBotModel = model;
+  if (game.reportedBotModel !== model) {
+    game.reportedBotModel = model;
     logError(`bots.model "${configured}" is not an offered tank model; bots join in the default`);
   }
   return serverTankModel();
 }
-let botsIdle = false;
-// `/bot pause`: every bot idles as if nobody were connected, and a player's
-// own autopilot holds, until `/bot resume`. Not saved, so a restart ends it.
-let botsPaused = false;
-let nextBotNumber = 1;
+gameSetup(() => {
+  game.botsIdle = false;
+  // `/bot pause`: every bot idles as if nobody were connected, and a player's
+  // own autopilot holds, until `/bot resume`. Not saved, so a restart ends it.
+  game.botsPaused = false;
+  game.nextBotNumber = 1;
+});
 
 // The socket a bot's client holds: what the server sends it goes nowhere, and
 // what it says arrives as a browser's message would.
@@ -19559,14 +19915,14 @@ function findAutopilot(id) {
 // A person: neither a bot this server runs nor a client that joined as one.
 // A connection still in the entry dialog has declared nothing yet, so counts.
 function isRealPlayer(player) {
-  return !bots.has(player.id) && !player.bot;
+  return !game.bots.has(player.id) && !player.bot;
 }
 
 // A tank's motion now, from its last accepted move, by the same model the
 // client draws it with.
 function getPlayerMotion(player, flagType, now) {
   const airborne = player.jumpAzimuth !== null && player.jumpAzimuth !== undefined;
-  const gravity = hasAirControl(flagType) ? GAME_CONFIG.WINGS_GRAVITY : GAME_CONFIG.GRAVITY;
+  const gravity = hasAirControl(flagType) ? game.GAME_CONFIG.WINGS_GRAVITY : game.GAME_CONFIG.GRAVITY;
   if (airborne) {
     const elapsed = Math.max(0, (now - player.lastUpdate) / 1000);
     return {
@@ -19578,11 +19934,11 @@ function getPlayerMotion(player, flagType, now) {
     };
   }
   const azimuth = player.slideAzimuth ?? player.azimuth;
-  const speed = (player.forwardSpeed || 0) * GAME_CONFIG.TANK_SPEED;
+  const speed = (player.forwardSpeed || 0) * game.GAME_CONFIG.TANK_SPEED;
   // Its own motion with the physics driver's push and spin put back, as the
   // tank really moves.
   const moving = absoluteMotion(Math.cos(azimuth) * speed, Math.sin(azimuth) * speed,
-    (player.rotationSpeed || 0) * GAME_CONFIG.TANK_ROTATION_SPEED, player.x, player.y,
+    (player.rotationSpeed || 0) * game.GAME_CONFIG.TANK_ROTATION_SPEED, player.x, player.y,
     getNamedSupportPhysicsDriver(player.x, player.y, player.z, player.physicsDriver));
   return {
     airborne, gravity, vx: moving.vx, vy: moving.vy, vz: 0,
@@ -19596,63 +19952,68 @@ function getPlayerMotion(player, flagType, now) {
 // the world once for every bot and is told the game a tick at a time
 // (`botTickSnapshot`); what it sends back is what each bot's client would have
 // said (`applyBotResults`).
-let botWorker = null;
-let botWorkerBusy = false;
-let botWorkerConfig = '';
-// Whether the worker has built its route graph (`prepare`), and the bots
-// waiting to join until it has: a bot that joined first would stand where it
-// spawned for as long as the build takes, seconds on a big map.
-let botWorkerReady = false;
-const pendingBotJoins = [];
-let lastBotTickAt = 0;
+gameSetup(() => {
+  game.botWorker = null;
+  game.botWorkerBusy = false;
+  game.botWorkerConfig = '';
+  // Whether the worker has built its route graph (`prepare`), and the bots
+  // waiting to join until it has: a bot that joined first would stand where it
+  // spawned for as long as the build takes, seconds on a big map.
+  game.botWorkerReady = false;
+  game.pendingBotJoins = [];
+  game.lastBotTickAt = 0;
+});
 
 function startBotWorker() {
-  if (botWorker) return botWorker;
+  if (game.botWorker) return game.botWorker;
   const worker = new Worker(path.join(__dirname, 'server', 'bot-worker.cjs'));
-  botWorker = worker;
-  botWorkerBusy = false;
-  botWorkerConfig = '';
-  lastBotTickAt = 0;
-  worker.on('message', (message) => {
-    if (worker !== botWorker) return;
+  game.botWorker = worker;
+  game.botWorkerBusy = false;
+  game.botWorkerConfig = '';
+  game.lastBotTickAt = 0;
+  // The game that started this worker; its replies are that game's work.
+  const owner = currentGame();
+  worker.on('message', (message) => withGame(owner, () => onBotWorkerMessage(message)));
+  const onBotWorkerMessage = (message) => {
+    if (worker !== game.botWorker) return;
     if (message.type === 'results') {
-      botWorkerBusy = false;
+      game.botWorkerBusy = false;
       applyBotResults(message.bots);
     } else if (message.type === 'ready') {
-      botWorkerReady = true;
+      game.botWorkerReady = true;
       log(`[BOT] routes ready in ${(message.ms / 1000).toFixed(1)}s`);
-      for (const join of pendingBotJoins.splice(0)) join();
+      for (const join of game.pendingBotJoins.splice(0)) join();
     } else if (message.type === 'error') {
-      const bot = message.id === null ? null : bots.get(message.id);
+      const bot = message.id === null ? null : game.bots.get(message.id);
       logError(`[BOT] ${bot ? `"${bot.player.name}" ` : ''}${message.message}`);
     }
-  });
+  };
   // A worker that dies takes every pilot's memory with it: a fresh one picks
   // the same bots up where the server last put them.
-  worker.on('error', (error) => logError('[BOT] worker failed:', error));
-  worker.on('exit', (code) => {
-    if (worker !== botWorker) return;
-    botWorker = null;
-    if (bots.size === 0) return;
+  worker.on('error', (error) => withGame(owner, () => logError('[BOT] worker failed:', error)));
+  worker.on('exit', (code) => withGame(owner, () => {
+    if (worker !== game.botWorker) return;
+    game.botWorker = null;
+    if (game.bots.size === 0) return;
     log(`[BOT] worker stopped (${code}); restarting it`);
     startBotWorker();
-    bots.forEach((bot) => botWorker.postMessage({ type: 'add', id: bot.player.id, pilotId: bot.pilotId }));
-  });
+    game.bots.forEach((bot) => game.botWorker.postMessage({ type: 'add', id: bot.player.id, pilotId: bot.pilotId }));
+  }));
   worker.postMessage({
     type: 'world',
     world: {
-      obstacles: OBSTACLES,
-      mapSize: GAME_CONFIG.MAP_SIZE,
-      noWalls: mapNoWalls,
-      wallHeight: GAME_CONFIG.WALL_HEIGHT,
-      waterLevel: mapWaterLevel && mapWaterLevel.height > 0 ? mapWaterLevel.height : null,
-      flagHeight: FLAG_HEIGHT,
-      teleporterLinks: TELEPORTER_GRAPH.links,
+      obstacles: game.OBSTACLES,
+      mapSize: game.GAME_CONFIG.MAP_SIZE,
+      noWalls: game.mapNoWalls,
+      wallHeight: game.GAME_CONFIG.WALL_HEIGHT,
+      waterLevel: game.mapWaterLevel && game.mapWaterLevel.height > 0 ? game.mapWaterLevel.height : null,
+      flagHeight: game.FLAG_HEIGHT,
+      teleporterLinks: game.TELEPORTER_GRAPH.links,
       // The zones a client's world carries, as `buildWorldFile` writes them.
-      ...clientZones(MAP_ZONES),
+      ...clientZones(game.MAP_ZONES),
     },
   });
-  botWorkerReady = false;
+  game.botWorkerReady = false;
   syncBotWorkerConfig();
   worker.postMessage({ type: 'prepare' });
   log('[BOT] worker started');
@@ -19660,19 +20021,19 @@ function startBotWorker() {
 }
 
 function stopBotWorker() {
-  if (!botWorker) return;
-  const worker = botWorker;
-  botWorker = null;
+  if (!game.botWorker) return;
+  const worker = game.botWorker;
+  game.botWorker = null;
   worker.terminate();
   log('[BOT] worker stopped: no bots');
 }
 
 // The config, when it has moved since the worker last heard it.
 function syncBotWorkerConfig() {
-  const json = JSON.stringify(GAME_CONFIG);
-  if (json === botWorkerConfig) return;
-  botWorkerConfig = json;
-  botWorker.postMessage({ type: 'config', config: GAME_CONFIG });
+  const json = JSON.stringify(game.GAME_CONFIG);
+  if (json === game.botWorkerConfig) return;
+  game.botWorkerConfig = json;
+  game.botWorker.postMessage({ type: 'config', config: game.GAME_CONFIG });
 }
 
 // What every bot sees alike, as much of the game as a client would see: a
@@ -19681,7 +20042,7 @@ function syncBotWorkerConfig() {
 // own shots out in the worker.
 function botSharedView(now) {
   const others = [];
-  for (const other of players.values()) {
+  for (const other of game.players.values()) {
     if (!other.joined || isObserverTeam(other.team)) continue;
     const flag = getPlayerFlag(other.id);
     const position = other.getExtrapolatedPosition(now);
@@ -19707,7 +20068,7 @@ function botSharedView(now) {
   // Every shot in the air by id, beams and waves too: what a player counts a
   // flag's shots by.
   const fired = [];
-  for (const [id, proj] of projectiles) {
+  for (const [id, proj] of game.projectiles) {
     fired.push({ id, ownerId: proj.playerId });
     if (proj.beam || proj.shockwave) continue;
     const owner = getPlayerFlag(proj.playerId);
@@ -19730,7 +20091,7 @@ function botSharedView(now) {
   }
   let teamFlags = false;
   const viewFlags = [];
-  for (const flag of flags) {
+  for (const flag of game.flags) {
     if (flag.status === FLAG_STATUS.NO_EXIST) continue;
     const state = getFlagState(flag, now);
     const team = getFlagTeamIndex(flag.type);
@@ -19753,34 +20114,34 @@ function botSharedView(now) {
     players: others,
     shots,
     fired,
-    kills: botKillFeed,
+    kills: game.botKillFeed,
     flags: viewFlags,
-    teamsAllowed: TEAMS_ALLOWED,
+    teamsAllowed: game.TEAMS_ALLOWED,
     // Each team's score, wins less losses, by team name.
-    teamScores: Object.fromEntries([...teamScores].map(([team, score]) => [team, score.wins - score.losses])),
+    teamScores: Object.fromEntries([...game.teamScores].map(([team, score]) => [team, score.wins - score.losses])),
     world: {
-      allowJumping: GAME_CONFIG.ALLOW_JUMPING === true,
+      allowJumping: game.GAME_CONFIG.ALLOW_JUMPING === true,
       teamFlags,
-      waterLevel: mapWaterLevel && mapWaterLevel.height > 0 ? mapWaterLevel.height : null,
-      shotSpeed: GAME_CONFIG.SHOT_SPEED,
-      maxShots: normalizeShotSlotCount(GAME_CONFIG.SHOT_MAX_ACTIVE),
+      waterLevel: game.mapWaterLevel && game.mapWaterLevel.height > 0 ? game.mapWaterLevel.height : null,
+      shotSpeed: game.GAME_CONFIG.SHOT_SPEED,
+      maxShots: normalizeShotSlotCount(game.GAME_CONFIG.SHOT_MAX_ACTIVE),
       tankHeight: TANK.height,
       tankLength: TANK.halfLength * 2,
-      tankAngVel: GAME_CONFIG.TANK_ROTATION_SPEED,
-      tankSpeed: GAME_CONFIG.TANK_SPEED,
-      shakeTimeout: shakeTimeoutSeconds(FLAG_SHAKE_TIMEOUT),
-      shakeWins: FLAG_SHAKE_WINS,
-      antidoteFlags: ANTIDOTE_FLAGS,
-      jumpVelocity: GAME_CONFIG.JUMP_VELOCITY,
-      jumpFlagVelocity: GAME_CONFIG.JUMP_FLAG_VELOCITY,
-      gravity: GAME_CONFIG.GRAVITY,
+      tankAngVel: game.GAME_CONFIG.TANK_ROTATION_SPEED,
+      tankSpeed: game.GAME_CONFIG.TANK_SPEED,
+      shakeTimeout: shakeTimeoutSeconds(game.FLAG_SHAKE_TIMEOUT),
+      shakeWins: game.FLAG_SHAKE_WINS,
+      antidoteFlags: game.ANTIDOTE_FLAGS,
+      jumpVelocity: game.GAME_CONFIG.JUMP_VELOCITY,
+      jumpFlagVelocity: game.GAME_CONFIG.JUMP_FLAG_VELOCITY,
+      gravity: game.GAME_CONFIG.GRAVITY,
       // `_shotsNeedFlag`: any flag is a weapon, Useless included.
-      shotsNeedFlag: GAME_CONFIG.SHOTS_NEED_FLAG === true,
+      shotsNeedFlag: game.GAME_CONFIG.SHOTS_NEED_FLAG === true,
       lockOnAngle: getFlagTuning().lockOnAngle,
-      shotLimits: Object.fromEntries(SHOT_LIMITS),
-      mapSize: GAME_CONFIG.MAP_SIZE,
+      shotLimits: Object.fromEntries(game.SHOT_LIMITS),
+      mapSize: game.GAME_CONFIG.MAP_SIZE,
       shockOutRadius: getShotEffects('SW').shockOutRadius,
-      noTeamKills: NO_TEAM_KILLS,
+      noTeamKills: game.NO_TEAM_KILLS,
     },
   };
 }
@@ -19791,7 +20152,7 @@ function botOwnView(bot, now) {
   const me = bot.player;
   const myFlag = getPlayerFlag(me.id);
   const myType = myFlag?.type ?? null;
-  const maxShots = normalizeShotSlotCount(GAME_CONFIG.SHOT_MAX_ACTIVE);
+  const maxShots = normalizeShotSlotCount(game.GAME_CONFIG.SHOT_MAX_ACTIVE);
   return {
     id: me.id,
     state: {
@@ -19816,10 +20177,10 @@ function botOwnView(bot, now) {
       team: me.team,
       score: (me.wins || 0) - (me.losses || 0),
       zoned: isZoned(myType, myFlag?.zoned === true),
-      shotSpeed: GAME_CONFIG.SHOT_SPEED * getShotEffects(myType).velocityFactor,
-      shotLifetime: getWorldReloadSeconds(GAME_CONFIG) * getShotEffects(myType).lifeFactor,
-      ricochet: shotRicochets(myType, GAME_CONFIG.ALL_SHOTS_RICOCHET),
-      canFire: findFreeShotSlot(me.shotSlotFreeAt, maxShots, now) >= 0 && (!GAME_CONFIG.SHOTS_NEED_FLAG || Boolean(myFlag)),
+      shotSpeed: game.GAME_CONFIG.SHOT_SPEED * getShotEffects(myType).velocityFactor,
+      shotLifetime: getWorldReloadSeconds(game.GAME_CONFIG) * getShotEffects(myType).lifeFactor,
+      ricochet: shotRicochets(myType, game.GAME_CONFIG.ALL_SHOTS_RICOCHET),
+      canFire: findFreeShotSlot(me.shotSlotFreeAt, maxShots, now) >= 0 && (!game.GAME_CONFIG.SHOTS_NEED_FLAG || Boolean(myFlag)),
       freeShots: countFreeShotSlots(me.shotSlotFreeAt, maxShots, now),
       // Whom its missiles steer at, as its Identify last locked.
       lockTargetId: getLockTarget(me.id)?.id ?? null,
@@ -19829,15 +20190,15 @@ function botOwnView(bot, now) {
 
 function botIdentifiedFlag(me, myType) {
   if (myType !== 'ID' || !me.alive || me.paused) return null;
-  const closest = findNearestGroundFlag(flags, me.x, me.y, me.z, getFlagTuning().identifyRange);
+  const closest = findNearestGroundFlag(game.flags, me.x, me.y, me.z, getFlagTuning().identifyRange);
   return closest ? { index: closest.index, type: closest.type } : null;
 }
 
 // The bot a watcher follows, whose whole plan comes back with the tick.
 function followedBotId() {
-  for (const player of players.values()) {
+  for (const player of game.players.values()) {
     if (player.watchBotFollow === null || player.watchBotFollow === undefined) continue;
-    const bot = [...bots.values()].find((candidate) => String(candidate.player.id) === player.watchBotFollow);
+    const bot = [...game.bots.values()].find((candidate) => String(candidate.player.id) === player.watchBotFollow);
     if (bot) return bot.player.id;
   }
   return null;
@@ -19848,7 +20209,7 @@ function followedBotId() {
 function applyBotResults(results) {
   const now = Date.now();
   for (const result of results) {
-    const bot = bots.get(result.id);
+    const bot = game.bots.get(result.id);
     if (!bot) continue;
     try {
       for (const message of result.pre) bot.socket.say(message);
@@ -19876,8 +20237,8 @@ function botCheckEnvironment(bot, self) {
     self,
     myTeam: getTeamColorIndex(me.team),
     carriedType: getPlayerFlag(me.id)?.type ?? null,
-    flags,
-    baseTeamAt: (x, y, z) => getBaseTeamAtPoint(OBSTACLES, x, y, z),
+    flags: game.flags,
+    baseTeamAt: (x, y, z) => getBaseTeamAtPoint(game.OBSTACLES, x, y, z),
   });
   if (!ask) return;
   bot.lastGrabAt = now;
@@ -19897,18 +20258,18 @@ const BZFLAG_CLIENT_PLAYER_SLOTS = 216;
 // that comes back -- the fill takes bots from the biggest team, not from the
 // top, so the highest free slot need not be the one it emptied.
 function getBotPlayerNumber(pilotName) {
-  const taken = new Set([...players.values()].map((other) => other.playerNumber));
-  for (const number of reservedPlayerNumbers) taken.add(number);
+  const taken = new Set([...game.players.values()].map((other) => other.playerNumber));
+  for (const number of game.reservedPlayerNumbers) taken.add(number);
   let highest = null;
-  for (let number = Math.min(MAX_TOTAL_PLAYERS, BZFLAG_CLIENT_PLAYER_SLOTS) - 1; number >= 0; number--) {
+  for (let number = Math.min(game.MAX_TOTAL_PLAYERS, BZFLAG_CLIENT_PLAYER_SLOTS) - 1; number >= 0; number--) {
     if (taken.has(number)) continue;
-    if (savedScores.get(`${pilotName}${number}`.toLowerCase())?.serverBot) return number;
+    if (game.savedScores.get(`${pilotName}${number}`.toLowerCase())?.serverBot) return number;
     if (highest === null) highest = number;
   }
   return highest;
 }
 
-function addBot(pilotId = botFillPilot, team = PLAYER_TEAM.AUTOMATIC, { auto = false } = {}) {
+function addBot(pilotId = game.botFillPilot, team = PLAYER_TEAM.AUTOMATIC, { auto = false } = {}) {
   const entry = findAutopilot(pilotId);
   if (!entry) return { error: `no pilot "${pilotId}"` };
   if (botsDisabled()) return { error: 'bots are disabled on this server (-disableBots)' };
@@ -19917,15 +20278,15 @@ function addBot(pilotId = botFillPilot, team = PLAYER_TEAM.AUTOMATIC, { auto = f
   const socket = createBotSocket();
   socket.reservedPlayerNumber = number;
   acceptConnection(socket, BOT_FAKE_REQUEST);
-  const player = [...players.values()].find((candidate) => candidate.ws === socket);
+  const player = [...game.players.values()].find((candidate) => candidate.ws === socket);
   if (!player) return { error: 'the bot could not connect' };
   player.clientVersion = `${BZO_APP_VERSION} bot, ${entry.name}`;
   player.serverBot = true;
   // Named for its slot; a person already called that leaves the bot a counted
   // name instead, which keeps no record.
   let name = `${entry.name}${player.playerNumber}`;
-  while ([...players.values()].some((other) => other !== player && other.name === name)) {
-    name = `${entry.name}${player.playerNumber}-${nextBotNumber++}`;
+  while ([...game.players.values()].some((other) => other !== player && other.name === name)) {
+    name = `${entry.name}${player.playerNumber}-${game.nextBotNumber++}`;
   }
   const bot = {
     player,
@@ -19939,10 +20300,10 @@ function addBot(pilotId = botFillPilot, team = PLAYER_TEAM.AUTOMATIC, { auto = f
   };
   bot.lastOut = null;
   startBotWorker().postMessage({ type: 'add', id: player.id, pilotId: entry.id });
-  bots.set(player.id, bot);
+  game.bots.set(player.id, bot);
   // Into the game once its pilot can plan a route, not before.
   const join = () => {
-    if (bots.get(player.id) !== bot) return;
+    if (game.bots.get(player.id) !== bot) return;
     socket.say({
       type: 'joinGame', name, team, tankModel: botTankModel(), motto: entry.name, bot: true,
     });
@@ -19950,8 +20311,8 @@ function addBot(pilotId = botFillPilot, team = PLAYER_TEAM.AUTOMATIC, { auto = f
     bot.reportedWins = player.wins;
     bot.reportedLosses = player.losses;
   };
-  if (botWorkerReady) join();
-  else pendingBotJoins.push(join);
+  if (game.botWorkerReady) join();
+  else game.pendingBotJoins.push(join);
   return { bot };
 }
 
@@ -19967,7 +20328,7 @@ function reportBot(bot, report, stats) {
   bot.reportedTks = bot.player.tks || 0;
   // The pilot names the foes it went after by id; the log, by name.
   const named = report.replace(/#(\d+)\b/g, (whole, id) => {
-    const foe = players.get(Number(id));
+    const foe = game.players.get(Number(id));
     return foe ? `"${foe.name}"` : whole;
   });
   log(`[BOT] "${bot.player.name}" ${named}; kills ${kills}, deaths ${deaths}`);
@@ -19989,7 +20350,7 @@ function tallyBot(pilotId, counts) {
       botStats = {};
     }
   }
-  const key = `${SERVER_VERSION} ${pilotId} ${path.basename(MAP_SOURCE || 'random')}`;
+  const key = `${SERVER_VERSION} ${pilotId} ${path.basename(game.MAP_SOURCE || 'random')}`;
   const tally = botStats[key] || (botStats[key] = {});
   for (const [name, value] of Object.entries(counts)) {
     if (Number.isFinite(value)) tally[name] = (tally[name] || 0) + value;
@@ -20005,28 +20366,54 @@ function tallyBot(pilotId, counts) {
 }
 
 function removeBot(bot) {
-  bots.delete(bot.player.id);
+  game.bots.delete(bot.player.id);
   bot.socket.close();
-  botWorker?.postMessage({ type: 'remove', id: bot.player.id });
-  if (bots.size === 0) stopBotWorker();
+  game.botWorker?.postMessage({ type: 'remove', id: bot.player.id });
+  if (game.bots.size === 0) stopBotWorker();
 }
 
 // People playing, by the measure the fill counts: joined, on a team, and not a
 // bot. An observer watches the bots rather than taking one's place.
 function countRealPlayers() {
   let count = 0;
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (isRealPlayer(player) && player.joined && !isObserverTeam(player.team)) count++;
   });
   return count;
 }
 
+// Fill bots are for people: there are none until somebody joins, as a player
+// or an observer, and they leave `BOT_EMPTY_GRACE_MS` after the last person
+// does, their worker and its routes with them. A bot joins once its worker
+// has built its routes. A bzo's own visit to check or fetch the world
+// (`bzo-list`, `bzo-view`, server/remote-world-import.cjs) is nobody.
+const BOT_EMPTY_GRACE_MS = 30 * 1000;
+const BZO_VISITOR_VERSION = /-bzo-(list|view)$/;
+gameSetup(() => { game.botsEmptySince = 0; });
+function fillWanted(now = Date.now()) {
+  for (const player of game.players.values()) {
+    if (isRealPlayer(player) && player.joined && !(player.native && BZO_VISITOR_VERSION.test(player.clientVersion || ''))) {
+      game.botsEmptySince = null;
+      return true;
+    }
+  }
+  if (game.botsEmptySince === null) {
+    game.botsEmptySince = now;
+    setTimeout(scheduleBotReconcile, BOT_EMPTY_GRACE_MS + 100).unref?.();
+  }
+  if (now - game.botsEmptySince < BOT_EMPTY_GRACE_MS) return true;
+  // Empty: the next people start from the configured fill (`/bots`).
+  game.botFillWanted = null;
+  return false;
+}
+
 function reconcileBots() {
   if (!AUTOPILOT_MODULE || botsDisabled()) return;
-  const autoBots = [...bots.values()].filter((bot) => bot.auto);
-  let change = planBotFill({ fill: botFill, humans: countRealPlayers(), bots: autoBots.length });
+  const autoBots = [...game.bots.values()].filter((bot) => bot.auto);
+  const fill = fillWanted() ? (game.botFillWanted ?? game.botFill) : 0;
+  let change = planBotFill({ fill, humans: countRealPlayers(), bots: autoBots.length });
   while (change > 0) {
-    const { error } = addBot(botFillPilot, PLAYER_TEAM.AUTOMATIC, { auto: true });
+    const { error } = addBot(game.botFillPilot, PLAYER_TEAM.AUTOMATIC, { auto: true });
     if (error) {
       log(`[BOT] fill could not add a bot: ${error}`);
       return;
@@ -20035,12 +20422,12 @@ function reconcileBots() {
   }
   while (change < 0) {
     const teamSizes = new Map();
-    players.forEach((player) => {
+    game.players.forEach((player) => {
       if (player.joined && !isObserverTeam(player.team)) {
         teamSizes.set(player.team, (teamSizes.get(player.team) || 0) + 1);
       }
     });
-    const candidates = [...bots.values()].filter((bot) => bot.auto)
+    const candidates = [...game.bots.values()].filter((bot) => bot.auto)
       .map((bot) => ({ bot, team: bot.player.team, slot: bot.player.playerNumber }));
     const chosen = pickBotToRemove(candidates, teamSizes);
     if (!chosen) return;
@@ -20051,12 +20438,12 @@ function reconcileBots() {
 
 // Joins and parts arrive from inside the handlers that cause them, so the
 // roster is settled before anything is added or taken away.
-let botReconcileQueued = false;
+gameSetup(() => { game.botReconcileQueued = false; });
 function scheduleBotReconcile() {
-  if (botReconcileQueued) return;
-  botReconcileQueued = true;
+  if (game.botReconcileQueued) return;
+  game.botReconcileQueued = true;
   setTimeout(() => {
-    botReconcileQueued = false;
+    game.botReconcileQueued = false;
     reconcileBots();
   }, 0);
 }
@@ -20066,7 +20453,7 @@ function scheduleBotReconcile() {
 // dialog. A visitor's tab in the background (`pageVisible`) doesn't count,
 // so a page left open somewhere doesn't keep the bots hunting.
 function hasRealConnection() {
-  for (const player of players.values()) {
+  for (const player of game.players.values()) {
     if (isRealPlayer(player) && (player.joined || !player.pageHidden)) return true;
   }
   return false;
@@ -20077,75 +20464,77 @@ function handlePageVisible(player, ws, message) {
   player.pageHidden = message.visible === false;
 }
 
-setInterval(() => {
-  if (bots.size === 0) return;
-  const idle = botsPaused || !hasRealConnection();
-  if (!botWorker) return;
-  if (idle !== botsIdle) {
-    botsIdle = idle;
-    log(`[BOT] ${idle ? (botsPaused ? 'idle: paused' : 'idle: nobody connected') : 'awake'}`);
-    lastBotHeartbeatAt = 0;
-  }
-  // Paused with somebody watching, a bot is still moved by the world --
-  // carried by a physics driver, dropped by gravity -- with no control of its
-  // own, at the full tick so the ride is smooth.
-  if (botsPaused && !botWorkerBusy) {
+gameSetup(() => {
+  gameInterval(() => {
+    if (game.bots.size === 0) return;
+    const idle = game.botsPaused || !hasRealConnection();
+    if (!game.botWorker) return;
+    if (idle !== game.botsIdle) {
+      game.botsIdle = idle;
+      log(`[BOT] ${idle ? (game.botsPaused ? 'idle: paused' : 'idle: nobody connected') : 'awake'}`);
+      game.lastBotHeartbeatAt = 0;
+    }
+    // Paused with somebody watching, a bot is still moved by the world --
+    // carried by a physics driver, dropped by gravity -- with no control of its
+    // own, at the full tick so the ride is smooth.
+    if (game.botsPaused && !game.botWorkerBusy) {
+      const now = Date.now();
+      const dt = game.lastBotTickAt ? Math.min((now - game.lastBotTickAt) / 1000, BOT_MAX_TICK_SECONDS) : BOT_TICK_SECONDS;
+      game.lastBotTickAt = now;
+      syncBotWorkerConfig();
+      game.botWorkerBusy = true;
+      game.botWorker.postMessage({
+        type: 'idle',
+        dt,
+        shared: botSharedView(now),
+        bots: [...game.bots.values()].map((bot) => botOwnView(bot, now)),
+      });
+      return;
+    }
+    if (game.botsPaused) return;
+    // Idle with nobody connected, a bot only stands still and says so once a
+    // second, as a client's heartbeat, so the server does not take it for one
+    // that stopped responding.
+    if (idle) {
+      const now = Date.now();
+      if (game.botWorkerBusy || now - game.lastBotHeartbeatAt < BOT_HEARTBEAT_MS) return;
+      game.lastBotHeartbeatAt = now;
+      game.lastBotTickAt = 0;
+      game.botWorkerBusy = true;
+      syncBotWorkerConfig();
+      game.botWorker.postMessage({ type: 'halt', bots: [...game.bots.values()].map((bot) => botOwnView(bot, now)) });
+      return;
+    }
+    // One tick in flight at a time. A tick the worker is still thinking about
+    // is not queued behind: the next one carries the time that went by, so a
+    // slow plan costs a bot a late move rather than a slow tank.
+    if (game.botWorkerBusy) return;
     const now = Date.now();
-    const dt = lastBotTickAt ? Math.min((now - lastBotTickAt) / 1000, BOT_MAX_TICK_SECONDS) : BOT_TICK_SECONDS;
-    lastBotTickAt = now;
+    const dt = game.lastBotTickAt ? Math.min((now - game.lastBotTickAt) / 1000, BOT_MAX_TICK_SECONDS) : BOT_TICK_SECONDS;
+    game.lastBotTickAt = now;
     syncBotWorkerConfig();
-    botWorkerBusy = true;
-    botWorker.postMessage({
-      type: 'idle',
+    game.botWorkerBusy = true;
+    game.botWorker.postMessage({
+      type: 'tick',
       dt,
       shared: botSharedView(now),
-      bots: [...bots.values()].map((bot) => botOwnView(bot, now)),
+      bots: [...game.bots.values()].map((bot) => botOwnView(bot, now)),
+      followId: followedBotId(),
     });
-    return;
-  }
-  if (botsPaused) return;
-  // Idle with nobody connected, a bot only stands still and says so once a
-  // second, as a client's heartbeat, so the server does not take it for one
-  // that stopped responding.
-  if (idle) {
-    const now = Date.now();
-    if (botWorkerBusy || now - lastBotHeartbeatAt < BOT_HEARTBEAT_MS) return;
-    lastBotHeartbeatAt = now;
-    lastBotTickAt = 0;
-    botWorkerBusy = true;
-    syncBotWorkerConfig();
-    botWorker.postMessage({ type: 'halt', bots: [...bots.values()].map((bot) => botOwnView(bot, now)) });
-    return;
-  }
-  // One tick in flight at a time. A tick the worker is still thinking about
-  // is not queued behind: the next one carries the time that went by, so a
-  // slow plan costs a bot a late move rather than a slow tank.
-  if (botWorkerBusy) return;
-  const now = Date.now();
-  const dt = lastBotTickAt ? Math.min((now - lastBotTickAt) / 1000, BOT_MAX_TICK_SECONDS) : BOT_TICK_SECONDS;
-  lastBotTickAt = now;
-  syncBotWorkerConfig();
-  botWorkerBusy = true;
-  botWorker.postMessage({
-    type: 'tick',
-    dt,
-    shared: botSharedView(now),
-    bots: [...bots.values()].map((bot) => botOwnView(bot, now)),
-    followId: followedBotId(),
-  });
-}, BOT_TICK_SECONDS * 1000);
+  }, BOT_TICK_SECONDS * 1000);
+});
 
 // What each server bot is doing and at whom, twice a second, to the clients
 // that asked (`watchBots`) -- their debug labels show it on the bot's name.
 const BOT_INTENT_INTERVAL_MS = 500;
-let lastBotIntentsAt = 0;
+gameSetup(() => { game.lastBotIntentsAt = 0; });
 function broadcastBotIntents(now) {
-  if (now - lastBotIntentsAt < BOT_INTENT_INTERVAL_MS) return;
-  lastBotIntentsAt = now;
-  const watchers = [...players.values()]
+  if (now - game.lastBotIntentsAt < BOT_INTENT_INTERVAL_MS) return;
+  game.lastBotIntentsAt = now;
+  const watchers = [...game.players.values()]
     .filter((p) => (p.watchBots || p.watchBotFollow) && p.ws?.readyState === 1);
   if (watchers.length === 0) return;
-  const summary = [...bots.values()].map((bot) => ({
+  const summary = [...game.bots.values()].map((bot) => ({
     id: bot.player.id,
     mode: bot.lastOut?.mode ?? null,
     reason: bot.lastOut?.reason ?? null,
@@ -20156,7 +20545,7 @@ function broadcastBotIntents(now) {
     // A watcher following a bot gets its whole plan too: route, target,
     // landing and the shot it chose, as its own autopilot's overlay draws.
     const followed = watcher.watchBotFollow !== null && watcher.watchBotFollow !== undefined
-      ? [...bots.values()].find((bot) => String(bot.player.id) === watcher.watchBotFollow) : null;
+      ? [...game.bots.values()].find((bot) => String(bot.player.id) === watcher.watchBotFollow) : null;
     if (!followed?.lastOut?.intent) {
       watcher.ws.send(plain);
       continue;
@@ -20169,18 +20558,67 @@ function broadcastBotIntents(now) {
   }
 }
 
-import('./public/js/autopilot.mjs').then((module) => {
-  AUTOPILOT_MODULE = module;
-  botFillPilot = botFillPilot ?? module.DEFAULT_PILOT;
-  if (botFill > 0) log(`[BOT] fill ${botFill} with ${botFillPilot}`);
-  scheduleBotReconcile();
-}).catch((err) => logError(`[BOT] pilots did not load: ${err.message}`));
+gameSetup(() => {
+  import('./public/js/autopilot.mjs').then((module) => {
+    AUTOPILOT_MODULE = module;
+    game.botFillPilot = game.botFillPilot ?? module.DEFAULT_PILOT;
+    if (game.botFill > 0) log(`[BOT] fill ${game.botFill} with ${game.botFillPilot}`);
+    scheduleBotReconcile();
+  }).catch((err) => logError(`[BOT] pilots did not load: ${err.message}`));
+});
 
 function describeBots() {
-  const list = [...bots.values()].map((bot) => `${bot.player.name} (${bot.pilotId}${bot.auto ? ', fill' : ''})`);
-  return `fill ${botFill} with ${botFillPilot}; ${list.length ? list.join(', ') : 'no bots'}`
-    + (botsPaused ? '; paused' : (botsIdle ? '; idle' : ''));
+  const list = [...game.bots.values()].map((bot) => `${bot.player.name} (${bot.pilotId}${bot.auto ? ', fill' : ''})`);
+  return `fill ${game.botFill} with ${game.botFillPilot}; ${list.length ? list.join(', ') : 'no bots'}`
+    + (game.botsPaused ? '; paused' : (game.botsIdle ? '; idle' : ''));
 }
+
+// `/bots`: how many places the fill bots keep, for the people playing,
+// within the operator's `bots.fill`. Alone, a player sets it; with others it
+// is a `bots` poll, which only needs one other voter. Back to `bots.fill` once
+// the game is empty.
+const BOTS_POLL_VOTES_REQUIRED = 1;
+gameSetup(() => { game.botFillWanted = null; });
+function parseBotsCount(text) {
+  const word = String(text || '').trim().toLowerCase();
+  const count = word === 'on' ? game.botFill : word === 'off' ? 0 : (/^\d+$/.test(word) ? Number(word) : NaN);
+  return Number.isInteger(count) && count >= 0 && count <= game.botFill ? count : null;
+}
+function setBotFillWanted(count) {
+  game.botFillWanted = count === game.botFill ? null : count;
+  log(`[BOT] fill ${count} for the players here`);
+  scheduleBotReconcile();
+}
+defineCommand('/bots', COMMAND_TIER.OPEN,
+  '[count|on|off] - show or change how many places bots fill',
+  (player, args) => {
+    const current = game.botFillWanted ?? game.botFill;
+    if (game.botFill === 0 || botsDisabled()) {
+      replyToPlayer(player, 'There are no bots on this server.');
+      return;
+    }
+    if (!args.trim()) {
+      replyToPlayer(player, 'Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it.', { count: current, limit: game.botFill });
+      return;
+    }
+    const count = parseBotsCount(args);
+    if (count === null) {
+      replyToPlayer(player, 'Usage: /bots <0-{limit}|on|off>', { limit: game.botFill });
+      return;
+    }
+    if (count === current) {
+      replyToPlayer(player, 'Bots already fill {count} places.', { count });
+      return;
+    }
+    const others = [...game.players.values()]
+      .filter((other) => other !== player && isRealPlayer(other) && other.joined);
+    if (others.length === 0) {
+      setBotFillWanted(count);
+      announceToAll(localized('{player} set bots to fill {count} places.', { player: player.name, count }));
+      return;
+    }
+    SERVER_COMMANDS.get('/poll').run(player, `bots ${count}`);
+  });
 
 defineCommand('/bot', COMMAND_TIER.OPERATOR,
   '[fill <n> [pilot] | add [pilot] [team] [count] | remove <name|all> | pause | resume] - server-run bots',
@@ -20197,9 +20635,9 @@ defineCommand('/bot', COMMAND_TIER.OPERATOR,
     }
     if (verb === 'fill') {
       const count = Number(rest[0]);
-      if (!Number.isInteger(count) || count < 0 || count > MAX_REAL_PLAYERS) {
+      if (!Number.isInteger(count) || count < 0 || count > game.MAX_REAL_PLAYERS) {
         // TRANSLATORS: a command's syntax; keep it as it is
-        replyToPlayer(player, 'Usage: /bot fill <0-{max}> [{pilots}]', { max: MAX_REAL_PLAYERS, pilots });
+        replyToPlayer(player, 'Usage: /bot fill <0-{max}> [{pilots}]', { max: game.MAX_REAL_PLAYERS, pilots });
         return;
       }
       if (rest[1] && !findAutopilot(rest[1].toLowerCase())) {
@@ -20215,14 +20653,14 @@ defineCommand('/bot', COMMAND_TIER.OPERATOR,
       return;
     }
     if (verb === 'add') {
-      let pilotId = botFillPilot;
+      let pilotId = game.botFillPilot;
       let team = PLAYER_TEAM.AUTOMATIC;
       let count = 1;
       for (const word of rest) {
         const lower = word.toLowerCase();
         if (findAutopilot(lower)) pilotId = lower;
         else if (PLAYER_TEAMS.includes(lower) && !isObserverTeam(lower)) team = lower;
-        else if (/^\d+$/.test(word)) count = Math.min(Number(word), MAX_REAL_PLAYERS);
+        else if (/^\d+$/.test(word)) count = Math.min(Number(word), game.MAX_REAL_PLAYERS);
         else {
           // TRANSLATORS: a command's syntax; keep /bot add as it is
           replyToPlayer(player, 'Usage: /bot add [{pilots}] [team] [count]', { pilots });
@@ -20242,8 +20680,8 @@ defineCommand('/bot', COMMAND_TIER.OPERATOR,
     }
     if (verb === 'pause' || verb === 'resume') {
       const paused = verb === 'pause';
-      if (paused !== botsPaused) {
-        botsPaused = paused;
+      if (paused !== game.botsPaused) {
+        game.botsPaused = paused;
         broadcastAll({ type: 'botsPaused', paused });
         announceToAll(paused
           ? localized('{player} paused the bots and autopilots', { player: player.name })
@@ -20256,15 +20694,15 @@ defineCommand('/bot', COMMAND_TIER.OPERATOR,
     if (verb === 'remove') {
       const target = rest.join(' ');
       const chosen = target === 'all'
-        ? [...bots.values()]
-        : [...bots.values()].filter((bot) => bot.player.name === target);
+        ? [...game.bots.values()]
+        : [...game.bots.values()].filter((bot) => bot.player.name === target);
       if (!target || chosen.length === 0) {
         replyToPlayer(player, 'Usage: /bot remove <name|all>');
         return;
       }
       // A removed fill bot would only come straight back, so `all` empties the
       // fill too.
-      if (target === 'all' && botFill > 0) applyServerConfigChanges({ botFill: 0 }, `"${player.name}" via /bot`);
+      if (target === 'all' && game.botFill > 0) applyServerConfigChanges({ botFill: 0 }, `"${player.name}" via /bot`);
       chosen.forEach(removeBot);
       log(`[CMD] "${player.name}" removed ${chosen.length} bot(s)`);
       replyToPlayer(player, describeBots());
@@ -20297,7 +20735,7 @@ function reportListServerShutdown(signal) {
   reportToListServer('shutdown');
   // Not on a nodemon restart (SIGUSR2): the next process maps the same port
   // again, and a removal still in flight could undo its mapping.
-  void bzflagUpnp?.stop();
+  void game.bzflagUpnp?.stop();
   sayServerIsGoing(localized('Server shutting down'));
   setTimeout(() => process.exit(0), 500);
 }
@@ -20331,8 +20769,8 @@ function bzTeam(team) {
 // sites are hot paths, and with no plugin listening this is one Map lookup.
 // Returns the data the plugins saw, which an allow event is read back from.
 function pluginEvent(type, build) {
-  if (!plugins?.listening(type)) return null;
-  return plugins.callEvents(type, build());
+  if (!game.plugins?.listening(type)) return null;
+  return game.plugins.callEvents(type, build());
 }
 
 function pluginPos(point) {
@@ -20389,19 +20827,19 @@ function pluginRecord(player) {
 function clientBzdb() {
   return {
     _syncLocation: '1',
-    ...Object.fromEntries(pluginBzdbDefaults),
-    ...Object.fromEntries(liveBzdb),
+    ...Object.fromEntries(game.pluginBzdbDefaults),
+    ...Object.fromEntries(game.liveBzdb),
   };
 }
 
 function bzdbValue(name) {
-  return liveBzdb.get(name) ?? worldVariableDefault(name);
+  return game.liveBzdb.get(name) ?? worldVariableDefault(name);
 }
 
 // The blocks of one custom object in the live map's own text
 // (`scanCustomMapObjects`). A generated world has none.
 function customMapObjects(name) {
-  const file = MAP_SOURCE === 'random' ? null : resolveMapFilePath(MAP_SOURCE);
+  const file = game.MAP_SOURCE === 'random' ? null : resolveMapFilePath(game.MAP_SOURCE);
   if (!file) return [];
   try {
     return scanCustomMapObjects(fs.readFileSync(file, 'utf8'), name);
@@ -20422,10 +20860,10 @@ const PLUGIN_API = Object.freeze({
   eFFAGame: 0, eOpenFFAGame: 1, eCTFGame: 2, eRabbitGame: 3,
 
   bz_getCurrentTime: () => Date.now() / 1000,
-  bz_getPlayerIndexList: () => [...players.values()].filter((player) => player.joined)
+  bz_getPlayerIndexList: () => [...game.players.values()].filter((player) => player.joined)
     .map((player) => Number(player.id)),
-  bz_getPlayerCount: () => [...players.values()].filter((player) => player.joined).length,
-  bz_getAdmin: (id) => isAdmin(players.get(String(id))),
+  bz_getPlayerCount: () => [...game.players.values()].filter((player) => player.joined).length,
+  bz_getAdmin: (id) => isAdmin(game.players.get(String(id))),
   // bzo's own: a new game on another map, as the panel starts one -- written
   // to server.json and the server restarted. Upstream's map changers write a
   // file and call bz_shutdown for a wrapper script to start bzfs again.
@@ -20439,28 +20877,28 @@ const PLUGIN_API = Object.freeze({
   // may change until the next restart as upstream's changes clOptions;
   // whether the clock waits for /countdown; whether a match is running,
   // paused or not; and whether a /countdown is counting.
-  bz_getTimeLimit: () => GAME_CONFIG.TIME_LIMIT || 0,
+  bz_getTimeLimit: () => game.GAME_CONFIG.TIME_LIMIT || 0,
   bz_setTimeLimit: (seconds) => {
     if (!(seconds > 0)) return false;
-    GAME_CONFIG.TIME_LIMIT = seconds;
+    game.GAME_CONFIG.TIME_LIMIT = seconds;
     return true;
   },
-  bz_isTimeManualStart: () => Boolean(GAME_CONFIG.TIME_MANUAL_START),
-  bz_isCountDownActive: () => matchClock.active,
-  bz_isCountDownInProgress: () => countdown !== null,
-  bz_isCountDownPaused: () => matchClock.active && matchClock.paused,
+  bz_isTimeManualStart: () => Boolean(game.GAME_CONFIG.TIME_MANUAL_START),
+  bz_isCountDownActive: () => game.matchClock.active,
+  bz_isCountDownInProgress: () => game.countdown !== null,
+  bz_isCountDownPaused: () => game.matchClock.active && game.matchClock.paused,
   bz_getPlayerByIndex: (id) => {
-    const player = players.get(String(id));
+    const player = game.players.get(String(id));
     return player?.joined ? pluginRecord(player) : null;
   },
   // bz_getPlayerBySlotOrCallsign (bzfsAPI.cxx): `#slot` or a callsign.
   bz_getPlayerBySlotOrCallsign: (name) => {
     const target = resolveCommandTarget(String(name ?? ''));
-    return target.id ? pluginRecord(players.get(target.id)) : null;
+    return target.id ? pluginRecord(game.players.get(target.id)) : null;
   },
-  bz_getPlayerCallsign: (id) => players.get(String(id))?.name ?? null,
+  bz_getPlayerCallsign: (id) => game.players.get(String(id))?.name ?? null,
   bz_getPlayerTeam: (id) => {
-    const player = players.get(String(id));
+    const player = game.players.get(String(id));
     return player ? bzTeam(player.team) : -1;
   },
 
@@ -20476,7 +20914,7 @@ const PLUGIN_API = Object.freeze({
       broadcastAll({ ...line, dst: ALL_PLAYERS });
       return true;
     }
-    const player = players.get(String(to));
+    const player = game.players.get(String(to));
     if (!player) return false;
     sendToPlayer(player, { ...line, dst: player.id });
     return true;
@@ -20496,7 +20934,7 @@ const PLUGIN_API = Object.freeze({
     const colorIndex = name ? getTeamColorIndex(name) : null;
     if (colorIndex === null) return false;
     const dst = teamChannel(colorIndex);
-    for (const player of players.values()) {
+    for (const player of game.players.values()) {
       if (player.joined && player.team === name) sendToPlayer(player, { ...line, dst });
     }
     return true;
@@ -20508,37 +20946,37 @@ const PLUGIN_API = Object.freeze({
   // bz_getTeamCount (bzfsAPI.cxx): players on a team, by bz_eTeamType.
   bz_getTeamCount: (team) => {
     const name = BZ_TEAM_ORDER[team];
-    return name ? [...players.values()].filter((player) => player.joined && player.team === name).length : 0;
+    return name ? [...game.players.values()].filter((player) => player.joined && player.team === name).length : 0;
   },
   // bz_killPlayer(playerID, spawnOnBase, killerID = -1): killed by that
   // player, or by the server when there is none, as a world weapon kills.
   bz_killPlayer: (id, spawnOnBase = false, killerID = -1) => {
-    const victim = players.get(String(id));
+    const victim = game.players.get(String(id));
     if (!victim?.joined || !victim.alive) return false;
-    const killer = killerID >= 0 ? players.get(String(killerID)) ?? null : null;
+    const killer = killerID >= 0 ? game.players.get(String(killerID)) ?? null : null;
     if (spawnOnBase) victim.restartOnBase = true;
     killPlayer(victim, killer, DEATH_REASON.SHOT, null, killer ? killer.id : WORLD_WEAPON_PLAYER_ID);
     return true;
   },
   // bzo's own (docs/waypoints.md): the one point a player is to drive to,
   // reached within `radius`, and clearing it.
-  bz_setWaypoint: (id, x, y, z = 0, label = '', radius = 5) => setWaypoint(players.get(String(id)), {
+  bz_setWaypoint: (id, x, y, z = 0, label = '', radius = 5) => setWaypoint(game.players.get(String(id)), {
     x: Number(x), y: Number(y), z: Number(z), label, radius: Number(radius),
   }),
-  bz_clearWaypoint: (id) => setWaypoint(players.get(String(id)), null),
+  bz_clearWaypoint: (id) => setWaypoint(game.players.get(String(id)), null),
   // The flag a player holds, by abbreviation, or null.
   bz_getPlayerFlag: (id) => getPlayerFlag(String(id))?.type ?? null,
   bz_getPlayerFlagID: (id) => getPlayerFlag(String(id))?.index ?? -1,
   // Flags by index, as upstream's FlagInfo table numbers them.
-  bz_getNumFlags: () => flags.length,
-  bz_getFlagName: (index) => flags[index]?.type ?? '',
+  bz_getNumFlags: () => game.flags.length,
+  bz_getFlagName: (index) => game.flags[index]?.type ?? '',
   bz_flagPlayer: (index) => {
-    const owner = flags[index]?.owner;
+    const owner = game.flags[index]?.owner;
     return owner === null || owner === undefined ? -1 : Number(owner);
   },
-  bz_getFlagPosition: (index) => (flags[index] ? pluginPos(flags[index].position) : null),
+  bz_getFlagPosition: (index) => (game.flags[index] ? pluginPos(game.flags[index].position) : null),
   bz_resetFlag: (index) => {
-    const flag = flags[index];
+    const flag = game.flags[index];
     if (!flag) return false;
     resetFlag(flag);
     return true;
@@ -20547,7 +20985,7 @@ const PLUGIN_API = Object.freeze({
   // every flag back to its spawn, or only those nobody holds, and the team
   // flags left alone if asked.
   bz_resetFlags: (onlyUnused, keepTeamFlags = false) => {
-    for (const flag of [...flags]) {
+    for (const flag of [...game.flags]) {
       const held = flag.owner !== null && flag.owner !== undefined;
       if ((!onlyUnused || !held) && (!keepTeamFlags || flag.team === null)) resetFlag(flag);
     }
@@ -20555,7 +20993,7 @@ const PLUGIN_API = Object.freeze({
   // bz_kickUser(playerID, reason, notify) (bzfsAPI.cxx:2277): off the server,
   // telling them and the admins why when `notify`.
   bz_kickUser: (id, reason, notify) => {
-    const victim = players.get(String(id));
+    const victim = game.players.get(String(id));
     if (!victim || reason === null || reason === undefined) return false;
     if (notify) {
       replyToPlayer(victim, 'You have been kicked from the server for: {reason}', { reason: String(reason) });
@@ -20571,7 +21009,7 @@ const PLUGIN_API = Object.freeze({
   // bzo's: words after the title on both lists, '' for none, from the next
   // push to each (`listTitle`).
   bz_setPublicDescriptionSuffix: (text) => {
-    pluginTitleSuffix = String(text ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, PLUGIN_TITLE_SUFFIX_MAX);
+    game.pluginTitleSuffix = String(text ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, PLUGIN_TITLE_SUFFIX_MAX);
     return true;
   },
   // bz_getPublicAddr (bzfsAPI.cxx:3387): where players reach this server --
@@ -20583,10 +21021,10 @@ const PLUGIN_API = Object.freeze({
   bz_getDataDir: () => path.dirname(CONFIG_PATH),
   // bz_getGameType (bzfsAPI.cxx): team free-for-all, open free-for-all,
   // capture the flag or rabbit chase, as `GAME_TYPE` is.
-  bz_getGameType: () => ({ TeamFFA: 0, OpenFFA: 1, ClassicCTF: 2, RabbitChase: 3 })[GAME_TYPE] ?? 0,
+  bz_getGameType: () => ({ TeamFFA: 0, OpenFFA: 1, ClassicCTF: 2, RabbitChase: 3 })[game.GAME_TYPE] ?? 0,
   // bzo's own: the map being played, by its file name without `.bzw`, or
   // `random` for a generated world. Upstream has no such call.
-  bz_getMapName: () => (MAP_SOURCE === 'random' ? 'random' : path.basename(MAP_SOURCE).replace(/\.bzw$/i, '')),
+  bz_getMapName: () => (game.MAP_SOURCE === 'random' ? 'random' : path.basename(game.MAP_SOURCE).replace(/\.bzw$/i, '')),
   // bzo's own: a line said somewhere else -- a Discord channel, IRC -- to
   // every player, from `name` on `network`. A BZFlag client reads it as the
   // server message `[network] name: text`; bzo's own puts it with the chat.
@@ -20610,18 +21048,18 @@ const PLUGIN_API = Object.freeze({
   },
 
   // Permissions, by upstream's names (`hasPerm` above).
-  bz_hasPerm: (id, perm) => hasPerm(players.get(String(id)), perm),
-  bz_grantPerm: (id, perm) => modifyPerm(players.get(String(id)), perm, true),
-  bz_revokePerm: (id, perm) => modifyPerm(players.get(String(id)), perm, false),
+  bz_hasPerm: (id, perm) => hasPerm(game.players.get(String(id)), perm),
+  bz_grantPerm: (id, perm) => modifyPerm(game.players.get(String(id)), perm, true),
+  bz_revokePerm: (id, perm) => modifyPerm(game.players.get(String(id)), perm, false),
 
   // Polls.
-  bz_pollActive: () => Boolean(pollArbiter?.knowsPoll()),
+  bz_pollActive: () => Boolean(game.pollArbiter?.knowsPoll()),
   // bz_pollVeto (bzfsAPI.cxx:2598): the poll is dropped without a word, and
   // the plugins hear of it from the server.
   bz_pollVeto: () => {
-    if (!pollArbiter?.knowsPoll()) return false;
-    log(`[POLL] a plugin vetoed the poll to ${pollArbiter.action} ${pollArbiter.target}`);
-    pollArbiter.forgetPoll();
+    if (!game.pollArbiter?.knowsPoll()) return false;
+    log(`[POLL] a plugin vetoed the poll to ${game.pollArbiter.action} ${game.pollArbiter.target}`);
+    game.pollArbiter.forgetPoll();
     resetPollAnnouncements();
     pluginEvent('bz_ePollVetoEvent', () => ({ playerID: BZ_SERVER }));
     return true;
@@ -20629,15 +21067,15 @@ const PLUGIN_API = Object.freeze({
   bz_registerCustomPollType: (option, parameters, handler) => {
     const name = String(option || '').toLowerCase();
     if (!name || !handler || ['ban', 'kick', 'kill', 'set', 'flagreset', 'vote', 'veto'].includes(name)) return false;
-    customPollTypes.set(name, { parameters: String(parameters ?? ''), handler });
+    game.customPollTypes.set(name, { parameters: String(parameters ?? ''), handler });
     return true;
   },
-  bz_removeCustomPollType: (option) => customPollTypes.delete(String(option || '').toLowerCase()),
+  bz_removeCustomPollType: (option) => game.customPollTypes.delete(String(option || '').toLowerCase()),
 
   // bz_removePlayerFlag: the flag leaves the tank and goes back to its spawn,
   // as zapFlagByPlayer sends it.
   bz_removePlayerFlag: (id) => {
-    const player = players.get(String(id));
+    const player = game.players.get(String(id));
     const flag = player?.alive ? getPlayerFlag(player.id) : null;
     if (!flag) return false;
     zapFlag(flag);
@@ -20655,7 +21093,7 @@ const PLUGIN_API = Object.freeze({
   // radians -- with the lines a zone holds that bzo does not read, whole
   // (`lines`). Upstream's API has no way to read a zone; a plugin keeps its
   // own words in one rather than a custom object, which bzfs refuses.
-  bz_getMapZones: () => MAP_ZONES.map((zone) => ({
+  bz_getMapZones: () => game.MAP_ZONES.map((zone) => ({
     x: zone.x,
     y: zone.y,
     z: zone.z,
@@ -20701,7 +21139,7 @@ const PLUGIN_API = Object.freeze({
     if (!Array.isArray(origin) || origin.length < 3) return 0;
     const team = BZ_TEAM_ORDER[color] ?? WORLD_WEAPON_TEAM;
     const allowed = pluginEvent('bz_eAllowServerShotFiredEvent', () => ({
-      flagType: type ?? '', speed: GAME_CONFIG.SHOT_SPEED, pos: [...origin], velocity: [...vector],
+      flagType: type ?? '', speed: game.GAME_CONFIG.SHOT_SPEED, pos: [...origin], velocity: [...vector],
       team: color, allow: true, changed: false,
     }));
     if (allowed && !allowed.allow) return 0;
@@ -20709,7 +21147,7 @@ const PLUGIN_API = Object.freeze({
       type = allowed.flagType || null;
       if (type && !getFlagType(type)) return 0;
     }
-    const target = targetPlayerId >= 0 && players.has(String(targetPlayerId)) ? targetPlayerId : null;
+    const target = targetPlayerId >= 0 && game.players.has(String(targetPlayerId)) ? targetPlayerId : null;
     const id = fireServerShot(type, { x: origin[0], y: origin[1], z: origin[2] },
       { x: vector[0] || 0, y: vector[1] || 0, z: vector[2] || 0 }, team, Date.now(), target);
     return Number(id);
@@ -20718,9 +21156,9 @@ const PLUGIN_API = Object.freeze({
   // a firework's burst -- and answers where, or null for one already gone.
   bz_endServerShot: (shotId) => {
     const id = String(shotId);
-    const proj = projectiles.get(id);
+    const proj = game.projectiles.get(id);
     if (!proj || proj.playerId !== WORLD_WEAPON_PLAYER_ID) return null;
-    projectiles.delete(id);
+    game.projectiles.delete(id);
     const at = { x: proj.x, y: proj.y, z: proj.z };
     broadcastAll({ type: 'shotEnd', id, reason: 0, x: at.x, y: at.y, z: at.z });
     logShotEnd(proj, 'plugin', at);
@@ -20761,14 +21199,14 @@ const PLUGIN_API = Object.freeze({
   bz_registerCustomBZDBBool: (name, value) => registerPluginBzdb(name, value ? 1 : 0),
   bz_registerCustomBZDBString: (name, value) => registerPluginBzdb(name, value),
   bz_removeCustomBZDBVariable: (name) => {
-    if (!pluginBzdbDefaults.delete(name)) return false;
-    if (!liveBzdb.has(name)) broadcastAll({ type: 'setVar', name, value: null });
+    if (!game.pluginBzdbDefaults.delete(name)) return false;
+    if (!game.liveBzdb.has(name)) broadcastAll({ type: 'setVar', name, value: null });
     return true;
   },
 });
 
 function setPluginScore(id, field, next) {
-  const player = players.get(String(id));
+  const player = game.players.get(String(id));
   const value = player?.joined ? Math.trunc(Number(next(player[field] || 0))) : NaN;
   if (!Number.isFinite(value)) return false;
   player[field] = value;
@@ -20778,7 +21216,7 @@ function setPluginScore(id, field, next) {
 
 // The flag types plugins registered, in the shape MsgFlagType and a bzo
 // client's `customFlagTypes` carry.
-const pluginFlagTypes = [];
+gameSetup(() => { game.pluginFlagTypes = []; });
 
 function registerPluginFlag(abbr, name, help, quality) {
   const abbreviation = String(abbr ?? '').trim();
@@ -20790,7 +21228,7 @@ function registerPluginFlag(abbr, name, help, quality) {
     quality: quality === 1 ? 1 : 0,
   };
   setCustomFlagTypes([type]);
-  pluginFlagTypes.push(type);
+  game.pluginFlagTypes.push(type);
   broadcastAll({ type: 'customFlagTypes', types: [type] });
   addPluginZoneFlags(abbreviation);
   log(`[PLUGIN] flag ${abbreviation} "${type.name}" registered`);
@@ -20802,11 +21240,11 @@ function registerPluginFlag(abbr, name, help, quality) {
 // upstream's would have had the plugin loaded first.
 function addPluginZoneFlags(abbreviation) {
   if (getForbiddenFlags({ pool: false }).includes(abbreviation)) return;
-  MAP_ZONES.forEach((zone) => {
+  game.MAP_ZONES.forEach((zone) => {
     const count = zone.unknownFlagCounts?.get(abbreviation) || 0;
     for (let slot = 0; slot < count; slot++) {
-      const flag = flagSpawn.createFlagSlot(flags.length, null, { requiredType: abbreviation, zoneIndex: zone.index });
-      flags.push(flag);
+      const flag = flagSpawn.createFlagSlot(game.flags.length, null, { requiredType: abbreviation, zoneIndex: zone.index });
+      game.flags.push(flag);
       resetFlag(flag);
     }
   });
@@ -20814,8 +21252,8 @@ function addPluginZoneFlags(abbreviation) {
 
 function registerPluginBzdb(name, value) {
   if (typeof name !== 'string' || !name || BZDB_DEFAULTS[name] !== undefined) return false;
-  pluginBzdbDefaults.set(name, String(value));
-  if (!liveBzdb.has(name)) broadcastAll({ type: 'setVar', name, value: String(value) });
+  game.pluginBzdbDefaults.set(name, String(value));
+  if (!game.liveBzdb.has(name)) broadcastAll({ type: 'setVar', name, value: String(value) });
   return true;
 }
 
@@ -20831,7 +21269,7 @@ function clientCommandList() {
 // changes -- the commands it completes and the translations it shows -- is
 // sent again, where upstream's client has neither to refresh.
 function announcePluginChange() {
-  players.forEach((player) => {
+  game.players.forEach((player) => {
     if (player.joined) sendPluginsTo(player);
   });
 }
@@ -20856,7 +21294,7 @@ function sendPluginsTo(player) {
 // The loaded plugins, as `/listplugins` and `/unloadplugin <number>` count
 // them.
 function loadedPlugins() {
-  return plugins.list().filter((entry) => entry.state === 'loaded');
+  return game.plugins.list().filter((entry) => entry.state === 'loaded');
 }
 
 // bzfsPlugins.cxx's DynamicPluginCommands, in its words. Loading and
@@ -20892,8 +21330,8 @@ defineCommand('/loadplugin', COMMAND_TIER.OPERATOR,
         return;
       }
     }
-    plugins.discover();
-    const entry = plugins.load(name.trim(), { config });
+    game.plugins.discover();
+    const entry = game.plugins.load(name.trim(), { config });
     if (entry?.state === 'loaded') {
       log(`[CMD] "${player.name}" loaded plugin ${entry.id}`);
       replyToPlayer(player, 'Plug-in loaded.');
@@ -20912,7 +21350,7 @@ defineCommand('/unloadplugin', COMMAND_TIER.OPERATOR,
       return;
     }
     if (/^\d+$/.test(name)) name = loadedPlugins()[Number(name) - 1]?.id ?? name;
-    if (plugins.unload(name)) {
+    if (game.plugins.unload(name)) {
       log(`[CMD] "${player.name}" unloaded plugin ${name}`);
       replyToPlayer(player, 'Plug-In {name} unloaded.', { name });
       announcePluginChange();
@@ -20921,29 +21359,41 @@ defineCommand('/unloadplugin', COMMAND_TIER.OPERATOR,
     }
   });
 
-// Last, so a plugin's Init finds the whole server defined.
-plugins = createPluginHost({
-  api: PLUGIN_API,
-  dirs: [...new Set([BUNDLED_PLUGINS_DIR, RUNTIME_PLUGINS_DIR])],
-  settings: () => serverConfig.plugins,
-  log: (text) => log(`[PLUGIN] ${text}`),
-});
-plugins.loadAll();
-{
-  // A plugin's object no loaded plugin reads: bzfs would refuse the map, bzo
-  // plays it without.
-  const claimed = plugins.mapObjects();
-  const unclaimed = Object.entries(mapCustomObjects).filter(([name]) => !claimed.has(name.toUpperCase()));
-  if (unclaimed.length > 0) {
-    log(`${MAP_SOURCE}: no plugin reads ${unclaimed.map(([name, count]) => `${name} x${count}`).join(', ')}`);
+// Last, so a plugin's Init finds the whole server defined. A host per game;
+// Matrix and Discord are the process's, one connection each, so they load
+// in the main game only (docs/multi-map-plan.md, "Plugins").
+const PROCESS_PLUGINS = new Set(['matrix', 'discord']);
+gameSetup(() => {
+  const owner = currentGame();
+  game.plugins = createPluginHost({
+    api: PLUGIN_API,
+    dirs: [...new Set([BUNDLED_PLUGINS_DIR, RUNTIME_PLUGINS_DIR])],
+    settings: () => withGame(owner, () => {
+      const settings = serverConfig.plugins;
+      if (owner === mainGame || !settings || typeof settings !== 'object') return settings;
+      return Object.fromEntries(Object.entries(settings)
+        .filter(([name]) => !PROCESS_PLUGINS.has(name.toLowerCase())));
+    }),
+    log: (text) => log(`[PLUGIN] ${text}`),
+    game: owner,
+  });
+  game.plugins.loadAll();
+  {
+    // A plugin's object no loaded plugin reads: bzfs would refuse the map, bzo
+    // plays it without.
+    const claimed = game.plugins.mapObjects();
+    const unclaimed = Object.entries(game.mapCustomObjects).filter(([name]) => !claimed.has(name.toUpperCase()));
+    if (unclaimed.length > 0) {
+      log(`${game.MAP_SOURCE}: no plugin reads ${unclaimed.map(([name, count]) => `${name} x${count}`).join(', ')}`);
+    }
   }
-}
-// Upstream asks before it reads the world, and a plugin may name another file
-// or build the world itself. bzo has parsed its world by now, so this one
-// says what it is and nothing a plugin changes in it is read back.
-if (plugins.listening('bz_eGetWorldEvent')) plugins.callEvents('bz_eGetWorldEvent', worldEventData('bzo'));
-l10n.usePluginMessages((locale) => plugins.messages(locale));
-l10n.usePluginMsgids(() => plugins.msgids());
+  // Upstream asks before it reads the world, and a plugin may name another file
+  // or build the world itself. bzo has parsed its world by now, so this one
+  // says what it is and nothing a plugin changes in it is read back.
+  if (game.plugins.listening('bz_eGetWorldEvent')) game.plugins.callEvents('bz_eGetWorldEvent', worldEventData('bzo'));
+});
+l10n.usePluginMessages((locale) => game.plugins.messages(locale));
+l10n.usePluginMsgids(() => game.plugins.msgids());
 
 // Watch for file changes and auto-reload clients
 const publicDir = path.join(__dirname, 'public');
@@ -20972,4 +21422,68 @@ if (fs.existsSync(serverJsPath)) {
     }
   });
   console.log(`  ✓ Watching: server.js`);
+}
+
+// Memory every quarter hour, and once two minutes in: the process's, and
+// each thread's JavaScript heap, so growth shows across a long run
+// (docs/multi-map-plan.md, "Measured"). A game's bot worker is its heap and
+// its ArrayBuffers, which are its route graphs.
+async function logMemory() {
+  const mb = (n) => Math.round((n || 0) / 1e6);
+  const m = process.memoryUsage();
+  const bots = [];
+  for (const each of allGames) {
+    if (!each.botWorker?.getHeapStatistics) continue;
+    const h = await each.botWorker.getHeapStatistics().catch(() => null);
+    if (h) bots.push(`${each.name ?? 'main'} ${mb(h.used_heap_size)}+${mb(h.external_memory)}`);
+  }
+  log(`[MEM] rss ${mb(m.rss)} heap ${mb(m.heapUsed)}/${mb(m.heapTotal)} ab ${mb(m.arrayBuffers)}`
+    + `${bots.length ? ` bot ${bots.join(', ')}` : ''}`);
+}
+setInterval(logMemory, 15 * 60 * 1000).unref?.();
+setTimeout(logMemory, 2 * 60 * 1000).unref?.();
+
+// server.json's `games`, each a game of its own beside the main one: its own
+// port, map and BZFlag listing, and whatever else it sets over server.json's
+// settings (docs/multi-map-plan.md). Built by the same setup steps as the
+// main game, in the same order.
+function createGame(name, entry) {
+  const { map, port, ...own } = entry;
+  const config = { ...baseServerConfig, ...own, mapFile: map ?? own.mapFile ?? baseServerConfig.mapFile };
+  // A block it sets (`bots`, `bzdb`, `plugins`) changes what it names and
+  // keeps the rest of server.json's.
+  const isBlock = (value) => value && typeof value === 'object' && !Array.isArray(value);
+  for (const [key, value] of Object.entries(own)) {
+    if (isBlock(value) && isBlock(baseServerConfig[key])) config[key] = { ...baseServerConfig[key], ...value };
+  }
+  delete config.games;
+  delete config.listen;
+  // Listed at the main `publicAddr`'s host on the game's own port; UPnP is
+  // the main port's.
+  const base = baseServerConfig.bzflag && typeof baseServerConfig.bzflag === 'object' ? baseServerConfig.bzflag : {};
+  const host = typeof base.publicAddr === 'string' ? base.publicAddr.trim().replace(/:\d+$/, '') : '';
+  config.bzflag = {
+    ...base,
+    publicAddr: host ? `${host}:${port}` : undefined,
+    upnp: false,
+    ...(own.bzflag && typeof own.bzflag === 'object' ? own.bzflag : {}),
+  };
+  const created = { logName: name, name, config, port };
+  allGames.push(created);
+  withGame(created, () => {
+    for (const step of gameSetupSteps) step();
+  });
+  return created;
+}
+{
+  const entries = baseServerConfig.games && typeof baseServerConfig.games === 'object'
+    ? Object.entries(baseServerConfig.games) : [];
+  for (const [name, entry] of entries) {
+    const port = Number(entry?.port);
+    if (!/^[\w-]+$/.test(name) || !Number.isInteger(port) || port <= 0 || port > 65535 || port === PORT) {
+      logError(`games.${name}: needs a name of letters, digits, - and _, and a port of its own`);
+      continue;
+    }
+    createGame(name, { ...entry, port });
+  }
 }

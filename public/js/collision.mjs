@@ -2593,14 +2593,17 @@ const TANK_COLLISION_HEIGHT_DEFAULT = 2;
 // scales with the world's tank, so the ratio between the two is kept.
 export const TANK = {};
 
-export function configureTankDimensions(config = {}) {
+// A world's tank, as `TANK` holds it, from its config. A server hosting
+// several worlds keeps one per game and lays it into `TANK` as each game's
+// work starts (`applyTankDimensions`).
+export function tankDimensionsFor(config = {}) {
   const positive = (value, fallback) => (Number.isFinite(value) && value > 0 ? value : fallback);
   const length = positive(config.TANK_LENGTH, BZFLAG_TANK_LENGTH);
   const width = positive(config.TANK_WIDTH, BZFLAG_TANK_WIDTH);
   const height = positive(config.TANK_HEIGHT, TANK_HEIGHT);
   const radius = positive(config.TANK_RADIUS, 0.72 * length);
   const muzzleFront = positive(config.MUZZLE_FRONT, radius + 0.1);
-  Object.assign(TANK, {
+  return Object.freeze({
     length,
     width,
     halfLength: length / 2,
@@ -2619,6 +2622,14 @@ export function configureTankDimensions(config = {}) {
     // geometry by each dimension over its default (TankGeometryMgr.cxx:343).
     modelScale: { length: length / BZFLAG_TANK_LENGTH, width: width / BZFLAG_TANK_WIDTH, height: height / TANK_HEIGHT },
   });
+}
+
+export function applyTankDimensions(dimensions) {
+  Object.assign(TANK, dimensions);
+}
+
+export function configureTankDimensions(config = {}) {
+  applyTankDimensions(tankDimensionsFor(config));
 }
 configureTankDimensions();
 

@@ -114,12 +114,17 @@ naming no usable count is upstream's bare `-s`, which means sixteen, and a
 map's own `-s`/`+s` replaces whatever the config said. `allowed` defaults to
 every superflag in this table, which is why `example-server.json` names only
 `count`: an enumerated list in a tracked file goes stale every time a flag is
-added, and that one had -- it named 13 of the 41.
+added, and that one had -- it named 13 of the 41. `good` and `bad` in
+`allowed` stand for every flag of that kind, as in upstream's `-f bad`:
+`"allowed": ["good"]` keeps bad flags out of the random ones.
 
 A bad flag is shed by dying unless one of three switches says otherwise.
 Upstream's `-st`, `-sw` and `-sa` are all off by default and so are bzo's
 `flagShakeTimeout`, `flagShakeWins` and `antidoteFlags`; each is also reachable
-from a map's `options` block, and the more generous of the two wins. The
+from a map's `options` block, and the more generous of the two wins, except
+that `"antidoteFlags": false` turns a map's `-sa` off. With no bad flag able
+to spawn, all three are off whatever asks for them, and neither list is told
+they are on. The
 timeout is client-counted and server-validated through `canShakeFlag`, because
 a modified client would otherwise shed a bad flag on contact. Shake wins is
 counted on the server alone, since the server is what decides a kill happened.

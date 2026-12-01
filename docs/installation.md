@@ -87,7 +87,10 @@ Use `--platform linux/arm64` on ARM hosts if you want to pin that explicitly.
   textures (`/data/img`, see [bzw.md](bzw.md)), tank models
   (`/data/obj`, see
   [tank-model-format.md](tank-model-format.md#server-models)), and
-  `/data/cache`. The cache is
+  `/data/cache`. Logs are in `/data/logs` (`data/logs` from source):
+  `server.log` for the server itself and one file per game, `main.log` and
+  one per name in `games`; each is cleared at startup, and the console --
+  `docker logs` -- has every line, a game's tagged with its name. The cache is
   where parsed worlds, their overview pictures and the world hashes bzo has
   collected from other servers live -- rebuilding it means downloading every
   listed server's world again, which is why it is not inside the image.
@@ -255,12 +258,37 @@ UDP that way as well as TCP, for every network it serves, a DMZ included.
 WebTransport answers HTTP/3 on the port's UDP, with the `https`
 certificate, so it is off without `https`. Browsers reach it
 directly, not through a reverse proxy, so the certificate has to name the
-host they use. A browser with WebTransport carries its UDP channel over it,
+host they use. A browser opens it on `bzflag.publicAddr`'s port, or
+`listen`'s; `"webTransportPort": 443` names another, for a front that
+forwards UDP 443 to the BZFlag port beside the page's own TCP 443. A browser
+with WebTransport carries its UDP channel over it,
 before WebRTC ([network.md](network.md)), and `/wt-test.html` tests a
 device's path to it ([port-mux-plan.md](port-mux-plan.md)). It needs the
 optional `@fails-components/webtransport` packages, which `npm install`
 brings, with a prebuilt native module that needs glibc 2.38 or later (Ubuntu
 24.04 and on); without them the log says so and HTTP/3 stays off.
+
+### Several games
+
+`games` runs more games beside the main one, each on a port of its own,
+TCP and UDP, to forward as `listen`'s is:
+
+```json
+"games": {
+  "hix": { "map": "hix.bzw", "port": 5156, "title": "hix" },
+  "timetrial": { "map": "TimeTrial.bzw", "port": 5158 }
+}
+```
+
+A game takes any setting server.json has, over server.json's own; a block
+(`bots`, `bzdb`, `plugins`) changes what it names and keeps the rest. Each
+is a server of its own to its players: its own row on `/list`, its own
+entry on BZFlag's list at `bzflag.publicAddr`'s host and the game's port,
+and its own log. A browser plays the game whose port it opened the page on.
+Sign-ins and bans are the server's, shared by every game, and so are Matrix
+and Discord, which run in the main game only. WebTransport and WebRTC stay
+on `listen`'s port whichever game a player is in. An Operator panel change
+made in a game is saved in its `games` entry.
 
 ### Voice
 
@@ -512,8 +540,9 @@ The server can keep its game at a size with bots of its own:
 
 That is four players: a bot for each place people leave empty, and none once
 four people are playing. Observers watch rather than take a place. The bots
-idle until somebody joins or has the page open in front of them; a tab left
-in the background doesn't wake them. `pilot` is `roger` (upstream's
+come only once somebody joins, as a player or an observer, after a few
+seconds spent working out their routes, and leave 30 seconds after the last
+person does. `pilot` is `roger` (upstream's
 autopilot), `ace`, or `idle`: a bot that never drives, turns or fires, and
 goes only where the world carries it -- a target, or a model on show.
 `model` is the tank model every bot joins in, any id the tank picker offers
@@ -523,13 +552,20 @@ takes the highest free player slot and is named for it (`Ace41`); the fill
 drops one from the biggest team, its lowest slot first, and one that comes
 back -- or returns after a restart -- has its own slot and score again.
 
+Players choose for themselves within that: `/bots <count|on|off>` sets how
+many places bots fill, up to `fill`. Alone, a player's word is enough; with
+anyone else joined it is a `bots` poll, which a majority of the signed-in
+players present carries with just one vote besides the starter's. Once the
+game is empty it goes back to `fill`.
+
 An operator changes it live with `/bot fill <n> [pilot]`, adds bots outside
 the fill with `/bot add [pilot] [team] [count]`, removes them with
 `/bot remove <name|all>`, and sees what is running with `/bot`.
 `/bot pause` holds every bot and every player's autopilot still until
 `/bot resume`; it is not saved, so a restart ends it.
-`"disableBots": true`, or `-disableBots` in a map's options, turns all
-of it off, autopilot included. `AGENTS.md` (the `docs/bots-plan.md`
+`"disableBots": true`, or `-disableBots` or `_disableBots` in a map's
+options, turns all of it off, autopilot included; `"disableBots": false`
+keeps it on over the map's. `AGENTS.md` (the `docs/bots-plan.md`
 paragraph) has how they work.
 
 ## Kicks and bans
@@ -565,7 +601,8 @@ Players vote as on a BZFlag server: `/poll kick <player>`, `/poll flagreset`,
 and an admin's `/veto`. Signed-in players may start kick and flag reset polls
 and vote; kill and set polls are an admin's, as in BZFlag's default groups,
 and only an admin may poll against an admin. A poll needs two votes
-besides its starter's and 50.1% in favour. server.json's `poll` block takes
+besides its starter's and 50.1% in favour; a `bots` poll (`/bots`, under
+Bots) needs only one. server.json's `poll` block takes
 BZFlag's `-poll` settings, and `"voteTime": 0` turns polls off:
 
 ```json

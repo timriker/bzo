@@ -64,6 +64,7 @@ class VotingArbiter {
     this.organizer = null;
     this.targetAddress = null;
     this.suffraged = [];
+    this.pollVotesRequired = null;
     return true;
   }
 
@@ -80,7 +81,9 @@ class VotingArbiter {
   }
 
   // One poll at a time, and each callsign once every `voteRepeatTime`.
-  poll(target, requester, action, organizer = null) {
+  // `votesRequired` is this poll's own minimum of votes cast, for a poll type
+  // with a rule of its own (bzo's `/bots`); upstream's otherwise.
+  poll(target, requester, action, organizer = null, { votesRequired = null } = {}) {
     if (this.isPollOpen()) return false;
     this.updatePollers();
     if (this.isPollerWaiting(requester)) return false;
@@ -89,6 +92,7 @@ class VotingArbiter {
     this.target = target;
     this.action = action;
     this.organizer = organizer;
+    this.pollVotesRequired = votesRequired;
     this.startTime = this.now();
     return true;
   }
@@ -190,7 +194,7 @@ class VotingArbiter {
     const yes = this.getYesCount();
     const no = this.getNoCount();
     const total = yes + no + this.getAbstentionCount();
-    if (yes + no < this.votesRequired || yes + no === 0) return false;
+    if (yes + no < (this.pollVotesRequired ?? this.votesRequired) || yes + no === 0) return false;
     return (100 * yes) / total >= this.votePercentage;
   }
 

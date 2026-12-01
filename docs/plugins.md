@@ -21,6 +21,12 @@ yet is in `docs/plugins-plan.md`.
   no plugin is registered for them.
 - **Both client kinds.** What a plugin does reaches native BZFlag clients as
   well as bzo's.
+- **A host per game.** Each of `server.json`'s `games` loads its plugins
+  afresh, with its own `this`, events, timers and options (`plugins` in its
+  entry, over the top level's), and a page at `/plugins/<name>/` on that
+  game's port. A plugin that keeps state in module-level variables would
+  share it between games. Matrix and Discord are one connection for the
+  process, so they load in the main game only.
 - **Proxied games run no plugins here.** A game bzo proxies runs on the
   target server, which runs its own; see "Behind the proxy".
 

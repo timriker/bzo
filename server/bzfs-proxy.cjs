@@ -10,6 +10,7 @@
 // needs of the server it is handed by `useServer`, once, before the first
 // connection.
 
+const { game } = require('./game-context.cjs');
 const crypto = require('crypto');
 const { URLSearchParams } = require('url');
 const {
@@ -95,7 +96,6 @@ let LOCAL_ADMIN;
 let log;
 let logError;
 let MAP_REGISTRY;
-let MAX_REAL_PLAYERS;
 let parseHostPort;
 let PROXY_LOGIN_COOKIE;
 let PROXY_TARGETS;
@@ -106,7 +106,6 @@ let replayRoomFor;
 let SERVER_VERSION;
 let sessions;
 let takeProxyToken;
-let TEAM_MODE;
 let vec3Point;
 let VOICE_ON;
 let matchServerLine;
@@ -131,7 +130,6 @@ function useServer(deps) {
     log,
     logError,
     MAP_REGISTRY,
-    MAX_REAL_PLAYERS,
     parseHostPort,
     PROXY_LOGIN_COOKIE,
     PROXY_TARGETS,
@@ -142,7 +140,6 @@ function useServer(deps) {
     SERVER_VERSION,
     sessions,
     takeProxyToken,
-    TEAM_MODE,
     vec3Point,
     VOICE_ON,
     matchServerLine,
@@ -931,7 +928,7 @@ function buildProxyInit(session, mapEntry, viewer, status, enterTeam, zonedOf, o
     // overridden on its command line. What the entry dialog has to offer is
     // what the target would accept, which only the target can say
     // (`teamModeFromMaximums`).
-    teamMode: teamModeFromMaximums(status?.teamMaximums, status?.maxPlayers ?? MAX_REAL_PLAYERS),
+    teamMode: teamModeFromMaximums(status?.teamMaximums, status?.maxPlayers ?? game.MAX_REAL_PLAYERS),
     teamScores: proxyTeamScores(session.state.teams),
     liveConfigKeys: [],
     operatorConfig: {},
@@ -953,7 +950,7 @@ function buildProxyInit(session, mapEntry, viewer, status, enterTeam, zonedOf, o
     // This instance's own game, for the same selector: a proxied player
     // choosing "local" needs to know which teams they would land among, and
     // `teamMode` above describes wherever this connection currently is.
-    localTeams: TEAM_MODE.teams,
+    localTeams: game.TEAM_MODE.teams,
     // And which map it is on, because that is what distinguishes this
     // instance's own game in a list beside a row of `host:port` targets. A
     // proxied connection's `currentMap` above is the *target's*, so the local
@@ -1121,7 +1118,7 @@ async function handleProxyConnection(ws, req, request) {
     // talked out of. Where the target has already said the team is zero, that
     // is settled here instead and the player watches.
     const offered = teamModeFromMaximums(
-      targetStatus?.teamMaximums, targetStatus?.maxPlayers ?? MAX_REAL_PLAYERS,
+      targetStatus?.teamMaximums, targetStatus?.maxPlayers ?? game.MAX_REAL_PLAYERS,
     ).teams;
     // Only a verified player plays. A connection carrying no global login
     // watches, whatever team its link asked for.

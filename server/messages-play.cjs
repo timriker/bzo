@@ -11,6 +11,7 @@
 // acceptConnection (server.js) calls it by the message's `type`, through
 // MESSAGE_HANDLERS.
 
+const { game } = require('./game-context.cjs');
 const { DEFAULT_TANK_SKIN, normalizeTankSkinId } = require('../public/js/tank-skins.mjs');
 const {
   FLAG_ENDURANCE,
@@ -43,27 +44,16 @@ const { getJoinPlayerColor } = require('../public/js/player-colors.mjs');
 // while the server runs, so they are read and written through `server` each
 // time instead.
 let server = null;
-let ALLOW_JUMPING;
-let ANTICHEAT_CONFIG;
-let ANTIDOTE_FLAGS;
-let CTF_ENABLED;
 let DEATH_REASON;
-let FLAG_SHAKE_TIMEOUT;
-let GAME_CONFIG;
-let JUMP_START_VERTICAL_VELOCITY;
-let MAX_TOTAL_PLAYERS;
 let Player;
 let Projectile;
-let RABBIT_SELECTION;
 let SPEED_QUANTIZATION_SLACK;
-let TEAM_MODE;
 let UDP_CHANNEL_OFFER_INTERVAL_MS;
 let anointNewRabbit;
 let applyObserverHeartbeat;
 let applyPlayerTeleportMessage;
 let applyShotPlayerHit;
 let bans;
-let bots;
 let broadcastAll;
 let broadcastFlagUpdate;
 let broadcastPlayerRecord;
@@ -77,7 +67,6 @@ let countFlagShot;
 let decayPlayerTeleportReentryBlock;
 let dropFlag;
 let dropPlayerFlag;
-let flags;
 let flushChannelMoves;
 let flushMoveBroadcasts;
 let formatShotPoint;
@@ -104,13 +93,11 @@ let isSwitchableTeam;
 let killPlayer;
 let log;
 let logMalformed;
-let matchClock;
 let normalizeTankModelId;
 let noteHeardFrom;
 let noteRejoinWait;
 let occupyShotSlot;
 let openUdpChannel;
-let players;
 let pluginEvent;
 let pluginRecord;
 let pluginState;
@@ -118,7 +105,6 @@ let playerSpawned;
 let spawnAllowed;
 let bringBack;
 let sendPluginsTo;
-let projectiles;
 let queueChannelMove;
 let refreshVoiceRosters;
 let rejoinWaitMs;
@@ -143,7 +129,6 @@ let sendMoveToBzflagClients;
 let setAutopilot;
 let setPlayerTarget;
 let supersedeEarlierConnection;
-let teamScores;
 let traceShotBeam;
 let updateZoneVars;
 let validateMovement;
@@ -152,27 +137,16 @@ let wireShot;
 function useServer(deps, live) {
   server = live;
   ({
-    ALLOW_JUMPING,
-    ANTICHEAT_CONFIG,
-    ANTIDOTE_FLAGS,
-    CTF_ENABLED,
     DEATH_REASON,
-    FLAG_SHAKE_TIMEOUT,
-    GAME_CONFIG,
-    JUMP_START_VERTICAL_VELOCITY,
-    MAX_TOTAL_PLAYERS,
     Player,
     Projectile,
-    RABBIT_SELECTION,
     SPEED_QUANTIZATION_SLACK,
-    TEAM_MODE,
     UDP_CHANNEL_OFFER_INTERVAL_MS,
     anointNewRabbit,
     applyObserverHeartbeat,
     applyPlayerTeleportMessage,
     applyShotPlayerHit,
     bans,
-    bots,
     broadcastAll,
     broadcastFlagUpdate,
     broadcastPlayerRecord,
@@ -186,7 +160,6 @@ function useServer(deps, live) {
     decayPlayerTeleportReentryBlock,
     dropFlag,
     dropPlayerFlag,
-    flags,
     flushChannelMoves,
     flushMoveBroadcasts,
     formatShotPoint,
@@ -213,7 +186,6 @@ function useServer(deps, live) {
     killPlayer,
     log,
     logMalformed,
-    matchClock,
     normalizeTankModelId,
     noteHeardFrom,
     noteRejoinWait,
@@ -226,8 +198,6 @@ function useServer(deps, live) {
     sendPluginsTo,
     occupyShotSlot,
     openUdpChannel,
-    players,
-    projectiles,
     queueChannelMove,
     refreshVoiceRosters,
     rejoinWaitMs,
@@ -252,7 +222,6 @@ function useServer(deps, live) {
     setAutopilot,
     setPlayerTarget,
     supersedeEarlierConnection,
-    teamScores,
     traceShotBeam,
     updateZoneVars,
     validateMovement,
@@ -384,8 +353,8 @@ function handleM(player, ws, message) {
   const y = Number(message.y);
   const z = Number(message.z);
   const r = Number(message.a);
-  const reverseSpeedRatio = Number.isFinite(GAME_CONFIG.REVERSE_SPEED_RATIO)
-    ? GAME_CONFIG.REVERSE_SPEED_RATIO
+  const reverseSpeedRatio = Number.isFinite(game.GAME_CONFIG.REVERSE_SPEED_RATIO)
+    ? game.GAME_CONFIG.REVERSE_SPEED_RATIO
     : 0.5;
   // `fs` and `rs` are fractions of the world's *base* speed and turn
   // rate, so a tank carrying `V`, `QT` or `A` reports more than 1 and
@@ -427,7 +396,7 @@ function handleM(player, ws, message) {
   // A move held up on TCP: logged, at most once a second a player, to
   // judge whether moves need a lossy transport (docs/lag-plan.md).
   // A server bot's moves never cross a network, so it is left out.
-  if (stall && !bots.has(player.id) && now - (player.lastStallLogAt || 0) >= 1000) {
+  if (stall && !game.bots.has(player.id) && now - (player.lastStallLogAt || 0) >= 1000) {
     player.lastStallLogAt = now;
     log(`[LAG] "${player.name}" stalled ${stall.waitedMs}ms (sent ${stall.sentMs}ms apart)`);
   }
@@ -444,8 +413,8 @@ function handleM(player, ws, message) {
   const steeringInAir = airborne && hasAirControl(getPlayerFlag(player.id)?.type ?? null);
   // `_disableSpeedChecks` turns the speed check off outright, as
   // upstream's sets its tolerance to infinity (bzfs.cxx:4442).
-  if (ANTICHEAT_CONFIG.mode !== 'disabled' && accelWindow > 0 && !steeringInAir
-    && GAME_CONFIG.DISABLE_SPEED_CHECKS !== true) {
+  if (game.ANTICHEAT_CONFIG.mode !== 'disabled' && accelWindow > 0 && !steeringInAir
+    && game.GAME_CONFIG.DISABLE_SPEED_CHECKS !== true) {
     // The stick is not in the packet, so the server cannot tell which of
     // the client's rates applied (`updateMovement` in `client.js` picks
     // deceleration by the *desired* input, which the server never sees,
@@ -467,9 +436,9 @@ function handleM(player, ws, message) {
     // world's base speed and turn rate, so they are converted here and
     // back again.
     const limits = getAccelerationLimits(
-      motionFlag, GAME_CONFIG.LINEAR_ACCELERATION, GAME_CONFIG.ANGULAR_ACCELERATION);
-    const tankSpeed = GAME_CONFIG.TANK_SPEED || 1;
-    const tankAngVel = GAME_CONFIG.TANK_ROTATION_SPEED || 1;
+      motionFlag, game.GAME_CONFIG.LINEAR_ACCELERATION, game.GAME_CONFIG.ANGULAR_ACCELERATION);
+    const tankSpeed = game.GAME_CONFIG.TANK_SPEED || 1;
+    const tankAngVel = game.GAME_CONFIG.TANK_ROTATION_SPEED || 1;
 
     // Agility's boost lands all at once -- the window opens and the tank
     // is 2.25x faster in that same frame -- so no acceleration bound can
@@ -508,7 +477,7 @@ function handleM(player, ws, message) {
         + ` rs ${(player.rotationSpeed || 0).toFixed(2)}->${requestedRS.toFixed(2)}`
         + ` (limit ${limitedRS.toFixed(2)}),`
         + ` window=${accelWindow.toFixed(3)}s (arrival ${deltaTime.toFixed(3)}s, client ${message.sdt})`,
-        null, GAME_CONFIG.SPEED_CHECKS_LOG_ONLY !== true);
+        null, game.GAME_CONFIG.SPEED_CHECKS_LOG_ONLY !== true);
       if (refused) {
         fs = limitedFS;
         rs = limitedRS;
@@ -549,7 +518,7 @@ function handleM(player, ws, message) {
   // ground while it was in the air. A tenth is clear of the
   // quantization, under anything that could be a real jump, and follows
   // a server that has tuned the jump.
-  const isJumpStart = oldVV <= 0 && vv > JUMP_START_VERTICAL_VELOCITY;
+  const isJumpStart = oldVV <= 0 && vv > game.JUMP_START_VERTICAL_VELOCITY;
   const isLanding = player.jumpAzimuth !== null && vv === 0; // Transition from air to ground
   const isFallStart = player.jumpAzimuth === null && vv < 0; // Started falling (drove off edge)
 
@@ -557,8 +526,8 @@ function handleM(player, ws, message) {
   if (isJumpStart) {
     // Calculate expected landing position (assuming ~2 second flight)
     const jumpTime = 2.05; // Approximate jump duration
-    const speed = GAME_CONFIG.TANK_SPEED || 15;
-    const rotSpeed = GAME_CONFIG.TANK_ROTATION_SPEED || 1.5;
+    const speed = game.GAME_CONFIG.TANK_SPEED || 15;
+    const rotSpeed = game.GAME_CONFIG.TANK_ROTATION_SPEED || 1.5;
     const dx = Math.cos(r) * fs * speed * jumpTime;
     const dy = Math.sin(r) * fs * speed * jumpTime;
     const expectedLandX = x + dx;
@@ -586,7 +555,7 @@ function handleM(player, ws, message) {
   // about how many flaps it has left.
   const carriedFlagType = getPlayerFlag(player.id)?.type ?? null;
   const mayNotJump = isJumpStart
-    && !canJump(carriedFlagType, ALLOW_JUMPING, false, GAME_CONFIG.WINGS_JUMP_COUNT,
+    && !canJump(carriedFlagType, game.ALLOW_JUMPING, false, game.GAME_CONFIG.WINGS_JUMP_COUNT,
       isPlayerInsideBuilding(player, x, y, z, r));
   const jumpRefused = mayNotJump && reportJumpRejection(player, carriedFlagType);
 
@@ -638,7 +607,7 @@ function handleM(player, ws, message) {
       player.airVelocityX = vx;
       player.airVelocityY = vy;
     } else if (player.jumpAzimuth !== null) {
-      const speed = GAME_CONFIG.TANK_SPEED || 15;
+      const speed = game.GAME_CONFIG.TANK_SPEED || 15;
       const moveAzimuth = d !== undefined ? d : player.jumpAzimuth;
       player.airVelocityX = Math.cos(moveAzimuth) * fs * speed;
       player.airVelocityY = Math.sin(moveAzimuth) * fs * speed;
@@ -730,7 +699,7 @@ function handleShoot(player, ws, message) {
   // its own to check.
   const velocityRejection = shotEffects.shockwave ? null : getShotVelocityRejection(player, velocity, now);
   if (velocityRejection && reportShotRejection(player, velocityRejection, message, false)) return;
-  const flight = getShotFlight(velocity, shotEffects, GAME_CONFIG.SHOT_SPEED);
+  const flight = getShotFlight(velocity, shotEffects, game.GAME_CONFIG.SHOT_SPEED);
   if (!flight) {
     reportShotRejection(player, 'shot velocity has no direction', message, true);
     return;
@@ -758,7 +727,7 @@ function handleShoot(player, ws, message) {
     now,
     flight.speed
   );
-  projectiles.set(id, proj);
+  game.projectiles.set(id, proj);
   // A beam is already everywhere it is going to be, so its path is walked
   // here and travels with the message that announces it. The tank it
   // reached is resolved after that message, because the client has to
@@ -837,7 +806,7 @@ function handleQueryPlayers(player, ws) {
   }));
   // sendQueryPlayers sends the team table with the roster, directed at
   // the one player who asked rather than broadcast.
-  if (TEAM_MODE.enabled) {
+  if (game.TEAM_MODE.enabled) {
     ws.send(JSON.stringify({ type: 'teamUpdate', teams: getTeamScoreState() }));
   }
   return;
@@ -857,7 +826,7 @@ function handleGrabFlag(player, ws, message) {
   if (!player.joined) return;
   const requestedIndex = Number(message.index);
   if (!Number.isInteger(requestedIndex)) return;
-  const flag = flags[requestedIndex];
+  const flag = game.flags[requestedIndex];
   if (!flag) return;
   grabFlag(player, flag, Date.now());
   return;
@@ -886,13 +855,13 @@ function handleDropFlag(player) {
     // A BZFlag client's own antidote spot is one this server never
     // saw, so its drop there is taken as bzfs takes any drop.
     const name = getFlagType(flag.type).name;
-    if (canShakeFlag(flag.type, FLAG_SHAKE_TIMEOUT, held)) {
+    if (canShakeFlag(flag.type, game.FLAG_SHAKE_TIMEOUT, held)) {
       log(`"${player.name}" shook off ${name} after ${held.toFixed(2)}s`);
-    } else if (player.native && ANTIDOTE_FLAGS) {
+    } else if (player.native && game.ANTIDOTE_FLAGS) {
       log(`"${player.name}" dropped ${name} at its own antidote after ${held.toFixed(2)}s`);
     } else {
       const refused = reportCheat(player, 'flagRejected',
-        `SHAKE REJECTED ${name} held ${held.toFixed(2)}s of ${FLAG_SHAKE_TIMEOUT / 10}s`);
+        `SHAKE REJECTED ${name} held ${held.toFixed(2)}s of ${game.FLAG_SHAKE_TIMEOUT / 10}s`);
       if (refused) return;
       log(`"${player.name}" shook off ${name} after ${held.toFixed(2)}s`);
     }
@@ -1021,8 +990,8 @@ function handleJoinGame(player, ws, message) {
   // for observer gives observer and asking for anything else means "play",
   // which is a hunter. So the availability check is skipped there and
   // selectPlayerTeam answers on its own.
-  if (!RABBIT_SELECTION && requestedTeam !== 'automatic'
-    && !TEAM_MODE.teams.includes(requestedTeam)) {
+  if (!game.RABBIT_SELECTION && requestedTeam !== 'automatic'
+    && !game.TEAM_MODE.teams.includes(requestedTeam)) {
     ws.send(JSON.stringify({ error: `Team is not available: ${requestedTeam}` }));
     return;
   }
@@ -1030,7 +999,7 @@ function handleJoinGame(player, ws, message) {
   // What the players on each team have scored between them, which is
   // what auto-assignment balances on. Not the team score.
   const teamPlayerScores = {};
-  players.forEach((candidate) => {
+  game.players.forEach((candidate) => {
     if (!candidate.joined || candidate.id === player.id) return;
     teamCounts[candidate.team] = (teamCounts[candidate.team] || 0) + 1;
     teamPlayerScores[candidate.team] = (teamPlayerScores[candidate.team] || 0) + candidate.wins - candidate.losses;
@@ -1042,12 +1011,12 @@ function handleJoinGame(player, ws, message) {
   // and tank is not a new one, and `teamCounts` above already leaves them
   // out of the count.
   const roster = Object.values(teamCounts).reduce((total, count) => total + count, 0);
-  if (!player.joined && roster >= MAX_TOTAL_PLAYERS) {
+  if (!player.joined && roster >= game.MAX_TOTAL_PLAYERS) {
     ws.send(JSON.stringify({ error: 'This game is full. Try again later.' }));
     return;
   }
   const assignedTeam = selectPlayerTeam(
-    requestedTeam, TEAM_MODE, teamCounts, teamPlayerScores, getTeamBaseCenters());
+    requestedTeam, game.TEAM_MODE, teamCounts, teamPlayerScores, getTeamBaseCenters());
   if (!assignedTeam) {
     ws.send(JSON.stringify({ error: `Team is full: ${requestedTeam}` }));
     return;
@@ -1096,14 +1065,14 @@ function handleJoinGame(player, ws, message) {
   // `player` is already in the roster here, so it is excluded from the
   // colours to stay clear of. A null answer leaves the colour it has.
   const joinColor = getJoinPlayerColor(
-    TEAM_MODE, assignedTeam, previousTeam,
+    game.TEAM_MODE, assignedTeam, previousTeam,
     (team) => Player.pickDistinctColor(team, player));
   if (joinColor !== null) player.color = joinColor;
   // bzfs.cxx:2377 resets a team the moment its size becomes one.
   // `teamCounts` excludes this player, so a lone player rejoining
   // their own team resets it too, as a leave and join would upstream.
-  if (TEAM_MODE.enabled && !teamCounts[assignedTeam] && isColorTeam(assignedTeam)) {
-    teamScores.delete(assignedTeam);
+  if (game.TEAM_MODE.enabled && !teamCounts[assignedTeam] && isColorTeam(assignedTeam)) {
+    game.teamScores.delete(assignedTeam);
   }
   player.voiceMicEnabled = false;
   player.joined = true;
@@ -1129,9 +1098,9 @@ function handleJoinGame(player, ws, message) {
   const joinAsObserver = isObserverTeam(assignedTeam);
   // A BZFlag client's tank waits for its own MsgAlive, as on bzfs
   // (`requestNativeSpawn`), unless `bzflagAutoSpawn` is on.
-  player.alive = !(joinAsObserver || matchClock.gameOver || player.spawnsOnAsk);
+  player.alive = !(joinAsObserver || game.matchClock.gameOver || player.spawnsOnAsk);
   // MsgAlive from a callsign on the rejoin list (bzfs.cxx:4851).
-  const rejoinWait = player.alive && !bots.has(player.id) ? rejoinWaitMs(joinName) : 0;
+  const rejoinWait = player.alive && !game.bots.has(player.id) ? rejoinWaitMs(joinName) : 0;
   if (rejoinWait > 0) player.alive = false;
   // bz_eAllowSpawn: a plugin may hold the join's tank dead, or kick it.
   if (player.alive) {
@@ -1141,7 +1110,7 @@ function handleJoinGame(player, ws, message) {
   }
   if (player.alive) player.hasSpawned = true;
   // PlayerInfo::resetPlayer(ctf) puts every CTF spawn on the team base.
-  player.restartOnBase = !joinAsObserver && CTF_ENABLED;
+  player.restartOnBase = !joinAsObserver && game.CTF_ENABLED;
   // Map Viewer (issue #68) is Observer on the wire -- same team limit,
   // same team chat, same white colour, every gate above unchanged --
   // distinguished only by this field, which names the map the client
@@ -1219,7 +1188,7 @@ function handleJoinGame(player, ws, message) {
     replyToPlayer(player, 'You are unable to begin playing for {seconds} seconds.', { seconds: (rejoinWait / 1000).toFixed(1) });
     log(`[REJOIN] "${joinName}" waits ${(rejoinWait / 1000).toFixed(1)}s to spawn`);
     player.rejoinTimer = setTimeout(() => {
-      if (players.get(player.id) !== player || !player.joined || player.alive || matchClock.gameOver) return;
+      if (game.players.get(player.id) !== player || !player.joined || player.alive || game.matchClock.gameOver) return;
       bringBack(player);
     }, rejoinWait);
   }
@@ -1241,7 +1210,7 @@ function handleJoinGame(player, ws, message) {
   // an arrival -- `removePlayer` deposes the rabbit (bzfs.cxx:3001). So a
   // rabbit that reopened the entry dialog puts the post up for anointing
   // and is disfavoured for it, keeping it only if nobody else qualifies.
-  if (RABBIT_SELECTION && server.rabbitPlayerId === player.id) anointNewRabbit();
+  if (game.RABBIT_SELECTION && server.rabbitPlayerId === player.id) anointNewRabbit();
   handleRabbitSpawn(player);
   broadcastTeamScores();
   refreshVoiceRosters(true);
@@ -1254,7 +1223,7 @@ function handleJoinGame(player, ws, message) {
 function handleSetTeam(player, ws, message) {
   const team = normalizePlayerTeamSelection(message.team);
   if (!player.joined || !isSwitchableTeam(player.team)) return;
-  if (!isSwitchableTeam(team) || TEAM_MODE.autoTeam) {
+  if (!isSwitchableTeam(team) || game.TEAM_MODE.autoTeam) {
     replyToPlayer(player, 'Team is not available: {team}', { team: { msgid: team } });
     return;
   }
@@ -1264,10 +1233,10 @@ function handleSetTeam(player, ws, message) {
     return;
   }
   let onTeam = 0;
-  players.forEach((other) => {
+  game.players.forEach((other) => {
     if (other !== player && other.joined && (other.nextTeam || other.team) === team) onTeam += 1;
   });
-  if (onTeam >= TEAM_MODE.limits[team]) {
+  if (onTeam >= game.TEAM_MODE.limits[team]) {
     replyToPlayer(player, 'Team is full: {team}', { team: { msgid: team } });
     return;
   }

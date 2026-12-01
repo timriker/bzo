@@ -33,6 +33,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { HTTP_CONSTANTS } = require('./plugin-http.cjs');
+const { withGame } = require('./game-context.cjs');
 
 // bz_eEventType (bzfsAPI.h:273), by upstream's names and in its order;
 // `bz_eAuthenticatonComplete` is upstream's spelling.
@@ -251,9 +252,14 @@ class CustomZoneObject {
 }
 
 
+// A host per game (docs/multi-map-plan.md): `game` is the one its plugins
+// play in, and what they start -- `Init`, their timers, the tick -- runs as
+// that game's work. Each load requires the plugin afresh, so a plugin's
+// module, and the state it keeps on `this`, is its host's alone.
 function createPluginHost({
-  dirs, settings = {}, api = {}, log = () => {}, timers = globalThis,
+  dirs, settings = {}, api = {}, log = () => {}, timers = globalThis, game = null,
 } = {}) {
+  const inGame = (fn) => (...args) => withGame(game, () => fn(...args));
   // `settings` may be a function, so `server.json`'s "plugins" is read as it
   // is now rather than as it was at boot.
   const currentSettings = typeof settings === 'function' ? settings : () => settings;
@@ -269,7 +275,7 @@ function createPluginHost({
   function syncTick() {
     const wanted = listeners.has('bz_eTickEvent');
     if (wanted && !tickTimer) {
-      tickTimer = timers.setInterval(() => callEvents('bz_eTickEvent', { eventTime: Date.now() / 1000 }), TICK_MS);
+      tickTimer = timers.setInterval(inGame(() => callEvents('bz_eTickEvent', { eventTime: Date.now() / 1000 })), TICK_MS);
       tickTimer?.unref?.();
     } else if (!wanted && tickTimer) {
       timers.clearInterval(tickTimer);
@@ -330,8 +336,8 @@ function createPluginHost({
       return true;
     };
     // Not upstream's, whose plugins count ticks. Cleared when the plugin is.
-    bz.setTimeout = (fn, ms, ...args) => track(entry, timers.setTimeout(guarded(entry, 'timer', fn), ms, ...args));
-    bz.setInterval = (fn, ms, ...args) => track(entry, timers.setInterval(guarded(entry, 'timer', fn), ms, ...args));
+    bz.setTimeout = (fn, ms, ...args) => track(entry, timers.setTimeout(inGame(guarded(entry, 'timer', fn)), ms, ...args));
+    bz.setInterval = (fn, ms, ...args) => track(entry, timers.setInterval(inGame(guarded(entry, 'timer', fn)), ms, ...args));
     bz.clearTimer = (handle) => {
       entry.timers.delete(handle);
       timers.clearTimeout(handle);
@@ -486,7 +492,7 @@ function createPluginHost({
     }
     entry.plugin = plugin;
     try {
-      plugin.Init(makeApi(entry), config ?? setting.config);
+      withGame(game, () => plugin.Init(makeApi(entry), config ?? setting.config));
     } catch (error) {
       forget(entry);
       entry.plugin = null;
@@ -507,7 +513,7 @@ function createPluginHost({
     const entry = entries.get(id);
     if (!entry || entry.state !== 'loaded') return false;
     try {
-      entry.plugin.Cleanup?.();
+      withGame(game, () => entry.plugin.Cleanup?.());
     } catch (error) {
       report(entry, 'Cleanup', error);
     }
