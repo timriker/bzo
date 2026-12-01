@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-01
+
+The release of 1.5.0, with its dependencies brought past this week's
+security advisories; 1.5.0 itself did not build.
+
+### Fixed
+- The WebSocket library is updated for a denial-of-service fix, along with
+  the archive tool a source build of WebTransport uses.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added
