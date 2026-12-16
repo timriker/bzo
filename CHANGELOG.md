@@ -6,6 +6,24 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-16
+
+### Added
+- The Matrix bridge covers every game on a server with several: the room
+  talks to the game with the most players, lines from the others carry
+  their map, a join or leave names its map and says when the room's game
+  moves, and the pinned status lists each game with people in it.
+- `!servers` lists each game as `host:port map`, and `!use` picks one by
+  its map or port for `!playerlist` and other commands.
+
+### Fixed
+- A death physics driver kills a tank carrying Oscillation Overthruster
+  that drives into it, as in BZFlag.
+- The Matrix bridge tries again when the homeserver does not answer at
+  start, rather than staying off until the next restart.
+- The renderer benchmark page draws a map as the game does: animated lines,
+  and the map's own sky, mountains, clouds, water and walls.
+
 ## [1.5.1] - 2026-12-01
 
 The release of 1.5.0, with its dependencies brought past this week's
