@@ -899,14 +899,16 @@ const sync = (next, events = [], state = []) => ({
   };
   let saved = null;
   const timers = [];
+  let room = 5154;
   const status = createMatrixStatus({
     bz, client, store: { load: () => saved, save: (value) => { saved = value; } }, setTimer: (fn) => timers.push(fn),
+    target: () => room,
   });
   await status.update();
   const sends = () => calls.filter((call) => call.path.includes('/send/'));
   assert.equal(sends().length, 1);
   assert.equal(sends()[0].body.msgtype, 'm.notice');
-  assert.deepEqual(saved, { eventId: '$e1' });
+  assert.deepEqual(saved, { eventId: '$e1', target: 5154 });
   assert.deepEqual(pinned, ['$other', '$e1'], 'pinned beside what was');
   // Someone leaves: an edit of the same message, with no new line.
   present = present.slice(1);
@@ -921,6 +923,14 @@ const sync = (next, events = [], state = []) => ({
   const before = sends().length;
   await status.update();
   assert.equal(sends().length, before);
+  // The room's game moves: a new message, pinned where the old one was,
+  // since a pin shows a message as first posted.
+  room = 5155;
+  present = present.slice(1);
+  await status.update();
+  assert.equal(sends().at(-1).body['m.relates_to'], undefined, 'posted afresh');
+  assert.deepEqual(saved, { eventId: '$e3', target: 5155 });
+  assert.deepEqual(pinned, ['$other', '$e3'], 'in the old one\'s place');
 }
 
 assert.equal(withoutReplyFallback('> <@a:b> quoted\n> more\n\nanswer'), 'answer');
@@ -1033,6 +1043,7 @@ assert.equal(withoutReplyFallback('no reply'), 'no reply');
   await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!use bz.rikers.org' });
   await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!playerlist' });
   assert.equal(ran.pop().game, 5154, 'the server\'s own name is its main game');
+  assert.equal(notices.pop(), 'bz.rikers.org:5154 hix: /playerlist\nok', 'and says which');
 }
 
 console.log('matrix tests passed');

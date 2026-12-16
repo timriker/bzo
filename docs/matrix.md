@@ -109,6 +109,9 @@ where it was.
   `Bob joined hix-ad, p 3 · chat → hix-ad`.
 - The status is a line for each game with people in it, the room's game
   first, or `nobody in:` and the maps.
+- When the room's game moves, the status is posted afresh and pinned in
+  the old one's place, since Element's pinned bar shows a message as first
+  posted rather than as last edited.
 
 ## Matrix to game
 

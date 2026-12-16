@@ -184,6 +184,8 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
   async function run(userId, text, { echo = true, on = null } = {}) {
     const record = links.linkFor(userId);
     if (!record) return 'Link your BZFlag account first: type !link.';
+    // No game picked is the main one, named as any other is.
+    on ??= choices([me()]).find((each) => !each.game || each.game.main) ?? null;
     const line = /^[!/]shelp$/i.test(text.trim()) ? '/help' : `/${text.replace(/^[!/]/, '')}`;
     const who = { callsign: record.callsign, bzid: record.bzid, admin: record.admin, via: 'Matrix' };
     const replies = await (on?.game && typeof bz.bz_withGame === 'function'

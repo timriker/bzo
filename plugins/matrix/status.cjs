@@ -55,7 +55,12 @@ function statusText(bz, target = null) {
 function createMatrixStatus({
   bz, client, store, setTimer = setTimeout, now = Date.now, log = () => {}, target = () => null,
 }) {
-  let eventId = store.load()?.eventId ?? null;
+  const saved = store.load();
+  let eventId = saved?.eventId ?? null;
+  // The game the pinned message was posted for: when the room's game moves,
+  // the status is posted afresh and pinned in the old one's place, since a
+  // pin shows the message as first posted rather than as last edited.
+  let postedFor = saved?.target ?? null;
   let shown = null;
   let lastEditAt = -Infinity;
   let timer = null;
@@ -63,18 +68,22 @@ function createMatrixStatus({
   const txn = () => `bzo-status-${now()}-${Math.random().toString(36).slice(2, 8)}`;
   const content = (text) => ({ msgtype: 'm.notice', body: text, 'm.mentions': {} });
 
-  // Pinned among whatever else is, once.
-  async function pin(id) {
+  // Pinned among whatever else is, once, in place of `old` where it was.
+  async function pin(id, old = null) {
     const path = `/rooms/${enc(client.roomId)}/state/${PINNED}`;
     const answered = await client.api('GET', path);
     const pinned = answered.ok && Array.isArray(answered.data.pinned) ? answered.data.pinned : [];
     if (pinned.includes(id)) return;
-    const put = await client.api('PUT', path, { body: { pinned: [...pinned, id] } });
+    const at = old ? pinned.indexOf(old) : -1;
+    const next = at >= 0 ? pinned.map((each) => (each === old ? id : each)) : [...pinned, id];
+    const put = await client.api('PUT', path, { body: { pinned: next } });
     if (!put.ok) log(`could not pin the status: ${put.status}; make me able to pin in the room`);
   }
 
-  async function post(text) {
+  async function post(text, game) {
     const path = `/rooms/${enc(client.roomId)}/send/m.room.message/${txn()}`;
+    const old = eventId;
+    if (eventId && game !== postedFor) eventId = null;
     if (eventId) {
       const edited = await client.api('PUT', path, {
         body: {
@@ -88,18 +97,20 @@ function createMatrixStatus({
       eventId = null;
     }
     eventId = (await client.must('PUT', path, { body: content(text) })).event_id;
-    store.save({ eventId });
-    await pin(eventId);
+    postedFor = game;
+    store.save({ eventId, target: game });
+    await pin(eventId, old);
   }
 
   async function update() {
     timer = null;
     if (!client.roomId) return;
-    const text = statusText(bz, target());
+    const game = target();
+    const text = statusText(bz, game);
     if (text === shown) return;
     lastEditAt = now();
     shown = text;
-    await post(text).catch((error) => {
+    await post(text, game).catch((error) => {
       shown = null;
       log(`status not posted: ${error.message}`);
     });
