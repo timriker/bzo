@@ -286,7 +286,8 @@ is a server of its own to its players: its own row on `/list`, its own
 entry on BZFlag's list at `bzflag.publicAddr`'s host and the game's port,
 and its own log. A browser plays the game whose port it opened the page on.
 Sign-ins and bans are the server's, shared by every game, and so are Matrix
-and Discord, which run in the main game only. WebTransport and WebRTC stay
+and Discord, one connection each: Matrix bridges every game ([matrix.md](matrix.md),
+"Several games"), Discord the main game only. WebTransport and WebRTC stay
 on `listen`'s port whichever game a player is in. An Operator panel change
 made in a game is saved in its `games` entry.
 
