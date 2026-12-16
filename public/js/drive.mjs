@@ -51,6 +51,7 @@ import {
 } from './flags.mjs';
 import {
   findMeshHitFaceOriented,
+  meshContainsTank,
   findTankObstacle,
   getColliderLocalPoint,
   getObstacleBase,
@@ -240,9 +241,11 @@ export function findInsideBuildings(colliders, topOf, x, y, z, azimuth, tankScal
       if (!pyramidIntersectsTank(obs, x, y, z, azimuth, 2, 0, tankScale)) continue;
     } else if (obs.type === 'mesh') {
       // `< 0` and not a truth test: face zero is a real face (issue #153).
+      // A tank wholly inside touches no face: upstream's `inBox` asks
+      // whether the mesh contains the middle of the tank.
       if (findMeshHitFaceOriented(obs, x, y, z, azimuth,
         TANK.halfWidth * (tankScale ? tankScale.width : 1),
-        TANK.halfLength * (tankScale ? tankScale.length : 1), 2) < 0) continue;
+        TANK.halfLength * (tankScale ? tankScale.length : 1), 2) < 0 && !meshContainsTank(obs, x, y, z)) continue;
     } else {
       const local = getColliderLocalPoint(x, y, obs);
       if (!testOrigRectTank(

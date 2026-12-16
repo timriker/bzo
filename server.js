@@ -185,6 +185,7 @@ const {
   findTankObstacle,
   findPhysicsSurfaceObstacle,
   resolvePhysicsDriverAt,
+  meshContainsTank,
   getColliderLocalPoint,
   getObstacleBase,
   getObstacleHeight,
@@ -16394,6 +16395,8 @@ function getShotFlagFor(player) {
 // client/server disagreement about the world, which the collision check in
 // `validateMove` already reports as itself -- refusing its shots as well would
 // bury that finding under a second one.
+// A tank wholly inside a mesh touches none of its faces, so the mesh is asked
+// whether it holds the tank, as upstream's `inBox` does.
 function isPlayerInsideBuilding(player, x, y, z, azimuth) {
   if (!isPlayerPhased(player)) return false;
   return checkCollision(x, y, z, 2, {
@@ -16401,7 +16404,7 @@ function isPlayerInsideBuilding(player, x, y, z, azimuth) {
     slack: game.ANTICHEAT_CONFIG.collisionSlack,
     tankScale: getPlayerTankScale(player),
     suppressLog: true,
-  }) !== false;
+  }) !== false || getCollisionColliders().some((obs) => obs.type === 'mesh' && !obs.driveThrough && meshContainsTank(obs, x, y, z));
 }
 
 // grabFlag(). The client sweeps for flags it is driving over and asks; this

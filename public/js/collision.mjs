@@ -797,6 +797,57 @@ export function findDeathDriverTouchingTank(colliders, x, y, z, azimuth, tankSca
   return null;
 }
 
+// MeshObstacle::containsPointNoOctree (MeshObstacle.cxx:474): whether a point
+// is inside a mesh, which no face test can say -- a tank wholly inside a closed
+// mesh touches none of its faces. A segment from the point to an `inside`
+// check point that crosses no face puts it inside; one from an `outside` check
+// point to it that crosses none puts it outside. A mesh with no check points
+// is never inside anything, as upstream's. A face counts only when the segment
+// meets it from the front, as `MeshFace::intersect` does.
+function segmentCrossesMeshFace(arrays, ax, ay, az, bx, by, bz) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dz = bz - az;
+  for (let f = 0; f < arrays.faceCount; f += 1) {
+    if (!meshFaceHasPlane(arrays, f)) continue;
+    const p = f * 4;
+    const nx = arrays.facePlanes[p];
+    const ny = arrays.facePlanes[p + 1];
+    const nz = arrays.facePlanes[p + 2];
+    const along = (nx * dx) + (ny * dy) + (nz * dz);
+    if (along >= -0.001) continue;
+    const t = -((nx * ax) + (ny * ay) + (nz * az) + arrays.facePlanes[p + 3]) / along;
+    if (t <= 0 || t > 1) continue;
+    if (pointInMeshFacePolygon(arrays, f, ax + (t * dx), ay + (t * dy), az + (t * dz))) return true;
+  }
+  return false;
+}
+
+export function meshContainsPoint(obs, x, y, z) {
+  const checks = obs?.checkPoints;
+  if (obs?.type !== 'mesh' || !Array.isArray(checks) || checks.length === 0) return false;
+  const { bounds } = obs;
+  if (bounds && (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY
+    || z < bounds.minZ || z > bounds.maxZ)) return false;
+  const arrays = meshArrays(obs);
+  let hasOutsides = false;
+  for (const check of checks) {
+    if (check.inside) {
+      if (!segmentCrossesMeshFace(arrays, x, y, z, check.x, check.y, check.z)) return true;
+    } else {
+      hasOutsides = true;
+      if (!segmentCrossesMeshFace(arrays, check.x, check.y, check.z, x, y, z)) return false;
+    }
+  }
+  return hasOutsides;
+}
+
+// MeshObstacle::inBox (MeshObstacle.cxx:590): a tank is inside a mesh when
+// the middle of its box is.
+export function meshContainsTank(obs, x, y, z, height = TANK.height) {
+  return meshContainsPoint(obs, x, y, z + (0.5 * height));
+}
+
 export function meshIntersectsTank(obs, x, y, z, azimuth, height, slack = 0, tankScale = null, direction = null) {
   const halfWidth = TANK.halfWidth * (tankScale ? tankScale.width : 1);
   const halfLength = TANK.halfLength * (tankScale ? tankScale.length : 1);

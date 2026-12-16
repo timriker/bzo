@@ -1213,4 +1213,18 @@ for (const side of [client, server]) {
     'a tank clear of the mesh touches nothing');
 }
 
+// A tank wholly inside a mesh touches none of its faces; the mesh's own check
+// point says it is inside (MeshObstacle::containsPoint), and only there.
+{
+  const { parseBZWMap } = require('../server/bzw-parse.cjs');
+  const pyr = parseBZWMap('pyr.bzw', { quiet: true, text: 'meshpyr\n  position 0 0 0\n  size 8 8 10\nend\n' });
+  const [mesh] = client.buildCollisionColliders(pyr.obstacles, 200).filter((obs) => obs.type === 'mesh');
+  assert.ok(client.meshContainsTank(mesh, 0, 1, 0.04), 'inside the pyramid');
+  assert.ok(!client.meshContainsTank(mesh, 0, 20, 0.04), 'beside it');
+  assert.ok(!client.meshContainsTank(mesh, 0, 0, 10.5), 'on its point');
+  const enclosed = client.findTankObstacle(client.buildCollisionColliders(pyr.obstacles, 200), 0, 1, 0.04,
+    { azimuth: 0, radius: 2, reversingOnGround: false, verticalEpsilon: 0.15 });
+  assert.ok(!enclosed, 'which no face test sees');
+}
+
 console.log(`collision geometry tests passed (${checked} fuzz samples, ${solidSamples} solid, seed ${SEED})`);

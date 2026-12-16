@@ -271,9 +271,12 @@ export class BotDriver {
 
   // The shot every tank fires (`shotFromTank`), carrying the velocity the
   // server holds for the tank off the move `tick` has just sent.
+  // A tank inside a building has none, as a player's does not: "Sealed"
+  // (LocalPlayer::fireShot's `location == InBuilding`), unless zoned.
   fire() {
     const config = this.env.config();
     const tank = this.tankFor();
+    if (this.drive.insideBuildings.length > 0 && !tank.zoned) return;
     const fired = getFiredShotFlag(tank.flag, tank.zoned);
     const fields = this.lastSent || movePacketFields(this.drive);
     this.env.send(shotFromTank({

@@ -17,6 +17,7 @@ import {
   getObstacleHeight,
   isOverFlatTop,
   isPyramidFlatTop,
+  meshContainsTank,
   meshFlatTopsAt,
 } from './collision.mjs';
 import { getShotEffects } from './flags.mjs';
@@ -42,6 +43,13 @@ function isSpawnClear(colliders, x, y, z, azimuth, tankRadius = 2) {
     reversingOnGround: false,
     verticalEpsilon: 0.15,
   });
+}
+
+// Whether a tank here is wholly inside a solid mesh, touching none of its
+// faces: upstream's clearance asks `MeshObstacle::containsPoint` too
+// (DropGeometry.cxx:158). A drive-through mesh traps nobody.
+function isInsideMesh(colliders, x, y, z) {
+  return colliders.some((obs) => obs.type === 'mesh' && !obs.driveThrough && meshContainsTank(obs, x, y, z));
 }
 
 // `waterLevel` -- a floating-point tank has no ground to fall to under a map
@@ -190,6 +198,11 @@ function findValidSpawnPosition(colliders, mapSize, waterLevel = null, tankRadiu
   const groundLevel = groundLevelOf(waterLevel);
   const ceiling = worldMaxHeight(colliders);
 
+  // A map whose world sits inside one mesh -- a room, a sky box -- has every
+  // spot inside it, and upstream then drops the tank in where it last looked
+  // ("just dropping the sucker in"): the first spot only that refused is kept
+  // for the same end.
+  let enclosed = null;
   for (let attempt = 0; attempt < 100; attempt++) {
     const x = Math.random() * (mapSize - tankRadius * 4) - (halfMap - tankRadius * 2);
     const y = Math.random() * (mapSize - tankRadius * 4) - (halfMap - tankRadius * 2);
@@ -204,10 +217,12 @@ function findValidSpawnPosition(colliders, mapSize, waterLevel = null, tankRadiu
     // behaviour worth copying. Landing on a real surface at any level is still
     // allowed, so a tank may still spawn under a bridge.
     if (z <= groundLevel + 1 && hasFlatTopAbove(colliders, x, y, z)) continue;
-    if (isSpawnClear(colliders, x, y, z, azimuth, tankRadius)) return { x, y, z, azimuth };
+    if (!isSpawnClear(colliders, x, y, z, azimuth, tankRadius)) continue;
+    if (!isInsideMesh(colliders, x, y, z)) return { x, y, z, azimuth };
+    enclosed ??= { x, y, z, azimuth };
   }
 
-  return { x: 0, y: 0, z: groundLevel, azimuth: 0 };
+  return enclosed || { x: 0, y: 0, z: groundLevel, azimuth: 0 };
 }
 
 // The zones that spawn this colour index's tanks, from a world's

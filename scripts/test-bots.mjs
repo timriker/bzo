@@ -178,4 +178,33 @@ function makeDriver(think, flag = null, baseAt = undefined) {
   assert.notEqual(crossedAt, null);
 }
 
+// A bot inside a building with OO does not fire, as a player's tank does not
+// ("Sealed"); outside it, it does. A tank wholly inside the mesh touches none
+// of its faces, so the mesh is asked whether it holds the tank.
+{
+  const { parseBZWMap } = require('../server/bzw-parse.cjs');
+  const { buildCollisionColliders } = await import('../public/js/collision.mjs');
+  const box = parseBZWMap('sealed.bzw', { quiet: true, text: 'meshbox\n  position 0 0 0\n  size 20 20 10\nend\n' });
+  const shots = (colliders) => {
+    const sent = [];
+    const driver = new BotDriver({
+      pilot: { think: () => ({ speed: 0, rotation: 0, fire: true }) },
+      env: {
+        config: () => CONFIG,
+        flag: () => ({ type: 'OO', zoned: false, index: 1 }),
+        colliders: () => colliders,
+        topOf: (obs) => obs.bounds?.maxZ ?? 0,
+        state: () => ({ alive: true, x: 0, y: 0, z: 0, azimuth: 0 }),
+        view: (self) => ({ self }),
+        send: (message) => sent.push(message),
+        act: () => {},
+      },
+    });
+    for (let i = 0; i < 10; i++) driver.tick(0.05);
+    return sent.filter((m) => m.type === 'shoot').length;
+  };
+  assert.equal(shots(buildCollisionColliders(box.obstacles, 200)), 0, 'sealed inside the box');
+  assert.ok(shots([]) > 0, 'fires in the open');
+}
+
 console.log('bot tests passed');
