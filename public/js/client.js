@@ -394,6 +394,7 @@ import {
   getMeshCrossingPlane,
   getShotTeleporterDims,
   resolvePhysicsDriverAt,
+  findDeathDriverTouchingTank,
   isOverFlatTop,
   reflectShotDirection,
   testOrigRectCircle,
@@ -17059,7 +17060,11 @@ function checkOwnShockWaveHit(projectile, radius) {
 function checkOwnEnvironmentDeath() {
   if (!ownTankCanDie()) return;
   const me = tankPoint(myTank);
-  const driver = resolvePhysicsDriverAt(lastMotionObstacle, me.x, me.y, me.z);
+  // A phased tank rests on nothing it is crossing, so inside a building it is
+  // asked of every face it touches instead.
+  const driver = (insideBuildings.length > 0
+    ? findDeathDriverTouchingTank(getCollisionColliders(), me.x, me.y, me.z, tankAzimuth(myTank), getMyTankScale())
+    : null) || resolvePhysicsDriverAt(lastMotionObstacle, me.x, me.y, me.z);
   if (driver && driver.death) {
     reportedOwnDeath = true;
     sendOwnDeath({ reason: 'physicsDriver', deathMessage: driver.death, phydrv: driver.index ?? -1 });

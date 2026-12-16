@@ -1198,4 +1198,19 @@ for (const side of [client, server]) {
   const box = { type: 'box', pos: [0, 0, 0], size: [0.5, 0.5, 1], angle: 0 };
   assert.equal(client.buildCollisionColliders([box], 400)[0], box);
 }
+// A death driver on a mesh's wall kills a phased tank whose box touches it, as
+// upstream's `collectInsideBuildings` does, and leaves one clear of it alone.
+{
+  const { parseBZWMap } = require('../server/bzw-parse.cjs');
+  const lava = parseBZWMap('death-mesh.bzw', { quiet: true, text: [
+    'physics', '  name lava', '  death You fell into lava', 'end',
+    'meshbox', '  position 0 0 0', '  size 10 10 5', '  phydrv lava', 'end',
+  ].join('\n') });
+  const colliders = client.buildCollisionColliders(lava.obstacles, 200);
+  assert.equal(client.findDeathDriverTouchingTank(colliders, 0, -10, 0, Math.PI / 2)?.death, 'You fell into lava',
+    'a tank across the south wall touches its death face');
+  assert.equal(client.findDeathDriverTouchingTank(colliders, 0, -20, 0, Math.PI / 2), null,
+    'a tank clear of the mesh touches nothing');
+}
+
 console.log(`collision geometry tests passed (${checked} fuzz samples, ${solidSamples} solid, seed ${SEED})`);

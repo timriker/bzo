@@ -770,6 +770,33 @@ export function findMeshHitFaceOriented(
   return NO_FACE;
 }
 
+// The death touch of `LocalPlayer::collectInsideBuildings` (LocalPlayer.cxx:986):
+// a tank inside a building dies of any mesh face its box touches that carries
+// a death driver, drive-through or not. Only a phased tank is ever inside one,
+// so this is how a death driver kills `OO` crossing a wall it does not stop.
+export function findDeathDriverTouchingTank(colliders, x, y, z, azimuth, tankScale = null) {
+  const halfWidth = TANK.halfWidth * (tankScale ? tankScale.width : 1);
+  const halfLength = TANK.halfLength * (tankScale ? tankScale.length : 1);
+  const boundingRadius = Math.hypot(halfWidth, halfLength);
+  const cos = Math.cos(azimuth);
+  const sin = Math.sin(azimuth);
+  const boxMins = [-halfLength, -halfWidth, 0];
+  const boxMaxs = [halfLength, halfWidth, TANK.height];
+  for (const obs of colliders) {
+    if (obs?.type !== 'mesh') continue;
+    if (obs.bounds && outsideBounds(obs.bounds, x, y, boundingRadius)) continue;
+    const arrays = meshArrays(obs);
+    for (let f = 0; f < arrays.faceCount; f += 1) {
+      const index = arrays.facePhydrv[f];
+      if (index === NO_PHYDRV || !arrays.phydrvs[index]?.death || !meshFaceHasPlane(arrays, f)) continue;
+      if (testPolygonInAxisBox(
+        faceTankPoints(arrays, f, x, y, z, cos, sin), faceTankPlane(arrays, f, x, y, z, cos, sin), boxMins, boxMaxs,
+      )) return arrays.phydrvs[index];
+    }
+  }
+  return null;
+}
+
 export function meshIntersectsTank(obs, x, y, z, azimuth, height, slack = 0, tankScale = null, direction = null) {
   const halfWidth = TANK.halfWidth * (tankScale ? tankScale.width : 1);
   const halfLength = TANK.halfLength * (tankScale ? tankScale.length : 1);
