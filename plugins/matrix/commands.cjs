@@ -48,19 +48,40 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
   // announcements, again whenever one changes.
   let directs = answer;
   let serverRooms = new Set();
-  const me = () => ({ name, room, url, account: client.userId, links: Boolean(answer) });
+  // The games this server hosts, where it hosts several, each as `!use`
+  // picks it: its port and map, and which is the main one.
+  const games = () => {
+    const list = typeof bz.bz_getGameList === 'function' ? bz.bz_getGameList() : [];
+    return list.length > 1 ? list.map(({ port, map, main }) => ({ port, map, main: Boolean(main) })) : null;
+  };
+  const me = () => ({ name, room, url, account: client.userId, links: Boolean(answer), ...(games() ? { games: games() } : {}) });
+  const hostOf = (server) => String(server.name).split(':')[0];
+
+  // What a member may pick: each game of a server that hosts several, else
+  // the server. The main game keeps the server's own name, so a choice made
+  // before a server hosted several still names it; another is `host:port`.
+  const choices = (all) => all.flatMap((server) => (Array.isArray(server.games) && server.games.length > 1
+    ? server.games.map((game) => ({ ...server, game, name: game.main ? server.name : `${hostOf(server)}:${game.port}` }))
+    : [server]));
 
   // The ways a member may name a server: its name with or without the port,
   // its room's alias with or without the `#` and server, or its URL's host.
+  // A game is named by `host:port` and its map, and the main one by its
+  // server's names too.
   const namesOf = (server) => {
     const alias = String(server.room || '');
     const host = (() => {
       try { return new URL(server.url).host; } catch { return ''; }
     })();
-    return new Set([server.name, String(server.name).split(':')[0], alias, alias.replace(/^#/, ''),
-      alias.replace(/^#/, '').split(':')[0], host].filter(Boolean).map((each) => each.toLowerCase()));
+    const own = server.game ? [`${hostOf(server)}:${server.game.port}`, server.game.map] : [];
+    const servers = server.game && !server.game.main ? [] : [server.name, hostOf(server), alias, alias.replace(/^#/, ''),
+      alias.replace(/^#/, '').split(':')[0], host];
+    return new Set([...own, ...servers].filter(Boolean).map((each) => String(each).toLowerCase()));
   };
   const isNamed = (server, asked) => namesOf(server).has(String(asked).trim().toLowerCase());
+  // This server's game a member's choice names, or undefined when it names
+  // none of them. One game where the server hosts one.
+  const mine = (chosen) => choices([me()]).find((each) => isNamed(each, chosen));
   // The servers a member's word best names: by one of its names exactly,
   // else as the start of one, else anywhere in one -- the first of these
   // that names any.
@@ -157,25 +178,32 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
     return answered.ok ? answered.data : {};
   }
 
-  // Run as the member's linked account, the answer cut to a message's size,
-  // led by the server and the command unless `echo` is false.
-  async function run(userId, text, { echo = true } = {}) {
+  // Run as the member's linked account in `on`, the game they picked (the
+  // main one unless they picked another), the answer cut to a message's
+  // size, led by the game and the command unless `echo` is false.
+  async function run(userId, text, { echo = true, on = null } = {}) {
     const record = links.linkFor(userId);
     if (!record) return 'Link your BZFlag account first: type !link.';
     const line = /^[!/]shelp$/i.test(text.trim()) ? '/help' : `/${text.replace(/^[!/]/, '')}`;
-    const replies = await bz.bz_runCommand(line, {
-      callsign: record.callsign, bzid: record.bzid, admin: record.admin, via: 'Matrix',
-    });
-    const body = [...(echo ? [`${name}: ${line}`] : []), ...(replies.length ? replies : ['(no reply)'])].join('\n');
+    const who = { callsign: record.callsign, bzid: record.bzid, admin: record.admin, via: 'Matrix' };
+    const replies = await (on?.game && typeof bz.bz_withGame === 'function'
+      ? bz.bz_withGame(on.game.port, () => bz.bz_runCommand(line, who))
+      : bz.bz_runCommand(line, who));
+    const body = [...(echo ? [`${on ? label(on) : name}: ${line}`] : []), ...(replies.length ? replies : ['(no reply)'])].join('\n');
     return body.length > REPLY_LIMIT ? `${body.slice(0, REPLY_LIMIT - 1)}…` : body;
   }
 
-  // The servers, as a member reads them: the one they picked, and which
-  // answer as another account and so in a direct chat of their own.
+  // A choice as a member reads it: `host:port map` for a game, else the
+  // server's name.
+  const label = (each) => (each.game ? `${hostOf(each)}:${each.game.port} ${each.game.map}` : each.name);
+
+  // The servers and their games, as a member reads them: the one they
+  // picked, and which answer as another account and so in a direct chat of
+  // their own.
   function describe(all, chosen) {
-    return all.map((server) => `${server.name}${server.room ? ` (${server.room})` : ''}`
-      + (chosen && isNamed(server, chosen) ? ' -- yours' : '')
-      + (server.account && server.account !== client.userId ? ` -- message ${server.account}` : ''));
+    return choices(all).map((each) => `${label(each)}${each.room && !(each.game && !each.game.main) ? ` (${each.room})` : ''}`
+      + (chosen && isNamed(each, chosen) ? ' -- yours' : '')
+      + (each.account && each.account !== client.userId ? ` -- message ${each.account}` : ''));
   }
 
   // A direct room with a member: the servers, a choice of one, help, or a
@@ -193,8 +221,8 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
       case '!shelp': {
         const chosen = (await targets())[userId];
         const header = `/help on ${chosen || name}; !use <server> changes it.`;
-        if (chosen ? isNamed(me(), chosen) : directs) {
-          const help = await run(userId, '/help', { echo: false });
+        if (chosen ? mine(chosen) : directs) {
+          const help = await run(userId, '/help', { echo: false, on: chosen ? mine(chosen) : null });
           await client.notice(roomId, directs ? `${header}\n${help}` : help);
         } else if (directs) {
           await client.notice(roomId, header);
@@ -222,10 +250,10 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
           await client.notice(roomId, `No server picked: your commands go to ${name}, the default. !use <server> picks one.`);
           return;
         }
-        const named = bestNamed(await refresh(), asked);
+        const named = bestNamed(choices(await refresh()), asked);
         if (named.length !== 1) {
           await client.notice(roomId, named.length
-            ? `${asked} could be ${named.map((server) => server.name).join(' or ')}; say which.`
+            ? `${asked} could be ${named.map(label).join(' or ')}; say which.`
             : `No server is called ${asked}. !servers lists them.`);
           return;
         }
@@ -236,13 +264,13 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
         }
         const now = await targets();
         await client.must('PUT', targetsPath(), { body: { ...now, [userId]: found.name } });
-        await client.notice(roomId, `Your commands now go to ${found.name}.`);
+        await client.notice(roomId, `Your commands now go to ${label(found)}.`);
         return;
       }
       default: {
         const chosen = (await targets())[userId];
-        if (chosen ? !isNamed(me(), chosen) : !directs) return;
-        await client.notice(roomId, await run(userId, text));
+        if (chosen ? !mine(chosen) : !directs) return;
+        await client.notice(roomId, await run(userId, text, { on: chosen ? mine(chosen) : null }));
       }
     }
   }
@@ -263,7 +291,8 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
         return;
       }
       if (!text.startsWith('!')) return;
-      await client.notice(await links.directRoom(userId), await run(userId, text));
+      const chosen = (await targets())[userId];
+      await client.notice(await links.directRoom(userId), await run(userId, text, { on: chosen ? mine(chosen) : null }));
       return;
     }
     if (await links.isDirect(userId, roomId)) {

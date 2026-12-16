@@ -46,12 +46,22 @@ function isCommand(text, prefixes = ['/']) {
   return prefixes.some((prefix) => start.startsWith(prefix));
 }
 
-// A person joining or leaving, as a bridge says it, with who is in now:
-// `Foo joined, p 2 o 1 b 1` -- players, observers and bots, each left out at
-// none. Bots and observers are counted from what the game reports; the one
-// leaving is already gone from it.
-function rosterLine(bz, callsign, joined) {
-  let playing = 0;
+// The games a bridge hears, as `bz_getGameList` gives them, the main one
+// first; one game with no id where the server hosts one or predates it.
+function gameList(bz) {
+  return typeof bz.bz_getGameList === 'function' ? bz.bz_getGameList() : [{ id: null, map: '', main: true }];
+}
+
+// `fn` run as the work of the game `id` names, so every call in it reads that
+// game; as the game in hand where there is no id.
+function inGame(bz, id, fn) {
+  return id === null || id === undefined || typeof bz.bz_withGame !== 'function' ? fn() : bz.bz_withGame(id, fn);
+}
+
+// Who is in the game in hand: players, observers and bots counted, and the
+// players by name.
+function people(bz) {
+  const players = [];
   let observing = 0;
   let bots = 0;
   for (const id of bz.bz_getPlayerIndexList()) {
@@ -59,11 +69,39 @@ function rosterLine(bz, callsign, joined) {
     if (!record) continue;
     if (record.team === bz.eObservers) observing++;
     else if (record.bot) bots++;
-    else playing++;
+    else players.push(record);
   }
+  return { players, playing: players.length, observing, bots };
+}
+
+// A person joining or leaving, as a bridge says it, with who is in now:
+// `Foo joined, p 2 o 1 b 1` -- players, observers and bots, each left out at
+// none -- and `Foo joined hix, p 2` with the game's map as `where`. Bots and
+// observers are counted from what the game reports; the one leaving is
+// already gone from it.
+function rosterLine(bz, callsign, joined, where = '') {
+  const { playing, observing, bots } = people(bz);
   const counts = [['p', playing], ['o', observing], ['b', bots]].filter(([, n]) => n > 0)
     .map(([key, n]) => `${key} ${n}`).join(' ');
-  return `${plain(callsign)} ${joined ? 'joined' : 'left'}, ${counts || 'p 0'}`;
+  return `${plain(callsign)} ${joined ? 'joined' : 'left'}${where ? ` ${where}` : ''}, ${counts || 'p 0'}`;
+}
+
+// The game a bridge's room talks to: the one with the most people playing,
+// kept until another has more, so a tie or one person coming and going does
+// not move it. `update()` answers the game it moved to, or null.
+function createChatTarget(bz) {
+  let target;
+  return {
+    update() {
+      const counts = gameList(bz).map((each) => ({ ...each, playing: inGame(bz, each.id, () => people(bz).playing) }));
+      const current = counts.find((each) => each.id === target) ?? counts.find((each) => each.main) ?? counts[0];
+      const best = counts.reduce((most, each) => (each.playing > most.playing ? each : most), current);
+      const moved = target !== undefined && best.id !== target;
+      target = best.id;
+      return moved ? best : null;
+    },
+    get id() { return target ?? null; },
+  };
 }
 
 // How long after a bridge starts a person counts as rejoining: a restart
@@ -74,14 +112,17 @@ const REJOIN_SECONDS = 120;
 // Joins and leaves as a bridge says them, once: who the room was last told
 // is in is kept in `store`, so a restart says nothing of the people coming
 // back, and after `REJOIN_SECONDS` says who did not. `say(line)` posts.
-function createRoster({ bz, store, say, setTimer = setTimeout, now = Date.now }) {
+// `everyGame` is a bridge that hears every game, whose people are in any.
+function createRoster({ bz, store, say, setTimer = setTimeout, now = Date.now, everyGame = false }) {
   const startedAt = now();
   const told = new Set(store.load()?.in || []);
   const save = () => store.save({ in: [...told] });
-  const present = () => new Set(bz.bz_getPlayerIndexList()
+  const inHand = () => bz.bz_getPlayerIndexList()
     .map((id) => bz.bz_getPlayerByIndex(id))
     .filter((record) => record && !record.bot)
-    .map((record) => plain(record.callsign)));
+    .map((record) => plain(record.callsign));
+  const present = () => new Set(everyGame
+    ? gameList(bz).flatMap((each) => inGame(bz, each.id, inHand)) : inHand());
   setTimer(() => {
     const here = present();
     for (const callsign of [...told]) {
@@ -92,19 +133,23 @@ function createRoster({ bz, store, say, setTimer = setTimeout, now = Date.now })
     save();
   }, REJOIN_SECONDS * 1000);
   return {
-    // A person's join or leave event.
-    heard(record, joined) {
-      if (!record || record.bot) return;
+    // A person's join or leave event, said with the game's map as `where`
+    // and `extra` after it. Whether it was said.
+    heard(record, joined, { where = '', extra = '' } = {}) {
+      if (!record || record.bot) return false;
       const callsign = plain(record.callsign);
       const rejoined = joined && told.has(callsign) && now() - startedAt < REJOIN_SECONDS * 1000;
       if (joined) told.add(callsign);
-      else if (!told.delete(callsign)) return;
+      else if (!told.delete(callsign)) return false;
       save();
-      if (!rejoined) say(rosterLine(bz, record.callsign, joined));
+      if (rejoined) return false;
+      say(rosterLine(bz, record.callsign, joined, where) + extra);
+      return true;
     },
   };
 }
 
 module.exports = {
   GAME_LINES, GAME_LINE_LIMIT, QUEUE_LIMIT, REJOIN_SECONDS, plain, gameLines, isCommand, rosterLine, createRoster,
+  gameList, inGame, people, createChatTarget,
 };

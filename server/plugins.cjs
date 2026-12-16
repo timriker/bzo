@@ -566,20 +566,26 @@ function createPluginHost({
 
   // Whether any plugin registered for `type`: a call site asks first, so an
   // event nobody listens to costs nothing to build.
-  function listening(type) {
-    return listeners.has(type);
+  // `everyGame` asks only of the plugins that hear every game's events.
+  function listening(type, { everyGame = false } = {}) {
+    const registered = listeners.get(type);
+    if (!registered) return false;
+    return !everyGame || [...registered].some((entry) => entry.plugin?.meta?.everyGame === true);
   }
 
   // worldEventManager.callEvents: each plugin registered for the event, in the
   // order they loaded, gets the same data, so what one changes the next sees
   // and the caller reads back.
-  function callEvents(type, data = {}) {
+  // `everyGame` is another game's event, for the plugins that hear every
+  // game's alone.
+  function callEvents(type, data = {}, { everyGame = false } = {}) {
     const registered = listeners.get(type);
     data.eventType = type;
     // bz_EventData's own field: when the event happened, in seconds.
     data.eventTime ??= Date.now() / 1000;
     if (!registered) return data;
     for (const entry of [...registered]) {
+      if (everyGame && entry.plugin?.meta?.everyGame !== true) continue;
       try {
         entry.plugin.Event?.(data);
       } catch (error) {

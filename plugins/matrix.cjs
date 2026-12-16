@@ -41,10 +41,15 @@ const path = require('node:path');
 const { createMatrixBridge } = require('./matrix/client.cjs');
 const { createMatrixLinks } = require('./matrix/links.cjs');
 const { createMatrixCommands } = require('./matrix/commands.cjs');
-const { createRoster } = require('./bridge/lines.cjs');
+const { createChatTarget, createRoster, gameList, inGame } = require('./bridge/lines.cjs');
 const { createMatrixStatus } = require('./matrix/status.cjs');
 
 let running = null;
+
+// A homeserver that does not answer at start is asked again, each wait twice
+// the last, up to the most.
+const START_RETRY_MS = 15000;
+const START_RETRY_MAX_MS = 600000;
 
 const LINK_COMMANDS = new Set(['!link', '!unlink', '!whois']);
 
@@ -90,6 +95,7 @@ module.exports = {
     author: 'Tim Riker',
     description: 'Public chat to and from a Matrix room, and Matrix accounts linked to BZFlag ones',
     license: 'AGPL-3.0',
+    everyGame: true,
   },
 
   Init(bz, config) {
@@ -112,12 +118,16 @@ module.exports = {
     };
     let links = null;
     let commands = null;
+    // The game the room talks to, the busiest; see docs/matrix.md, "Several
+    // games".
+    const target = createChatTarget(bz);
+    target.update();
     const bridge = createMatrixBridge({
       homeserver: config.homeserver,
       accessToken: config.accessToken,
       room: config.room,
       nameFor: (userId, displayName) => links?.nameFor(userId) || displayName || userId,
-      announce: ({ name, line }) => bz.bz_sendRelayMessage('Matrix', name, line),
+      announce: ({ name, line }) => inGame(bz, target.id, () => bz.bz_sendRelayMessage('Matrix', name, line)),
       onCommand: (command) => {
         // `/link` sent as a message in a direct room is `!link`, and so on.
         const text = command.text.replace(/^\//, '!');
@@ -161,38 +171,57 @@ module.exports = {
     });
     const roster = createRoster({
       bz, store: jsonStore('matrix-roster.json'), say: (line) => bridge.event(line), setTimer: bz.setTimeout,
+      everyGame: true,
     });
     // The map, game type and who is in, pinned and edited as it changes.
     const status = createMatrixStatus({
       bz, client: bridge, store: jsonStore('matrix-status.json'), setTimer: bz.setTimeout, log,
+      target: () => target.id,
     });
-    running = { bz, bridge, roster, status };
+    running = { bz, bridge, roster, status, target };
     bz.Register(bz.bz_eFilteredChatMessageEvent);
     bz.Register(bz.bz_ePlayerJoinEvent);
     bz.Register(bz.bz_ePlayerPartEvent);
     bz.Register(bz.bz_eServerMsgEvent);
     if (links.answer) bz.bzhttp_RegisterVDir(linkPage(bz, links));
-    bridge.start()
-      .then((started) => started && links.start().then(() => commands.start()).then(() => status.update()))
-      .catch((error) => logError('could not start', error));
+    let wait = START_RETRY_MS;
+    const begin = () => bridge.start().then(
+      (started) => started && links.start().then(() => commands.start()).then(() => status.update()),
+      (error) => {
+        if (!running || error.permanent) throw error;
+        logError(`could not start, again in ${Math.round(wait / 1000)}s`, error);
+        bz.setTimeout(begin, wait);
+        wait = Math.min(START_RETRY_MAX_MS, wait * 2);
+      },
+    ).catch((error) => logError('could not start', error));
+    begin();
   },
 
   // Public chat, as every player read it, to the room: with BZFlag's
-  // scoreboard mark, `@` for an admin and `+` for a signed-in player.
+  // scoreboard mark, `@` for an admin and `+` for a signed-in player. Every
+  // game's, called as that game's work; one other than the game the room
+  // talks to is led by its map.
   Event(data) {
     if (!running) return;
-    const { bz, bridge, roster, status } = running;
-    // A person coming or going, with who is in now; bots come and go unsaid,
-    // though the pinned status counts them.
+    const { bz, bridge, roster, status, target } = running;
+    const many = gameList(bz).length > 1;
+    const away = many && bz.bz_getGameID() !== target.id ? bz.bz_getMapName() : '';
+    // A person coming or going, with who is in now and, where it moves, the
+    // game the room now talks to; bots come and go unsaid, though the pinned
+    // status counts them.
     if (data.eventType === 'bz_ePlayerJoinEvent' || data.eventType === 'bz_ePlayerPartEvent') {
-      roster.heard(data.record, data.eventType === 'bz_ePlayerJoinEvent');
+      const moved = target.update();
+      const said = roster.heard(data.record, data.eventType === 'bz_ePlayerJoinEvent', {
+        where: many ? bz.bz_getMapName() : '', extra: moved ? ` · chat → ${moved.map}` : '',
+      });
+      if (moved && !said) bridge.event(`chat → ${moved.map}`);
       status.changed();
       return;
     }
     // What the server says to everyone -- a plugin's lap record, a match
     // starting -- as a notice, like a join.
     if (data.eventType === 'bz_eServerMsgEvent') {
-      if (data.to === bz.BZ_ALLUSERS) bridge.event(data.message);
+      if (data.to === bz.BZ_ALLUSERS) bridge.event(away ? `[${away}] ${data.message}` : data.message);
       return;
     }
     if (data.eventType !== 'bz_eFilteredChatMessageEvent') return;
@@ -200,7 +229,7 @@ module.exports = {
     const record = bz.bz_getPlayerByIndex(data.from);
     if (!record) return;
     bridge.relay(record.callsign, data.message, data.messageType === bz.eActionMessage ? 'action' : 'chat',
-      record.admin ? '@' : (record.verified ? '+' : ''));
+      record.admin ? '@' : (record.verified ? '+' : ''), away);
   },
 
   Cleanup() {

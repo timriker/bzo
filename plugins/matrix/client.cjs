@@ -132,13 +132,15 @@ function createMatrixBridge({
   // default push rules leave it out of what notifies, so chat stands out.
   function compose(lines) {
     const events = lines.every((line) => line.event);
+    const tag = (line) => (line.where ? `[${line.where}] ` : '');
     const said = (line) => (line.event ? line.text
-      : line.action ? `* ${line.mark}${line.name} ${line.text}` : `${line.mark}${line.name}: ${line.text}`);
+      : line.action ? `* ${tag(line)}${line.mark}${line.name} ${line.text}`
+        : `${tag(line)}${line.mark}${line.name}: ${line.text}`);
     const html = (line) => (line.event
       ? `<font color="${EVENT_COLOR}" data-mx-color="${EVENT_COLOR}"><i>${escapeHtml(line.text)}</i></font>`
       : line.action
-        ? `* <b>${escapeHtml(line.mark + line.name)}</b> ${escapeHtml(line.text)}`
-        : `<b>${escapeHtml(line.mark + line.name)}</b>: ${escapeHtml(line.text)}`);
+        ? `* ${escapeHtml(tag(line))}<b>${escapeHtml(line.mark + line.name)}</b> ${escapeHtml(line.text)}`
+        : `${escapeHtml(tag(line))}<b>${escapeHtml(line.mark + line.name)}</b>: ${escapeHtml(line.text)}`);
     return {
       msgtype: events ? 'm.notice' : 'm.text',
       body: lines.map(said).join('\n'),
@@ -288,7 +290,9 @@ function createMatrixBridge({
     // A homeserver URL that is a web page rather than the client-server API
     // -- https://matrix.org, not https://matrix-client.matrix.org -- answers
     // with no account at all.
-    if (!userId) throw new Error(`${base} named no account; is homeserver its client-server API?`);
+    if (!userId) {
+      throw Object.assign(new Error(`${base} named no account; is homeserver its client-server API?`), { permanent: true });
+    }
     roomId = room.startsWith('#')
       ? (await must('GET', `/directory/room/${encodeURIComponent(room)}`)).room_id
       : room;
@@ -297,7 +301,8 @@ function createMatrixBridge({
     for (const inRoom of (await must('GET', '/joined_rooms')).joined_rooms || []) known.add(inRoom);
     await must('POST', `/join/${encodeURIComponent(roomId)}`, { body: {} });
     const encrypted = await api('GET', `/rooms/${encodeURIComponent(roomId)}/state/m.room.encryption/`);
-    if (encrypted.ok) throw new Error(`${room} is encrypted; bridge an unencrypted room`);
+    // Neither of these mends itself, so neither is asked again.
+    if (encrypted.ok) throw Object.assign(new Error(`${room} is encrypted; bridge an unencrypted room`), { permanent: true });
     if (stopped) return null;
     log(`bridging ${room} as ${userId}`);
     schedule();
@@ -329,11 +334,12 @@ function createMatrixBridge({
       syncAbort?.abort();
     },
     // One public chat line, from `name`, with `mark` ('@', '+' or '') before
-    // it. `msgType` 'action' is `/me`.
-    relay(name, text, msgType, mark = '') {
+    // it, and `[where]` before that when it is said in a game other than the
+    // one the room talks to. `msgType` 'action' is `/me`.
+    relay(name, text, msgType, mark = '', where = '') {
       const said = plain(text);
       if (!said) return;
-      queue.push({ name: plain(name), text: said, action: msgType === 'action', mark });
+      queue.push({ name: plain(name), text: said, action: msgType === 'action', mark, where: plain(where) });
       if (queue.length > QUEUE_LIMIT) queue.splice(0, queue.length - QUEUE_LIMIT);
       schedule();
     },

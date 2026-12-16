@@ -207,10 +207,13 @@ time, not kept on disk: a few seconds without bots is fine.
   slash commands, timers and options are the game's
   ([plugins.md](plugins.md)). An operator's plugin that keeps state in
   module-level variables would leak across games; the docs say so.
-- **Process plugins** (matrix, discord): one instance, one connection. Today
-  they load in the main game only and hear only its events; left is hearing
-  every game's, with the game named. Matrix's BZID links and power levels
-  are already global, which fits one shared account list.
+- **Process plugins** (matrix, discord): one instance, one connection,
+  loaded in the main game. Matrix hears every game
+  ([matrix.md](matrix.md), "Several games"); left is Discord, which still
+  hears the main game only. Matrix's BZID links and power levels are already
+  global, which fits one shared account list. Open: whether a member in the
+  room may send to a game other than the busiest, by replying to a tagged
+  line or with a `map:` prefix; commands already pick one with `!use`.
 - **Matrix rooms:** a room per map is fine for a handful of maps and
   ridiculous for 1549. Default to one room with each line tagged by map, and
   let `rooms` give a busy map its own room in the existing `space`.

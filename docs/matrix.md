@@ -52,6 +52,8 @@ linked members. An application service is `docs/chat-bridge-plan.md`.
 start the bridge joins the room, which accepts the invite, and the server
 logs `matrix: bridging <room> as <account>`. An encrypted room is refused,
 and the log says so: the bridge cannot read or write end-to-end encryption.
+A homeserver that does not answer at start is asked again, each wait twice
+the last, up to ten minutes.
 
 ## Game to Matrix
 
@@ -91,6 +93,22 @@ message it is is kept in `matrix-status.json` beside `server.json`, so a
 restart edits the same one. Pinning needs the power to change the room's
 pinned events (moderator, 50, by default); without it the notice is only
 posted, and the log says so.
+
+## Several games
+
+A server with several `games` bridges them all through the one room. The room
+talks to one game at a time: the one with the most people playing, bots not
+counted. It moves only when another game has more, so a tie or one person
+coming and going leaves it where it is, and with nobody playing it stays
+where it was.
+
+- What members say in the room goes to that game.
+- Chat and server lines from any other game come with its map first:
+  `[hix-ad] Alice: hi`.
+- A join or leave names its map, and where it moves the room, says where to:
+  `Bob joined hix-ad, p 3 · chat → hix-ad`.
+- The status is a line for each game with people in it, the room's game
+  first, or `nobody in:` and the maps.
 
 ## Matrix to game
 
@@ -193,10 +211,12 @@ unencrypted chat with the member in its place.
   `space`: each announces itself in its own room, by its `name` -- the host
   of its `publicUrl` unless the options set one -- its room, and the account
   it answers as.
+  A server with several games lists each, as `host:port map`.
 - `!use <server>` picks the one their commands go to, by its name, its name
   without the port, or its room's alias -- or the start or any part of one,
   if that names only one server; `!use` alone says which, and
-  `!use none` drops the choice.
+  `!use none` drops the choice. A game is named by its `host:port` or its map;
+  the server's own name is its main game.
 - `!playerlist`, or any server command with `!` for its slash, runs on that
   server; `/playerlist` works too, where Element is told to send it as a
   message. With nothing picked, the server with `"links": true` runs it.

@@ -20768,9 +20768,16 @@ function bzTeam(team) {
 // An event, built and sent only when a plugin registered for it: the call
 // sites are hot paths, and with no plugin listening this is one Map lookup.
 // Returns the data the plugins saw, which an allow event is read back from.
+// A game's event to its own plugins, and to the main game's that hear every
+// game (`meta.everyGame`), run as this game's work so their calls read it.
 function pluginEvent(type, build) {
-  if (!game.plugins?.listening(type)) return null;
-  return game.plugins.callEvents(type, build());
+  const here = game.plugins?.listening(type);
+  const main = currentGame() !== mainGame && mainGame.plugins?.listening(type, { everyGame: true });
+  if (!here && !main) return null;
+  const data = build();
+  if (here) game.plugins.callEvents(type, data);
+  if (main) mainGame.plugins.callEvents(type, data, { everyGame: true });
+  return data;
 }
 
 function pluginPos(point) {
@@ -21025,6 +21032,19 @@ const PLUGIN_API = Object.freeze({
   // bzo's own: the map being played, by its file name without `.bzw`, or
   // `random` for a generated world. Upstream has no such call.
   bz_getMapName: () => (game.MAP_SOURCE === 'random' ? 'random' : path.basename(game.MAP_SOURCE).replace(/\.bzw$/i, '')),
+  // bzo's own, for a plugin with `meta.everyGame`, which hears every game's
+  // events (docs/plugins.md): the games this process hosts, the main one
+  // first, as `{ id, port, map, main }`; the id of the game whose work is in
+  // hand; and `fn` run as the work of the game `id` names, so every call in
+  // it reads and acts on that game.
+  bz_getGameList: () => allGames.map((each) => withGame(each, () => ({
+    id: game.port ?? PORT, port: game.port ?? PORT, map: PLUGIN_API.bz_getMapName(), main: each === mainGame,
+  }))),
+  bz_getGameID: () => game.port ?? PORT,
+  bz_withGame: (id, fn) => {
+    const target = allGames.find((each) => (each.port ?? PORT) === Number(id));
+    return target ? withGame(target, fn) : undefined;
+  },
   // bzo's own: a line said somewhere else -- a Discord channel, IRC -- to
   // every player, from `name` on `network`. A BZFlag client reads it as the
   // server message `[network] name: text`; bzo's own puts it with the chat.

@@ -26,7 +26,9 @@ yet is in `docs/plugins-plan.md`.
   entry, over the top level's), and a page at `/plugins/<name>/` on that
   game's port. A plugin that keeps state in module-level variables would
   share it between games. Matrix and Discord are one connection for the
-  process, so they load in the main game only.
+  process, so they load in the main game only. A plugin whose `meta` says
+  `everyGame: true`, as Matrix's does, hears every game's events there, each
+  called as its own game's work, so the API in it reads that game.
 - **Proxied games run no plugins here.** A game bzo proxies runs on the
   target server, which runs its own; see "Behind the proxy".
 
@@ -234,6 +236,10 @@ bzo's own:
   game, and resolves to the lines it answered. A BZID banned here runs
   nothing; a plugin's own commands answer that they are for players in the
   game.
+- `bz_getGameList()` is the games the process hosts, the main one first, as
+  `{ id, port, map, main }`; `bz_getGameID()` is the id of the game whose
+  work is in hand; `bz_withGame(id, fn)` runs `fn` as that game's work, so
+  every call in it reads and acts on that game, and returns what it returns.
 - `bz.setTimeout`, `bz.setInterval` and `bz.clearTimer`, cleared when the
   plugin is; upstream's plugins count ticks.
 - `bz_registerCustomSlashCommand` takes a third argument, `{ help,

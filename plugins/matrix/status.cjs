@@ -12,7 +12,7 @@
 
 'use strict';
 
-const { plain } = require('../bridge/lines.cjs');
+const { gameList, inGame, people, plain } = require('../bridge/lines.cjs');
 
 // Edits at most this often: a burst of joins is one edit.
 const STATUS_EDIT_MS = 10000;
@@ -21,21 +21,13 @@ const PINNED = 'm.room.pinned_events';
 // BZFlag's own short names for the game types, by bz_eGameType.
 const GAME_TYPES = ['ffa', 'offa', 'ctf', 'rabbit'];
 
-// What the message says, from the game as it is: the map, the game type,
-// the counts -- players, observers, bots, each left out at none -- and the
-// players by name, with the scoreboard's `@` for an admin and `+` for one
-// signed in: `hix, ctf, 3p 1o 2b, @Alice, +Bob, Charlie`.
-function statusText(bz) {
-  const names = [];
-  let observing = 0;
-  let bots = 0;
-  for (const id of bz.bz_getPlayerIndexList()) {
-    const record = bz.bz_getPlayerByIndex(id);
-    if (!record) continue;
-    if (record.team === bz.eObservers) observing++;
-    else if (record.bot) bots++;
-    else names.push(`${record.admin ? '@' : (record.verified ? '+' : '')}${plain(record.callsign)}`);
-  }
+// One game's line, from the game in hand: the map, the game type, the counts
+// -- players, observers, bots, each left out at none -- and the players by
+// name, with the scoreboard's `@` for an admin and `+` for one signed in:
+// `hix, ctf, 3p 1o 2b, @Alice, +Bob, Charlie`.
+function gameStatus(bz) {
+  const { players, observing, bots } = people(bz);
+  const names = players.map((record) => `${record.admin ? '@' : (record.verified ? '+' : '')}${plain(record.callsign)}`);
   names.sort((a, b) => a.replace(/^[@+]/, '').localeCompare(b.replace(/^[@+]/, '')));
   const counts = [[names.length, 'p'], [observing, 'o'], [bots, 'b']].filter(([n]) => n > 0)
     .map(([n, key]) => `${n}${key}`).join(' ');
@@ -44,9 +36,25 @@ function statusText(bz) {
   return [map, type, counts || 'nobody in', ...names].filter(Boolean).join(', ');
 }
 
+// What the message says. One game is its line. Several are a line for each
+// game with people in it, the one the room talks to (`target`, a game id)
+// first and then the busiest, or the maps when nobody is in any.
+function statusText(bz, target = null) {
+  const games = gameList(bz);
+  if (games.length <= 1) return gameStatus(bz);
+  const shown = games.map((each) => ({ each, ...inGame(bz, each.id, () => people(bz)) }))
+    .filter(({ playing, observing }) => playing + observing > 0)
+    .sort((a, b) => (b.each.id === target) - (a.each.id === target) || b.playing - a.playing);
+  if (shown.length === 0) return `nobody in: ${games.map((each) => each.map).join(', ')}`;
+  return shown.map(({ each }) => inGame(bz, each.id, () => gameStatus(bz))).join('\n');
+}
+
 // `client` is the bridge (`api`, `must`, `roomId`); `store` keeps the pinned
 // message's id, so a restart edits the one already there.
-function createMatrixStatus({ bz, client, store, setTimer = setTimeout, now = Date.now, log = () => {} }) {
+// `target()` is the game the room talks to.
+function createMatrixStatus({
+  bz, client, store, setTimer = setTimeout, now = Date.now, log = () => {}, target = () => null,
+}) {
   let eventId = store.load()?.eventId ?? null;
   let shown = null;
   let lastEditAt = -Infinity;
@@ -87,7 +95,7 @@ function createMatrixStatus({ bz, client, store, setTimer = setTimeout, now = Da
   async function update() {
     timer = null;
     if (!client.roomId) return;
-    const text = statusText(bz);
+    const text = statusText(bz, target());
     if (text === shown) return;
     lastEditAt = now();
     shown = text;

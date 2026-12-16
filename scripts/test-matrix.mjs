@@ -926,4 +926,113 @@ const sync = (next, events = [], state = []) => ({
 assert.equal(withoutReplyFallback('> <@a:b> quoted\n> more\n\nanswer'), 'answer');
 assert.equal(withoutReplyFallback('no reply'), 'no reply');
 
+// Several games: the room talks to the busiest, which moves only when another
+// has more players; a join names its map and, where it moves the room, says
+// so; the status is a line a game with people, the room's first.
+{
+  const { createChatTarget, createRoster } = require('../plugins/bridge/lines.cjs');
+  const { statusText } = require('../plugins/matrix/status.cjs');
+  const games = {
+    5154: { map: 'hix', players: [] },
+    5155: { map: 'hix-ad', players: [] },
+    5156: { map: 'timetrial', players: [] },
+  };
+  let inHand = 5154;
+  const bz = {
+    eObservers: 7,
+    bz_getGameList: () => Object.entries(games).map(([port, each]) => ({
+      id: Number(port), port: Number(port), map: each.map, main: port === '5154',
+    })),
+    bz_withGame: (id, fn) => {
+      const before = inHand;
+      inHand = id;
+      try { return fn(); } finally { inHand = before; }
+    },
+    bz_getPlayerIndexList: () => games[inHand].players.map((record, id) => id),
+    bz_getPlayerByIndex: (id) => games[inHand].players[id],
+    bz_getMapName: () => games[inHand].map,
+    bz_getGameType: () => 1,
+  };
+  const target = createChatTarget(bz);
+  assert.equal(target.update(), null, 'the first answer moves nothing');
+  assert.equal(target.id, 5154, 'nobody in: the main game');
+  games[5155].players.push({ team: 1, callsign: 'Ann' });
+  assert.equal(target.update().map, 'hix-ad', 'more players there');
+  games[5154].players.push({ team: 1, callsign: 'Bob' });
+  assert.equal(target.update(), null, 'a tie keeps it');
+  games[5154].players.push({ team: 1, callsign: 'Cy', bot: true });
+  assert.equal(target.update(), null, 'bots do not count');
+  games[5154].players.push({ team: 2, callsign: 'Di' });
+  assert.equal(target.update().map, 'hix', 'more players back on hix');
+
+  const said = [];
+  const roster = createRoster({
+    bz, store: { load: () => null, save: () => {} }, say: (line) => said.push(line), setTimer: () => {}, everyGame: true,
+  });
+  inHand = 5155;
+  roster.heard({ callsign: 'Ann', team: 1 }, true, { where: 'hix-ad', extra: ' · chat → hix-ad' });
+  assert.deepEqual(said, ['Ann joined hix-ad, p 1 · chat → hix-ad']);
+  inHand = 5154;
+
+  assert.equal(statusText(bz, 5155), 'hix-ad, offa, 1p, Ann\nhix, offa, 2p 1b, Bob, Di',
+    'the room\'s game first, empty ones left out');
+  for (const each of Object.values(games)) each.players = [];
+  assert.equal(statusText(bz, 5154), 'nobody in: hix, hix-ad, timetrial');
+}
+
+// A server hosting several games lists each as `host:port map`, and `!use`
+// picks one by its map, after which commands run as that game's.
+{
+  const { createMatrixCommands } = require('../plugins/matrix/commands.cjs');
+  const notices = [];
+  const ran = [];
+  let data = {};
+  let inHand = 5154;
+  const client = {
+    roomId: '!room',
+    userId: '@bot:x',
+    async api(method, path, { body } = {}) {
+      if (path.includes('/account_data/')) {
+        if (method === 'PUT') data = body;
+        return { ok: true, status: 200, data: { ...data } };
+      }
+      return { ok: true, status: 200, data: [] };
+    },
+    async must(...args) { return (await this.api(...args)).data; },
+    async notice(room, body) { notices.push(body); },
+  };
+  const commands = createMatrixCommands({
+    bz: {
+      bz_getGameList: () => [
+        { id: 5154, port: 5154, map: 'hix', main: true }, { id: 5155, port: 5155, map: 'hix-ad', main: false },
+      ],
+      bz_withGame: async (id, fn) => {
+        inHand = id;
+        try { return await fn(); } finally { inHand = 5154; }
+      },
+      bz_runCommand: async (line) => { ran.push({ line, game: inHand }); return ['ok']; },
+    },
+    client,
+    links: { linkFor: () => ({ callsign: 'Tim', bzid: '42', admin: true }), isDirect: async () => true },
+    name: 'bz.rikers.org',
+    room: '#bz-rikers-org:x',
+    url: 'https://bz.rikers.org',
+    answer: true,
+    log: () => {},
+  });
+  await commands.start();
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!servers' });
+  assert.equal(notices.pop(), 'Servers:\nbz.rikers.org:5154 hix (#bz-rikers-org:x)\nbz.rikers.org:5155 hix-ad');
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!use hix' });
+  assert.equal(notices.pop(), 'Your commands now go to bz.rikers.org:5154 hix.', 'the exact map, not hix-ad');
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!use hix-ad' });
+  assert.equal(notices.pop(), 'Your commands now go to bz.rikers.org:5155 hix-ad.');
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!playerlist' });
+  assert.deepEqual(ran.pop(), { line: '/playerlist', game: 5155 }, 'run as the picked game');
+  assert.equal(notices.pop(), 'bz.rikers.org:5155 hix-ad: /playerlist\nok');
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!use bz.rikers.org' });
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!playerlist' });
+  assert.equal(ran.pop().game, 5154, 'the server\'s own name is its main game');
+}
+
 console.log('matrix tests passed');
