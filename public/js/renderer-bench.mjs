@@ -22,6 +22,7 @@
 // in `window.benchResult`, and in server.log under `[renderer-bench]`.
 
 import './color-management.mjs';
+import { bzdbFromObject, gameplayFromBzdb } from './bzdb.mjs';
 import { renderManager } from './render.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -77,14 +78,12 @@ async function main() {
   const world = await response.json();
 
   const { scene, camera, renderer: glRenderer } = renderManager.init({ container: document.body });
-  const obstacles = world.obstacles || [];
-  renderManager.setObstacles(obstacles.filter((obs) => obs.type !== 'mesh'));
-  renderManager.setMeshes(obstacles.filter((obs) => obs.type === 'mesh' && !obs.drawnByInstance));
-  renderManager.setMeshInstances(world.meshTemplates, world.meshInstances);
+  // The world's own BZDB, as a server running it would set it, and the world
+  // built from it the way the client builds one.
+  const config = gameplayFromBzdb(bzdbFromObject(world.bzdb));
   const mapSize = Number.isFinite(world.mapSize) ? world.mapSize : 800;
-  renderManager.buildGround(mapSize, world.groundMaterial || null);
-  renderManager.createMapBoundaries(mapSize, !!world.noWalls);
-  renderManager.createMountains(mapSize);
+  renderManager.buildWorld(world, config, { mapSize });
+  renderManager._applyFogConfig(config);
   renderManager.setCelestialTime(Date.now() / 1000);
 
   let renderer = glRenderer;
@@ -133,6 +132,7 @@ async function main() {
       const now = performance.now();
       const elapsed = (now - start) / 1000;
       placeCamera(elapsed);
+      renderManager.updateFrame();
       const before = performance.now();
       renderer.render(scene, camera);
       const renderMs = performance.now() - before;

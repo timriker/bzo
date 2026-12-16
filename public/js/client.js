@@ -3106,37 +3106,17 @@ function applyWorldData(world) {
   // The world's own scene switches and track fade, before anything below
   // builds the scenery they switch.
   const sceneConfig = configForWorld(world) || {};
-  renderManager.setSceneSwitches(sceneConfig);
-  renderManager.setMirror(sceneConfig.MIRROR ?? null);
   setTrackFadeTime(sceneConfig.TRACK_FADE);
-  if (world && world.obstacles) {
-    OBSTACLES = world.obstacles;
-  } else {
-    OBSTACLES = [];
-  }
-  // `OBSTACLES` includes `type === 'mesh'` entries now (the collision module
-  // itself skips them explicitly -- see collision.mjs), but `setObstacles`'s
-  // own box/pyramid/teleporter/base dispatch has no case for one and would
-  // build a NaN-filled box from its missing w/d/h/rotation, corrupting the
-  // shared fragment buffer it merges into. `setMeshes` is a mesh's own render
-  // path instead, so each half of the split list gets only the shapes it
-  // knows how to draw.
-  renderManager.setBoxHeight(sceneConfig.BOX_HEIGHT);
-  renderManager.setObstacles(OBSTACLES.filter((obs) => obs.type !== 'mesh'));
-  // `drawnByInstance` marks a mesh whose geometry a batch below already
-  // draws (#153). It stays in `OBSTACLES` because collision reads it; it
-  // just must not also be drawn one copy at a time.
-  renderManager.setMeshes(
-    OBSTACLES.filter((obs) => obs.type === 'mesh' && !obs.drawnByInstance),
-  );
-  // Definitions a map places many times and nothing collides with, carried as
-  // the template plus a transform apiece (#153). Absent from a world an older
-  // server sent, and from a map that places nothing that way, in which case
-  // this does nothing and every such definition arrived expanded into
-  // `OBSTACLES` as before.
-  renderManager.setMeshInstances(
-    world && world.meshTemplates, world && world.meshInstances,
-  );
+  OBSTACLES = world?.obstacles || [];
+  // Ground, boundary walls and mountains all have to match whichever map is
+  // actually on screen -- the live match's, or a Map Viewer preview's. The
+  // fallback only ever applies to a world that failed to fetch.
+  currentWorldMapSize = Number.isFinite(world?.mapSize) ? world.mapSize : DEFAULT_MAP_SIZE;
+  currentWorldNoWalls = !!world?.noWalls;
+  renderManager.buildWorld(world, sceneConfig, {
+    mapSize: currentWorldMapSize, wallHeight: currentWallHeight(), weather: weatherFor(world),
+  });
+  renderManager.setGroundGridEnabled(showDebugGeometry, currentWorldMapSize);
 
   if (world && world.teleporterGraph && typeof world.teleporterGraph === 'object') {
     TELEPORTER_GRAPH = world.teleporterGraph;
@@ -3146,17 +3126,6 @@ function applyWorldData(world) {
   rebuildTeleporterRuntimeState();
   debugLog(`world.teleporters count=${TELEPORTER_GRAPH.teleporters.length} links=${TELEPORTER_GRAPH.links.length}`);
 
-  if (world && world.clouds) {
-    renderManager.createClouds(world.clouds, world.cloudBase);
-  } else {
-    renderManager.clearClouds();
-  }
-
-  // Ground, boundary walls and mountains all have to match whichever map is
-  // actually on screen -- the live match's, or a Map Viewer preview's. The
-  // fallback only ever applies to a world that failed to fetch.
-  currentWorldMapSize = Number.isFinite(world?.mapSize) ? world.mapSize : DEFAULT_MAP_SIZE;
-  currentWorldNoWalls = !!world?.noWalls;
   refreshCollisionColliders();
   // Kept because a proxied connection has to decide its own water death, and
   // upstream reads exactly this one number for it (`World::getWaterLevel`,
@@ -3166,13 +3135,6 @@ function applyWorldData(world) {
   currentWorldWaterHeight = Number.isFinite(world?.waterLevel?.height)
     ? world.waterLevel.height
     : 0;
-  renderManager.buildGround(currentWorldMapSize, world?.groundMaterial || null);
-  renderManager.setGroundGridEnabled(showDebugGeometry, currentWorldMapSize);
-  renderManager.createMapBoundaries(currentWorldMapSize, currentWorldNoWalls, currentWallHeight());
-  renderManager.createMountains(currentWorldMapSize);
-  renderManager.buildCloudLayer(currentWorldMapSize);
-  renderManager.buildWater(currentWorldMapSize, world?.waterLevel || null);
-  renderManager.buildWeather(currentWorldMapSize, weatherFor(world), OBSTACLES);
   applyWorldGameplay(world);
   confineViewerToWorld();
 }

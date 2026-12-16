@@ -1290,6 +1290,23 @@ class RenderManager {
     if (!this.renderer || !this.scene || !this.camera) return;
 
     this.renderer.info.reset();
+    this.updateFrame();
+
+    if (this.anaglyphEnabled && this.anaglyphEffect) {
+      this.anaglyphEffect.render(this.scene, this.camera);
+    } else {
+      // In XR mode, Three.js handles stereo automatically when we call renderer.render()
+      this.renderer.render(this.scene, this.camera);
+    }
+
+    // Read after the draw, which is where a program that was missing from the
+    // cache would have been compiled.
+    noteProgramCount(this.renderer.info.programs?.length ?? 0);
+  }
+
+  // The scene's own work for a frame, before any renderer draws it. The
+  // renderer bench runs this ahead of the renderer it is measuring.
+  updateFrame() {
     this.updateGroundCenter();
     this._updateTeleporterVisuals(performance.now() * 0.001);
     // `Date.now()`, not `performance.now()` -- a wall clock every connected
@@ -1320,17 +1337,6 @@ class RenderManager {
     // apart from the draw so a frame spent building is not read as a frame
     // spent drawing.
     markFramePhase('worldfx');
-
-    if (this.anaglyphEnabled && this.anaglyphEffect) {
-      this.anaglyphEffect.render(this.scene, this.camera);
-    } else {
-      // In XR mode, Three.js handles stereo automatically when we call renderer.render()
-      this.renderer.render(this.scene, this.camera);
-    }
-
-    // Read after the draw, which is where a program that was missing from the
-    // cache would have been compiled.
-    noteProgramCount(this.renderer.info.programs?.length ?? 0);
   }
 
   setAnaglyphEnabled(enabled) {

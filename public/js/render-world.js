@@ -619,6 +619,36 @@ const GROUND_STRIPS = [
 ];
 
 export class WorldRendering {
+  // Everything on screen that a world file states: its scene switches and
+  // mirror, obstacles, meshes, clouds, ground, border, mountains, water and
+  // weather. `config` is the world's BZDB as `worldConfig` evaluates it;
+  // `wallHeight` and `weather` are the caller's when live state overrides the
+  // world's own. The client and the renderer bench both build through here.
+  buildWorld(world, config = {}, { mapSize, wallHeight, weather = world?.weather || null } = {}) {
+    this.setSceneSwitches(config);
+    this.setMirror(config.MIRROR ?? null);
+    const obstacles = world?.obstacles || [];
+    // `setObstacles` has no case for a mesh and would build a NaN box from
+    // one, so each half of the list goes to the path that draws it.
+    this.setBoxHeight(config.BOX_HEIGHT);
+    this.setObstacles(obstacles.filter((obs) => obs.type !== 'mesh'));
+    // `drawnByInstance` marks a mesh whose geometry a batch below already
+    // draws (#153). Collision still reads it; it is not also drawn alone.
+    this.setMeshes(obstacles.filter((obs) => obs.type === 'mesh' && !obs.drawnByInstance));
+    this.setMeshInstances(world?.meshTemplates, world?.meshInstances);
+    if (world?.clouds) this.createClouds(world.clouds, world.cloudBase);
+    else this.clearClouds();
+    if (!Number.isFinite(wallHeight)) {
+      wallHeight = Number.isFinite(config.WALL_HEIGHT) && config.WALL_HEIGHT >= 0 ? config.WALL_HEIGHT : WORLD_WALL_HEIGHT;
+    }
+    this.buildGround(mapSize, world?.groundMaterial || null);
+    this.createMapBoundaries(mapSize, !!world?.noWalls, wallHeight);
+    this.createMountains(mapSize);
+    this.buildCloudLayer(mapSize);
+    this.buildWater(mapSize, world?.waterLevel || null);
+    this.buildWeather(mapSize, weather, obstacles);
+  }
+
   clearGround() {
     if (this.mirror) {
       this.mirror.removeFromParent();
