@@ -354,7 +354,7 @@ const zlib = require('zlib');
 // file, `logs/<logName>.log`.
 const mainGame = { logName: 'main' };
 const {
-  setDefaultGame, currentGame, activeGame, withGame, outsideGames, game, setGameEnterHook,
+  setDefaultGame, currentGame, activeGame, withGame, outsideGames, game, setGameEnterHook, takeSlowestWork,
 } = require('./server/game-context.cjs');
 setDefaultGame(mainGame);
 // The shared modules' tuning, each game's own: flag effects follow the config
@@ -501,7 +501,15 @@ function formatLogArgs(args) {
 
 // A main thread that stops coming back to the event loop says so in the log
 // (server/loop-watchdog.cjs), from a worker that keeps running when it does.
-require('./server/loop-watchdog.cjs').startLoopWatchdog({ logPath, log: (...args) => log(...args) });
+// Every game shares the thread, so a stall names the game whose work held it.
+const loopWatchdog = require('./server/loop-watchdog.cjs').startLoopWatchdog({
+  logPath,
+  log: (...args) => log(...args),
+  blame: () => {
+    const work = takeSlowestWork();
+    return work && work.ms >= 50 ? `${work.game.logName} held it ${Math.round(work.ms)}ms` : '';
+  },
+});
 
 // A line logged as a game's work goes to that game's own file, and to the
 // console tagged with its name; everything else to server.log. A game's file
@@ -18956,9 +18964,15 @@ function sendMoveToBzflagClients(pmPacket) {
   });
 }
 
+// A game with nobody in it and no bots left ticks four times a second rather
+// than sixty: there is no one to see it, and dozens of empty games at full
+// rate are most of the work an idle server does.
+const EMPTY_GAME_TICK_MS = 250;
+
 function gameLoop() {
 
   const now = Date.now();
+  if (now - game.lastGameLoopAt < EMPTY_GAME_TICK_MS && game.bots.size === 0 && !somebodyPresent()) return;
   const loopDeltaSeconds = Math.min(0.1, Math.max(0, (now - game.lastGameLoopAt) / 1000));
   game.lastGameLoopAt = now;
 
@@ -21505,7 +21519,7 @@ async function logMemory() {
     if (h) bots.push(`${each.name ?? 'main'} ${mb(h.used_heap_size)}+${mb(h.external_memory)}`);
   }
   log(`[MEM] rss ${mb(m.rss)} heap ${mb(m.heapUsed)}/${mb(m.heapTotal)} ab ${mb(m.arrayBuffers)}`
-    + `${bots.length ? ` bot ${bots.join(', ')}` : ''}`);
+    + ` stall ${loopWatchdog.takeWorst()}ms${bots.length ? ` bot ${bots.join(', ')}` : ''}`);
 }
 setInterval(logMemory, 15 * 60 * 1000).unref?.();
 setTimeout(logMemory, 2 * 60 * 1000).unref?.();

@@ -45,21 +45,37 @@ setInterval(() => {
 }, 250);
 `;
 
-function startLoopWatchdog({ logPath, log = () => {}, stallMs = 2000, beatMs = 250 }) {
+// `reportMs` is the shorter stall worth a line too: every game shares this
+// thread, so one game's long work is a hitch in all of them. `blame()` names
+// the work that held the thread longest since the last beat, and
+// `takeWorst()` hands back the longest gap since it was last asked.
+function startLoopWatchdog({
+  logPath, log = () => {}, stallMs = 2000, beatMs = 50, reportMs = 100, blame = () => '',
+}) {
   const beat = new Int32Array(new SharedArrayBuffer(4));
   const worker = new Worker(WORKER, { eval: true, workerData: { buffer: beat.buffer, logPath, stallMs } });
   worker.unref();
   worker.on('error', (error) => log(`[LOOP] watchdog stopped: ${error.message}`));
   // Null until the first tick, which is the end of boot rather than a return.
   let last = null;
+  let worst = 0;
   setInterval(() => {
     Atomics.add(beat, 0, 1);
     const now = Date.now();
     const gone = last === null ? 0 : now - last - beatMs;
     last = now;
-    if (gone >= stallMs) log(`[LOOP] main thread back after ${gone}ms`);
+    const who = blame();
+    if (gone > worst) worst = gone;
+    if (gone >= reportMs) log(`[LOOP] main thread back after ${gone}ms${who ? `, ${who}` : ''}`);
   }, beatMs).unref();
-  return worker;
+  return {
+    worker,
+    takeWorst() {
+      const value = worst;
+      worst = 0;
+      return value;
+    },
+  };
 }
 
 module.exports = { startLoopWatchdog };

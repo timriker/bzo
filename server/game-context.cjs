@@ -45,14 +45,38 @@ function setGameEnterHook(hook) {
 // Runs `fn` as work of `game`, and returns what it returns.
 function withGame(game, fn) {
   const target = game ?? defaultGame;
-  if (!enterHook) return storage.run(target, fn);
+  if (!enterHook) return timed(target, () => storage.run(target, fn));
   const before = storage.getStore() ?? defaultGame;
   enterHook(target);
   try {
-    return storage.run(target, fn);
+    return timed(target, () => storage.run(target, fn));
   } finally {
     if (before !== target) enterHook(before);
   }
+}
+
+// The longest any game's work has held the main thread since it was last
+// asked, so the loop watchdog can name the game behind a stall. Only the
+// outermost call is timed; work one game does as another's is the first's.
+let workDepth = 0;
+let slowestWork = null;
+function timed(target, fn) {
+  if (workDepth > 0) return fn();
+  workDepth++;
+  const started = performance.now();
+  try {
+    return fn();
+  } finally {
+    workDepth--;
+    const ms = performance.now() - started;
+    if (!slowestWork || ms > slowestWork.ms) slowestWork = { game: target, ms };
+  }
+}
+
+function takeSlowestWork() {
+  const slowest = slowestWork;
+  slowestWork = null;
+  return slowest;
 }
 
 // Runs `fn` as work of no game -- the process's own, logged as such -- for
@@ -78,5 +102,5 @@ const game = new Proxy({}, {
 });
 
 module.exports = {
-  setDefaultGame, currentGame, activeGame, withGame, outsideGames, game, setGameEnterHook,
+  setDefaultGame, currentGame, activeGame, withGame, outsideGames, game, setGameEnterHook, takeSlowestWork,
 };
