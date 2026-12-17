@@ -2138,8 +2138,23 @@ function recheckedBanRows(server, t) {
   return target ? banRows(target.host, target.port, t).filter(([, value]) => value) : [];
 }
 
+// What `/list` and the list feed say of one BZFlag server's world, kept
+// until its tracker record changes or a minute passes: a build of `/list`
+// asks for every listed server, and working each out again held the thread
+// every game shares. Callers only read what this returns.
+const WORLD_FACTS_MS = 60 * 1000;
+const worldFactsCache = new Map();
 function publishWorldFacts(host, port) {
   const record = bzfsWorlds.recordFor(host, port);
+  const key = `${host}:${port}`;
+  const kept = worldFactsCache.get(key);
+  if (kept && kept.record === record && Date.now() - kept.at < WORLD_FACTS_MS) return kept.facts;
+  const facts = workOutWorldFacts(host, port, record);
+  worldFactsCache.set(key, { record, at: Date.now(), facts });
+  return facts;
+}
+
+function workOutWorldFacts(host, port, record) {
   // A server that excludes bzo shows only that: whatever bzo learned before the
   // ban -- its variables, version, guest answers -- may be wrong now, and
   // nothing new is learned until the ban is lifted (`bansBzo`).
@@ -2340,7 +2355,19 @@ function variablePairs(variables) {
   return variables && typeof variables === 'object' ? Object.entries(variables) : [];
 }
 
+// Kept per world and language: a world's facts are kept between builds of
+// `/list` (`publishWorldFacts`), so the same variables come back each time.
+const variableCountHtml = new WeakMap();
 function describeVariableCount(given, t) {
+  if (!given || typeof given !== 'object') return workOutVariableCount(given, t);
+  const language = `${t('read by bzo')}|${t('ignored by bzo')}`;
+  let byLanguage = variableCountHtml.get(given);
+  if (!byLanguage) variableCountHtml.set(given, byLanguage = new Map());
+  if (!byLanguage.has(language)) byLanguage.set(language, workOutVariableCount(given, t));
+  return byLanguage.get(language);
+}
+
+function workOutVariableCount(given, t) {
   const variables = variablePairs(given);
   if (!variables.length) return '';
   const unread = getUnreadWorldVariables(variables);
@@ -3555,9 +3582,17 @@ function invalidateListTables() {
 // its use counts.
 const MAPS_TABLE_TTL_MS = 5 * 60 * 1000;
 const mapsTableCache = new Map();
+// Only a map added, removed or holding a different world moves it: the
+// background pass registers every map again after a parser change, and the
+// table shows the same.
 let localMapVersion = 0;
+const listedMapHashes = new Map();
 function noteLocalMapChange(fileName) {
   if (parseImportMapFileName(fileName) || isReplayWorldFile(fileName)) return;
+  const hash = MAP_REGISTRY.get(fileName)?.hash ?? null;
+  if (listedMapHashes.get(fileName) === hash) return;
+  if (hash === null) listedMapHashes.delete(fileName);
+  else listedMapHashes.set(fileName, hash);
   localMapVersion++;
 }
 
