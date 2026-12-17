@@ -44,6 +44,31 @@ shows.
 `/api/list-server/list` is the one feed. The HTML `/list` and the lobby
 ([lobby-plan.md](lobby-plan.md)) both render from it.
 
+## No first game
+
+The game on `listen`'s port is special today in more than its log name:
+
+- its log is `main.log`, where every other game's is its `games` key;
+- it runs on `server.json`'s top level, and the Operator panel saves its
+  changes there; another game lays its entry over that;
+- its port carries WebTransport and WebRTC for every game;
+- its URL is `publicUrl` itself, the others that host on their own port;
+- it is the instance's own row on `/list` and in the list report, the
+  others rows beneath it;
+- work of no game -- HTTP, the list server, a socket not yet tied to a
+  game -- runs as its work and logs to its file;
+- Matrix and Discord load in it alone;
+- only its port is opened with UPnP.
+
+Instead every game, the first included, is an entry in `games` with a name
+of its own and logs to `<name>.log`. What belongs to the instance belongs
+to the instance: work of no game logs to `server.log`, the bridges and the
+instance's own `/list` row are the instance's, and the shared WebTransport
+and WebRTC port is `listen`'s whichever game, if any, also plays there.
+
+UPnP opens every port the instance listens on, TCP and UDP: each game's,
+each proxy's and `listen`'s, not only the first game's.
+
 ## `/list` elsewhere
 
 An instance that is not the list server currently renders the whole list
@@ -53,8 +78,10 @@ of some 300 rows.
 
 ## Steps
 
-1. **No game required.** An instance with no `games` and no main map:
-   proxies alone, or the list server alone. Ends the empty-map workaround.
+1. **No game required, and no first game.** An instance with no `games`:
+   proxies alone, or the list server alone, which ends the empty-map
+   workaround. Every game is a `games` entry with a name and a log of its
+   own, and UPnP opens every port the instance listens on.
 2. **List rendering from the feed.** `/list`'s HTML built by a module of
    its own from `/api/list-server/list` and nothing else -- no registry, no
    tracker, no local maps. Testable on its own, and what the lobby reuses.
