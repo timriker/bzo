@@ -2190,14 +2190,17 @@ function guestAnswer(value) {
 
 // What this server can measure of one imported world right now. Blank for any
 // of it whose file has gone.
+// Sizes as `/list` shows them, so read through `listedFileStat`: this runs for
+// every listed BZFlag server on each build of the page.
 function measureImportedWorld(host, port) {
   const fileName = remoteMapFileName(host, port);
   const registered = MAP_REGISTRY.get(fileName);
-  const bzwPath = resolveMapFilePath(fileName);
+  const sizeOf = (filePath) => listedFileStat(filePath)?.size || 0;
+  const brotliName = registered ? brotliSidecarName(`${registered.hash}.json`) : '';
   return {
-    bzw: bzwPath ? statSizeBytes(bzwPath) : 0,
-    json: registered ? statSizeBytes(path.join(MAP_CACHE_DIR, `${registered.hash}.json`)) : 0,
-    brotli: registered ? brotliSizeBytes(`${registered.hash}.json`) : 0,
+    bzw: sizeOf(path.join(RUNTIME_MAPS_DIR, fileName)) || sizeOf(path.join(BUNDLED_MAPS_DIR, fileName)),
+    json: registered ? sizeOf(path.join(MAP_CACHE_DIR, `${registered.hash}.json`)) : 0,
+    brotli: brotliName ? sizeOf(path.join(MAP_CACHE_BR_DIR, brotliName)) : 0,
   };
 }
 
@@ -2256,15 +2259,6 @@ function brotliSidecarName(name) {
   return brotliIndex.get(name) || '';
 }
 
-// The brotli sidecar `server/precompress.cjs` wrote for one cached file. Its
-// name carries the content digest as well as the path, so it is found by
-// prefix rather than built -- there is one at most, since a stale one is
-// swept when the digest moves.
-function brotliSizeBytes(name) {
-  const match = brotliSidecarName(name);
-  if (!match) return 0;
-  return statSizeBytes(path.join(MAP_CACHE_BR_DIR, match));
-}
 
 // A bzo instance's own reported world sizes, rendered into the same fields
 // `describeRelayedWorld` produces for a bzfs row so one template draws both.
@@ -3554,12 +3548,41 @@ function invalidateListTables() {
   listTablesCache.clear();
 }
 
+// The local maps table, kept apart from the rest of `/list`: a BZFlag server's
+// check or an import clears the rest every minute or so, and the maps table
+// -- some 1500 rows -- is most of the work of building it again. It is built
+// again when a local map is registered or removed, and every few minutes for
+// its use counts.
+const MAPS_TABLE_TTL_MS = 5 * 60 * 1000;
+const mapsTableCache = new Map();
+let localMapVersion = 0;
+function noteLocalMapChange(fileName) {
+  if (parseImportMapFileName(fileName) || isReplayWorldFile(fileName)) return;
+  localMapVersion++;
+}
+
 // A button posting a bzfs row's address to `url`.
 function hostPortForm(url, server, label) {
   return `<form method="post" action="${url}" class="inlineForm">`
     + `<input type="hidden" name="host" value="${escapeHtml(server.host)}">`
     + `<input type="hidden" name="port" value="${server.port}">`
     + `<button type="submit">${escapeHtml(label)}</button></form>`;
+}
+
+// The maps table and its heading, from `mapsTableCache` while the local maps
+// are as they were (`noteLocalMapChange`) and the files listed are the same.
+function mapsTables(localMaps, t, locale, ownerBzid) {
+  const key = `${locale} ${localMapVersion} ${localMaps.length} ${localMaps.filter((map) => map.hashed).length}`;
+  const kept = mapsTableCache.get(locale);
+  if (kept && kept.key === key && Date.now() - kept.at < MAPS_TABLE_TTL_MS) return kept.tables;
+  const tables = {
+    mapsHeading: `${localMaps.length}${missingOverviewCount(localMaps.map(
+      (map) => ({ overviewUrl: localMapOverviewUrl(map.fileName) }),
+    ), t)}`,
+    mapsTable: renderMapList('mapList', 'mapFilter', localMaps, t, ownerBzid),
+  };
+  mapsTableCache.set(locale, { key, at: Date.now(), tables });
+  return tables;
 }
 
 function renderListTables({
@@ -3868,10 +3891,7 @@ function renderListTables({
     bzoTable: renderServerList('bzoServerList', 'bzoServerFilter', bzoEntries, t),
     bzfsHeading: listHeadingCount(bzfsEntries, t),
     bzfsTable: renderServerList('serverList', 'serverFilter', bzfsEntries, t),
-    mapsHeading: `${localMaps.length}${missingOverviewCount(localMaps.map(
-      (map) => ({ overviewUrl: localMapOverviewUrl(map.fileName) }),
-    ), t)}`,
-    mapsTable: renderMapList('mapList', 'mapFilter', localMaps, t, ownerBzid),
+    ...mapsTables(localMaps, t, locale, ownerBzid),
   };
   listTablesCache.set(cacheKey, { at: Date.now(), tables });
   return tables;
@@ -5437,6 +5457,7 @@ function shareTwinWorld(fileName, filePath) {
     entry.keptAt = now;
     const twin = { ...entry, fileName, registeredAt: now, keptAt: now };
     MAP_REGISTRY.set(fileName, twin);
+    noteLocalMapChange(fileName);
     imageCheck.want(twin.stats?.textureUrls);
     mapIndex.note(fileName, twin.hash, path.basename(twin.overviewUrl || '', '.svg'), filePath, {
       stats: twin.stats, version: MAP_INDEX_VERSION, bzfsHash: twin.bzfsHash ?? null,
@@ -5463,6 +5484,7 @@ function listFromMapIndex(fileName, filePath) {
     overviewUrl: `/overviews/${known.overview}.svg`,
   };
   MAP_REGISTRY.set(fileName, entry);
+  noteLocalMapChange(fileName);
   imageCheck.want(entry.stats?.textureUrls);
   return entry;
 }
@@ -8474,6 +8496,7 @@ function registerWorldFile(fileName, world, { keepWorld = true } = {}) {
     overviewUrl: hasOverview ? overviewUrl : null,
   };
   MAP_REGISTRY.set(fileName, registered);
+  noteLocalMapChange(fileName);
   imageCheck.want(stats?.textureUrls);
   invalidateListTables();
   // So the next boot can list this file from its hash, picture and stats
@@ -8609,6 +8632,7 @@ function sweepStaleImports() {
     try {
       fs.unlinkSync(filePath);
       MAP_REGISTRY.delete(fileName);
+      noteLocalMapChange(fileName);
       removed += 1;
     } catch (error) {
       logError(`Could not remove stale import ${fileName}:`, error);
