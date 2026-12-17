@@ -2232,15 +2232,28 @@ function measureLiveWorld() {
 }
 
 // The sidecar's own file name, which carries a content digest as well as the
-// path -- found by prefix rather than built, since there is one at most.
+// path -- `<name>.<digest>.br`, one at most for a name. The folder is read
+// once and its index kept a few seconds: `/list` asks this for every map, and
+// a read each time held the thread every game shares for most of a second.
+const BROTLI_INDEX_MS = 5000;
+let brotliIndex = null;
+let brotliIndexAt = 0;
 function brotliSidecarName(name) {
-  try {
-    const prefix = `${name}.`;
-    return fs.readdirSync(MAP_CACHE_BR_DIR)
-      .find((entry) => entry.startsWith(prefix) && entry.endsWith('.br')) || '';
-  } catch {
-    return '';
+  const now = Date.now();
+  if (!brotliIndex || now - brotliIndexAt > BROTLI_INDEX_MS) {
+    brotliIndex = new Map();
+    brotliIndexAt = now;
+    try {
+      for (const entry of fs.readdirSync(MAP_CACHE_BR_DIR)) {
+        if (!entry.endsWith('.br')) continue;
+        const digestAt = entry.lastIndexOf('.', entry.length - 4);
+        if (digestAt > 0) brotliIndex.set(entry.slice(0, digestAt), entry);
+      }
+    } catch {
+      // No folder yet: no sidecars.
+    }
   }
+  return brotliIndex.get(name) || '';
 }
 
 // The brotli sidecar `server/precompress.cjs` wrote for one cached file. Its
@@ -2751,22 +2764,46 @@ function authorName(author) {
 // carries the rest -- including what that picker only puts in a row tooltip.
 // The pane's third column is the map's own overview picture
 // (`server/map-overview.cjs`).
+// A file's stat as the map list shows it, kept a minute: the list reads the
+// date and size of every map's files, thousands of calls that held the
+// thread every game shares on each render. Null for a file that is not there.
+const LISTED_FILE_STAT_MS = 60 * 1000;
+const listedFileStats = new Map();
+function listedFileStat(filePath) {
+  const now = Date.now();
+  const kept = listedFileStats.get(filePath);
+  if (kept && now - kept.at < LISTED_FILE_STAT_MS) return kept.stat;
+  let stat = null;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    stat = null;
+  }
+  listedFileStats.set(filePath, { at: now, stat });
+  return stat;
+}
+
 function renderMapList(listId, filterId, maps, t, bzidOf) {
   if (!maps.length) return `<p class="muted">${escapeHtml(t('None.'))}</p>`;
+  const sizeOf = (filePath) => listedFileStat(filePath)?.size || 0;
   const entries = maps.map((map) => {
     const registered = MAP_REGISTRY.get(map.fileName);
     const stats = registered ? registered.stats : null;
-    const bzwPath = resolveMapFilePath(map.fileName);
+    const safe = path.basename(map.fileName) === map.fileName ? map.fileName : '';
+    const bzwPath = safe ? [path.join(RUNTIME_MAPS_DIR, safe), path.join(BUNDLED_MAPS_DIR, safe)]
+      .find((each) => listedFileStat(each)) || '' : '';
+    const bzwStat = bzwPath ? listedFileStat(bzwPath) : null;
+    const brotliName = registered ? brotliSidecarName(`${registered.hash}.json`) : '';
     return {
       file: map.fileName,
       hashed: map.hashed,
       hash: registered ? registered.hash : '',
       stats,
       overviewUrl: localMapOverviewUrl(map.fileName),
-      modified: bzwPath ? statMtimeOrBlank(bzwPath) : '',
-      bzw: bzwPath ? statSizeBytes(bzwPath) : 0,
-      json: registered ? statSizeBytes(path.join(MAP_CACHE_DIR, `${registered.hash}.json`)) : 0,
-      brotli: registered ? brotliSizeBytes(`${registered.hash}.json`) : 0,
+      modified: bzwStat ? bzwStat.mtime.toISOString().replace('T', ' ').slice(0, 19) : '',
+      bzw: bzwStat ? bzwStat.size : 0,
+      json: registered ? sizeOf(path.join(MAP_CACHE_DIR, `${registered.hash}.json`)) : 0,
+      brotli: brotliName ? sizeOf(path.join(MAP_CACHE_BR_DIR, brotliName)) : 0,
       use: mapStats.summary(map.fileName),
     };
   });
@@ -6045,9 +6082,22 @@ function listLocalMapFiles() {
       || (!parseImportMapFileName(fileName) && !isReplayWorldFile(fileName)));
 }
 
+// Kept until either folder changes: a folder's mtime moves whenever a file in
+// it is added, removed or renamed, so two stats stand in for reading and
+// sorting some 1500 names, which a single `/list` did several times over on
+// the thread every game shares.
+let availableMapFiles = null;
 function listAvailableMapFiles() {
-  const mapFiles = new Set();
   const mapDirs = [RUNTIME_MAPS_DIR, BUNDLED_MAPS_DIR];
+  const stamp = mapDirs.map((dirPath) => {
+    try {
+      return fs.statSync(dirPath).mtimeMs;
+    } catch {
+      return 0;
+    }
+  }).join(' ');
+  if (availableMapFiles?.stamp === stamp) return [...availableMapFiles.files];
+  const mapFiles = new Set();
 
   for (const dirPath of mapDirs) {
     try {
@@ -6064,7 +6114,9 @@ function listAvailableMapFiles() {
     }
   }
 
-  return ['random', ...Array.from(mapFiles).sort((left, right) => left.localeCompare(right))];
+  const files = ['random', ...Array.from(mapFiles).sort((left, right) => left.localeCompare(right))];
+  availableMapFiles = { stamp, files };
+  return [...files];
 }
 
 function resolveMapFilePath(mapFile) {
@@ -7043,6 +7095,15 @@ async function validateListServerKey(record, { retry = false } = {}) {
     await verifyListServerAlternates(record);
     log(`[LISTSERVER] validated ${record.url}`
       + (record.alsoAt?.length ? ` and ${record.alsoAt.join(', ')}` : ''));
+    // Reaching it just now is an answer, whatever the BZFlag list's last
+    // ping found: a bzo server that restarted is not one that excludes bzo.
+    for (const url of [record.url, ...(record.alsoAt || [])]) {
+      try {
+        bzfsWorlds.bzoAnswersAt(new URL(url).hostname);
+      } catch {
+        // Not a URL: nothing to vouch for.
+      }
+    }
     // Only from here, which is the boot/periodic path and the daily poll --
     // never from a bare join or part, on the same rule that keeps an active
     // game from costing an outbound round trip per player. A world already
