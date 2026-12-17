@@ -826,6 +826,7 @@ function segmentCrossesMeshFace(arrays, ax, ay, az, bx, by, bz) {
 export function meshContainsPoint(obs, x, y, z) {
   const checks = obs?.checkPoints;
   if (obs?.type !== 'mesh' || !Array.isArray(checks) || checks.length === 0) return false;
+  if (worldEnclosures.has(obs)) return false;
   const { bounds } = obs;
   if (bounds && (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY
     || z < bounds.minZ || z > bounds.maxZ)) return false;
@@ -2843,5 +2844,20 @@ export function buildWorldBorderColliders(mapSize, noWalls = false, wallHeight =
 
 // Everything a tank or a shot can meet: the map's obstacles and its border.
 export function buildCollisionColliders(obstacles, mapSize, noWalls = false, wallHeight = WORLD_WALL_HEIGHT) {
+  noteWorldEnclosures(obstacles, mapSize);
   return [...(obstacles || []), ...buildWorldBorderColliders(mapSize, noWalls, wallHeight)];
+}
+
+// A mesh as wide as most of the world -- a room the map is played in, a sky
+// box around it -- is where tanks live rather than a building to be inside,
+// so `meshContainsPoint` leaves it out: otherwise every spawn is enclosed and
+// every flag climbs onto its roof.
+const worldEnclosures = new WeakSet();
+function noteWorldEnclosures(obstacles, mapSize) {
+  const world = Number.isFinite(mapSize) && mapSize > 0 ? mapSize * mapSize : 0;
+  if (!world) return;
+  for (const obs of obstacles || []) {
+    const b = obs?.type === 'mesh' ? obs.bounds : null;
+    if (b && (b.maxX - b.minX) * (b.maxY - b.minY) >= world / 2) worldEnclosures.add(obs);
+  }
 }

@@ -10202,9 +10202,9 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
         return;
       }
       try {
-        await saveRecording(name, { seconds, callsign: player.name });
-        replyToPlayer(player, 'Record buffer saved to: {name}', { name });
-        log(`[CMD] "${player.name}" saved recording ${name}`);
+        const saved = await saveRecording(name, { seconds, callsign: player.name });
+        replyToPlayer(player, 'Record buffer saved to: {name}', { name: saved.name });
+        log(`[CMD] "${player.name}" saved recording ${saved.name}`);
       } catch (error) {
         replyToPlayer(player, 'Could not open for writing: {name} ({error})', { name, error: error.message });
       }
@@ -10217,7 +10217,7 @@ defineCommand('/record', COMMAND_TIER.OPERATOR,
       game.recorder.start();
       game.recorder.takeSnapshot();
       game.recordFile = { name, from: Date.now() };
-      replyToPlayer(player, 'Recording to file: {name}', { name });
+      replyToPlayer(player, 'Recording to file: {name}', { name: `${name}-${game.port ?? PORT}` });
     } else if (word === 'list') {
       const lines = fileListLines(await replayFileList(), args.trim().slice(4), 'replays/');
       for (const line of lines || RECORD_USAGE) replyToPlayer(player, line);
@@ -14164,7 +14164,12 @@ async function recordingHeader(callsign) {
 
 // The last `seconds` of the buffer, or all of it, to `replays/<name>.rec`.
 // Recorded as an upload so the Operator panel may delete it.
+// The file is named for its game too, `<name>-<port>`, so every game's
+// recordings share one folder, and a name already taken is refused rather
+// than written over.
 async function saveRecording(name, { seconds = null, from = null, callsign = '' } = {}) {
+  const port = game.port ?? PORT;
+  const fileName = name.endsWith(`-${port}`) ? name : `${name}-${port}`;
   const entries = from === null ? game.recorder.slice(seconds) : game.recorder.entries.filter((entry, index, all) => {
     const start = all.findLastIndex((e) => e.snapshot && e.at <= from);
     return index >= Math.max(0, start);
@@ -14181,13 +14186,20 @@ async function saveRecording(name, { seconds = null, from = null, callsign = '' 
   });
   const bytes = writeReplay(replay);
   await fs.promises.mkdir(RUNTIME_REPLAYS_DIR, { recursive: true });
-  const filePath = path.join(RUNTIME_REPLAYS_DIR, `${name}.rec`);
-  await fs.promises.writeFile(filePath, bytes);
-  uploads.add('replays', name);
+  const filePath = path.join(RUNTIME_REPLAYS_DIR, `${fileName}.rec`);
+  try {
+    await fs.promises.writeFile(filePath, bytes, { flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error(`${fileName} already exists`);
+    throw error;
+  }
+  uploads.add('replays', fileName);
   invalidateListTables();
   log(`[RECORD] saved ${filePath}: ${bytes.length} bytes, ${replay.packets.length} packets,`
     + ` ${(replay.fileTime / 1e6).toFixed(1)} s`);
-  return { filePath, bytes: bytes.length, packets: replay.packets.length, seconds: replay.fileTime / 1e6 };
+  return {
+    name: fileName, filePath, bytes: bytes.length, packets: replay.packets.length, seconds: replay.fileTime / 1e6,
+  };
 }
 
 // Broadcast to all players except sender
@@ -14244,9 +14256,10 @@ function broadcastAll(message) {
   recordBroadcast(data, message);
   // bz_eServerMsgEvent (bzfs.cxx:1757): a line the server says to everyone,
   // for a plugin to pass on -- a chat bridge. One a bridge relayed in from
-  // its network is not said again to it.
+  // its network is not said again to it, and one said in a game with nobody
+  // in it was heard by nobody, so a bridge is not told it either.
   if (message.type === 'message' && message.src === SERVER_PLAYER && message.dst === ALL_PLAYERS
-    && !message.relay && typeof message.text === 'string') {
+    && !message.relay && typeof message.text === 'string' && somebodyPresent()) {
     pluginEvent('bz_eServerMsgEvent', () => ({ to: BZ_ALLUSERS, team: -1, message: message.text }));
   }
   const byChannel = UDP_CHANNEL_DOWN_TYPES.has(message.type) && data.length <= UDP_CHANNEL_CHUNK_BYTES;
@@ -16062,6 +16075,7 @@ function findFlagSpawnPosition(flag = null) {
     maxHeight: getMaxObstacleTopY(game.OBSTACLES),
     flagsOnBuildings: game.FLAGS_ON_BUILDINGS,
     landingZ: findFlagLandingZ,
+    climbZ: findFlagClimbZ,
     clearance: (x, y, z) => hasFlagClearance(x, y, z),
   });
   if (spot) return spot;
@@ -16846,6 +16860,15 @@ function captureFlag(player, baseColorIndex) {
     applyDeath(victim, player.id, { captured: true });
   });
   pluginEvent('bz_eCaptureEvent', () => ({ ...capture }));
+  fireCaptureWeapons(cappedIndex);
+}
+
+// WorldWeaponGlobalEventHandler::process (WorldWeapons.cxx:302): each `oncap`
+// weapon whose `eventteam` is the team whose flag was taken fires one shot.
+function fireCaptureWeapons(cappedIndex, now = Date.now()) {
+  for (const weapon of game.WORLD_WEAPONS) {
+    if (weapon.trigger === 'capture' && weapon.eventTeam === cappedIndex) fireWorldWeaponShot(weapon, now);
+  }
 }
 
 // zapFlagByPlayer(). Death, disconnect, a pause, or a self-destruct all give up
@@ -17687,10 +17710,20 @@ function armWorldWeapons(now) {
 // most, then the clock is caught up -- upstream's own "eat any shots that have
 // been missed", which stops a server that stalled from firing a burst to make up
 // for it.
+//
+// Not upstream's: with nobody in the game there is nobody to see a shot or be
+// hit by one, so the weapons wait, and start on their own clock again,
+// `initdelay` and all, when somebody comes.
 function fireWorldWeapons(now) {
   if (game.WORLD_WEAPONS.length === 0) return;
+  if (!somebodyPresent()) {
+    game.worldWeaponsArmedAt = 0;
+    return;
+  }
   if (game.worldWeaponsArmedAt === 0) armWorldWeapons(now);
   for (const weapon of game.WORLD_WEAPONS) {
+    // An event weapon fires on its event alone (`fireCaptureWeapons`).
+    if (weapon.trigger) continue;
     if (weapon.nextFireAt > now) continue;
     fireWorldWeaponShot(weapon, now);
     while (weapon.nextFireAt <= now) {
@@ -19051,9 +19084,12 @@ gameSetup(() => {
 
   // -admsg (bzfs.cxx:7555-7591): a periodic advertisement, every 900 seconds --
   // upstream's own static timer starts counting from server start, which
-  // `setInterval`'s first callback already does.
+  // `setInterval`'s first callback already does. Not upstream's: a game with
+  // nobody in it advertises to nobody, so it says nothing, as its bots and
+  // world weapons rest.
   if (game.mapServerOptions.adMessages && game.mapServerOptions.adMessages.length > 0) {
     gameInterval(() => {
+      if (!somebodyPresent()) return;
       for (const line of game.mapServerOptions.adMessages) {
         broadcastAll({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', text: line, ts: Date.now() });
       }
@@ -20393,12 +20429,20 @@ function countRealPlayers() {
 const BOT_EMPTY_GRACE_MS = 30 * 1000;
 const BZO_VISITOR_VERSION = /-bzo-(list|view)$/;
 gameSetup(() => { game.botsEmptySince = 0; });
-function fillWanted(now = Date.now()) {
+// Somebody to play for: a person who joined, as a player or an observer, and
+// not a bzo's own visit to check or fetch the world.
+function somebodyPresent() {
   for (const player of game.players.values()) {
-    if (isRealPlayer(player) && player.joined && !(player.native && BZO_VISITOR_VERSION.test(player.clientVersion || ''))) {
-      game.botsEmptySince = null;
-      return true;
-    }
+    if (isRealPlayer(player) && player.joined
+      && !(player.native && BZO_VISITOR_VERSION.test(player.clientVersion || ''))) return true;
+  }
+  return false;
+}
+
+function fillWanted(now = Date.now()) {
+  if (somebodyPresent()) {
+    game.botsEmptySince = null;
+    return true;
   }
   if (game.botsEmptySince === null) {
     game.botsEmptySince = now;

@@ -122,4 +122,12 @@ for (const file of ['bzo.bzw', 'hix.bzw']) {
   }
 }
 
+// A number reads as upstream's stream does: the number a word starts with.
+// A map with `13b` for 13 still builds its meshbox, as bzfs builds it.
+{
+  const typo = parseBZWMap('typo.bzw', { quiet: true, text: 'meshbox\n  position 0 0 0\n  size 0.5 6.25 13b\nend\n' });
+  assert.equal(typo.obstacles.length, 1);
+  assert.equal(typo.obstacles[0].bounds.maxZ, 13);
+}
+
 console.log('bzw spans ok');

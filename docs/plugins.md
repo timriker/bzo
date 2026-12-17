@@ -140,7 +140,8 @@ the copy already loaded runs until the next restart.
   anything else is asked of it, and `bz_eFilteredChatMessageEvent`, once a
   line has gone to whoever it was for. `messageType` is `eChatMessage` or
   `eActionMessage` (`/me`). `bz_eServerMsgEvent`, a line the server says to
-  everyone, a plugin's included, but not one a chat bridge relayed in.
+  everyone, a plugin's included, but not one a chat bridge relayed in, nor
+  one said in a game with nobody in it.
 - Game: `bz_eGameStartEvent`, `bz_eGameEndEvent`, `bz_eTickEvent` (every
   100 ms while one listens), `bz_eGetWorldEvent`, `bz_eBZDBChange`.
 - Polls: `bz_eAllowPollEvent`, `bz_ePollStartEvent`, `bz_ePollVoteEvent`,

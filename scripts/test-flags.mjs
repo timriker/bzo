@@ -2020,4 +2020,37 @@ for (const theirs of ['ST', 'CL', 'MQ', 'SE', null]) {
   assert.equal(flagState(ground, 0).type, 'V', 'and shows it once held');
 }
 
+// A flag zone inside a solid tower: the spot touches none of its faces, so
+// the tower is asked whether it holds the spot, and the flag climbs onto its
+// top, as upstream's dropIt does. A search that cannot succeed gives up within
+// its time budget rather than holding every game.
+{
+  const { createRequire } = await import('node:module');
+  const { parseBZWMap } = createRequire(import.meta.url)('../server/bzw-parse.cjs');
+  const { buildCollisionColliders } = await import('../public/js/collision.mjs');
+  const { findFlagSpawnPosition } = await import('../public/js/flag-spawn.mjs');
+  const { findFlagLandingZ, findFlagClimbZ, hasFlagClearance } = await import('../public/js/flag-drop.mjs');
+  const world = parseBZWMap('tower.bzw', { quiet: true, text: [
+    'meshbox', '  position 0 0 0', '  size 10 10 40', 'end',
+    'zone', '  position 0 0 20', '  size 1 1 0', '  zoneflag WG 1', 'end',
+  ].join('\n') });
+  const colliders = buildCollisionColliders(world.obstacles, 400);
+  const zone = { ...world.zones[0], index: 0 };
+  const flag = { index: 0, requiredType: 'WG', zoneIndex: 0 };
+  const options = {
+    zones: [zone], mapSize: 400, baseSize: 60, maxHeight: 40, flagsOnBuildings: true,
+    landingZ: (x, y, z) => findFlagLandingZ(colliders, 0, x, y, z),
+    climbZ: (x, y, z) => findFlagClimbZ(colliders, x, y, z, 0),
+    clearance: (x, y, z) => hasFlagClearance(colliders, x, y, z, 2, 0),
+  };
+  assert.ok(!hasFlagClearance(colliders, 0, 0, 20, 2, 0), 'inside the tower is no room');
+  assert.equal(findFlagSpawnPosition(flag, options)?.z, 40, 'on the tower top');
+  let clock = 0;
+  const started = clock;
+  assert.equal(findFlagSpawnPosition(flag, {
+    ...options, clearance: () => false, budgetMs: 50, now: () => (clock += 1),
+  }), null, 'nowhere');
+  assert.ok(clock - started < 200, `gave up within its budget (${clock - started} ms)`);
+}
+
 console.log('Flag flight and type tests passed');

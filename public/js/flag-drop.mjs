@@ -10,7 +10,7 @@
 // the world's collision list, `floorZ` the water's height where the ground is
 // under water and 0 otherwise.
 
-import { findTankObstacle, getObstacleBase, getObstacleHeight, isOverFlatTop } from './collision.mjs';
+import { findTankObstacle, getObstacleBase, getObstacleHeight, isOverFlatTop, meshContainsTank } from './collision.mjs';
 
 // The radius the drop test uses for its clearance cylinder, and the step it
 // walks that cylinder in. DropGeometry uses the tank radius; bzo's is 2.
@@ -30,7 +30,9 @@ export function getColliderTopY(obs) {
 // Whether a flag `flagHeight` tall has room at a point: walked up in steps
 // as tall as the test radius. The flag's own spot is always tested: a map may
 // make flags 0 tall (hix does), and a cylinder of no height still finds a
-// building it stands in.
+// building it stands in. A spot wholly inside a solid mesh touches none of its
+// faces, so the mesh is asked whether it holds the spot, as upstream's
+// `inCylinder` does.
 export function hasFlagClearance(colliders, x, y, z, radius = FLAG_DROP_TEST_RADIUS, flagHeight = 0) {
   let offset = 0;
   do {
@@ -38,6 +40,8 @@ export function hasFlagClearance(colliders, x, y, z, radius = FLAG_DROP_TEST_RAD
       radius, height: FLAG_DROP_TEST_RADIUS, reversingOnGround: false, verticalEpsilon: 0.15,
     });
     if (hit) return false;
+    if (colliders.some((obs) => obs.type === 'mesh' && !obs.driveThrough
+      && meshContainsTank(obs, x, y, z + offset, FLAG_DROP_TEST_RADIUS))) return false;
     offset += FLAG_DROP_TEST_RADIUS;
   } while (offset < flagHeight);
   return true;

@@ -99,12 +99,17 @@ export function getFlagSpawnZone(flag, zones, random = Math.random) {
 // the whole map short of `baseSize` and up to `maxHeight` -- settled onto
 // what is under it with `flagsOnBuildings` (`landingZ`, null for open water)
 // or the ground without, and tried again until `clearance` passes. Null when
-// ten thousand tries find nowhere.
+// ten thousand tries find nowhere, or when `budgetMs` runs out first: one
+// game's search runs on the thread every game shares, and a crowded zone can
+// take seconds to give up on.
 export function findFlagSpawnPosition(flag, {
   zones = [], mapSize, baseSize, maxHeight, flagsOnBuildings, landingZ, clearance, random = Math.random,
+  climbZ = null, budgetMs = 50, now = Date.now,
 }) {
   const span = Math.max(1, mapSize - baseSize);
+  const deadline = now() + budgetMs;
   for (let attempt = 0; attempt < 10000; attempt++) {
+    if ((attempt & 63) === 63 && now() > deadline) break;
     // Upstream re-asks getFlagSpawnPoint on every attempt and only falls back
     // to a random world point when it has no answer, so a zone flag re-rolls
     // inside its zones rather than escaping them once one proves crowded.
@@ -112,7 +117,12 @@ export function findFlagSpawnPosition(flag, {
     const spot = zone
       ? getRandomZonePoint(zone, random)
       : { x: span * (random() - 0.5), y: span * (random() - 0.5), z: maxHeight * random() };
-    const z = flagsOnBuildings ? landingZ(spot.x, spot.y, spot.z) : 0;
+    // dropIt (DropGeometry.cxx:210): a spot inside a building -- a zone a
+    // mapper put in a tower -- climbs to the lowest flat top above it with
+    // room, and only a clear one drops to what is under it.
+    const z = !flagsOnBuildings ? 0
+      : climbZ && !clearance(spot.x, spot.y, spot.z) ? climbZ(spot.x, spot.y, spot.z)
+        : landingZ(spot.x, spot.y, spot.z);
     if (z === null) continue;
     if (clearance(spot.x, spot.y, z)) return { x: spot.x, y: spot.y, z };
   }

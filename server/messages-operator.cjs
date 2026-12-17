@@ -329,9 +329,9 @@ function handleSaveRecording(player, ws, message) {
     return;
   }
   saveRecording(name, { seconds, callsign: player.name })
-    .then(() => {
-      said(localized('Record buffer saved to: {name}', { name }));
-      log(`[OPERATOR] "${player.name}" saved recording ${name}`);
+    .then((saved) => {
+      said(localized('Record buffer saved to: {name}', { name: saved.name }));
+      log(`[OPERATOR] "${player.name}" saved recording ${saved.name}`);
       sendMapList(ws);
     })
     .catch((error) => said(localized('Could not open for writing: {name} ({error})', { name, error: error.message })));

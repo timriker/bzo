@@ -150,7 +150,8 @@ panel can delete it.
 - `size <Mbytes>`, `rate <seconds>`: the cap and the snapshot interval.
 - `stats`: `Buffered:  <bytes> bytes / <entries> packets / <seconds> seconds`.
 - `save <filename> [seconds]`: the buffer, or its last `seconds`, to
-  `replays/<filename>.rec`.
+  `replays/<filename>-<port>.rec`, named for the game it was played in. A
+  name already saved is refused.
 - `file <filename>`: marks where a file starts and writes it at
   `/record stop`, out of the same buffer, so it is only as long as the buffer
   holds; upstream streams it to disk as it goes.

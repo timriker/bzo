@@ -246,6 +246,12 @@ const MESH_DRAW_MODES = new Set([
   'tris', 'tristrip', 'trifan', 'quads', 'quadstrip', 'polygon',
 ]);
 
+// A number as upstream's `input >> value` reads one: the number a word starts
+// with, the rest of the word ignored -- `13b` is 13 -- and NaN when it starts
+// with none. Index lists read whole numbers the same way.
+const streamNumber = (word) => parseFloat(word);
+const streamInt = (word) => parseInt(word, 10);
+
 // `WorldFileLocation::read`'s own transform lines (`:88-135`), shared by
 // every block that builds a mesh of its own -- `mesh`, and the `tetra`,
 // `cone`/`meshpyr`, `arc`/`meshbox` and `sphere` primitives, whose
@@ -253,12 +259,12 @@ const MESH_DRAW_MODES = new Set([
 // the token was one of them, so a caller falls through for anything else.
 function readMeshTransformToken(target, token, words) {
   if (token === 'shift' || token === 'scale' || token === 'shear') {
-    const [a, b, c] = words.slice(1).map(Number);
+    const [a, b, c] = words.slice(1).map(streamNumber);
     target.transformOps.push({ type: token, data: [a || 0, b || 0, c || 0, 0] });
     return true;
   }
   if (token === 'spin') {
-    const [deg, ax, ay, az] = words.slice(1).map(Number);
+    const [deg, ax, ay, az] = words.slice(1).map(streamNumber);
     target.transformOps.push({
       type: 'spin', data: [ax || 0, ay || 0, az || 0, (deg || 0) * Math.PI / 180],
     });
@@ -1998,7 +2004,6 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
   // A world weapon occupies nothing, so it is not an obstacle.
   const weapons = [];
   let currentWeapon = null;
-  const unreadWeaponKeywords = new Set();
   const unreadWeaponTypes = new Set();
   // `material` / `end` (CustomMaterial.cxx, ParseMaterial.cxx). A material is
   // not an obstacle either -- it is a named bundle of a texture and a tint
@@ -2480,7 +2485,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       // (`MeshSceneNode.cxx:525`: `if (alphaThreshold != 0.0f)`). Kept the
       // same way here so a map that states 0 explicitly means what upstream
       // means by it, and `render.js` can tell "stated" from "not stated".
-      const value = Number(words[1]);
+      const value = streamNumber(words[1]);
       target.alphaThreshold = Number.isFinite(value) ? value : 0;
       return true;
     }
@@ -2567,7 +2572,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       // with `MeshPhongMaterial`'s `specular`/`shininess`/`emissive` --
       // see `hasRealSpecular` there.
       const defaults = token === 'shininess' ? [0] : [0, 0, 0, 1];
-      const values = words.slice(1).map(Number);
+      const values = words.slice(1).map(streamNumber);
       const resolved = defaults.map((def, i) => (Number.isFinite(values[i]) ? values[i] : def));
       target[token] = token === 'shininess' ? resolved[0] : resolved;
       return true;
@@ -2871,7 +2876,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       }
       if (token === 'initdelay') {
         const [, seconds] = line.split(/\s+/);
-        const value = Number(seconds);
+        const value = streamNumber(seconds);
         if (Number.isFinite(value)) currentWeapon.initDelay = Math.max(0, value);
         continue;
       }
@@ -2881,12 +2886,20 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         currentWeapon.delays = values;
         continue;
       }
-      // `trigger` and `eventteam` make an event-fired weapon rather than a timed
-      // one (CustomWeapon.cxx:100). bzo has no event hooks to hang one on, so a
-      // map using them is named on load rather than quietly firing on a timer it
-      // never asked for.
-      if (token === 'trigger' || token === 'eventteam') {
-        unreadWeaponKeywords.add(token);
+      // `trigger` makes an event-fired weapon rather than a timed one
+      // (CustomWeapon.cxx:96): `oncap` fires once whenever team `eventteam`'s
+      // flag is captured. Upstream also reads `onspawn` and `ondie` and never
+      // fires them (WorldWeapons.cxx:304), so neither does bzo; a trigger it
+      // does not know leaves the weapon on its timer, as upstream's does.
+      if (token === 'trigger') {
+        const name = (line.split(/\s+/)[1] || '').toLowerCase();
+        const trigger = { oncap: 'capture', onspawn: 'spawn', ondie: 'die' }[name];
+        if (trigger) currentWeapon.trigger = trigger;
+        continue;
+      }
+      if (token === 'eventteam') {
+        const team = parseInt(line.split(/\s+/)[1], 10);
+        if (Number.isFinite(team)) currentWeapon.eventTeam = team;
         continue;
       }
       continue;
@@ -3002,7 +3015,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       }
       if (token === 'linear') {
         const [, vx, vy, vz] = line.split(/\s+/).map((word) => {
-          const value = Number(word);
+          const value = streamNumber(word);
           return Number.isFinite(value) ? value : 0;
         });
         currentPhysicsDriver.linear = [vx, vy, vz];
@@ -3019,7 +3032,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // Rotations a second about the point `x y`, kept in radians a second
         // as `PhysicsDriver::setAngular` converts it. 0 is no driver.
         const [, vel, px, py] = line.split(/\s+/).map((word) => {
-          const value = Number(word);
+          const value = streamNumber(word);
           return Number.isFinite(value) ? value : 0;
         });
         currentPhysicsDriver.angular = vel !== 0 ? [vel * 2 * Math.PI, px, py] : null;
@@ -3072,7 +3085,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // number of times each; `update` (`public/js/render.js`) combines
         // every one of them each frame rather than the last stated winning.
         const [, sub, ...nums] = line.split(/\s+/);
-        const values = nums.map(Number);
+        const values = nums.map(streamNumber);
         const channel = currentDynamicColor.channels[token];
         const subtype = (sub || '').toLowerCase();
         if (subtype === 'limits') {
@@ -3157,7 +3170,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         continue;
       }
       if (token === 'fixedshift') {
-        const [, u, v] = line.split(/\s+/).map(Number);
+        const [, u, v] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(u)) currentTextureMatrix.fixedShiftU = u;
         if (Number.isFinite(v)) currentTextureMatrix.fixedShiftV = v;
         continue;
@@ -3165,37 +3178,37 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       if (token === 'fixedscale') {
         // `TextureMatrix::setFixedScale` -- 0 leaves the prior value (1)
         // alone rather than zeroing the scale out.
-        const [, u, v] = line.split(/\s+/).map(Number);
+        const [, u, v] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(u) && u !== 0) currentTextureMatrix.fixedScaleU = u;
         if (Number.isFinite(v) && v !== 0) currentTextureMatrix.fixedScaleV = v;
         continue;
       }
       if (token === 'fixedspin') {
-        const [, deg] = line.split(/\s+/).map(Number);
+        const [, deg] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(deg)) currentTextureMatrix.fixedSpin = deg;
         continue;
       }
       if (token === 'fixedcenter') {
-        const [, u, v] = line.split(/\s+/).map(Number);
+        const [, u, v] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(u)) currentTextureMatrix.fixedCenterU = u;
         if (Number.isFinite(v)) currentTextureMatrix.fixedCenterV = v;
         continue;
       }
       if (token === 'shift') {
-        const [, uFreq, vFreq] = line.split(/\s+/).map(Number);
+        const [, uFreq, vFreq] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(uFreq)) currentTextureMatrix.shiftU = uFreq;
         if (Number.isFinite(vFreq)) currentTextureMatrix.shiftV = vFreq;
         continue;
       }
       if (token === 'spin') {
-        const [, freq] = line.split(/\s+/).map(Number);
+        const [, freq] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(freq)) currentTextureMatrix.spin = freq;
         continue;
       }
       if (token === 'scale') {
         // `TextureMatrix::setScale` -- a uScale/vScale under 1.0 leaves the
         // prior value (1, no scaling) alone rather than shrinking below it.
-        const [, uFreq, vFreq, uScale, vScale] = line.split(/\s+/).map(Number);
+        const [, uFreq, vFreq, uScale, vScale] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(uFreq)) currentTextureMatrix.scaleUFreq = uFreq;
         if (Number.isFinite(vFreq)) currentTextureMatrix.scaleVFreq = vFreq;
         if (Number.isFinite(uScale) && uScale >= 1.0) currentTextureMatrix.scaleU = uScale;
@@ -3203,7 +3216,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         continue;
       }
       if (token === 'center') {
-        const [, u, v] = line.split(/\s+/).map(Number);
+        const [, u, v] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(u)) currentTextureMatrix.centerU = u;
         if (Number.isFinite(v)) currentTextureMatrix.centerV = v;
         continue;
@@ -3242,7 +3255,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       }
       if (token === 'height') {
         // A height on the world's own +Z, the same axis as a `position`'s z.
-        const [, height] = line.split(/\s+/).map(Number);
+        const [, height] = line.split(/\s+/).map(streamNumber);
         if (Number.isFinite(height)) currentWaterLevel.height = height;
         continue;
       }
@@ -3433,7 +3446,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         if (current.vertexPositions.length >= 4) {
           warn(`Extra tetrahedron vertex in ${mapLabel}, ignoring`);
         } else {
-          const [x, y, z] = words.slice(1).map(Number);
+          const [x, y, z] = words.slice(1).map(streamNumber);
           current.vertexPositions.push({ x: x || 0, y: y || 0, z: z || 0 });
         }
       } else if (readMeshTransformToken(current, token, words)) {
@@ -3507,7 +3520,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         }
         current = null;
       } else if (token === 'position' || token === 'pos') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.position = { x: x || 0, y: y || 0, z: z || 0 };
       } else if (readMeshTransformToken(current, token, words)) {
         // `shift`/`scale`/`shear`/`spin` -- the ordered transform list,
@@ -3516,7 +3529,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // upstream's order: `writeToGroupDef` builds the trio into a
         // `MeshTransform` and then `append`s the stated list to it.
       } else if (token === 'size') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.extent = { x: x || 0, y: y || 0, z: z || 0 };
       } else if (token === 'rotation' || token === 'rot') {
         // Upstream's own raw convention -- degrees CCW about +Z, no sign or
@@ -3608,7 +3621,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         }
         current = null;
       } else if (token === 'position' || token === 'pos') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.position = { x: x || 0, y: y || 0, z: z || 0 };
       } else if (readMeshTransformToken(current, token, words)) {
         // `shift`/`scale`/`shear`/`spin` -- the ordered transform list,
@@ -3617,7 +3630,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // upstream's order: `writeToGroupDef` builds the trio into a
         // `MeshTransform` and then `append`s the stated list to it.
       } else if (token === 'size') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.extent = { x: x || 0, y: y || 0, z: z || 0 };
       } else if (token === 'rotation' || token === 'rot') {
         current.heading = (parseFloat(words[1]) || 0) * Math.PI / 180;
@@ -3698,7 +3711,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         }
         current = null;
       } else if (token === 'position' || token === 'pos') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.position = { x: x || 0, y: y || 0, z: z || 0 };
       } else if (readMeshTransformToken(current, token, words)) {
         // `shift`/`scale`/`shear`/`spin` -- the ordered transform list,
@@ -3707,7 +3720,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // upstream's order: `writeToGroupDef` builds the trio into a
         // `MeshTransform` and then `append`s the stated list to it.
       } else if (token === 'size') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.extent = { x: x || 0, y: y || 0, z: z || 0 };
       } else if (token === 'radius') {
         const radius = parseFloat(words[1]);
@@ -3805,11 +3818,11 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
           }
           currentMeshFace = null;
         } else if (token === 'vertices') {
-          currentMeshFace.vertexIndices = words.slice(1).map(Number).filter(Number.isInteger);
+          currentMeshFace.vertexIndices = words.slice(1).map(streamInt).filter(Number.isInteger);
         } else if (token === 'normals') {
-          currentMeshFace.normalIndices = words.slice(1).map(Number).filter(Number.isInteger);
+          currentMeshFace.normalIndices = words.slice(1).map(streamInt).filter(Number.isInteger);
         } else if (token === 'texcoords') {
-          currentMeshFace.texcoordIndices = words.slice(1).map(Number).filter(Number.isInteger);
+          currentMeshFace.texcoordIndices = words.slice(1).map(streamInt).filter(Number.isInteger);
         } else if (token === 'phydrv') {
           currentMeshFace.phydrv = words[1] || null;
         } else if (token === 'smoothbounce') {
@@ -3893,16 +3906,16 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         }
         current = null;
       } else if (token === 'vertex') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.vertices.push({ x: x || 0, y: y || 0, z: z || 0 });
       } else if (token === 'normal') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.normals.push({ x: x || 0, y: y || 0, z: z || 0 });
       } else if (token === 'texcoord') {
-        const [u, v] = words.slice(1).map(Number);
+        const [u, v] = words.slice(1).map(streamNumber);
         current.texcoords.push({ u: u || 0, v: v || 0 });
       } else if (token === 'inside' || token === 'outside') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.checkPoints.push({ x: x || 0, y: y || 0, z: z || 0, inside: token === 'inside' });
       } else if (token === 'phydrv') {
         current.phydrv = words[1] || null;
@@ -3913,7 +3926,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       } else if (token === 'decorative') {
         current.decorative = true;
       } else if (token === 'angvel') {
-        current.angvel = Number(words[1]) || 0;
+        current.angvel = streamNumber(words[1]) || 0;
       } else if (readMeshTransformToken(current, token, words)) {
         // `shift`/`scale`/`shear`/`spin` -- one ordered list, folded into a
         // matrix at `end`. Unlike a box or a `group`, where bzo takes only a
@@ -3921,13 +3934,13 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // axis-aligned model), a mesh spins about any axis at all: its
         // vertices are arbitrary points and the matrix is exact.
       } else if (token === 'position' || token === 'pos') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.xformPos = [x || 0, y || 0, z || 0];
       } else if (token === 'size') {
-        const [x, y, z] = words.slice(1).map(Number);
+        const [x, y, z] = words.slice(1).map(streamNumber);
         current.xformSize = [x ?? 1, y ?? 1, z ?? 1];
       } else if (token === 'rotation' || token === 'rot') {
-        current.xformRotation = (Number(words[1]) || 0) * Math.PI / 180;
+        current.xformRotation = (streamNumber(words[1]) || 0) * Math.PI / 180;
       } else if (token === 'face') {
         // CustomMeshFace's own constructor -- a snapshot of the mesh's
         // defaults as they stand right now, not a live reference to them:
@@ -3976,7 +3989,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     } else if (current && current.type === 'group' && token === 'shear') {
       // No box-model equivalent at all, so only the meshes a sheared group
       // places can show it -- see `tipped` at the group's `end`.
-      const [a, b, c] = line.split(/\s+/).slice(1).map(Number);
+      const [a, b, c] = line.split(/\s+/).slice(1).map(streamNumber);
       current.transformOps.push({ type: 'shear', data: [a || 0, b || 0, c || 0, 0] });
       if (a || b || c) current.tipped = true;
     } else if (current && BZW_PASSABILITY_KEYWORDS.has(token)) {
@@ -4030,7 +4043,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       // axis-aligned box/pyramid model the same way `shear` always does, so
       // only a spin about the vertical is read here; any other axis is
       // counted for the load to name, same as an unresolved matref.
-      const [, rawAngle, rawAx, rawAy, rawAz] = line.split(/\s+/).map(Number);
+      const [, rawAngle, rawAx, rawAy, rawAz] = line.split(/\s+/).map(streamNumber);
       const isVertical = Math.abs(rawAx || 0) < 1e-6 && Math.abs(rawAy || 0) < 1e-6
         && Math.abs(rawAz || 0) > 1e-6;
       if (current.type === 'group') {
@@ -4455,7 +4468,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       }
       if (token === 'dlist' || token === 'sphere') return;
       if (MESH_DRAW_MODES.has(token)) {
-        const indices = words.slice(1).map(Number).filter(Number.isInteger);
+        const indices = words.slice(1).map(streamInt).filter(Number.isInteger);
         if (info.set) info.set.commands.push({ mode: token, indices });
         return;
       }
@@ -4490,11 +4503,11 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       // Upstream's own home for it (`:910-926`). A mesh-level `angvel` is
       // bzo's own spelling of the same thing (see the `mesh` branch above),
       // and a map stating it here is stating it where bzflag reads it.
-      mesh.angvel = Number(words[1]) || 0;
+      mesh.angvel = streamNumber(words[1]) || 0;
       return;
     }
     if (token === 'corner') {
-      const [v, n, t] = words.slice(1).map(Number);
+      const [v, n, t] = words.slice(1).map(streamNumber);
       info.corners.push({
         vertex: Number.isInteger(v) ? v : -1,
         normal: Number.isInteger(n) ? n : -1,
@@ -4503,17 +4516,17 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       return;
     }
     if (token === 'vertex') {
-      const [x, y, z] = words.slice(1).map(Number);
+      const [x, y, z] = words.slice(1).map(streamNumber);
       info.vertices.push({ x: x || 0, y: y || 0, z: z || 0 });
       return;
     }
     if (token === 'normal') {
-      const [x, y, z] = words.slice(1).map(Number);
+      const [x, y, z] = words.slice(1).map(streamNumber);
       info.normals.push({ x: x || 0, y: y || 0, z: z || 0 });
       return;
     }
     if (token === 'texcoord') {
-      const [u, v] = words.slice(1).map(Number);
+      const [u, v] = words.slice(1).map(streamNumber);
       info.texcoords.push({ u: u || 0, v: v || 0 });
       return;
     }
@@ -5642,13 +5655,6 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     warn(
       `Not tipping ${tippedObstacleCount} obstacle(s) placed by a group spun off `
       + `vertical or sheared in ${mapLabel} -- bzo's box/pyramid model can't tip that way`
-    );
-  }
-  if (unreadWeaponKeywords.size > 0) {
-    warn(
-      `Ignoring weapon keywords bzo does not read in ${mapLabel}:`
-      + ` ${Array.from(unreadWeaponKeywords).sort().join(', ')}`
-      + ' (those weapons fire on their timer instead)'
     );
   }
   if (unreadWeaponTypes.size > 0) {
