@@ -42,14 +42,15 @@ function setGameEnterHook(hook) {
   enterHook = typeof hook === 'function' ? hook : null;
 }
 
-// Runs `fn` as work of `game`, and returns what it returns.
-function withGame(game, fn) {
+// Runs `fn` as work of `game`, and returns what it returns. `label` says what
+// the work is, for a stall to name.
+function withGame(game, fn, label = '') {
   const target = game ?? defaultGame;
-  if (!enterHook) return timed(target, () => storage.run(target, fn));
+  if (!enterHook) return timed(target, label, () => storage.run(target, fn));
   const before = storage.getStore() ?? defaultGame;
   enterHook(target);
   try {
-    return timed(target, () => storage.run(target, fn));
+    return timed(target, label, () => storage.run(target, fn));
   } finally {
     if (before !== target) enterHook(before);
   }
@@ -60,7 +61,7 @@ function withGame(game, fn) {
 // outermost call is timed; work one game does as another's is the first's.
 let workDepth = 0;
 let slowestWork = null;
-function timed(target, fn) {
+function timed(target, label, fn) {
   if (workDepth > 0) return fn();
   workDepth++;
   const started = performance.now();
@@ -69,7 +70,7 @@ function timed(target, fn) {
   } finally {
     workDepth--;
     const ms = performance.now() - started;
-    if (!slowestWork || ms > slowestWork.ms) slowestWork = { game: target, ms };
+    if (!slowestWork || ms > slowestWork.ms) slowestWork = { game: target, ms, label };
   }
 }
 

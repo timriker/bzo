@@ -39,10 +39,6 @@ const {
   probeGuestAccess,
   queryServerStatus,
   probeGlobalToken,
-  decodeGameSettings,
-  decodeQueryGame,
-  parseWorldDatabase,
-  buildBZWText,
   collectNonDefaultVariables,
   decodeSetVars,
   IMPORT_FORMAT,
@@ -389,13 +385,13 @@ function gameSetup(step) {
 // that calls back from its own sockets and timers.
 function inGameCallbacks(owner, options) {
   return Object.fromEntries(Object.entries(options).map(([key, value]) => [key,
-    typeof value === 'function' ? (...args) => withGame(owner, () => value(...args)) : value]));
+    typeof value === 'function' ? (...args) => withGame(owner, () => value(...args), key) : value]));
 }
 // `emitter.on(event, fn)`, with `fn` run as the work of the game it is
 // registered in: a socket's events come from the socket, not from the game.
 function onInGame(emitter, event, fn) {
   const owner = currentGame();
-  emitter.on(event, (...args) => withGame(owner, () => fn(...args)));
+  emitter.on(event, (...args) => withGame(owner, () => fn(...args), `${event} event`));
 }
 // The game whose port a connection arrived on: the BZFlag port's mux tags
 // the socket it hands to the web app, and a TLS socket takes its tag from
@@ -407,7 +403,8 @@ function gameOfSocket(socket) {
 // as such.
 function gameInterval(fn, ms) {
   const owner = currentGame();
-  return setInterval(() => withGame(owner, fn), ms);
+  const label = `${fn.name || 'timer'} every ${ms}ms`;
+  return setInterval(() => withGame(owner, fn, label), ms);
 }
 const v8 = require('v8');
 const { execFile } = require('child_process');
@@ -502,12 +499,24 @@ function formatLogArgs(args) {
 // A main thread that stops coming back to the event loop says so in the log
 // (server/loop-watchdog.cjs), from a worker that keeps running when it does.
 // Every game shares the thread, so a stall names the game whose work held it.
+// A garbage collection pauses the thread inside whatever ran at the time, so
+// its own pauses are named beside the game's.
+let longestGcMs = 0;
+new (require('node:perf_hooks').PerformanceObserver)((list) => {
+  for (const entry of list.getEntries()) longestGcMs = Math.max(longestGcMs, entry.duration);
+}).observe({ entryTypes: ['gc'] });
 const loopWatchdog = require('./server/loop-watchdog.cjs').startLoopWatchdog({
   logPath,
   log: (...args) => log(...args),
   blame: () => {
     const work = takeSlowestWork();
-    return work && work.ms >= 50 ? `${work.game.logName} held it ${Math.round(work.ms)}ms` : '';
+    const gcMs = longestGcMs;
+    longestGcMs = 0;
+    return [
+      work && work.ms >= 50
+        ? `${work.game.logName}${work.label ? ` (${work.label})` : ''} held it ${Math.round(work.ms)}ms` : '',
+      gcMs >= 20 ? `gc ${Math.round(gcMs)}ms` : '',
+    ].filter(Boolean).join(', ');
   },
 });
 
@@ -5795,7 +5804,6 @@ async function importReplayWorld(name, replay) {
   const existing = inFlightReplayImports.get(safeMapName);
   if (existing) return existing;
   const promise = (async () => {
-    const tree = parseWorldDatabase(replay.world);
     // The server's variables as of the first snapshot, for the map's `-set`
     // lines, and its settings out of the header (`worldSettings` is the whole
     // MsgGameSettings frame, four bytes of length and code first).
@@ -5804,16 +5812,16 @@ async function importReplayWorld(name, replay) {
       if (packet.mode === REPLAY_PACKET_MODE.REAL && variables.size > 0) break;
       if (packet.code === 'sv') decodeSetVars(packet.payload, variables);
     }
-    tree.variables = variables.size > 0 ? variables : null;
-    const settings = replay.worldSettings.subarray(4);
-    if (settings.length >= 30) tree.gameSettings = decodeGameSettings(settings);
-    if (tree.gameSettings) tree.worldSize = tree.gameSettings.worldSize;
-    await writeImportedWorld({
+    const { text } = await importedWorldText({
       source: `replay ${name}.rec, recorded by ${replay.callsign || 'unknown'}`
         + ` on bzfs ${replay.appVersion || 'unknown'}`,
       version: replay.protocol,
       worldHash: replay.worldHash || '',
-    }, tree, safeMapName);
+    }, replay.world, {
+      variables: variables.size > 0 ? variables : null,
+      gameSettings: replay.worldSettings.subarray(4),
+    });
+    await writeImportedWorld(text, safeMapName);
     const entry = MAP_REGISTRY.get(safeMapName);
     if (entry) entry.keptAt = Date.now();
     return { safeMapName };
@@ -5948,32 +5956,16 @@ async function performRemoteMapImportNow(listedServer, safeMapName, timeout, gue
       motto: serverCheckMotto(),
       enterForVariables: enter ?? (stored ? false : 'ifEmpty'),
     });
-  const tree = parseWorldDatabase(worldDatabase);
-  // Whatever caused this import -- the tracker's own schedule, an operator, or
-  // somebody following a `?viewmap=` link -- the world tracker learns the hash
-  // and the sizes it just paid for, so its next check is a dial rather than
-  // this download over again. After the parse, since the two sizes are the
-  // world header's own and that is what reads them.
-  bzfsWorlds.noteImport(host, port, worldHash, {
-    byteLength: worldDatabase.length,
-    compressedSize: tree.compressedSize,
-    uncompressedSize: tree.uncompressedSize,
-  }, variables ? collectNonDefaultVariables(variables) : null, guest, serverVersion);
-  // The server's own world variables, for the `-set` lines in the exported
-  // map: this join's, else the ones held from an earlier one. Null when there
-  // are neither; the map imports either way.
-  tree.variables = variables || (stored ? new Map(stored) : null);
-  if (gameSettings && gameSettings.length >= 30) tree.gameSettings = decodeGameSettings(gameSettings);
-  if (queryGame && queryGame.length >= 44) tree.queryGame = decodeQueryGame(queryGame);
-  if (tree.gameSettings) tree.worldSize = tree.gameSettings.worldSize;
   // Neither the title, the owner nor the per-team maximums travel over the
   // direct connection above -- all are the list server's own words about this
   // host:port (`fetchServerList`), carried in on the very record
   // `performRemoteMapImport` matched this target against. Read off that
   // record rather than looked up again here: the fetch above can take up to
   // 15 seconds, and the shared list cache can have expired and been
-  // refreshed without this server on it by the time it returns.
-  await writeImportedWorld({
+  // refreshed without this server on it by the time it returns. The
+  // variables are the server's own, for the `-set` lines in the exported
+  // map: this join's, else the ones held from an earlier one, else none.
+  const { text, compressedSize, uncompressedSize } = await importedWorldText({
     host,
     port,
     title: listedServer.title || '',
@@ -5982,23 +5974,40 @@ async function performRemoteMapImportNow(listedServer, safeMapName, timeout, gue
     version: BZFS_PROTOCOL_VERSION,
     worldHash: worldHash || '',
     listInfo: listedServer.info || null,
-  }, tree, safeMapName);
-  // `compressedSize`/`uncompressedSize` are bzfs's own figures out of the
-  // world header, not bzo's measurement of the transfer -- the numbers
-  // another client would see for the same world.
-  return {
-    safeMapName,
-    byteLength: worldDatabase.length,
-    compressedSize: tree.compressedSize,
-    uncompressedSize: tree.uncompressedSize,
-  };
+  }, worldDatabase, { variables: variables || (stored ? new Map(stored) : null), gameSettings, queryGame });
+  // Whatever caused this import -- the tracker's own schedule, an operator, or
+  // somebody following a `?viewmap=` link -- the world tracker learns the hash
+  // and the sizes it just paid for, so its next check is a dial rather than
+  // this download over again. `compressedSize`/`uncompressedSize` are bzfs's
+  // own figures out of the world header, not bzo's measurement of the
+  // transfer -- the numbers another client would see for the same world.
+  bzfsWorlds.noteImport(host, port, worldHash, {
+    byteLength: worldDatabase.length, compressedSize, uncompressedSize,
+  }, variables ? collectNonDefaultVariables(variables) : null, guest, serverVersion);
+  await writeImportedWorld(text, safeMapName);
+  return { safeMapName, byteLength: worldDatabase.length, compressedSize, uncompressedSize };
 }
 
 // A parsed bzfs world, written out as a `.bzw` under `safeMapName` and
 // registered, as every import of one is: off a server's wire or out of a
 // recording (`importReplayWorld`).
-async function writeImportedWorld(serverMeta, tree, safeMapName) {
-  const text = buildBZWText(serverMeta, tree, new Date().toISOString());
+// A world off the wire or out of a recording, as `.bzw` text, made in a child
+// (`importText`, server/map-build-child.cjs): decoding a big world and writing
+// it out take long enough to stall every game sharing this thread.
+function importedWorldText(serverMeta, worldDatabase, { variables = null, gameSettings = null, queryGame = null } = {}) {
+  return inMapWorkerTurn(() => runMapBuild({
+    task: 'importText',
+    worldDatabase,
+    serverMeta,
+    variables: variables ? [...variables] : null,
+    gameSettings,
+    queryGame,
+    date: new Date().toISOString(),
+    configure: { gameConfigDefaults: game.GAME_CONFIG_DEFAULTS, ownOrigins: ownOrigins() },
+  }, { log }));
+}
+
+async function writeImportedWorld(text, safeMapName) {
   const filePath = path.join(RUNTIME_MAPS_DIR, safeMapName);
   await fs.promises.writeFile(filePath, text);
   if (shareTwinWorld(safeMapName, filePath)) return;
@@ -8698,29 +8707,32 @@ hashRemainingMapsInBackground();
 // whatever either of those just removed. Same cadence as the session pruner.
 setInterval(() => hashRemainingMapsInBackground(), 15 * 60 * 1000).unref?.();
 
+// The bzfs servers last seen running each local map's world, for its use
+// counts. The server's, so once a minute however many games it hosts; this
+// server's own listings are not among them.
+setInterval(() => {
+  const own = new Set(ownOrigins());
+  const byWorld = bzfsWorlds.serversByWorld();
+  for (const entry of MAP_REGISTRY.values()) {
+    if (!entry.bzfsHash || parseImportMapFileName(entry.fileName)) continue;
+    const seen = {};
+    for (const { key, record } of byWorld.get(entry.bzfsHash) || []) {
+      if (!own.has(key) && record.checkedAt) seen[key] = record.checkedAt;
+    }
+    mapStats.noteServers(entry.fileName, seen);
+  }
+}, 60 * 1000).unref?.();
+
 // A minute of play on the live map for each player in it -- not a bot, an
-// observer or a Map Viewer -- and, each time, the bzfs servers last seen
-// running a local map's world (docs/map-archive-plan.md, "Use counts").
-// This server's own listing is not one of them.
+// observer or a Map Viewer (docs/map-archive-plan.md, "Use counts"). Nobody
+// playing is nothing to count, and the map folders are not read for it.
 gameSetup(() => {
-  gameInterval(() => {
+  gameInterval(function countPlay() {
     const whos = [...game.players.values()]
       .filter((player) => player.joined && !player.serverBot && !isObserverTeam(player.team) && !player.viewMap)
       .map((player) => player.mapStatsWho ?? mapStatsWho(player.clientIP, player.clientVersion))
       .filter(Boolean);
-    if (listLocalMapFiles().includes(game.MAP_SOURCE)) mapStats.addPlay(game.MAP_SOURCE, 60, whos);
-    const own = new Set(ownOrigins());
-    for (const entry of MAP_REGISTRY.values()) {
-      if (!entry.bzfsHash || parseImportMapFileName(entry.fileName)) continue;
-      const seen = {};
-      for (const key of bzfsWorlds.serversWithWorld(entry.bzfsHash)) {
-        if (own.has(key)) continue;
-        const at = key.lastIndexOf(':');
-        const record = bzfsWorlds.recordFor(key.slice(0, at), Number(key.slice(at + 1)));
-        if (record?.checkedAt) seen[key] = record.checkedAt;
-      }
-      mapStats.noteServers(entry.fileName, seen);
-    }
+    if (whos.length > 0 && listLocalMapFiles().includes(game.MAP_SOURCE)) mapStats.addPlay(game.MAP_SOURCE, 60, whos);
   }, 60 * 1000).unref?.();
   // The live map's own game settings that are not BZDB -- its `-ms` -- which
   // upstream sends apart from BZDB and bzo lays straight into the config.
@@ -10135,6 +10147,48 @@ const RECORD_USAGE = Object.freeze([
   '  /record file <filename>',
   '  /record list [-t | -n | --] [pattern]',
 ]);
+
+// `/cpuprofile [seconds]`: the whole server's CPU, sampled by V8's own
+// profiler for `seconds` (60, at most 600) and written to the log folder as a
+// `.cpuprofile` -- Chrome's DevTools reads it -- to find what holds the
+// thread every game shares. V8 samples from a thread of its own, so a stall
+// is caught while it is happening. bzo's own; upstream has none.
+let cpuProfiling = false;
+defineCommand('/cpuprofile', COMMAND_TIER.OPERATOR,
+  '[seconds] - profile the server\'s CPU to the log folder',
+  async (player, args) => {
+    if (cpuProfiling) {
+      replyToPlayer(player, 'A CPU profile is already running');
+      return;
+    }
+    const seconds = Math.min(600, Math.max(1, Number.parseInt(args, 10) || 60));
+    const inspector = require('node:inspector');
+    const session = new inspector.Session();
+    const post = (method, params = {}) => new Promise((resolve, reject) => {
+      session.post(method, params, (error, result) => (error ? reject(error) : resolve(result)));
+    });
+    cpuProfiling = true;
+    try {
+      session.connect();
+      await post('Profiler.enable');
+      await post('Profiler.setSamplingInterval', { interval: 1000 });
+      await post('Profiler.start');
+      replyToPlayer(player, `CPU profile running for ${seconds}s`);
+      log(`[PROFILE] "${player.name}" started a ${seconds}s CPU profile`);
+      await new Promise((resolve) => { setTimeout(resolve, seconds * 1000).unref?.(); });
+      const { profile } = await post('Profiler.stop');
+      const file = path.join(LOG_DIR, `profile-${new Date().toISOString().replace(/[:.]/g, '-')}.cpuprofile`);
+      await fs.promises.writeFile(file, JSON.stringify(profile));
+      log(`[PROFILE] wrote ${file}`);
+      replyToPlayer(player, `CPU profile written to ${path.basename(file)}`);
+    } catch (error) {
+      logError('[PROFILE] failed:', error);
+      replyToPlayer(player, `CPU profile failed: ${error.message}`);
+    } finally {
+      cpuProfiling = false;
+      session.disconnect();
+    }
+  });
 
 // A file name as `/record` takes one: the replay's name, `.rec` optional.
 function recordingName(text) {

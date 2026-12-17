@@ -776,6 +776,20 @@ function createBzfsWorldTracker(deps) {
       return [...records.entries()].filter(([, record]) => record.worldHash === worldHash).map(([key]) => key);
     },
 
+    // Every tracked server by the world it was last seen running, for a
+    // caller asking about many worlds at once: one pass over the records
+    // rather than one per world.
+    serversByWorld() {
+      load();
+      const byWorld = new Map();
+      for (const [key, record] of records) {
+        if (!record.worldHash) continue;
+        if (!byWorld.has(record.worldHash)) byWorld.set(record.worldHash, []);
+        byWorld.get(record.worldHash).push({ key, record });
+      }
+      return byWorld;
+    },
+
     // For `/list`, so a row can say what it knows about that server's world.
     recordFor(host, port) {
       load();

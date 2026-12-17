@@ -142,8 +142,27 @@ function spans(job) {
   };
 }
 
+// A world off a bzfs server's wire or out of a recording, decoded and written
+// out as `.bzw` text: on a big world both take long enough to stall every
+// game, so they are done here rather than on the server's thread.
+function importText(job) {
+  const {
+    parseWorldDatabase, decodeGameSettings, decodeQueryGame, buildBZWText,
+  } = require('./remote-world-import.cjs');
+  const tree = parseWorldDatabase(Buffer.from(job.worldDatabase));
+  tree.variables = job.variables ? new Map(job.variables) : null;
+  if (job.gameSettings && job.gameSettings.length >= 30) tree.gameSettings = decodeGameSettings(Buffer.from(job.gameSettings));
+  if (job.queryGame && job.queryGame.length >= 44) tree.queryGame = decodeQueryGame(Buffer.from(job.queryGame));
+  if (tree.gameSettings) tree.worldSize = tree.gameSettings.worldSize;
+  return {
+    text: buildBZWText(job.serverMeta, tree, job.date),
+    compressedSize: tree.compressedSize,
+    uncompressedSize: tree.uncompressedSize,
+  };
+}
+
 const TASKS = {
-  convert, live, native, spans,
+  convert, live, native, spans, importText,
 };
 
 const chunks = [];

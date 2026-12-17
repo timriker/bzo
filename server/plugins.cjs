@@ -259,7 +259,7 @@ class CustomZoneObject {
 function createPluginHost({
   dirs, settings = {}, api = {}, log = () => {}, timers = globalThis, game = null,
 } = {}) {
-  const inGame = (fn) => (...args) => withGame(game, () => fn(...args));
+  const inGame = (fn, label = 'plugin') => (...args) => withGame(game, () => fn(...args), label);
   // `settings` may be a function, so `server.json`'s "plugins" is read as it
   // is now rather than as it was at boot.
   const currentSettings = typeof settings === 'function' ? settings : () => settings;
