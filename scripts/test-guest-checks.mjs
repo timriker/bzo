@@ -257,6 +257,45 @@ assert.equal(tracker.recordFor(server.host, server.port).guest.banned, false);
   assert.equal(proxiedTracker.recordFor(proxied.host, proxied.port).serverVersion, '2.4.33');
 }
 
+// A server that misses a ping is not taken as excluding bzo -- a restart
+// misses one -- only one that misses three refreshes over ten minutes is; a
+// bzo server's own list check reaching it lifts that at once, for its bzo
+// listings on that host and not a bzfs beside them.
+{
+  const gus = { host: 'gus.example.org', port: 5154, title: 'g', info: {} };
+  const bzfs = { host: 'gus.example.org', port: 4154, title: 'r', info: {} };
+  const said = [];
+  const t = createBzfsWorldTracker({
+    statePath: path.join(dir, 'silent.json'),
+    queryServerStatus: async () => status,
+    importWorld: async () => {},
+    probeGuestAccess: async () => ({}),
+    hasPicture: () => true,
+    log: (line) => said.push(line),
+    logError: () => {},
+  });
+  t.observe([gus, bzfs]);
+  t.noteImport(gus.host, gus.port, status.worldHash, null, [], null, 'bzo-1.5.2');
+  t.noteImport(bzfs.host, bzfs.port, status.worldHash, null, [], null, '2.4.32');
+  const refresh = (answered) => t.observe([{ ...gus, pingAnswered: answered }, { ...bzfs, pingAnswered: answered }],
+    { trustSilence: true });
+  refresh(false);
+  assert.equal((t.recordFor(gus.host, gus.port).silent === true), false, 'one missed ping is not an exclusion');
+  refresh(true);
+  clock += 5 * 60 * 1000;
+  refresh(false);
+  clock += 5 * 60 * 1000;
+  refresh(false);
+  assert.equal((t.recordFor(gus.host, gus.port).silent === true), false, 'an answer in between starts the count again');
+  clock += 5 * 60 * 1000;
+  refresh(false);
+  assert.equal((t.recordFor(gus.host, gus.port).silent === true), true, 'three misses over ten minutes is');
+  assert.ok(said.some((line) => /has not answered for 10 minutes, so excludes bzo/.test(line)));
+  t.bzoAnswersAt('gus.example.org');
+  assert.equal((t.recordFor(gus.host, gus.port).silent === true), false, 'a bzo list check reaching it lifts it');
+  assert.equal((t.recordFor(bzfs.host, bzfs.port).silent === true), true, 'but not for a bzfs on the same host');
+}
+
 Date.now = realNow;
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('guest check tests passed');

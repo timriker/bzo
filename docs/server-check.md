@@ -122,10 +122,13 @@ excludes your server.
 
 Blocking the bzo server's address outright works too. A server stays on the
 BZFlag list only while the list server can reach it, so one that is listed
-but does not answer bzo's ping on a list refresh is excluded from that
-refresh until a refresh finds it answering again -- unless most of the list
-went quiet at once, which is bzo's own network. A routing fault between the
-two can exclude a server for as long as it lasts.
+but does not answer bzo's ping on three list refreshes in a row, over at
+least ten minutes, is excluded until a refresh finds it answering again --
+unless most of the list went quiet at once, which is bzo's own network. A
+server restarting misses one, and is not excluded for it. A bzo server that
+bzo's own list reaches is answering, so its listings stop being excluded at
+once. A routing fault between the two can exclude a server for as long as
+it lasts.
 
 On `/list` an excluded server, whichever way it was excluded, reads "Server
 excluded.", with a link to its owner's forum profile where the list names

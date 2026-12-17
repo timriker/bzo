@@ -178,6 +178,10 @@ function failureCooldown(failCount) {
 // imports are what wants spacing, since the first pass over a list bzo has
 // never seen would otherwise download every world on it at once.
 const TICK_MS = 30 * 1000;
+// How long a listed server must go unanswering before bzo takes it as
+// excluding bzo: this many list refreshes in a row, over at least this long.
+const SILENT_AFTER_MISSES = 3;
+const SILENT_AFTER_MS = 10 * 60 * 1000;
 const IMPORT_GAP_MS = 60 * 1000;
 
 // Once a pass is complete every following tick finds nothing due, so the
@@ -302,15 +306,32 @@ function createBzfsWorldTracker(deps) {
     if (writeTimer.unref) writeTimer.unref();
   }
 
+  // A server known to answer bzo now -- its ping, or a bzo server's own list
+  // check reaching it: its misses are forgotten, and a mark that it excludes
+  // bzo is lifted.
+  function heardFrom(key) {
+    const record = records.get(key);
+    if (!record || (!record.silent && !record.missedPings)) return;
+    records.set(key, {
+      ...record, silent: false, silentAt: undefined, missedPings: undefined, firstMissAt: undefined,
+      dueNow: record.silent ? true : record.dueNow,
+    });
+    if (record.silent) log(`[WORLDS] ${key} answers again`);
+    save();
+  }
+
   // Called with each refresh of the public list. Cheap: it only compares
   // strings and marks records, and it is what makes a changed entry jump the
   // queue.
   //
   // Each listed server also says whether it answered this refresh's ping
   // (`pingAnswered`). The list server reached it to keep it listed, so one
-  // that does not answer bzo is blocking bzo (`silent`), from this refresh to
-  // the first that it answers again. `trustSilence` is false when most of the
-  // list went quiet at once, which is this server's network, not theirs.
+  // that does not answer bzo is blocking bzo (`silent`) -- once it has missed
+  // `SILENT_AFTER_MISSES` refreshes in a row over at least `SILENT_AFTER_MS`,
+  // so a server restarting or a passing network fault is never taken for
+  // one -- until the first refresh it answers again. `trustSilence` is false
+  // when most of the list went quiet at once, which is this server's network,
+  // not theirs, and such a refresh counts for nothing either way.
   function observe(servers, { trustSilence = false } = {}) {
     const next = new Map();
     for (const server of Array.isArray(servers) ? servers : []) {
@@ -321,13 +342,19 @@ function createBzfsWorldTracker(deps) {
     const now = Date.now();
     for (const [key, server] of listed) {
       const record = records.get(key);
-      if (server.pingAnswered === true && record?.silent) {
-        records.set(key, { ...record, silent: false, silentAt: undefined, dueNow: true });
-        log(`[WORLDS] ${key} answers again`);
-        save();
+      if (server.pingAnswered === true) {
+        heardFrom(key);
       } else if (server.pingAnswered === false && trustSilence && !record?.silent) {
-        records.set(key, { ...record, silent: true, silentAt: now });
-        log(`[WORLDS] ${key} does not answer, so excludes bzo`);
+        const misses = (record?.missedPings || 0) + 1;
+        const firstMissAt = record?.firstMissAt || now;
+        if (misses >= SILENT_AFTER_MISSES && now - firstMissAt >= SILENT_AFTER_MS) {
+          records.set(key, {
+            ...record, silent: true, silentAt: now, missedPings: undefined, firstMissAt: undefined,
+          });
+          log(`[WORLDS] ${key} has not answered for ${Math.round((now - firstMissAt) / 60000)} minutes, so excludes bzo`);
+        } else {
+          records.set(key, { ...record, missedPings: misses, firstMissAt });
+        }
         save();
       }
     }
@@ -627,6 +654,16 @@ function createBzfsWorldTracker(deps) {
 
   return {
     observe,
+    // A bzo server's own list check reached it at `host`: its BZFlag
+    // listings there that are bzo servers too answer bzo, whatever the last
+    // ping said. A bzfs on the same host is not vouched for.
+    bzoAnswersAt(host) {
+      load();
+      const prefix = `${String(host).toLowerCase()}:`;
+      for (const [key, record] of records) {
+        if (key.toLowerCase().startsWith(prefix) && String(record.serverVersion || '').startsWith('bzo-')) heardFrom(key);
+      }
+    },
     blocksBzo,
     // When this server is next asked about, as `pickDue` would choose it:
     // `{ at }`, a time, where 0 is as soon as the queue reaches it; `{ refresh:
