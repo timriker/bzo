@@ -748,6 +748,8 @@ export class WorldRendering {
       material.userData.shared = true;
       emitThroughTexture(material);
     });
+    if (lighting.wallSphereMap) useSphereMap(sideMaterial);
+    if (lighting.capSphereMap) useSphereMap(capMaterial);
     const { wallDynamicColor, capDynamicColor, wallTextureMatrix, capTextureMatrix } = animation;
     if (wallDynamicColor) {
       if (dynamicColorCanHaveAlpha(wallDynamicColor)) {
@@ -1972,6 +1974,10 @@ export class WorldRendering {
           capSpecular: obs.capSpecular || null,
           capShininess: obs.capShininess || 0,
           capEmission: obs.capEmission || null,
+          // `spheremap` (BzMaterial::setUseSphereMap): the picture reflects
+          // the view rather than sitting on the face.
+          wallSphereMap: !!obs.wallSphereMap,
+          capSphereMap: !!obs.capSphereMap,
         };
         const pyramidKey = [
           tint ? 'pyramidTinted' : 'pyramid',
@@ -1987,6 +1993,8 @@ export class WorldRendering {
           `ct-${animIdentityKey(pyramidAnimation.capTextureMatrix)}`,
           `wm-${materialLightingKey(pyramidLighting.wallSpecular, pyramidLighting.wallShininess, pyramidLighting.wallEmission)}`,
           `cm-${materialLightingKey(pyramidLighting.capSpecular, pyramidLighting.capShininess, pyramidLighting.capEmission)}`,
+          pyramidLighting.wallSphereMap ? 'ws' : '',
+          pyramidLighting.capSphereMap ? 'cs' : '',
         ].join('');
         this._addObstacleFragment(
           fragments,
@@ -2048,6 +2056,10 @@ export class WorldRendering {
           capSpecular: obs.capSpecular || null,
           capShininess: obs.capShininess || 0,
           capEmission: obs.capEmission || null,
+          // `spheremap` (BzMaterial::setUseSphereMap): the picture reflects
+          // the view rather than sitting on the face.
+          wallSphereMap: !!obs.wallSphereMap,
+          capSphereMap: !!obs.capSphereMap,
         };
         const boxKey = [
           flatOnGround ? 'boxFlat' : 'box',
@@ -2064,6 +2076,8 @@ export class WorldRendering {
           `ct-${animIdentityKey(boxAnimation.capTextureMatrix)}`,
           `wm-${materialLightingKey(boxLighting.wallSpecular, boxLighting.wallShininess, boxLighting.wallEmission)}`,
           `cm-${materialLightingKey(boxLighting.capSpecular, boxLighting.capShininess, boxLighting.capEmission)}`,
+          boxLighting.wallSphereMap ? 'ws' : '',
+          boxLighting.capSphereMap ? 'cs' : '',
         ].join('');
         this._addObstacleFragment(
           fragments,

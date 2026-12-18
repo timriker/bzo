@@ -248,4 +248,44 @@ end
   assert.ok(world.messages.some((m) => /xform.*nowhere/.test(m.text || m)), 'an undefined name is named on load');
 }
 
+// `spheremap` on a box or pyramid, inline or through a `matref`, per walls and
+// caps -- and a texture added after it starts without one, as a material's does.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-spheremap-'));
+  const file = path.join(dir, 'spheremap.bzw');
+  fs.writeFileSync(file, `material
+  name shiny
+  addtexture mesh
+  spheremap
+end
+box
+  name inline
+  spheremap
+end
+box
+  name roof
+  top matref shiny
+end
+pyramid
+  name sides
+  sides spheremap
+end
+box
+  name replaced
+  spheremap
+  addtexture roof
+end
+`);
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const flags = (name) => {
+    const o = world.obstacles.find((x) => x.name === name);
+    return [!!o.wallSphereMap, !!o.capSphereMap];
+  };
+  assert.deepEqual(flags('inline'), [true, true]);
+  assert.deepEqual(flags('roof'), [false, true]);
+  assert.deepEqual(flags('sides'), [true, false]);
+  assert.deepEqual(flags('replaced'), [false, false]);
+}
+
 console.log('group transform tests passed');

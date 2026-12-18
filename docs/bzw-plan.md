@@ -189,10 +189,6 @@ those unread `mesh` faces or `arc` primitives rather than on a plain
 `box`/`pyramid` -- material support pays off on today's real maps only once
 mesh geometry does too.
 
-- [ ] `spheremap` stated inline on a plain `box` or `pyramid`. A material's
-      `spheremap` reaches every mesh face that wears it; a box's wall and cap
-      slots have nowhere to put it.
-
 ## Physics drivers
 
 `phydrv`, defined by a `physics` / `end` block and referenced from a `box`,

@@ -512,6 +512,7 @@ function tippedSideMaterial(obs, side, stock) {
     specular: pick('Specular') || null,
     emission: pick('Emission') || null,
     shininess: pick('Shininess') ?? null,
+    useSphereMap: !!pick('SphereMap'),
   });
 }
 
@@ -4479,7 +4480,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       current.meshedByBzfs = true;
       if ((line.split(/\s+/)[1] || '').toLowerCase() === 'ricochet') addFaceRicochet(current, token);
     } else if (current && (BZW_FACE_GROUPS.has(token) || token === 'color' || token === 'diffuse'
-      || token === 'matref' || token === 'addtexture' || token === 'texture'
+      || token === 'matref' || token === 'addtexture' || token === 'texture' || token === 'spheremap'
       || token === 'noradar' || token === 'nolighting' || token === 'dyncol' || token === 'texmat')
       && current.kind !== 'base' && current.kind !== 'teleporter') {
       // The colour, texture or material a map paints an obstacle with, which
@@ -4527,6 +4528,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
             if (material.specular) current.wallSpecular = material.specular;
             if (material.emission) current.wallEmission = material.emission;
             if (material.shininess != null) current.wallShininess = material.shininess;
+            current.wallSphereMap = !!material.useSphereMap;
           }
           if (group !== 'walls') {
             if (material.texture) { current.capTexture = material.texture; current.capTextureUrl = null; }
@@ -4538,12 +4540,21 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
             if (material.specular) current.capSpecular = material.specular;
             if (material.emission) current.capEmission = material.emission;
             if (material.shininess != null) current.capShininess = material.shininess;
+            current.capSphereMap = !!material.useSphereMap;
           }
           if (material.noRadar) current.noRadar = true;
         } else if (refName && refName !== '-1') {
           unresolvedMaterialRefs.add(refName);
         }
+      } else if (keyword === 'spheremap') {
+        // `spheremap` (BzMaterial::setUseSphereMap): the face's picture
+        // reflects the view.
+        if (group !== 'caps') current.wallSphereMap = true;
+        if (group !== 'walls') current.capSphereMap = true;
       } else if (keyword === 'addtexture' || keyword === 'texture') {
+        // A new texture starts without a sphere map, as a material's does.
+        if (group !== 'caps') current.wallSphereMap = false;
+        if (group !== 'walls') current.capSphereMap = false;
         const rawName = words.slice(group ? 2 : 1).join(' ');
         const resolved = resolveBzwTextureName(rawName);
         if (resolved?.stock) {

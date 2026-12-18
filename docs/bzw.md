@@ -273,7 +273,7 @@ A material's own fields:
 | `noradar` | the obstacle is left off the radar entirely |
 | `nolighting` | the face is drawn unlit -- its texture and tint at full brightness, untouched by the renderer's own lighting |
 | `noshadow` | the face casts no projected shadow |
-| `spheremap` | the texture's coordinates come from the view rather than the face, a reflection, as GL's sphere-map texture generation makes them; a mesh face only |
+| `spheremap` | the texture's coordinates come from the view rather than the face, a reflection, as GL's sphere-map texture generation makes them; on a mesh face, or a box's or pyramid's walls or caps, inline or through a `matref` |
 | `matref <name>` | copies another already-defined material wholesale, which a line stated after it then overrides |
 | `dyncol <name>` | replaces the material's own tint outright with a named `dynamicColor`'s live RGBA -- see **Animated materials**, below |
 | `texmat <name>` | a named `textureMatrix`'s live UV transform, layered on top of whatever UVs the texture already carries -- see **Animated materials**, below |
@@ -617,8 +617,7 @@ Not yet read:
   than deliberately declined. Each is counted as it is dropped and named in
   the server log and in the map's own `-srvmsg` lines, so a map says which of
   them it asked for. `occluder` feeds upstream's visibility culler, which bzo
-  has no equivalent of. `spheremap` stated inline on a plain `box` or
-  `pyramid` is counted the same way.
+  has no equivalent of.
 - **`shader`/`addshader`/`noshaders`.** Read and dropped, deliberately.
   `BzMaterial` parses and stores a material's shader list and nothing
   anywhere upstream ever reads it back -- `getShader`/`getShaderCount` have

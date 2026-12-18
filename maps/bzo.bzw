@@ -1315,6 +1315,15 @@ pyramid
   texsize -2 -2
 end
 
+# `spheremap` -- the picture reflects the view instead of sitting on the face:
+# walk round the crate and its walls shift as a mirror's would.
+box
+  name SphereMapped
+  position 88 -38 0
+  size 3 3 6
+  spheremap
+end
+
 # A box tipped by its own transform rather than a group's: upstream builds it
 # as a mesh at its position, size and rotation, then transforms it
 # (`CustomBox.cxx:314-320`). A `spin` turns about the map's origin, so each
