@@ -34,7 +34,7 @@ game's `/list` row links to `https://bz.rikers.org:5156/`.
 "games": {
   "hix":       { "map": "hix.bzw",       "port": 5156 },
   "hix-ad":    { "map": "hix_ad.bzw",    "port": 5157 },
-  "timetrial": { "map": "TimeTrial.bzw", "port": 5158 }
+  "timetrial": { "map": "timetrial.bzw", "port": 5158 }
 }
 ```
 

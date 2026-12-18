@@ -276,7 +276,7 @@ TCP and UDP, to forward as `listen`'s is:
 ```json
 "games": {
   "hix": { "map": "hix.bzw", "port": 5156, "title": "hix" },
-  "timetrial": { "map": "TimeTrial.bzw", "port": 5158 }
+  "timetrial": { "map": "timetrial.bzw", "port": 5158 }
 }
 ```
 

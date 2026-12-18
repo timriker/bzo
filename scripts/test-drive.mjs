@@ -104,7 +104,7 @@ for (const support of [box, { ...pyramid, inverted: true }]) {
 // made-up roof it fell back to held the tank in place for good.
 {
   const { parseBZWMap } = createRequire(import.meta.url)('../server/bzw-parse.cjs');
-  const map = parseBZWMap(new URL('../maps/TimeTrial.bzw', import.meta.url).pathname, { quiet: true });
+  const map = parseBZWMap(new URL('../maps/timetrial.bzw', import.meta.url).pathname, { quiet: true });
   const colliders = buildCollisionColliders(map.obstacles, map.mapSize ?? 800, false, undefined);
   const world = {
     config: CONFIG,

@@ -1763,7 +1763,7 @@ end
 # A `linear` whose push is straight up -- a jump pad, which is the one shape of
 # driver upstream gives its own sound (`SFX_BOUNCE`,
 # `LocalPlayer.cxx:805-810`), played ahead of the landing and burrow sounds in
-# the same else-chain. `ahs3_INCOMING.bzw`'s own cones are the real-map
+# the same else-chain. `ahs3_incoming.bzw`'s own cones are the real-map
 # precedent (`linear 0 0 30`); 20 here because it is a demo pad rather than a
 # route across a field -- just above `_jumpVelocity`, so it reads as a launch
 # and not a jump, and the tank is back down in a couple of seconds.

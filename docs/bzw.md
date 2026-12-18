@@ -301,7 +301,7 @@ seven of its materials inside definitions.
 spelling of "no material", and every caller suppresses its own warning for
 exactly that string (`CustomGroup.cxx:87`, and the `phydrv`/`texmat` readers
 beside it). bzo leaves it unreported the same way, on `matref`, `dyncol`,
-`texmat` and `phydrv` alike -- `ahs3_Paradise_Valley.bzw` writes one.
+`texmat` and `phydrv` alike -- `ahs3_paradise_valley.bzw` writes one.
 
 **A `matref` may also name a material by number instead of by name**, upstream's
 own alternative for a `material` block that gave no `name` line at all --
@@ -515,7 +515,7 @@ Two named, time-varying blocks a `material`'s own `dyncol <name>`/
 name way `matref` does (`DynamicColor.cxx:80-101`,
 `TextureMatrix.cxx:73-94`), collected into their own registry the same way a
 `material` or a `physics` block is. Real usage is well evidenced --
-`ahs3_Ironside_Battlefield.bzw`, `dw_missilewar3.bzw`, and
+`ahs3_ironside_battlefield.bzw`, `dw_missilewar3.bzw`, and
 `import-Planet-MoFo.com_4202.bzw` (community maps, kept locally, not
 shipped) use both, for a
 teleporter's glow, scrolling stripe and pillar textures, and a cycling
@@ -990,10 +990,10 @@ overrun, so warning mode does not let one through either. The shot bar and its
 XR panel are hidden rather than drawn empty, and the load says
 `Shots: no shot slots -- tanks cannot shoot on this world`. `server.json`'s
 own `shotMaxActive` takes zero the same way, since that is where bzo keeps
-what upstream keeps on its command line. `maps/noShots.bzw` is the map that
+what upstream keeps on its command line. `maps/noshots.bzw` is the map that
 demonstrates it -- an `options` block holds one shot count, so this is a
 map-wide setting that cannot share a map with anything else, the same as
-`noWalls.bzw` and `water.bzw`.
+`nowalls.bzw` and `water.bzw`.
 
 `-s` replaces `superFlags.count` the same way and for the same reason. Its count
 is optional, and upstream turns anything unparseable *or zero* into 16 -- `atoi`
@@ -1171,7 +1171,7 @@ client's own collision copy, and the visible boundary walls -- so a tank or a
 shot can cross the edge of the map in either direction, in every direction at
 once. Nothing else about the map changes: the mountains ringing the horizon are
 a distant backdrop keyed to `size` alone, on both sides of this project, and
-draw exactly as they would with a border in place. `maps/noWalls.bzw` is the
+draw exactly as they would with a border in place. `maps/nowalls.bzw` is the
 small preview map for this, one marker box on each side where the wall would
 otherwise have stood.
 
@@ -1471,7 +1471,7 @@ applies that to a clone of every obstacle the named `define` holds.
 `shift`/`scale`/`spin` are `WorldFileLocation`'s own, more general names for
 that same triple -- `position`/`size`/`rotation` are `CustomGroup`'s shorthand
 for composing exactly one of each, in that order, and a real map may spell an
-instance's placement either way (`ahs3_Ironside_Battlefield.bzw`'s `table`/
+instance's placement either way (`ahs3_ironside_battlefield.bzw`'s `table`/
 `table-complete`/`fence` groups all use `shift`/`spin` rather than `position`/
 `rotation`). bzo reads `shift` as `position`'s exact equivalent on **any**
 obstacle, group or not -- a pure translation never distorts a shape, so the
@@ -1571,7 +1571,7 @@ teleporter -- to reach one or more instances of a defined one, write the
 the instance-prefixed name each one actually gets, the same wildcard matching
 upstream's own `LinkManager::findTelesByName` does, and the same mechanism
 bzo already had for any other teleporter link. A real map may already rely on
-this: `ahs3_Ironside_Battlefield.bzw`'s own links use patterns like `topf:*`.
+this: `ahs3_ironside_battlefield.bzw`'s own links use patterns like `topf:*`.
 
 Not yet read:
 

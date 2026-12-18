@@ -22,7 +22,7 @@ const failures = [];
 const expect = (ok, message) => { if (!ok) failures.push(message); };
 const near = (a, b) => Math.abs(a - b) < 1e-3;
 
-const map = parseBZWMap(path.join(root, 'maps', 'TimeTrial.bzw'), { quiet: true });
+const map = parseBZWMap(path.join(root, 'maps', 'timetrial.bzw'), { quiet: true });
 
 const found = [];
 for (const [name, meshes] of Object.entries(map.meshTemplates || {})) {

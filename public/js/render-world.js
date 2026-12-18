@@ -577,7 +577,7 @@ function applyTextureMatrix(tm, t, out) {
 // Upstream's own default teleporter glow is a `LinkMaterial` a map can
 // override but every sampled real one leaves at its stock values --
 // `textureMatrix name LinkMaterial \n shift 0 -0.05 \n end` (confirmed
-// verbatim in `maps/dw_missilewar3.bzw`, `maps/ahs3_Ironside_Battlefield.bzw`).
+// verbatim in `maps/dw_missilewar3.bzw`, `maps/ahs3_ironside_battlefield.bzw`).
 // `_updateTeleporterVisuals` runs this through the same `applyTextureMatrix`
 // a map-authored `texmat` uses, rather than a hand-tuned `texture.offset`
 // approximation -- the two are not the same transform (Three's own

@@ -27,7 +27,7 @@ groupdb.txt
 # the size of any other map here and loads 0 obstacles (all mesh/sphere,
 # which bzo doesn't read yet). Good to have locally for a large-map test;
 # revisit checking it in once mesh support makes it render anything.
-/maps/ahs3_Paradise_Valley.bzw
+/maps/ahs3_paradise_valley.bzw
 
 # Any user's /view page or the Operator panel's "Import Remote Map" can
 # regenerate one of these from whatever server is at host:port, so there is

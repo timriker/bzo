@@ -2641,7 +2641,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     // its vocabulary is shared with the top level, and a `sphere` bounding
     // hint inside a draw set would otherwise open a sphere obstacle in the
     // middle of a mesh and throw the mesh away with it
-    // (`ahs3_Paradise_Valley.bzw`, whose largest mesh vanished exactly that
+    // (`ahs3_paradise_valley.bzw`, whose largest mesh vanished exactly that
     // way). Opened from the mesh branch below, which is the only place one
     // can appear.
     if (currentDrawInfo) {

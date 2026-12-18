@@ -1,5 +1,5 @@
 # A world where tanks cannot shoot: `-ms 0`, upstream's own "tanks will not be
-# able to shoot". One purpose, named for it, the way noWalls.bzw and water.bzw
+# able to shoot". One purpose, named for it, the way nowalls.bzw and water.bzw
 # each carry the one map-wide setting they are about -- an options block holds
 # exactly one shot count, so this cannot share a map with anything else.
 #
