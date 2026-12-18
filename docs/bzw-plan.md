@@ -126,11 +126,7 @@ only inside a `group` (a plain box's own `size` already means its literal
 half-extent, not a multiplier, and no local map names one through `scale`
 instead). See "Groups" in `docs/bzw.md` for the detail and the real map lines
 that motivated it (`ahs3_ironside_battlefield.bzw`'s `table`/`fence` groups).
-What is left:
-
-- [ ] A bare `transform` / `enddef` block's `shift`/`scale`/`shear`/`spin`
-      lines composed into one named matrix, and `xform <name>` referencing it
-      from inside a `group` block or a plain obstacle.
+Nothing is left in this section.
 
 ## Materials and appearance
 

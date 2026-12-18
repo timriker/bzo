@@ -198,4 +198,54 @@ end
   assert.equal(Math.max(...vs), 3, `and up: ${Math.max(...vs)}`);
 }
 
+// `transform` blocks and `xform` (CustomMeshTransform.cxx,
+// WorldFileLocation.cxx:99): the named lines, spliced in where the `xform`
+// stands -- on a group, a box, or inside another transform -- by name or by
+// number; a name not yet defined is named on load.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-xform-'));
+  const file = path.join(dir, 'xform.bzw');
+  fs.writeFileSync(file, `transform
+  name up
+  shift 0 0 10
+end
+transform
+  name over
+  xform up
+  shift 5 0 0
+end
+define d
+  box
+    name b
+    position 0 0 0
+    size 1 1 1
+  end
+enddef
+group d
+  name g
+  xform over
+end
+box
+  name byNumber
+  position 0 0 0
+  size 1 1 1
+  xform 0
+end
+box
+  name missing
+  position 0 0 0
+  size 1 1 1
+  xform nowhere
+end
+`);
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const placed = world.obstacles.find((o) => o.name === 'g:b');
+  assert.deepEqual(placed.pos, [5, 0, 10], `a group moved by a transform that names another: ${placed.pos}`);
+  const byNumber = world.obstacles.find((o) => o.name === 'byNumber');
+  assert.equal(byNumber.type, 'mesh', 'a box with a transform is built as a mesh');
+  assert.ok(Math.abs(byNumber.bounds.minZ - 10) < 1e-9, `the first transform, by number: ${byNumber.bounds.minZ}`);
+  assert.ok(world.messages.some((m) => /xform.*nowhere/.test(m.text || m)), 'an undefined name is named on load');
+}
+
 console.log('group transform tests passed');

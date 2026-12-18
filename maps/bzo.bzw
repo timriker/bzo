@@ -1315,17 +1315,33 @@ pyramid
   texsize -2 -2
 end
 
-# A box tipped by its own `spin` rather than a group's: upstream builds it as a
-# mesh at its position, size and rotation, then turns it (`CustomBox.cxx:
-# 314-320`). A crate leaning 20 degrees, its low edge sunk into the ground.
-# A `spin` turns about the map's origin, so the crate is built there and
-# `shift`ed into place after it.
+# A box tipped by its own transform rather than a group's: upstream builds it
+# as a mesh at its position, size and rotation, then transforms it
+# (`CustomBox.cxx:314-320`). A `spin` turns about the map's origin, so each
+# shape is built there and `shift`ed into place after it.
+#
+# `transform` names a list of transform lines once, and `xform` uses it
+# (`CustomMeshTransform.cxx`): the crate and the pyramid beside it both lean
+# 20 degrees through the one `lean`.
+transform
+  name lean
+  spin 20 1 0 0
+end
+
 box
   name LeaningCrate
   position 0 0 0
   size 3 3 6
-  spin 20 1 0 0
+  xform lean
   shift 118 42 0
+end
+
+pyramid
+  name LeaningPyramid
+  position 0 0 0
+  size 2 2 6
+  xform lean
+  shift 126 42 0
 end
 
 # Mesh geometry, clear of the corner tests and the watchtowers. One of each

@@ -1571,18 +1571,14 @@ upstream's own `LinkManager::findTelesByName` does, and the same mechanism
 bzo already had for any other teleporter link. A real map may already rely on
 this: `ahs3_ironside_battlefield.bzw`'s own links use patterns like `topf:*`.
 
-Not yet read:
-
-- `shear` on a plain obstacle -- it has no representation in bzo's
-  axis-aligned box/pyramid model at all, unlike `shift`/`scale`/`spin`
-  above. On a mesh, or on a `group` placing one, it is read; see **Mesh
-  transforms** and **Groups**.
-- A named `transform` block (`xform <name>`, referencing one built from
-  `shift`/`scale`/`shear`/`spin` lines) and the `xform <name>` line that
-  references one, anywhere it appears.
-- `scale` stated directly on a plain box or pyramid (no `group` involved),
-  rather than inside a `group` block -- see **Groups** above for why this one
-  differs from `shift`/`spin`, which are read either way.
+`transform` names a list of `shift`/`scale`/`shear`/`spin` lines once, and
+`xform <name>` splices them in wherever it stands -- on a box, a pyramid, a
+mesh or one of its primitives, a `group`, or another `transform`
+(`CustomMeshTransform.cxx`, `WorldFileLocation.cxx:99`). As upstream's
+`findTransform` does, the name is looked up when the `xform` is read -- so the
+`transform` comes first -- by number for its place in the file, else by its
+exact name; one not found is named on load. A box or pyramid with an `xform`
+is built as a mesh, the same as any box with a transform of its own.
 
 ## Mesh and its primitives
 
@@ -1650,8 +1646,8 @@ non-uniform `scale` leaves them perpendicular to the surface they belong to,
 and a transform whose determinant is negative -- a mirroring one -- flips
 every normal, upstream's own `Tool::modifyNormal`.
 
-A named `transform` block and the `xform <name>` line that pulls one in are
-still not read; see "What is ignored" below.
+A named `transform` block's lines join a mesh's own through `xform <name>`;
+see **Groups** above.
 
 ### Repeated meshes are drawn once
 
@@ -1843,8 +1839,6 @@ The notable absences:
   `specular`/`shininess`/`emission`, and `noculling` on a `drawInfo` face;
   `ambient` and `groupAlpha` are read but never applied, each matching what
   upstream does with its own).
-- **`xform`.** `shift`, `scale`, `shear` and `spin` are read on a box,
-  pyramid, mesh and `group`; see **Mesh transforms** and **Groups** above.
 - **A `-set` variable not in [bzdb.md](bzdb.md)** -- kept and passed to
   clients, changing nothing. A map that sets one is named on load.
 

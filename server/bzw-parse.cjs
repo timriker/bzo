@@ -65,9 +65,7 @@ const DEFAULT_WATER_TEXTURE_MATRIX = Object.freeze({
   scaleU: 1, scaleV: 1, centerU: 0.5, centerV: 0.5,
 });
 
-const UNSUPPORTED_TOP_LEVEL_KEYWORDS = new Set([
-  'transform',
-]);
+const UNSUPPORTED_TOP_LEVEL_KEYWORDS = new Set([]);
 
 // The words that open or close something of the map's own at the top level.
 // An unknown word there whose lines reach `end` before any of these is a
@@ -257,7 +255,14 @@ const streamInt = (word) => parseInt(word, 10);
 // `cone`/`meshpyr`, `arc`/`meshbox` and `sphere` primitives, whose
 // `writeToGroupDef` is shaped exactly like `CustomMesh`'s. Returns whether
 // the token was one of them, so a caller falls through for anything else.
-function readMeshTransformToken(target, token, words) {
+function readMeshTransformToken(target, token, words, lookupTransform = null) {
+  if (token === 'xform') {
+    // `xform <name>` (WorldFileLocation.cxx:99): the named `transform`
+    // block's lines, spliced in where this one stands.
+    const ops = lookupTransform ? lookupTransform(words[1]) : null;
+    if (ops) target.transformOps.push(...ops);
+    return true;
+  }
   if (token === 'shift' || token === 'scale' || token === 'shear') {
     const [a, b, c] = words.slice(1).map(streamNumber);
     target.transformOps.push({ type: token, data: [a || 0, b || 0, c || 0, 0] });
@@ -2271,6 +2276,25 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
   // digit-first branch (`PhysicsDriver.cxx:78-89`) is the exact same
   // convention `BzMaterial::findMaterial` uses for `matref`, so this keeps
   // the same file-order registry plus case-insensitive name map.
+  // `transform` / `end` (`CustomMeshTransform.cxx`): a named list of
+  // `shift`/`scale`/`shear`/`spin` lines an `xform` splices into another
+  // transform. Looked up when the `xform` is read, as upstream's
+  // `findTransform` does: by number for its place in the file, else by its
+  // exact name.
+  let currentTransform = null;
+  const transformRegistry = [];
+  const transformsByName = new Map();
+  const unresolvedTransformRefs = new Set();
+  const lookupTransform = (name) => {
+    const ops = /^[0-9]/.test(name || '')
+      ? transformRegistry[parseInt(name, 10)]
+      : transformsByName.get(name);
+    if (!ops) {
+      if (name) unresolvedTransformRefs.add(name);
+      return null;
+    }
+    return ops.map((op) => ({ ...op, data: [...op.data] }));
+  };
   let currentPhysicsDriver = null;
   const physicsDriversByName = new Map();
   const physicsDriverRegistry = [];
@@ -2887,6 +2911,29 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     if (currentDrawInfo) {
       readMeshDrawInfoLine(current, currentDrawInfo, token, line.split(/\s+/));
       if (currentDrawInfo.closed) currentDrawInfo = null;
+      continue;
+    }
+
+    if (currentTransform) {
+      if (token === 'end') {
+        transformRegistry.push(currentTransform.transformOps);
+        if (currentTransform.name && !transformsByName.has(currentTransform.name)) {
+          transformsByName.set(currentTransform.name, currentTransform.transformOps);
+        }
+        currentTransform = null;
+      } else if (token === 'name') {
+        currentTransform.name = line.split(/\s+/)[1] || null;
+      } else if (!readMeshTransformToken(currentTransform, token, line.split(/\s+/), lookupTransform)) {
+        unreadKeywordCounts.set(token, (unreadKeywordCounts.get(token) || 0) + 1);
+      }
+      continue;
+    }
+    // Inside a `define` too: like a material, a transform goes to the one
+    // global registry (`usesManager()`, BZWReader.cxx:250-253).
+    if (!current && !currentLink && !currentZone && !currentWeapon
+      && !currentMaterial && !currentPhysicsDriver && !currentDynamicColor && !currentTextureMatrix
+      && !currentWaterLevel && token === 'transform') {
+      currentTransform = { name: null, transformOps: [] };
       continue;
     }
 
@@ -3698,7 +3745,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
           const [x, y, z] = words.slice(1).map(streamNumber);
           current.vertexPositions.push({ x: x || 0, y: y || 0, z: z || 0 });
         }
-      } else if (readMeshTransformToken(current, token, words)) {
+      } else if (readMeshTransformToken(current, token, words, lookupTransform)) {
         // See the same arm on `cone`/`arc`/`sphere` below.
       } else if (token === 'normals' || token === 'texcoords') {
         // See the comment above -- intentionally a no-op.
@@ -3771,7 +3818,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       } else if (token === 'position' || token === 'pos') {
         const [x, y, z] = words.slice(1).map(streamNumber);
         current.position = { x: x || 0, y: y || 0, z: z || 0 };
-      } else if (readMeshTransformToken(current, token, words)) {
+      } else if (readMeshTransformToken(current, token, words, lookupTransform)) {
         // `shift`/`scale`/`shear`/`spin` -- the ordered transform list,
         // folded into one matrix and applied to the finished mesh at `end`,
         // after this block's own `position`/`size`/`rotation`. That is
@@ -3872,7 +3919,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       } else if (token === 'position' || token === 'pos') {
         const [x, y, z] = words.slice(1).map(streamNumber);
         current.position = { x: x || 0, y: y || 0, z: z || 0 };
-      } else if (readMeshTransformToken(current, token, words)) {
+      } else if (readMeshTransformToken(current, token, words, lookupTransform)) {
         // `shift`/`scale`/`shear`/`spin` -- the ordered transform list,
         // folded into one matrix and applied to the finished mesh at `end`,
         // after this block's own `position`/`size`/`rotation`. That is
@@ -3962,7 +4009,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       } else if (token === 'position' || token === 'pos') {
         const [x, y, z] = words.slice(1).map(streamNumber);
         current.position = { x: x || 0, y: y || 0, z: z || 0 };
-      } else if (readMeshTransformToken(current, token, words)) {
+      } else if (readMeshTransformToken(current, token, words, lookupTransform)) {
         // `shift`/`scale`/`shear`/`spin` -- the ordered transform list,
         // folded into one matrix and applied to the finished mesh at `end`,
         // after this block's own `position`/`size`/`rotation`. That is
@@ -4176,7 +4223,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         current.decorative = true;
       } else if (token === 'angvel') {
         current.angvel = streamNumber(words[1]) || 0;
-      } else if (readMeshTransformToken(current, token, words)) {
+      } else if (readMeshTransformToken(current, token, words, lookupTransform)) {
         // `shift`/`scale`/`shear`/`spin` -- one ordered list, folded into a
         // matrix at `end`. Unlike a box or a `group`, where bzo takes only a
         // spin about the map's own vertical (nothing else survives an
@@ -4218,6 +4265,16 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // where a map states `noculling` or `nosorting` on a billboard, and
         // those change what the map looks like.
         unreadKeywordCounts.set(token, (unreadKeywordCounts.get(token) || 0) + 1);
+      }
+    } else if (current && token === 'xform' && (current.type === 'group' || isPlainShape(current))) {
+      // A group's or a box's own `xform`: the named lines join its transform
+      // where this one stands. A box or pyramid with any transform is built as
+      // a mesh upstream (`CustomBox.cxx:304`), so this one is too.
+      const ops = lookupTransform(line.split(/\s+/)[1]);
+      if (ops && current.type === 'group') current.transformOps.push(...ops);
+      if (ops && current.type !== 'group') {
+        for (const op of ops) recordOwnTransform(current, op);
+        current.tipsItself = true;
       }
     } else if (current && isPlainShape(current) && (token === 'scale' || token === 'shear')) {
       // A box or pyramid's own `scale`/`shear` (WorldFileLocation::read):
@@ -6001,6 +6058,12 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     );
   }
 
+  if (unresolvedTransformRefs.size > 0) {
+    warn(
+      `Ignoring "xform" naming a transform not defined before it in ${mapLabel}:`
+      + ` ${Array.from(unresolvedTransformRefs).sort().join(', ')}`
+    );
+  }
   if (nonVerticalSpinCount > 0) {
     warn(
       `Ignoring ${nonVerticalSpinCount} "spin" line(s) about an axis other than `
