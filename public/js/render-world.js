@@ -129,6 +129,19 @@ const BZFLAG_MIRROR_SHADER = {
 };
 
 const BOX_TEXTURE_SCALES = { sideScale: 8, capScale: 2 };
+// `THREE.BoxGeometry`'s faces in its own order, by upstream's names for them
+// once the box is stood up (`standUpGeometry`: three's y is the map's z).
+const BOX_FACE_BZW_NAMES = ['x+', 'x-', 'z+', 'z-', 'y-', 'y+'];
+const BOX_WALL_FACES = ['x+', 'x-', 'y+', 'y-'];
+
+// A face's tiling where the map states `texsize` for it (CustomBox.cxx:
+// 361-372, CustomPyramid.cxx alike): a non-negative size is the tile count
+// across the face, a negative one the face's length per tile. Unstated, the
+// face keeps its shape's own tiling.
+function faceTextureRepeat(texsize, lengths, fallback) {
+  if (!texsize) return fallback;
+  return [0, 1].map((a) => (texsize[a] >= 0 ? texsize[a] : lengths[a] / -texsize[a]));
+}
 // A game flag's own alpha test (`BZFLAG_FLAG_ALPHA_THRESHOLD`,
 // render-flags.js), for a banner whose map states none.
 const BANNER_ALPHA_THRESHOLD = 0.9;
@@ -784,11 +797,16 @@ export class WorldRendering {
   // would have put them. Groups must not share vertices, which holds for the box
   // and cone geometries this is used on.
   _bakeGroupUvTransform(geometry, groupIndex, transform) {
-    const { repeatX = 1, repeatY = 1, rotation = 0, centerX = 0, centerY = 0 } = transform;
+    const {
+      repeatX = 1, repeatY = 1, rotation = 0, centerX = 0, centerY = 0, offsetX = 0, offsetY = 0,
+    } = transform;
     const group = geometry.groups[groupIndex];
     const index = geometry.getIndex();
     const uv = geometry.attributes.uv;
-    const matrix = new THREE.Matrix3().setUvTransform(0, 0, repeatX, repeatY, rotation, centerX, centerY);
+    // A `texoffset` shifts by a fraction of a tile before the tiling.
+    const matrix = new THREE.Matrix3().setUvTransform(
+      -offsetX * repeatX, -offsetY * repeatY, repeatX, repeatY, rotation, centerX, centerY,
+    );
     const scratch = new THREE.Vector2();
     const seen = new Set();
     for (let i = group.start; i < group.start + group.count; i += 1) {
@@ -801,6 +819,37 @@ export class WorldRendering {
     uv.needsUpdate = true;
   }
 
+  // The tiling rides on the vertices rather than on a texture of this
+  // pyramid's own, so every pyramid in the world shares one pair of
+  // materials. Its sides take one `texsize` between them -- bzo draws them as
+  // one group -- and its base the `bottom` one.
+  _bakePyramidUvs(geometry, obs, w, d, h, showBase) {
+    const baseSpan = Math.max(w, d);
+    const slantHeight = Math.hypot(h, baseSpan / 2);
+    const sideFace = ['x+', 'x-', 'y+', 'y-'].find((face) => obs.texsize?.[face] || obs.texoffset?.[face]);
+    const [sideU, sideV] = faceTextureRepeat(obs.texsize?.[sideFace], [baseSpan, slantHeight],
+      [baseSpan / PYRAMID_TEXTURE_SCALE, slantHeight / PYRAMID_TEXTURE_SCALE]);
+    const [sideOffsetU, sideOffsetV] = obs.texoffset?.[sideFace] || [0, 0];
+    this._bakeGroupUvTransform(geometry, 0, {
+      repeatX: sideU, repeatY: sideV, offsetX: sideOffsetU, offsetY: sideOffsetV,
+    });
+    if (!showBase) return;
+    const [baseU, baseV] = faceTextureRepeat(obs.texsize?.bottom, [w, d],
+      [w / PYRAMID_ROOF_TEXTURE_SCALE, d / PYRAMID_ROOF_TEXTURE_SCALE]);
+    const [baseOffsetU, baseOffsetV] = obs.texoffset?.bottom || [0, 0];
+    this._bakeGroupUvTransform(geometry, 1, {
+      repeatX: baseU,
+      repeatY: baseV,
+      offsetX: baseOffsetU,
+      offsetY: baseOffsetV,
+      // An inverted pyramid's base is seen from above, so its roof turns with
+      // it.
+      rotation: obs.inverted ? Math.PI : 0,
+      centerX: 0.5,
+      centerY: 0.5,
+    });
+  }
+
   // A BoxGeometry whose UVs already carry the tiling and whose faces are grouped
   // as walls then caps. Vertices come out of BoxGeometry four to a face in the
   // order +X, -X, +Y, -Y, +Z, -Z, and the index buffer six to a face in the same
@@ -811,7 +860,9 @@ export class WorldRendering {
     return standUpGeometry(this._prepareBoxGeometry(width, height, depth, options));
   }
 
-  _prepareBoxGeometry(width, height, depth, { sideScale = 1, capScale = 1, omitFaces = [], capRepeat = null } = {}) {
+  _prepareBoxGeometry(width, height, depth, {
+    sideScale = 1, capScale = 1, omitFaces = [], capRepeat = null, texsize = null, texoffset = null,
+  } = {}) {
     const geometry = new THREE.BoxGeometry(width, height, depth);
     // A base's caps take the picture once however large the base is, which is
     // what upstream's getNextNode(1, 1) asks for (SceneBuilder.cxx:563).
@@ -824,11 +875,17 @@ export class WorldRendering {
       [width / sideScale, height / sideScale],  // +Z
       [width / sideScale, height / sideScale],  // -Z
     ];
+    // Each face's own lengths, for a map's `texsize` on it.
+    const faceLengths = [
+      [depth, height], [depth, height], [width, depth], [width, depth], [width, height], [width, height],
+    ];
     const uv = geometry.attributes.uv;
     for (let face = 0; face < 6; face += 1) {
-      const [repeatU, repeatV] = faceRepeats[face];
+      const name = BOX_FACE_BZW_NAMES[face];
+      const [repeatU, repeatV] = faceTextureRepeat(texsize?.[name], faceLengths[face], faceRepeats[face]);
+      const [offsetU, offsetV] = texoffset?.[name] || [0, 0];
       for (let vertex = face * 4; vertex < (face * 4) + 4; vertex += 1) {
-        uv.setXY(vertex, uv.getX(vertex) * repeatU, uv.getY(vertex) * repeatV);
+        uv.setXY(vertex, (uv.getX(vertex) - offsetU) * repeatU, (uv.getY(vertex) - offsetV) * repeatV);
       }
     }
     uv.needsUpdate = true;
@@ -1888,27 +1945,7 @@ export class WorldRendering {
           geometry.rotateX(Math.PI);
         }
         standUpGeometry(geometry);
-
-        // The tiling rides on the vertices rather than on a texture of this
-        // pyramid's own, so every pyramid in the world shares one pair of
-        // materials. Same reasoning as the boxes above.
-        const pyramidBaseSpan = Math.max(w, d);
-        const pyramidSlantHeight = Math.hypot(h, pyramidBaseSpan / 2);
-        this._bakeGroupUvTransform(geometry, 0, {
-          repeatX: pyramidBaseSpan / PYRAMID_TEXTURE_SCALE,
-          repeatY: pyramidSlantHeight / PYRAMID_TEXTURE_SCALE,
-        });
-        if (showPyramidBase) {
-          this._bakeGroupUvTransform(geometry, 1, {
-            repeatX: w / PYRAMID_ROOF_TEXTURE_SCALE,
-            repeatY: d / PYRAMID_ROOF_TEXTURE_SCALE,
-            // An inverted pyramid's base is seen from above, so its roof turns
-            // with it.
-            rotation: obs.inverted ? Math.PI : 0,
-            centerX: 0.5,
-            centerY: 0.5,
-          });
-        }
+        this._bakePyramidUvs(geometry, obs, w, d, h, showPyramidBase);
 
         // A map's own `matref`/`addtexture` names one of bzo's stock textures
         // in place of a face's plain default -- see "Materials and
@@ -2049,12 +2086,15 @@ export class WorldRendering {
           // bottom polygon if on the ground (or lower)".
           this._prepareStandingBoxGeometry(w, h, d, {
             ...this._boxTextureScales(),
+            texsize: obs.texsize,
+            texoffset: obs.texoffset,
             omitFaces: baseY > 0 ? [] : [BOX_FACE.NY],
           }),
           obstacleMatrix(),
           tint,
           buriedFace,
-          true,
+          // A map's own tiling on a wall is the map's to keep.
+          !BOX_WALL_FACES.some((face) => obs.texsize?.[face] || obs.texoffset?.[face]),
         );
         this._addDebugLabelAt(
           obs.name || `Box ${i + 1}`,
@@ -3091,6 +3131,8 @@ export class WorldRendering {
     const geometry = this._filterBuriedShellGeometry(this._prepareStandingBoxGeometry(
       obstacleWidth(obs), height, obstacleBreadth(obs), {
         ...this._boxTextureScales(),
+        texsize: obs.texsize,
+        texoffset: obs.texoffset,
         omitFaces: getObstacleBase(obs) > 0 ? [] : [BOX_FACE.NY],
       },
     ), obs, height);
@@ -3128,21 +3170,7 @@ export class WorldRendering {
     if (obs.inverted) geometry.rotateX(Math.PI);
     standUpGeometry(geometry);
 
-    const pyramidBaseSpan = Math.max(w, d);
-    const pyramidSlantHeight = Math.hypot(height, pyramidBaseSpan / 2);
-    this._bakeGroupUvTransform(geometry, 0, {
-      repeatX: pyramidBaseSpan / PYRAMID_TEXTURE_SCALE,
-      repeatY: pyramidSlantHeight / PYRAMID_TEXTURE_SCALE,
-    });
-    if (showPyramidBase) {
-      this._bakeGroupUvTransform(geometry, 1, {
-        repeatX: w / PYRAMID_ROOF_TEXTURE_SCALE,
-        repeatY: d / PYRAMID_ROOF_TEXTURE_SCALE,
-        rotation: obs.inverted ? Math.PI : 0,
-        centerX: 0.5,
-        centerY: 0.5,
-      });
-    }
+    this._bakePyramidUvs(geometry, obs, w, d, height, showPyramidBase);
     // After the UV bake above, which needs this geometry's own index/groups
     // intact -- see `_filterBuriedShellGeometry`.
     const filtered = this._filterBuriedShellGeometry(geometry, obs, height);

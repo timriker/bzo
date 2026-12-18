@@ -516,10 +516,25 @@ function buildTippedMesh(obs, vertices, sides) {
   centre.x /= vertices.length; centre.y /= vertices.length; centre.z /= vertices.length;
   const ricochetFaces = new Set(obs.ricochetFaces || []);
   const texcoords = [];
-  const faces = sides.map(({ indices, material, name, uv }) => {
+  const faces = sides.map(({
+    indices, material, name, uv, lengths, tile,
+  }) => {
     const ordered = outwardFace(vertices, indices, centre);
+    // A map's own `texsize`/`texoffset` on this face (`setFaceTexture`):
+    // upstream's `(corner - offset) * scale` over the face's fraction.
+    const stated = obs.texsize?.[name];
+    const offset = obs.texoffset?.[name] || [0, 0];
+    const tiled = (raw) => {
+      if (!stated && !obs.texoffset?.[name]) return raw;
+      const fraction = [raw.u * tile / lengths[0], raw.v * tile / lengths[1]];
+      const scale = [0, 1].map((a) => {
+        if (!stated) return lengths[a] / tile;
+        return stated[a] >= 0 ? stated[a] : lengths[a] / -stated[a];
+      });
+      return { u: (fraction[0] - offset[0]) * scale[0], v: (fraction[1] - offset[1]) * scale[1] };
+    };
     const texcoordIndices = ordered.map((i) => {
-      texcoords.push(uv(vertices[i]));
+      texcoords.push(tiled(uv(vertices[i])));
       return texcoords.length - 1;
     });
     return {
@@ -575,13 +590,17 @@ function boxAsMesh(box) {
       v: (((dx * sin) + (dy * cos)) + hy) / TIPPED_CAP_TILE,
     };
   };
+  // Each face's own lengths and the tile its default UVs above were made at.
+  const xWall = { lengths: [2 * hy, h], tile: TIPPED_WALL_TILE };
+  const yWall = { lengths: [2 * hx, h], tile: TIPPED_WALL_TILE };
+  const capFace = { lengths: [2 * hx, 2 * hy], tile: TIPPED_CAP_TILE };
   return buildTippedMesh(box, vertices, [
-    { name: 'x+', indices: [1, 3, 7, 5], material: wall, uv: wallUv(vertices[1]) },
-    { name: 'x-', indices: [2, 0, 4, 6], material: wall, uv: wallUv(vertices[2]) },
-    { name: 'y+', indices: [3, 2, 6, 7], material: wall, uv: wallUv(vertices[3]) },
-    { name: 'y-', indices: [0, 1, 5, 4], material: wall, uv: wallUv(vertices[0]) },
-    { name: 'z+', indices: [4, 5, 7, 6], material: cap, uv: capUv },
-    { name: 'z-', indices: [0, 2, 3, 1], material: cap, uv: capUv },
+    { name: 'x+', indices: [1, 3, 7, 5], material: wall, uv: wallUv(vertices[1]), ...xWall },
+    { name: 'x-', indices: [2, 0, 4, 6], material: wall, uv: wallUv(vertices[2]), ...xWall },
+    { name: 'y+', indices: [3, 2, 6, 7], material: wall, uv: wallUv(vertices[3]), ...yWall },
+    { name: 'y-', indices: [0, 1, 5, 4], material: wall, uv: wallUv(vertices[0]), ...yWall },
+    { name: 'z+', indices: [4, 5, 7, 6], material: cap, uv: capUv, ...capFace },
+    { name: 'z-', indices: [0, 2, 3, 1], material: cap, uv: capUv, ...capFace },
   ]);
 }
 
@@ -622,12 +641,22 @@ function pyramidAsMesh(pyramid) {
       v: (((dx * sin) + (dy * cos)) + hy) / TIPPED_CAP_TILE,
     };
   };
+  const slant = (a, b) => {
+    const mid = { x: (vertices[a].x + vertices[b].x) / 2, y: (vertices[a].y + vertices[b].y) / 2 };
+    return {
+      lengths: [
+        Math.hypot(vertices[b].x - vertices[a].x, vertices[b].y - vertices[a].y),
+        Math.hypot(Math.hypot(vertices[4].x - mid.x, vertices[4].y - mid.y), apexZ - baseZ),
+      ],
+      tile: TIPPED_PYRAMID_TILE,
+    };
+  };
   return buildTippedMesh(pyramid, vertices, [
-    { name: 'y-', indices: [0, 1, 4], material: wall, uv: side(0, 1) },
-    { name: 'x+', indices: [1, 2, 4], material: wall, uv: side(1, 2) },
-    { name: 'y+', indices: [2, 3, 4], material: wall, uv: side(2, 3) },
-    { name: 'x-', indices: [3, 0, 4], material: wall, uv: side(3, 0) },
-    { name: 'bottom', indices: [0, 3, 2, 1], material: cap, uv: baseUv },
+    { name: 'y-', indices: [0, 1, 4], material: wall, uv: side(0, 1), ...slant(0, 1) },
+    { name: 'x+', indices: [1, 2, 4], material: wall, uv: side(1, 2), ...slant(1, 2) },
+    { name: 'y+', indices: [2, 3, 4], material: wall, uv: side(2, 3), ...slant(2, 3) },
+    { name: 'x-', indices: [3, 0, 4], material: wall, uv: side(3, 0), ...slant(3, 0) },
+    { name: 'bottom', indices: [0, 3, 2, 1], material: cap, uv: baseUv, lengths: [2 * hx, 2 * hy], tile: TIPPED_CAP_TILE },
   ]);
 }
 
@@ -1769,6 +1798,29 @@ function addFaceRicochet(obstacle, selector) {
   const faces = BZW_RICOCHET_FACES[obstacle.type]?.get(selector);
   if (!faces) return;
   obstacle.ricochetFaces = [...new Set([...(obstacle.ricochetFaces || []), ...faces])];
+}
+
+// Every face a box or pyramid has, by upstream's names.
+const BZW_SHAPE_FACES = {
+  box: ['x+', 'x-', 'y+', 'y-', 'z+', 'z-'],
+  pyramid: ['x+', 'x-', 'y+', 'y-', 'bottom'],
+};
+
+// `texsize <u> <v>` / `texoffset <u> <v>` on the faces a selector names, or on
+// every face with none (CustomBox.cxx:187-218, CustomPyramid.cxx alike): how
+// the face's picture tiles. A non-negative size is the tile count across the
+// face, a negative one the face's length per tile; the offset shifts it by
+// that fraction of a tile. Kept per face as `texsize`/`texoffset`.
+function setFaceTexture(obstacle, selector, keyword, values) {
+  const [u, v] = values.map(streamNumber);
+  if (!Number.isFinite(u) || !Number.isFinite(v)) return;
+  const faces = selector
+    ? BZW_RICOCHET_FACES[obstacle.type]?.get(selector)
+    : BZW_SHAPE_FACES[obstacle.type];
+  if (!faces) return;
+  const key = keyword === 'texsize' ? 'texsize' : 'texoffset';
+  obstacle[key] = { ...(obstacle[key] || {}) };
+  for (const face of faces) obstacle[key][face] = [u, v];
 }
 
 const BZW_PASSABILITY_KEYWORDS = new Map([
@@ -4386,7 +4438,9 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       const group = BZW_FACE_GROUPS.get(token);
       const keyword = (group ? words[1] || '' : words[0]).toLowerCase();
       if (group && keyword === 'ricochet') addFaceRicochet(current, token);
-      if (keyword === 'color' || keyword === 'diffuse') {
+      if (group && (keyword === 'texsize' || keyword === 'texoffset')) {
+        setFaceTexture(current, token, keyword, words.slice(2));
+      } else if (keyword === 'color' || keyword === 'diffuse') {
         const tint = parseBzwColor(words.slice(group ? 2 : 1));
         if (tint) {
           if (group !== 'caps') current.wallColor = tint;
@@ -4640,12 +4694,12 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       unsupportedCounts.set(token, (unsupportedCounts.get(token) || 0) + 1);
     } else if (current && (current.type === 'box' || current.type === 'pyramid') && !current.kind
       && (token === 'texsize' || token === 'texoffset')) {
-      // Not drawn (bzo tiles a box its own way), but upstream builds a box or
-      // pyramid stating either as a mesh (`CustomBox.cxx:187-204`), which a
-      // tipped group then tips -- see `isTippableMember`.
+      // How a face's picture tiles (`setFaceTexture`). Upstream also builds a
+      // box or pyramid stating either as a mesh (`CustomBox.cxx:187-204`),
+      // which a tipped group then tips -- see `isTippableMember`.
       current.meshedByBzfs = true;
       if (current.type === 'pyramid') current.hasFaceCommand = true;
-      unreadKeywordCounts.set(token, (unreadKeywordCounts.get(token) || 0) + 1);
+      setFaceTexture(current, null, token, line.split(/\s+/).slice(1));
     } else if (current && BZW_INERT_MATERIAL_KEYWORDS.has(token)) {
       // Read and dropped rather than tallied -- a box or pyramid stating one
       // of these gets exactly what upstream gives it, which is nothing.

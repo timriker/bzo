@@ -160,4 +160,42 @@ end
   assert.ok(!world.messages.some((m) => /spin/.test(m.text || m)), 'and nothing ignored');
 }
 
+// `texsize`/`texoffset` on a box (CustomBox.cxx:187-218): bare on every face,
+// or on the faces a selector names; a tipped box's mesh tiles by them
+// upstream's way, `(corner - offset) * scale`.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-texsize-'));
+  const file = path.join(dir, 'texsize.bzw');
+  fs.writeFileSync(file, `box
+  name plain
+  position 0 0 0
+  size 4 4 4
+  top texsize -1 -1
+  sides texoffset 0.5 0
+end
+box
+  name tipped
+  position 0 0 0
+  size 4 4 4
+  texsize 2 3
+  spin 90 1 0 0
+end
+`);
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const plain = world.obstacles.find((o) => o.name === 'plain');
+  assert.deepEqual(plain.texsize, { 'z+': [-1, -1] }, 'top names the roof alone');
+  assert.deepEqual(Object.keys(plain.texoffset).sort(), ['x+', 'x-', 'y+', 'y-'], 'sides names the four walls');
+  const tipped = world.obstacles.find((o) => o.name === 'tipped');
+  const { meshArrays } = await import('../public/js/mesh-arrays.mjs');
+  const arrays = meshArrays(tipped);
+  const us = []; const vs = [];
+  for (let c = 0; c < arrays.cornerTexcoord.length; c += 1) {
+    const t = arrays.cornerTexcoord[c];
+    us.push(arrays.texcoords[t * 2]); vs.push(arrays.texcoords[(t * 2) + 1]);
+  }
+  assert.equal(Math.max(...us), 2, `a positive texsize is the tile count across: ${Math.max(...us)}`);
+  assert.equal(Math.max(...vs), 3, `and up: ${Math.max(...vs)}`);
+}
+
 console.log('group transform tests passed');

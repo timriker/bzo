@@ -1291,6 +1291,30 @@ group TiltDemo
   shift 100 42 1.6
 end
 
+# `texsize` -- how a face's picture tiles. Unstated, a box tiles its walls a
+# picture every 8 units and its roof every 2, as upstream's do. The middle
+# crate says `texsize 4 4`, four pictures across each face however big; the
+# pyramid `-2 -2`, a picture every 2 units, four times as fine as its default.
+box
+  name TexDefault
+  position 64 -38 0
+  size 3 3 6
+end
+
+box
+  name TexDense
+  position 72 -38 0
+  size 3 3 6
+  texsize 4 4
+end
+
+pyramid
+  name TexFine
+  position 80 -38 0
+  size 3 3 6
+  texsize -2 -2
+end
+
 # A box tipped by its own `spin` rather than a group's: upstream builds it as a
 # mesh at its position, size and rotation, then turns it (`CustomBox.cxx:
 # 314-320`). A crate leaning 20 degrees, its low edge sunk into the ground.

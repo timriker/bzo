@@ -193,13 +193,6 @@ those unread `mesh` faces or `arc` primitives rather than on a plain
 `box`/`pyramid` -- material support pays off on today's real maps only once
 mesh geometry does too.
 
-- [ ] `texsize`/`texoffset` scaling and shifting a `matref`'d or
-      `addtexture`'d picture's UVs upstream's own way, rather than every
-      obstacle of a kind sharing that kind's own baked-in tiling regardless
-      of what material it wears. Reading them also closes a second gap: on a
-      box or pyramid they clear `isOldBox`/`isOldPyramid`, so a flush obstacle
-      stating one is a mesh with degenerate faces to bzfs, and bzo's own
-      zero-area check cannot report what it never reads.
 - [ ] `spheremap` stated inline on a plain `box` or `pyramid`. A material's
       `spheremap` reaches every mesh face that wears it; a box's wall and cap
       slots have nowhere to put it.

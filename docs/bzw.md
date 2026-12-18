@@ -602,25 +602,17 @@ used"), and its `printMTL` export even writes it out as an OBJ *comment*
 the same as any other property this section reads but does not act on --
 not a parity gap to report.
 
+`texsize <u> <v>` and `texoffset <u> <v>` on a box or pyramid -- bare for
+every face, or after a face selector (`top`, `sides`, `x+`, ...) -- set how
+that face's picture tiles, as upstream's do (`CustomBox.cxx:187-218`,
+`:361-372`): a non-negative size is the tile count across the face, a negative
+one the face's length per tile, and the offset shifts it by that fraction of a
+tile. A face that states neither keeps its shape's own tiling, which is
+upstream's default (`-8`, and `-2` on a box's caps). A pyramid's four sides
+take one value between them.
+
 Not yet read:
 
-- **`texsize`/`texoffset`**, so a `matref`'d or `addtexture`'d picture always
-  tiles at whatever UV density its obstacle type's own default already bakes
-  in (8 units per tile on a box's or a pyramid's walls, 2 on a box's caps --
-  see **Colour** and `_prepareBoxGeometry`) rather than at a size or an offset
-  the map may have asked for.
-
-  On a box or pyramid these two do something beyond UVs: they clear
-  `isOldBox`/`isOldPyramid`, so upstream builds that obstacle as a mesh rather
-  than a `BoxBuilding` or `PyramidBuilding` (`CustomBox.cxx:185-204`,
-  `CustomPyramid.cxx:187-206`) -- the same switch a face list, a `phydrv` or a
-  material throws. bzo keeps it a box either way. That difference is invisible
-  while the obstacle has real dimensions, and shows up when one does not: a
-  flush box that upstream meshes gets four zero-area side faces, which
-  `MeshFace` warns about and discards. bzo reports that case for a material or
-  a `phydrv` (see **Zero-area mesh faces**) and cannot for these two, since it
-  does not read them to know they were stated -- they are counted as unread
-  keywords instead.
 - **`occluder`, `resetmat`.** Read and dropped -- not yet implemented rather
   than deliberately declined. Each is counted as it is dropped and named in
   the server log and in the map's own `-srvmsg` lines, so a map says which of
@@ -1622,9 +1614,7 @@ bzo keeps such an obstacle a box, so those faces never exist here and the test
 above cannot see them. It reports the shape instead, naming any zero-size box
 or pyramid that carries a material or a `phydrv`, and warns rather than
 repairs: upstream plays on without the faces, and whether the pad wanted a
-height is the map's decision. `texsize` and `texoffset` are the blind spot --
-bzo does not read either on a box (see **What is ignored**), so it cannot know
-one was stated.
+height is the map's decision.
 
 A flush obstacle that states none of those keywords is not involved. It stays a
 `BoxBuilding` upstream too, with no faces to be degenerate -- see **A pad flush
@@ -1844,7 +1834,8 @@ holding an opinion of its own about what is supported.
 
 The notable absences:
 
-- **`texsize`/`texoffset` on a `material` block or a `matref`.** See
+- **`texsize`/`texoffset` on a `material` block or a `matref`** -- upstream's
+  materials have neither; they belong to the obstacle or its face. See
   **Materials** above for what a material *does* read now (`addtexture`/
   `texture` against bzo's own stock assets, `color`/`diffuse`, `noradar`,
   `nolighting`, `dyncol`/`texmat`, `alphathresh`, and -- see **Transparency
@@ -1852,10 +1843,8 @@ The notable absences:
   `specular`/`shininess`/`emission`, and `noculling` on a `drawInfo` face;
   `ambient` and `groupAlpha` are read but never applied, each matching what
   upstream does with its own).
-- **`xform`, and -- on a `box` or `pyramid` -- `shear` and a `spin` about
-  anything but the vertical axis.** `shift`, `scale` and a vertical `spin`
-  are read there now. On a mesh all four are read in full, and on a `group`
-  for the meshes it places; see **Mesh transforms** and **Groups** above.
+- **`xform`.** `shift`, `scale`, `shear` and `spin` are read on a box,
+  pyramid, mesh and `group`; see **Mesh transforms** and **Groups** above.
 - **A `-set` variable not in [bzdb.md](bzdb.md)** -- kept and passed to
   clients, changing nothing. A map that sets one is named on load.
 
