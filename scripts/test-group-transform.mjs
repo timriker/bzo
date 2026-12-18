@@ -143,4 +143,21 @@ end
   assert.ok(!pyr.inverted, 'a quarter turn leaves z pointing sideways, not down: not flipped');
 }
 
+// A box's own tilted `spin` (CustomBox.cxx:314-320): upstream builds it as a
+// mesh at its position, size and rotation, then turns it. A quarter turn about
+// x lays a 4-tall box on its side: its height now runs along -y.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-selftip-'));
+  const file = path.join(dir, 'selftip.bzw');
+  fs.writeFileSync(file, 'box\n  name crate\n  position 0 0 0\n  size 2 3 4\n  spin 90 1 0 0\nend\n');
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const crate = world.obstacles.find((o) => o.name === 'crate');
+  assert.equal(crate.type, 'mesh', 'a box its own spin tips is a mesh');
+  const b = crate.bounds;
+  const want = { minX: -2, maxX: 2, minY: -4, maxY: 0, minZ: -3, maxZ: 3 };
+  assert.ok(Object.entries(want).every(([k, v]) => Math.abs(b[k] - v) < 1e-6), `laid on its side: ${JSON.stringify(b)}`);
+  assert.ok(!world.messages.some((m) => /spin/.test(m.text || m)), 'and nothing ignored');
+}
+
 console.log('group transform tests passed');

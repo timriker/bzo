@@ -69,9 +69,6 @@ be playing something else by the time you read this.
 
 | Gap | Server | Map |
 | --- | --- | --- |
-| box/pyramid non-vertical `spin` | `bmbz.ducatileague.org:6004` | LouMan's Mystic Valley |
-| box/pyramid non-vertical `spin` | `bmbz.ducatileague.org:5152` | Airfield Attack! |
-| box/pyramid non-vertical `spin` | `bmbz.ducatileague.org:6002` | INCOMING! :: by ahs3 |
 | `spheremap` | `bmbz.ducatileague.org:5185` | FATALITY by tankatek |
 | `occluder` | `1purplepanzer.mooo.com:4101` | Desert War |
 | an `arc` bzo refuses to build | `bmbz.ducatileague.org:5162` | Pool Table by GEP |
@@ -134,14 +131,6 @@ What is left:
 - [ ] A bare `transform` / `enddef` block's `shift`/`scale`/`shear`/`spin`
       lines composed into one named matrix, and `xform <name>` referencing it
       from inside a `group` block or a plain obstacle.
-- [ ] `shear` on a plain obstacle, or on a box/pyramid a `group` places --
-      no representation in bzo's axis-aligned box/pyramid model at all. A
-      group's meshes already take it.
-- [ ] `scale` stated directly on a plain box or pyramid, no `group` involved.
-- [ ] A `spin` about anything but the vertical axis stated on a box or
-      pyramid itself -- upstream builds such a box as a mesh and tips it, the
-      same conversion a tipped `group` already gets (see "Groups" in
-      `docs/bzw.md`). The load counts these as "Ignoring ... spin line(s)".
 
 ## Materials and appearance
 

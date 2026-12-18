@@ -1291,6 +1291,19 @@ group TiltDemo
   shift 100 42 1.6
 end
 
+# A box tipped by its own `spin` rather than a group's: upstream builds it as a
+# mesh at its position, size and rotation, then turns it (`CustomBox.cxx:
+# 314-320`). A crate leaning 20 degrees, its low edge sunk into the ground.
+# A `spin` turns about the map's origin, so the crate is built there and
+# `shift`ed into place after it.
+box
+  name LeaningCrate
+  position 0 0 0
+  size 3 3 6
+  spin 20 1 0 0
+  shift 118 42 0
+end
+
 # Mesh geometry, clear of the corner tests and the watchtowers. One of each
 # of the three shapes upstream's own wiki.bzflag.org/Mesh examples carry --
 # a solid cube, a texcoord'd two-sided billboard, and a jump-through floor --

@@ -1476,16 +1476,16 @@ instance's placement either way (`ahs3_ironside_battlefield.bzw`'s `table`/
 `rotation`). bzo reads `shift` as `position`'s exact equivalent on **any**
 obstacle, group or not -- a pure translation never distorts a shape, so the
 two spellings are the same operation, not an approximation of each other.
-`scale` is read the same as `size`, but only inside a `group`: a plain box or
-pyramid's own `size` already means its literal half-extent rather than a
-multiplier, and there is no local evidence yet of a map naming a box's own
-extent through `scale` instead to say what that should do.
+`scale` is read the same as `size` inside a `group`.
 
 `spin <deg> <ax> <ay> <az>` is read as `rotation <deg>`'s equivalent, again on
-any obstacle, but only when its axis is the map's own vertical (`0 0 1` or
-`0 0 -1`, the latter negating the angle). A spin about any other axis tips
-the shape out of bzo's axis-aligned box/pyramid model, the same as `shear`
-always does. On a plain box or pyramid it is counted for the load to name.
+any obstacle, when its axis is the map's own vertical (`0 0 1` or `0 0 -1`,
+the latter negating the angle). A box or pyramid whose own lines tip it -- a
+`spin` about any other axis, a `shear`, or a `scale` -- is built as upstream
+builds it (`CustomBox.cxx:314-320`): a mesh at its `position`, `size` and
+`rotation`, then its `shift`, `scale`, `shear` and `spin` lines applied in the
+order written, its walls and caps keeping their look. A base or teleporter
+with a tilted `spin` is counted for the load to name.
 On a `group` it is read in full, with the group's `shear` and the rest of
 its transform, as upstream's ordered `MeshTransform` (`CustomGroup.cxx:
 129-139`), and applied to every mesh the group places. A box or pyramid

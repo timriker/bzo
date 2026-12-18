@@ -641,6 +641,18 @@ function isTippableMember(member) {
     && !!(member.meshedByBzfs || member.hasFaceCommand);
 }
 
+// A box or pyramid a map may give a transform of its own -- not a base or a
+// teleporter, which upstream places without one.
+function isPlainShape(obs) {
+  return (obs.type === 'box' || obs.type === 'pyramid') && !obs.kind;
+}
+
+// One of a box or pyramid's own `shift`/`scale`/`shear`/`spin` lines, kept in
+// the order written for the mesh upstream builds when one of them tips it.
+function recordOwnTransform(obs, op) {
+  (obs.ownTransform ||= []).push(op);
+}
+
 function tippedMemberAsMesh(member) {
   return member.type === 'pyramid' ? pyramidAsMesh(member) : boxAsMesh(member);
 }
@@ -4155,6 +4167,16 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         // those change what the map looks like.
         unreadKeywordCounts.set(token, (unreadKeywordCounts.get(token) || 0) + 1);
       }
+    } else if (current && isPlainShape(current) && (token === 'scale' || token === 'shear')) {
+      // A box or pyramid's own `scale`/`shear` (WorldFileLocation::read):
+      // upstream builds it as a mesh and transforms it (`CustomBox.cxx:
+      // 314-320`), and so does the `end` below -- see `tipsItself`.
+      const [a, b, c] = line.split(/\s+/).slice(1).map(streamNumber);
+      const data = token === 'scale' ? [a ?? 1, b ?? 1, c ?? 1, 0] : [a || 0, b || 0, c || 0, 0];
+      recordOwnTransform(current, { type: token, data });
+      if (token === 'shear' ? (a || b || c) : (data[0] !== 1 || data[1] !== 1 || data[2] !== 1)) {
+        current.tipsItself = true;
+      }
     } else if (current && current.type === 'group' && (token === 'size' || token === 'scale')) {
       // A group's `size` is CustomGroup's own name for what WorldFileLocation
       // itself calls `scale` (MeshTransform::addScale) -- both spellings are
@@ -4194,6 +4216,10 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       // branches for each).
       const [, x, y, z] = line.split(/\s+/);
       current.pos = [parseFloat(x), parseFloat(y), parseFloat(z) || 0];
+      if (isPlainShape(current)) {
+        if (token === 'shift') recordOwnTransform(current, { type: 'shift', data: [parseFloat(x) || 0, parseFloat(y) || 0, parseFloat(z) || 0, 0] });
+        else current.ownPos = [parseFloat(x) || 0, parseFloat(y) || 0, parseFloat(z) || 0];
+      }
       if (current.type === 'group') {
         const pos = [parseFloat(x) || 0, parseFloat(y) || 0, parseFloat(z) || 0];
         if (token === 'shift') current.transformOps.push({ type: 'shift', data: [...pos, 0] });
@@ -4217,6 +4243,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       // rotation <deg>, counter-clockwise about +Z.
       const [, deg] = line.split(/\s+/);
       current.angle = (parseFloat(deg) || 0) * Math.PI / 180;
+      if (isPlainShape(current)) current.ownAngle = current.angle;
       if (current.type === 'group') {
         current.spin = (parseFloat(deg) || 0) * Math.PI / 180;
         current.xformRotation = current.spin;
@@ -4236,6 +4263,11 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
           type: 'spin', data: [rawAx || 0, rawAy || 0, rawAz || 0, (rawAngle || 0) * Math.PI / 180],
         });
       }
+      if (isPlainShape(current)) {
+        recordOwnTransform(current, {
+          type: 'spin', data: [rawAx || 0, rawAy || 0, rawAz || 0, (rawAngle || 0) * Math.PI / 180],
+        });
+      }
       if (isVertical) {
         const signedDeg = (rawAngle || 0) * Math.sign(rawAz);
         current.angle = signedDeg * Math.PI / 180;
@@ -4244,9 +4276,10 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         }
       } else if (current.type === 'group') {
         // A mesh can tip, so the group's meshes take the whole transform;
-        // only its boxes and pyramids are left upright, and counted where
-        // the group is placed.
+        // its boxes and pyramids are placed by `applyGroupInstanceTransform`.
         if (rawAngle) current.tipped = true;
+      } else if (isPlainShape(current)) {
+        if (rawAngle) current.tipsItself = true;
       } else {
         nonVerticalSpinCount++;
       }
@@ -4489,6 +4522,15 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         }
         current = null;
       } else {
+        // A box or pyramid its own transform tips: upstream's mesh path, which
+        // places the shape by its `position`/`size`/`rotation` alone and then
+        // applies the transform lines in the order written (`CustomBox.cxx:
+        // 314-320`), and reads a pyramid's height the mesh way.
+        if (current.tipsItself) {
+          current.pos = current.ownPos || [0, 0, 0];
+          current.angle = current.ownAngle || 0;
+          if (current.type === 'pyramid') current.hasFaceCommand = true;
+        }
         // CustomPyramid.cxx:319-350: a plain pyramid (no per-face command
         // anywhere in its block) builds a `PyramidBuilding` straight from
         // `fabsf()` of each size component, and negative height there really
@@ -4552,6 +4594,15 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
           current.shootThrough = true;
         }
 
+        if (current.tipsItself) {
+          const tippedMesh = carrySource(tippedMemberAsMesh(current), current);
+          tippedMesh.transformOps = current.ownTransform;
+          applyMeshTransform(tippedMesh);
+          if (currentDefine) pushDefineMesh(currentDefine, tippedMesh, current.type);
+          else pushTopLevelMesh(tippedMesh, current.type);
+          current = null;
+          continue;
+        }
         if (currentDefine) {
           // A define's contents are a template, not finished obstacles --
           // names and teleporter registration wait for a `group` instance to
