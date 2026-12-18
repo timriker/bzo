@@ -443,7 +443,12 @@ matches neither `+` nor `-`. `x`/`excluded` is a server bzo leaves out,
 because it excludes bzo or its operator asked (docs/server-check.md).
 And a pattern, `ve`/`ver`/`version`, over the server's version -- `bzo-*`
 for bzo, bzfs's own build for the rest (see **A server's build**) -- which
-plain text searches too, so `bzo-` alone lists bzo servers.
+plain text searches too, so `bzo-` alone lists bzo servers. And three over a
+server's groups and plugins, each matching when any one name does:
+`ev`/`everyone` and `vf`/`verified`, the permissions those groups hold, by
+the names `/groupperms` gives them, and `pl`/`plugins`, the plugins it lets
+players list. A row's pane shows the same three as Everyone, Verified and
+Plugins ([server-info-plan.md](server-info-plan.md)).
 
 Each list's filter is kept in the page's hash under its heading's id --
 `bzo`, `bzflag`, `maps`, `replays` -- so a filtered list is a link:

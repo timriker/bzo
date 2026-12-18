@@ -230,4 +230,14 @@ assert.equal(matches('/po)2008*,no)*terms*', map({ posted: '2008-01-22T03:24:05Z
 assert.equal(matches('HiX', map({ a: 'x.bzw' })), true, 'plain text searches the title');
 assert.equal(errorsFor('/cr)2005*,ar)2011*,vw>0').length, 0);
 
+// A server's groups and plugins: a pattern matches when any one name does.
+const grouped = server({ pe: ['spawn', 'talk'], pv: ['poll', 'vote'], pl: ['Fast Map', 'Settings'] });
+assert.equal(matches('/everyone]^talk$', grouped), true, 'a permission its Everyone group has');
+assert.equal(matches('/ev]^poll$', grouped), false, 'one only Verified has');
+assert.equal(matches('/vf)vote', grouped), true);
+assert.equal(matches('/plugins)fast map', grouped), true, 'a plugin it lists');
+assert.equal(matches('/pl)rabbit', grouped), false);
+assert.equal(matches('/pl)fast', server()), false, 'a server whose plugins are unknown matches no plugin');
+assert.equal(errorsFor('/ev]talk,vf]poll,pl]map').length, 0);
+
 console.log('server list filter tests passed');

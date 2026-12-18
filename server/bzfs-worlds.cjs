@@ -96,6 +96,10 @@ function joinWants(record, status, now, fingerprint) {
   return { wantChat, wantSpawn, wantVersion, wantVariables, wantJoin: wantChat || wantSpawn || wantVersion || wantVariables };
 }
 
+// A `/settings/` answer this recent is current enough for a player's import
+// not to ask again: the hour an imported world is reused for.
+const SETTINGS_FRESH_MS = 60 * 60 * 1000;
+
 // A server that did not answer `/settings/` is asked again after this long:
 // a plugin is installed rarely, and asking costs it one HTTP request.
 const SETTINGS_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
@@ -314,6 +318,9 @@ function createBzfsWorldTracker(deps) {
         // Kept variables are the ones that differ from the defaults, by
         // today's comparison: `25` is `25.0`, `true` is `1`.
         if (normalizeVariables && Array.isArray(value.variables)) value.variables = normalizeVariables(value.variables);
+        // Never asked for `/settings/`: checked again now, so a server that
+        // has the page is read from it, not left until a join falls due.
+        if (fetchSettings && !value.settingsAt && !value.settingsMissAt) value.dueNow = true;
         for (const field of ['bzw', 'json', 'brotli']) {
           if (value[field] !== undefined && !Number.isFinite(value[field])) {
             delete value[field];
@@ -521,13 +528,15 @@ function createBzfsWorldTracker(deps) {
 
     // A server that answers `/settings/` (plugins/settings.cjs, and bzfs's
     // plugin of the same name) says everything a join is for, busy or not, so
-    // it is asked first whenever a join would be due, and is not joined.
+    // it is asked first whenever a join would be due, and is not joined. It
+    // is asked on any check besides, an hour after its last answer, as it is
+    // one HTTP request and keeps its permissions and plugins current.
     // One that does not answer is asked again in `SETTINGS_RETRY_MS`: a bzfs
     // with another web plugin answers with its HTML index, and one with none
     // holds the connection for its 2.5 s non-player timeout and then sends
     // `BZFS0221`, which no HTTP client reads as a reply.
-    if (fetchSettings && joinWants(record, status, now, fingerprint).wantJoin
-      && !(now - (record.settingsMissAt || 0) < SETTINGS_RETRY_MS)) {
+    if (fetchSettings && !(now - (record.settingsMissAt || 0) < SETTINGS_RETRY_MS)
+      && (joinWants(record, status, now, fingerprint).wantJoin || !(now - (record.settingsAt || 0) < SETTINGS_FRESH_MS))) {
       let answer = null;
       try {
         answer = await fetchSettings(server.host, server.port);
@@ -809,6 +818,22 @@ function createBzfsWorldTracker(deps) {
     },
     // The world variables a join here last read, as `[name, value]` pairs of
     // those away from upstream's defaults, or null where none has.
+    // Whether a player's import should ask `/settings/` first: not within a
+    // month of a server not answering, nor within an hour of an answer.
+    settingsDue(host, port) {
+      load();
+      const record = records.get(serverKey(host, port)) || {};
+      const now = Date.now();
+      return !(now - (record.settingsMissAt || 0) < SETTINGS_RETRY_MS)
+        && !(now - (record.settingsAt || 0) < SETTINGS_FRESH_MS);
+    },
+    noteSettingsMiss(host, port) {
+      if (!host || !port) return;
+      load();
+      const key = serverKey(host, port);
+      records.set(key, { ...(records.get(key) || {}), settingsMissAt: Date.now() });
+      save();
+    },
     // A `/settings/` answer got some other way -- a player's import asking
     // before it joins -- kept as the check keeps its own.
     noteSettings(host, port, answer) {

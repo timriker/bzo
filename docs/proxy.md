@@ -566,13 +566,15 @@ for a world's variables, and /list shows the answer as **Guests Watch** or
   or bzfs's) is not joined at all, busy or not. Its build, variables and
   `EVERYONE` permissions are taken from it, and watch, chat and spawn read
   from those, as declared. A server without the page is asked again a month
-  later, and joined as below meanwhile. A player's View map or Import of a
-  server bzo holds no variables for asks the page too, before it would join.
+  later, and joined as below meanwhile.
 - **Permissions**: asked, not tried. `/groupperms EVERYONE` and
   `/groupperms VERIFIED`, which bzfs answers anybody (commands.cxx:2505),
   and `/listplugins` where `EVERYONE` may list plugins. Each group's allows
   and denys, and the plugins, are kept on the record (`everyone`,
-  `verified`, `plugins`). Other groups are never asked.
+  `verified`, `plugins`). Asked on every join, an import's included, not
+  only the guest check's. Other groups are never asked. A player's import
+  asks `/settings/` first, unless the server did not answer it within the
+  month or answered within the hour.
 - **Chat**: from `EVERYONE`'s `talk`, and `privateMessage` for the detail.
   Only a server that does not answer `/groupperms` gets the old test: one
   private message to itself, which bzfs returns to the sender alone. Never a

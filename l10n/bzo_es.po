@@ -1593,7 +1593,7 @@ msgstr ""
 "Operador: inicia sesión con un indicativo global de bzflag.org al que el "
 "servidor dé permisos de admin"
 
-#: public/js/client.js:4433 server.js:2949 server.js:3251 server.js:3799
+#: public/js/client.js:4433 server.js:2978 server.js:3280 server.js:3837
 msgid "Practice"
 msgstr ""
 
@@ -1669,7 +1669,7 @@ msgstr "Piloto automático {pilot}: {intent}"
 msgid "AutoPilot {pilot}"
 msgstr "Piloto automático {pilot}"
 
-#: public/js/client.js:6935 server.js:13492
+#: public/js/client.js:6935 server.js:13556
 msgid "You do not have permission to speak on the admin channel."
 msgstr "No tienes permiso para hablar en el canal de administradores."
 
@@ -1957,8 +1957,8 @@ msgstr ""
 msgid "master list not loaded"
 msgstr ""
 
-#: public/js/client.js:10907 server.js:2127 server.js:4541 server.js:7628
-#: server.js:7719
+#: public/js/client.js:10907 server.js:2135 server.js:4579 server.js:7682
+#: server.js:7773
 msgid "never"
 msgstr "nunca"
 
@@ -1966,7 +1966,7 @@ msgstr "nunca"
 msgid "{reason} (by {who})"
 msgstr ""
 
-#: public/js/client.js:10923 public/js/client.js:10924 server.js:7639
+#: public/js/client.js:10923 public/js/client.js:10924 server.js:7693
 msgid "Remove"
 msgstr ""
 
@@ -2034,15 +2034,15 @@ msgstr "{count} teletransportador"
 msgid "{count} teleporters"
 msgstr "{count} teletransportadores"
 
-#: public/js/client.js:11103 server.js:3218
+#: public/js/client.js:11103 server.js:3247
 msgid "water"
 msgstr "agua"
 
-#: public/js/client.js:11104 server.js:3218
+#: public/js/client.js:11104 server.js:3247
 msgid "weather"
 msgstr "clima"
 
-#: public/js/client.js:11105 server.js:3218
+#: public/js/client.js:11105 server.js:3247
 msgid "custom ground"
 msgstr "suelo personalizado"
 
@@ -2054,7 +2054,7 @@ msgstr "Ver {map}"
 msgid "{server} did not answer"
 msgstr "{server} no respondió"
 
-#: public/js/client.js:11257 server.js:3104 server.js:3790 server.js:3842
+#: public/js/client.js:11257 server.js:3133 server.js:3828 server.js:3880
 msgid "Watch"
 msgstr "Ver partida"
 
@@ -2062,7 +2062,7 @@ msgstr "Ver partida"
 msgid "Watch the live game on {server}"
 msgstr "Ver la partida en directo en {server}"
 
-#: public/js/client.js:11276 public/js/client.js:11284 server.js:3800
+#: public/js/client.js:11276 public/js/client.js:11284 server.js:3838
 msgid "Re-import"
 msgstr "Reimportar"
 
@@ -2156,7 +2156,7 @@ msgstr "Fijado en {player}"
 msgid "Clear ({count})"
 msgstr "Borrar ({count})"
 
-#: public/js/client.js:13849 public/js/list-page.js:681
+#: public/js/client.js:13849 public/js/list-page.js:688
 msgid "Clear"
 msgstr "Borrar"
 
@@ -2242,7 +2242,7 @@ msgstr "En la zona"
 msgid "Unzoned"
 msgstr "Fuera de la zona"
 
-#: public/js/client.js:15419 server.js:10219
+#: public/js/client.js:15419 server.js:10273
 msgid "Shots need a flag here: pick one up on the course."
 msgstr ""
 
@@ -2436,19 +2436,19 @@ msgstr "Modo de depuración: ACTIVADO"
 msgid "Debug Mode: OFF"
 msgstr "Modo de depuración: DESACTIVADO"
 
-#: public/js/hud.js:835 server.js:2597
+#: public/js/hud.js:835 server.js:2626
 msgid "Red"
 msgstr "Rojo"
 
-#: public/js/hud.js:836 server.js:2597
+#: public/js/hud.js:836 server.js:2626
 msgid "Green"
 msgstr "Verde"
 
-#: public/js/hud.js:837 server.js:2597
+#: public/js/hud.js:837 server.js:2626
 msgid "Blue"
 msgstr "Azul"
 
-#: public/js/hud.js:838 server.js:2597
+#: public/js/hud.js:838 server.js:2626
 msgid "Purple"
 msgstr "Morado"
 
@@ -2729,7 +2729,7 @@ msgstr "{min} a {max}"
 msgid "Position"
 msgstr "Posición"
 
-#: public/js/inspect-panel.mjs:74 server.js:3191
+#: public/js/inspect-panel.mjs:74 server.js:3220
 msgid "Size"
 msgstr "Tamaño"
 
@@ -2762,7 +2762,7 @@ msgid "{n} more lines"
 msgstr "{n} líneas más"
 
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2430
+#: server.js:2454
 msgid "World"
 msgstr "Mundo"
 
@@ -2867,35 +2867,35 @@ msgstr "Ya instalada"
 msgid "Install from the browser menu"
 msgstr "Instala desde el menú del navegador"
 
-#: public/js/list-page.js:207
+#: public/js/list-page.js:210
 msgid "unknown boolean label, '{label}'"
 msgstr "etiqueta booleana desconocida, '{label}'"
 
-#: public/js/list-page.js:218
+#: public/js/list-page.js:221
 msgid "invalid filter, '{filter}'"
 msgstr "filtro no válido, '{filter}'"
 
-#: public/js/list-page.js:226
+#: public/js/list-page.js:229
 msgid "unknown pattern label, '{label}'"
 msgstr "etiqueta de patrón desconocida, '{label}'"
 
-#: public/js/list-page.js:237
+#: public/js/list-page.js:240
 msgid "bad regex, {error}"
 msgstr "expresión regular incorrecta, {error}"
 
-#: public/js/list-page.js:244
+#: public/js/list-page.js:247
 msgid "unknown range label, '{label}'"
 msgstr "etiqueta de rango desconocida, '{label}'"
 
-#: public/js/list-page.js:248
+#: public/js/list-page.js:251
 msgid "bad range value, '{value}'"
 msgstr "valor de rango incorrecto, '{value}'"
 
-#: public/js/list-page.js:609
+#: public/js/list-page.js:616
 msgid ", filtered {count}"
 msgstr ", filtrados: {count}"
 
-#: public/js/list-page.js:682
+#: public/js/list-page.js:689
 msgid "Clear filter"
 msgstr "Borrar filtro"
 
@@ -2955,7 +2955,7 @@ msgstr "Caza"
 msgid "Silence"
 msgstr ""
 
-#: public/js/settings.js:25 server.js:2739
+#: public/js/settings.js:25 server.js:2768
 msgid "Autopilot"
 msgstr "Piloto automático"
 
@@ -3091,433 +3091,445 @@ msgstr "No se pudo iniciar la captura del micrófono."
 msgid "Could not enumerate microphone devices."
 msgstr "No se pudieron enumerar los micrófonos."
 
-#: server.js:1110 server.js:1120
+#: server.js:1118 server.js:1128
 msgid "Error {code}"
 msgstr ""
 
-#: server.js:1121
+#: server.js:1129
 msgid "Practice on {server} is not available: {error}."
 msgstr ""
 
-#: server.js:1125
+#: server.js:1133
 msgid "Play on {server}"
 msgstr ""
 
-#: server.js:2121
+#: server.js:2129
 msgid "unreachable"
 msgstr ""
 
-#: server.js:2134 server.js:7666
+#: server.js:2142 server.js:7720
 msgid "Banned by"
 msgstr ""
 
-#: server.js:2144
+#: server.js:2152
 msgid "next list refresh"
 msgstr ""
 
-#: server.js:2145 server.js:3190
+#: server.js:2153 server.js:3219
 msgid "Now"
 msgstr "Ahora"
 
-#: server.js:2340
+#: server.js:2354
 msgid "Map hash"
 msgstr "Hash del mapa"
 
-#: server.js:2378 server.js:2391
+#: server.js:2402 server.js:2415
 msgid "read by bzo"
 msgstr "leída por bzo"
 
-#: server.js:2378 server.js:2391
+#: server.js:2402 server.js:2415
 msgid "ignored by bzo"
 msgstr "ignorada por bzo"
 
-#: server.js:2393
+#: server.js:2417
 msgid "{read}/{total} set"
 msgstr "{read}/{total} definidas"
 
-#: server.js:2426 server.js:3246 server.js:3915
+#: server.js:2450 server.js:3275 server.js:3953
 msgid "Version"
 msgstr "Versión"
 
-#: server.js:2427
+#: server.js:2451
 msgid "BZFlag hash"
 msgstr "Hash de BZFlag"
 
-#: server.js:2430
+#: server.js:2454
 msgid "temporary"
 msgstr "temporal"
 
-#: server.js:2433
+#: server.js:2457
 msgid "Variables"
 msgstr "Variables"
 
-#: server.js:2434
+#: server.js:2460
+msgid "Everyone"
+msgstr ""
+
+#: server.js:2461
+msgid "Verified"
+msgstr ""
+
+#: server.js:2462
+msgid "Plugins"
+msgstr ""
+
+#: server.js:2463
 msgid "sent/inflated"
 msgstr "enviado/descomprimido"
 
-#: server.js:2478 server.js:2507
+#: server.js:2507 server.js:2536
 msgid "Classic Capture-the-Flag"
 msgstr "Captura la bandera clásica"
 
-#: server.js:2479 server.js:2510
+#: server.js:2508 server.js:2539
 msgid "Rabbit Chase"
 msgstr "Rabbit Chase"
 
-#: server.js:2480
+#: server.js:2509
 msgid "Open (Teamless) Free-For-All"
 msgstr "Todos contra todos abierto (sin equipos)"
 
-#: server.js:2481
+#: server.js:2510
 msgid "Free-style"
 msgstr "Estilo libre"
 
-#: server.js:2504
+#: server.js:2533
 msgid "Replay server"
 msgstr "Servidor de repeticiones"
 
-#: server.js:2512
+#: server.js:2541
 msgid "Free-for-all"
 msgstr "Todos contra todos"
 
-#: server.js:2547
+#: server.js:2576
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr ""
 "Hash del mundo: agrupa las filas que comparten mundo, las que no tienen hash "
 "al final"
 
-#: server.js:2569
+#: server.js:2598
 msgid "just started"
 msgstr "recién iniciado"
 
-#: server.js:2570
+#: server.js:2599
 msgid "{minutes}m"
 msgstr "{minutes}m"
 
-#: server.js:2572
+#: server.js:2601
 msgid "{hours}h {minutes}m"
 msgstr "{hours}h {minutes}m"
 
-#: server.js:2573
+#: server.js:2602
 msgid "{days}d {hours}h"
 msgstr "{days}d {hours}h"
 
-#: server.js:2597 server.js:3189 server.js:3536
+#: server.js:2626 server.js:3218 server.js:3571
 msgid "Observers"
 msgstr "Observadores"
 
-#: server.js:2616 server.js:3194
+#: server.js:2645 server.js:3223
 msgid "none"
 msgstr "ninguno"
 
-#: server.js:2621
+#: server.js:2650
 msgid "{servers} with {players} player"
 msgstr "{servers} con {players} jugador"
 
-#: server.js:2622
+#: server.js:2651
 msgid "{servers} with {players} players"
 msgstr "{servers} con {players} jugadores"
 
-#: server.js:2623
+#: server.js:2652
 msgid ", {bots} bot"
 msgstr ", {bots} bot"
 
-#: server.js:2623
+#: server.js:2652
 msgid ", {bots} bots"
 msgstr ", {bots} bots"
 
-#: server.js:2632
+#: server.js:2661
 msgid ", {excluded} excluded"
 msgstr ""
 
-#: server.js:2642
+#: server.js:2671
 msgid ", {waiting} without overview"
 msgstr ", {waiting} sin vista general"
 
-#: server.js:2668
+#: server.js:2697
 msgid "Super Flags"
 msgstr "Superbanderas"
 
-#: server.js:2669
+#: server.js:2698
 msgid "Antidote Flags"
 msgstr "Banderas antídoto"
 
-#: server.js:2673
+#: server.js:2702
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "{secs} segundo para soltar bandera mala"
 
-#: server.js:2674
+#: server.js:2703
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "{secs} segundos para soltar bandera mala"
 
-#: server.js:2678
+#: server.js:2707
 msgid "{wins} Win Drops Bad Flag"
 msgstr "{wins} victoria suelta la bandera mala"
 
-#: server.js:2678
+#: server.js:2707
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "{wins} victorias sueltan la bandera mala"
 
-#: server.js:2680
+#: server.js:2709
 msgid "No Teamkills"
 msgstr "Sin fuego amigo"
 
-#: server.js:2683
+#: server.js:2712
 msgid "Handicap"
 msgstr "Hándicap"
 
-#: server.js:2684
+#: server.js:2713
 msgid "Inertia"
 msgstr "Inercia"
 
-#: server.js:2687
+#: server.js:2716
 msgid "No Bots"
 msgstr "Sin bots"
 
-#: server.js:2691
+#: server.js:2720
 msgid "Guests Watch"
 msgstr "Invitados observan"
 
-#: server.js:2692
+#: server.js:2721
 msgid "No Guests"
 msgstr "Sin invitados"
 
-#: server.js:2693
+#: server.js:2722
 msgid "Guests Play"
 msgstr "Invitados juegan"
 
-#: server.js:2694
+#: server.js:2723
 msgid "Registered Only"
 msgstr "Solo registrados"
 
-#: server.js:2695
+#: server.js:2724
 msgid "Guests Chat"
 msgstr "Invitados chatean"
 
-#: server.js:2696
+#: server.js:2725
 msgid "Guests Muted"
 msgstr "Invitados silenciados"
 
-#: server.js:2700
+#: server.js:2729
 msgid "Time limit"
 msgstr "Límite de tiempo"
 
-#: server.js:2701
+#: server.js:2730
 msgid "Max team score"
 msgstr "Puntuación máx. de equipo"
 
-#: server.js:2702
+#: server.js:2731
 msgid "Max player score"
 msgstr "Puntuación máx. de jugador"
 
-#: server.js:2710
+#: server.js:2739
 msgid "{shots} Shot"
 msgstr "{shots} disparo"
 
-#: server.js:2711
+#: server.js:2740
 msgid "{shots} Shots"
 msgstr "{shots} disparos"
 
-#: server.js:2740
+#: server.js:2769
 msgid "Bots"
 msgstr "Bots"
 
-#: server.js:2823 server.js:3062 server.js:3426
+#: server.js:2852 server.js:3091 server.js:3458
 msgid "None."
 msgstr "Ninguno."
 
-#: server.js:2884
+#: server.js:2913
 msgid "hashing…"
 msgstr "calculando hash…"
 
-#: server.js:2908
+#: server.js:2937
 msgid "Obj"
 msgstr "Obj"
 
-#: server.js:2915 server.js:3384
+#: server.js:2944 server.js:3416
 msgid "Obstacles in the world"
 msgstr "Obstáculos en el mundo"
 
-#: server.js:2916 server.js:3385
+#: server.js:2945 server.js:3417
 msgid "Mesh faces in the world"
 msgstr "Caras de malla en el mundo"
 
-#: server.js:2919 server.js:3389
+#: server.js:2948 server.js:3421
 msgid "Times viewed, one a day for each visitor"
 msgstr ""
 
-#: server.js:2920 server.js:3390
+#: server.js:2949 server.js:3422
 msgid "Servers on the BZFlag list seen running this map"
 msgstr ""
 
-#: server.js:2922
+#: server.js:2951
 msgid "When the map was made, or ≤ the year an archive held it"
 msgstr ""
 
-#: server.js:2923 server.js:3397
+#: server.js:2952 server.js:3429
 msgid "Map authors"
 msgstr ""
 
-#: server.js:2924 server.js:3395
+#: server.js:2953 server.js:3427
 msgid "Map file name"
 msgstr "Nombre del archivo de mapa"
 
-#: server.js:2924 server.js:3092 server.js:3550
+#: server.js:2953 server.js:3121 server.js:3585
 msgid "Name"
 msgstr "Nombre"
 
-#: server.js:2925
+#: server.js:2954
 msgid "Game style the map sets"
 msgstr "Estilo de juego que fija el mapa"
 
-#: server.js:2942 server.js:3563
+#: server.js:2971 server.js:3598
 msgid "Filter syntax"
 msgstr "Sintaxis del filtro"
 
-#: server.js:2946 server.js:3107 server.js:3730
+#: server.js:2975 server.js:3136 server.js:3768
 msgid "View map"
 msgstr "Ver mapa"
 
-#: server.js:2950
+#: server.js:2979
 msgid "Still hashing"
 msgstr "Aún calculando hash"
 
-#: server.js:3042
+#: server.js:3071
 msgid "Overview of {name}"
 msgstr "Vista general de {name}"
 
-#: server.js:3074
+#: server.js:3103
 msgid "unreadable: {error}"
 msgstr "ilegible: {error}"
 
-#: server.js:3075
+#: server.js:3104
 msgid " -- {viewers} watching"
 msgstr " -- {viewers} viendo"
 
-#: server.js:3088
+#: server.js:3117
 msgid "When it was recorded (UTC)"
 msgstr "Cuándo se grabó (UTC)"
 
-#: server.js:3089
+#: server.js:3118
 msgid "How long it runs"
 msgstr "Cuánto dura"
 
-#: server.js:3090
+#: server.js:3119
 msgid "Players in it, observers not counted"
 msgstr "Jugadores en ella, sin contar observadores"
 
-#: server.js:3092
+#: server.js:3121
 msgid "Replay file name"
 msgstr "Nombre del archivo de repetición"
 
-#: server.js:3093
+#: server.js:3122
 msgid "The map it was played on"
 msgstr "El mapa en que se jugó"
 
-#: server.js:3105
+#: server.js:3134
 msgid "Unreadable"
 msgstr "Ilegible"
 
-#: server.js:3172
+#: server.js:3201
 msgid "{viewers} watching, at {time}"
 msgstr "{viewers} viendo, en {time}"
 
-#: server.js:3187
+#: server.js:3216
 msgid "Recorded by"
 msgstr "Grabado por"
 
-#: server.js:3192
+#: server.js:3221
 msgid "Error"
 msgstr "Error"
 
-#: server.js:3230
+#: server.js:3259
 msgid "Boxes"
 msgstr "Cajas"
 
-#: server.js:3231
+#: server.js:3260
 msgid "Pyramids"
 msgstr "Pirámides"
 
-#: server.js:3232
+#: server.js:3261
 msgid "Meshes"
 msgstr "Mallas"
 
-#: server.js:3233
+#: server.js:3262
 msgid "Bases"
 msgstr "Bases"
 
-#: server.js:3234
+#: server.js:3263
 msgid "Teleporters"
 msgstr "Teletransportadores"
 
-#: server.js:3243 server.js:3913
+#: server.js:3272 server.js:3951
 msgid "Created"
 msgstr ""
 
-#: server.js:3244
+#: server.js:3273
 msgid "Archived"
 msgstr ""
 
-#: server.js:3245
+#: server.js:3274
 msgid "Posted"
 msgstr ""
 
-#: server.js:3247 server.js:3914
+#: server.js:3276 server.js:3952
 msgid "License"
 msgstr ""
 
-#: server.js:3248 server.js:3551
+#: server.js:3277 server.js:3586
 msgid "Description"
 msgstr ""
 
-#: server.js:3249
+#: server.js:3278
 msgid "Note"
 msgstr ""
 
-#: server.js:3252
+#: server.js:3281
 msgid "Played here"
 msgstr ""
 
-#: server.js:3253
+#: server.js:3282
 msgid "{time} by {players}"
 msgstr ""
 
-#: server.js:3259
+#: server.js:3288
 msgid "World size"
 msgstr "Tamaño del mundo"
 
-#: server.js:3260
+#: server.js:3289
 msgid "Has"
 msgstr "Tiene"
 
-#: server.js:3261
+#: server.js:3290
 msgid "Missing images"
 msgstr ""
 
-#: server.js:3262
+#: server.js:3291
 msgid "Hashed"
 msgstr "Hash calculado"
 
-#: server.js:3262
+#: server.js:3291
 msgid "generated at boot"
 msgstr "generado al arrancar"
 
-#: server.js:3262
+#: server.js:3291
 msgid "yes"
 msgstr "sí"
 
-#: server.js:3262
+#: server.js:3291
 msgid "not yet"
 msgstr "aún no"
 
-#: server.js:3263
+#: server.js:3292
 msgid "Hash"
 msgstr "Hash"
 
-#: server.js:3264
+#: server.js:3293
 msgid "Modified"
 msgstr "Modificado"
 
-#: server.js:3283
+#: server.js:3312
 msgid ""
 "Plain text is a glob over the address, description, version, hash and owner "
 "-- {examples} -- and a word with no {star} or {query} in it is wrapped in "
@@ -3527,7 +3539,7 @@ msgstr ""
 "el hash y el propietario -- {examples} -- y una palabra sin {star} ni "
 "{query} se envuelve por ambos lados, así que coincide en cualquier parte."
 
-#: server.js:3286 server.js:3376
+#: server.js:3315 server.js:3408
 msgid ""
 "A leading {slash} starts filters instead: comma-separated, combined with "
 "{and}."
@@ -3535,11 +3547,11 @@ msgstr ""
 "Una {slash} inicial empieza filtros en su lugar: separados por comas, "
 "combinados con {and}."
 
-#: server.js:3287 server.js:3377
+#: server.js:3316 server.js:3409
 msgid "and"
 msgstr "y"
 
-#: server.js:3289
+#: server.js:3318
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
@@ -3547,83 +3559,83 @@ msgstr ""
 "Una segunda {slash} empieza otro conjunto, y se muestra un servidor que "
 "coincida con cualquiera de los dos."
 
-#: server.js:3290 server.js:3410
+#: server.js:3319 server.js:3442
 msgid "{hash} begins a comment."
 msgstr "{hash} inicia un comentario."
 
-#: server.js:3291
+#: server.js:3320
 msgid "Booleans -- {on} for on, {off} for off"
 msgstr "Booleanos -- {on} para sí, {off} para no"
 
-#: server.js:3292
+#: server.js:3321
 msgid "Free-for-all with teams"
 msgstr "Todos contra todos con equipos"
 
-#: server.js:3293
+#: server.js:3322
 msgid "Open free-for-all, no teams"
 msgstr "Todos contra todos abierto, sin equipos"
 
-#: server.js:3294
+#: server.js:3323
 msgid "Capture-the-flag"
 msgstr "Captura la bandera"
 
-#: server.js:3295
+#: server.js:3324
 msgid "Rabbit chase"
 msgstr "Rabbit Chase"
 
-#: server.js:3296
+#: server.js:3325
 msgid "Tanks can jump unaided"
 msgstr "Los tanques pueden saltar sin ayuda"
 
-#: server.js:3297
+#: server.js:3326
 msgid "Shots ricochet"
 msgstr "Los disparos rebotan"
 
-#: server.js:3298
+#: server.js:3327
 msgid "Score affects tank performance"
 msgstr "La puntuación afecta al rendimiento del tanque"
 
-#: server.js:3299
+#: server.js:3328
 msgid "Tanks have inertia"
 msgstr "Los tanques tienen inercia"
 
-#: server.js:3300
+#: server.js:3329
 msgid "Antidote flags are spawned"
 msgstr "Aparecen banderas antídoto"
 
-#: server.js:3301
+#: server.js:3330
 msgid "A replay server"
 msgstr "Un servidor de repeticiones"
 
-#: server.js:3302
+#: server.js:3331
 msgid "The pane has a map overview"
 msgstr "El panel tiene una vista general del mapa"
 
-#: server.js:3303
+#: server.js:3332
 msgid "A generated world, which usually changes on restart"
 msgstr "Un mundo generado, que suele cambiar al reiniciar"
 
-#: server.js:3304
+#: server.js:3333
 msgid "Autopilot and robots allowed"
 msgstr "Se permiten piloto automático y robots"
 
-#: server.js:3305
+#: server.js:3334
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "Los jugadores sin cuenta de bzflag.org pueden entrar a observar"
 
-#: server.js:3306
+#: server.js:3335
 msgid "Players with no bzflag.org login may spawn"
 msgstr "Los jugadores sin cuenta de bzflag.org pueden aparecer en juego"
 
-#: server.js:3307
+#: server.js:3336
 msgid "Players with no bzflag.org login may chat"
 msgstr "Los jugadores sin cuenta de bzflag.org pueden chatear"
 
-#: server.js:3308
+#: server.js:3337
 msgid "Excluded from bzo list by server owner"
 msgstr ""
 
-#: server.js:3310
+#: server.js:3339
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3631,71 +3643,71 @@ msgstr ""
 "Con {bots}, {guestWatch}, {guests} y {guestChat}, un servidor del que bzo "
 "aún no sabe nada no coincide ni con {plus} ni con {minus}."
 
-#: server.js:3314 server.js:3380
+#: server.js:3343 server.js:3412
 msgid "Numbers -- a name, then {operators}, then a number"
 msgstr "Números -- un nombre, luego {operators}, luego un número"
 
-#: server.js:3317
+#: server.js:3346
 msgid "Active shots a tank may have"
 msgstr "Disparos activos que puede tener un tanque"
 
-#: server.js:3318
+#: server.js:3347
 msgid "Players at the controls now, observers excluded"
 msgstr ""
 
-#: server.js:3319
+#: server.js:3348
 msgid "Bots now"
 msgstr "Bots ahora"
 
-#: server.js:3320
+#: server.js:3349
 msgid "People on autopilot now"
 msgstr ""
 
-#: server.js:3321
+#: server.js:3350
 msgid "Playing slots still free"
 msgstr "Plazas de juego aún libres"
 
-#: server.js:3322
+#: server.js:3351
 msgid "Colour teams the server offers"
 msgstr "Equipos de color que ofrece el servidor"
 
-#: server.js:3323
+#: server.js:3352
 msgid "Time limit, in seconds"
 msgstr "Límite de tiempo, en segundos"
 
-#: server.js:3324
+#: server.js:3353
 msgid "The server's own player ceiling"
 msgstr "El máximo de jugadores del propio servidor"
 
-#: server.js:3325
+#: server.js:3354
 msgid "Team score that ends the game"
 msgstr "Puntuación de equipo que termina la partida"
 
-#: server.js:3326
+#: server.js:3355
 msgid "Player score that ends the game"
 msgstr "Puntuación de jugador que termina la partida"
 
-#: server.js:3327
+#: server.js:3356
 msgid "Kills that shed a bad flag"
 msgstr "Bajas para librarse de una bandera mala"
 
-#: server.js:3328
+#: server.js:3357
 msgid "Tenths of a second to shed a bad flag"
 msgstr "Décimas de segundo para librarse de una bandera mala"
 
-#: server.js:3329
+#: server.js:3358
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr "Jugadores en bandido, rojo, verde, azul, morado, observador"
 
-#: server.js:3330
+#: server.js:3359
 msgid "That team's maximum"
 msgstr "El máximo de ese equipo"
 
-#: server.js:3331
+#: server.js:3360
 msgid "That team's free slots"
 msgstr "Las plazas libres de ese equipo"
 
-#: server.js:3333 server.js:3392
+#: server.js:3362 server.js:3424
 msgid ""
 "Patterns -- a name, then {glob} for a glob or {regex} for a regular "
 "expression"
@@ -3703,39 +3715,51 @@ msgstr ""
 "Patrones -- un nombre, luego {glob} para un glob o {regex} para una "
 "expresión regular"
 
-#: server.js:3336
+#: server.js:3365
 msgid "The address, host and port"
 msgstr "La dirección, host y puerto"
 
-#: server.js:3337
+#: server.js:3366
 msgid "The description"
 msgstr "La descripción"
 
-#: server.js:3338
+#: server.js:3367
 msgid "Either one"
 msgstr "Cualquiera de los dos"
 
-#: server.js:3339 server.js:3406
+#: server.js:3368 server.js:3438
 msgid "The world hash the pane shows"
 msgstr "El hash del mundo que muestra el panel"
 
-#: server.js:3340
+#: server.js:3369
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "La versión del servidor: {bzo} o la compilación propia de bzfs"
 
-#: server.js:3341
+#: server.js:3370
 msgid "The bzflag.org account that registered it"
 msgstr "La cuenta de bzflag.org que lo registró"
 
-#: server.js:3342
+#: server.js:3371
 msgid "The IP address the list server has for it"
 msgstr "La dirección IP que tiene el servidor de listas para él"
 
-#: server.js:3343
+#: server.js:3372
 msgid "Any one world variable it sets, as {pair}"
 msgstr "Cualquier variable del mundo que fije, como {pair}"
 
-#: server.js:3345 server.js:3408
+#: server.js:3373
+msgid "Any one permission its Everyone group has, such as talk or spawn"
+msgstr ""
+
+#: server.js:3374
+msgid "Any one permission its Verified group adds, such as poll or vote"
+msgstr ""
+
+#: server.js:3375
+msgid "Any one plugin it runs, where it lets players list them"
+msgstr ""
+
+#: server.js:3377 server.js:3440
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
@@ -3743,144 +3767,144 @@ msgstr ""
 "Un nombre de patrón con mayúscula distingue mayúsculas y minúsculas: {lower} "
 "las ignora, {upper} no."
 
-#: server.js:3348 server.js:3411
+#: server.js:3380 server.js:3443
 msgid "Examples"
 msgstr "Ejemplos"
 
-#: server.js:3349
+#: server.js:3381
 msgid "Two or three shots, and somebody playing"
 msgstr "Dos o tres disparos, y alguien jugando"
 
-#: server.js:3350
+#: server.js:3382
 msgid "Capture-the-flag between exactly two teams"
 msgstr "Captura la bandera entre exactamente dos equipos"
 
-#: server.js:3351
+#: server.js:3383
 msgid "Leagues, by description"
 msgstr "Ligas, por descripción"
 
-#: server.js:3352
+#: server.js:3384
 msgid "bzo servers only"
 msgstr "Solo servidores bzo"
 
-#: server.js:3353
+#: server.js:3385
 msgid "No version known yet"
 msgstr "Aún sin versión conocida"
 
-#: server.js:3354
+#: server.js:3386
 msgid "Somebody is watching"
 msgstr "Alguien está mirando"
 
-#: server.js:3355
+#: server.js:3387
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "Rabbit Chase, rebote, tres disparos"
 
-#: server.js:3356
+#: server.js:3388
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "Captura la bandera o Rabbit Chase"
 
-#: server.js:3357
+#: server.js:3389
 msgid "No map overview yet"
 msgstr "Aún sin vista general del mapa"
 
-#: server.js:3358
+#: server.js:3390
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr ""
 "Incluye {variable}, activada o no; {off} es la que significa desactivada"
 
-#: server.js:3373
+#: server.js:3405
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
 "in it is wrapped in both, so it matches anywhere."
 msgstr ""
 
-#: server.js:3379
+#: server.js:3411
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
 msgstr ""
 
-#: server.js:3383
+#: server.js:3415
 msgid "The year it was made, or an archive held it"
 msgstr ""
 
-#: server.js:3387
+#: server.js:3419
 msgid "File size in bytes, as this server has it"
 msgstr ""
 
-#: server.js:3388
+#: server.js:3420
 msgid "Texture images that are not there"
 msgstr ""
 
-#: server.js:3396
+#: server.js:3428
 msgid "The title"
 msgstr ""
 
-#: server.js:3398
+#: server.js:3430
 msgid "The game style, or the description"
 msgstr ""
 
-#: server.js:3399
+#: server.js:3431
 msgid "The version"
 msgstr ""
 
-#: server.js:3400
+#: server.js:3432
 msgid "When it was made"
 msgstr ""
 
-#: server.js:3401
+#: server.js:3433
 msgid "When an archive held it"
 msgstr ""
 
-#: server.js:3402
+#: server.js:3434
 msgid "When it was posted to its forum thread"
 msgstr ""
 
-#: server.js:3403
+#: server.js:3435
 msgid "Its licence"
 msgstr ""
 
-#: server.js:3404
+#: server.js:3436
 msgid "Where it was published, or downloaded from"
 msgstr ""
 
-#: server.js:3405
+#: server.js:3437
 msgid "What was changed from the file as found"
 msgstr ""
 
-#: server.js:3412
+#: server.js:3444
 msgid "Maps by one author"
 msgstr ""
 
-#: server.js:3413
+#: server.js:3445
 msgid "Made before 2005"
 msgstr ""
 
-#: server.js:3414
+#: server.js:3446
 msgid "Capture-the-flag maps a server runs"
 msgstr ""
 
-#: server.js:3415
+#: server.js:3447
 msgid "Published on the BZFlag forums"
 msgstr ""
 
-#: server.js:3416
+#: server.js:3448
 msgid "Any licence stated"
 msgstr ""
 
-#: server.js:3417
+#: server.js:3449
 msgid "Many mesh faces or many obstacles"
 msgstr ""
 
-#: server.js:3537
+#: server.js:3572
 msgid "On autopilot, blank where unknown"
 msgstr ""
 
-#: server.js:3538
+#: server.js:3573
 msgid "Bots, blank where unknown"
 msgstr "Bots, en blanco si se desconoce"
 
-#: server.js:3540
+#: server.js:3575
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
@@ -3888,147 +3912,147 @@ msgstr ""
 "Tipo de juego: amarillo todos contra todos, rojo captura la bandera, blanco "
 "Rabbit Chase, cian repetición"
 
-#: server.js:3542
+#: server.js:3577
 msgid "Superflags"
 msgstr "Superbanderas"
 
-#: server.js:3545
+#: server.js:3580
 msgid "This server already holds an import of that map"
 msgstr "Este servidor ya tiene una importación de ese mapa"
 
-#: server.js:3550
+#: server.js:3585
 msgid "Sort by address"
 msgstr ""
 
-#: server.js:3551
+#: server.js:3586
 msgid "Sort by description"
 msgstr ""
 
-#: server.js:3694
+#: server.js:3729
 msgid "Server excluded."
 msgstr ""
 
-#: server.js:3698
+#: server.js:3733
 msgid "Server excluded. Contact {owner}."
 msgstr ""
 
-#: server.js:3730 server.js:3788 server.js:3855
+#: server.js:3768 server.js:3826 server.js:3893
 msgid "Launch"
 msgstr "Iniciar"
 
-#: server.js:3765 server.js:3899 server.js:3919 server.js:7740
+#: server.js:3803 server.js:3937 server.js:3957 server.js:7794
 msgid "Owner"
 msgstr "Propietario"
 
-#: server.js:3768
+#: server.js:3806
 msgid "Next check"
 msgstr ""
 
-#: server.js:3770
+#: server.js:3808
 msgid "Imported"
 msgstr "Importado"
 
-#: server.js:3787 server.js:3800
+#: server.js:3825 server.js:3838
 msgid "Import"
 msgstr "Importar"
 
-#: server.js:3794 server.js:3852 server/discovery.cjs:265
+#: server.js:3832 server.js:3890 server/discovery.cjs:265
 msgid "Play"
 msgstr "Jugar"
 
-#: server.js:3842
+#: server.js:3880
 msgid "Enter game"
 msgstr "Entrar en la partida"
 
-#: server.js:3854
+#: server.js:3892
 msgid "Login and Play"
 msgstr "Iniciar sesión y jugar"
 
-#: server.js:3898
+#: server.js:3936
 msgid "BZFlag server"
 msgstr "Servidor BZFlag"
 
-#: server.js:3900
+#: server.js:3938
 msgid "Carried by"
 msgstr "Retransmitido por"
 
-#: server.js:3918
+#: server.js:3956
 msgid "Up"
 msgstr "Activo"
 
-#: server.js:3920
+#: server.js:3958
 msgid "Voice chat"
 msgstr "Chat de voz"
 
-#: server.js:3920
+#: server.js:3958
 msgid "configured"
 msgstr "configurado"
 
-#: server.js:3922
+#: server.js:3960
 msgid "Also at"
 msgstr "También en"
 
-#: server.js:3971
+#: server.js:4009
 msgid "(admin)"
 msgstr "(admin)"
 
-#: server.js:3972
+#: server.js:4010
 msgid "Log out"
 msgstr "Cerrar sesión"
 
-#: server.js:3974
+#: server.js:4012
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "Inicia sesión con tu cuenta de bzflag.org para registrar un servidor"
 
-#: server.js:3975
+#: server.js:4013
 msgid "Log in with your bzflag.org account"
 msgstr "Inicia sesión con tu cuenta de bzflag.org"
 
-#: server.js:3986
+#: server.js:4024
 msgid "maps"
 msgstr "mapas"
 
-#: server.js:3986
+#: server.js:4024
 msgid "replays"
 msgstr "repeticiones"
 
-#: server.js:3987
+#: server.js:4025
 msgid "keys"
 msgstr "claves"
 
-#: server.js:3987
+#: server.js:4025
 msgid "bans"
 msgstr ""
 
-#: server.js:3987
+#: server.js:4025
 msgid "help"
 msgstr "ayuda"
 
-#: server.js:3991
+#: server.js:4029
 msgid "This server isn't open to your account; the list is shown signed out."
 msgstr ""
 
-#: server.js:3993
+#: server.js:4031
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "Importado {file} -- está en la tabla de mapas locales de abajo."
 
-#: server.js:3995
+#: server.js:4033
 msgid "Import failed: {error}"
 msgstr "La importación falló: {error}"
 
-#: server.js:3999
+#: server.js:4037
 msgid "{server} still excludes bzo."
 msgstr ""
 
-#: server.js:4009
+#: server.js:4047
 msgid "bzo servers"
 msgstr "Servidores bzo"
 
-#: server.js:4259
+#: server.js:4297
 msgid "Public bzo servers - {count}"
 msgstr "Servidores bzo públicos - {count}"
 
-#: server.js:4260
+#: server.js:4298
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -4036,38 +4060,38 @@ msgstr ""
 "Del servidor de listas bzo designado, {server} -- elige una fila para "
 "leerla; Enter, o el enlace del propio panel, entra."
 
-#: server.js:4261
+#: server.js:4299
 msgid "disabled on this instance"
 msgstr "desactivado en esta instancia"
 
-#: server.js:4265
+#: server.js:4303
 msgid "Public BZFlag servers - {count}"
 msgstr "Servidores BZFlag públicos - {count}"
 
-#: server.js:4266
+#: server.js:4304
 msgid "From the public list server (my.bzflag.org), cached {age} -- {refresh}."
 msgstr ""
 
-#: server.js:4267
+#: server.js:4305
 msgid "refresh"
 msgstr "actualizar"
 
-#: server.js:4270
+#: server.js:4308
 msgid "my.bzflag.org is not answering; this is the last list it gave."
 msgstr ""
 
-#: server.js:4271
+#: server.js:4309
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr ""
 "Elige una fila para leerla; su enlace muestra ese mapa, y no entra en esa "
 "partida."
 
-#: server.js:4275
+#: server.js:4313
 msgid "Local maps - {count}"
 msgstr "Mapas locales - {count}"
 
-#: server.js:4276
+#: server.js:4314
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
@@ -4075,11 +4099,11 @@ msgstr ""
 "Ya en el {directory} de este servidor -- elige una fila para leerla; su "
 "enlace muestra ese mapa."
 
-#: server.js:4281
+#: server.js:4319
 msgid "Local replays - {count}"
 msgstr "Repeticiones locales - {count}"
 
-#: server.js:4282
+#: server.js:4320
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4087,7 +4111,7 @@ msgstr ""
 "Grabaciones de bzfs en el {directory} de este servidor -- elige una fila "
 "para leerla; Ver partida la reproduce para todos los que ven esa repetición."
 
-#: server.js:4299
+#: server.js:4337
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4095,7 +4119,7 @@ msgstr ""
 "bzo {version} (build {build}): BZFlag en el navegador, en escritorio, móvil "
 "y visor, y esta lista de servidores donde jugarlo."
 
-#: server.js:4302
+#: server.js:4340
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
@@ -4103,7 +4127,7 @@ msgstr ""
 "Copyright (C) 2025-2026 Tim Riker. Software libre bajo la {license}; código "
 "fuente en {source}."
 
-#: server.js:4306
+#: server.js:4344
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
@@ -4111,77 +4135,77 @@ msgstr ""
 "¿Tienes un servidor de BZFlag? {page} explica cuándo lo visita bzo y cómo "
 "pedirle que no lo haga."
 
-#: server.js:4307
+#: server.js:4345
 msgid "bzo on your BZFlag server"
 msgstr "bzo en tu servidor de BZFlag"
 
-#: server.js:4343 server.js:7263
+#: server.js:4381 server.js:7317
 msgid "This server isn't open to you."
 msgstr ""
 
-#: server.js:4376
+#: server.js:4414
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr ""
 "No se pudo contactar con el servidor de listas de BZFlag. Inténtalo de nuevo "
 "en breve."
 
-#: server.js:7640
+#: server.js:7694
 msgid "blank keeps the end; forever, 1W2D3H, or minutes"
 msgstr ""
 
-#: server.js:7645
+#: server.js:7699
 msgid "master list"
 msgstr ""
 
-#: server.js:7652
+#: server.js:7706
 msgid "keep end"
 msgstr ""
 
-#: server.js:7658
+#: server.js:7712
 msgid "address or range, 1.2.3.*"
 msgstr ""
 
-#: server.js:7659 server.js:7665
+#: server.js:7713 server.js:7719
 msgid "Callsign"
 msgstr ""
 
-#: server.js:7660
+#: server.js:7714
 msgid "forever, 1W2D3H, or minutes"
 msgstr ""
 
-#: server.js:7666
+#: server.js:7720
 msgid "Added"
 msgstr ""
 
-#: server.js:7674
+#: server.js:7728
 msgid "Bans"
 msgstr ""
 
-#: server.js:7676
+#: server.js:7730
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only. Every "
 "bzo server that lists here follows this server's own."
 msgstr ""
 
-#: server.js:7677
+#: server.js:7731
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only, marked "
 "with where each came from. This server's own apply here alone."
 msgstr ""
 
-#: server.js:7679
+#: server.js:7733
 msgid "Addresses - {count}"
 msgstr ""
 
-#: server.js:7685
+#: server.js:7739
 msgid "BZIDs - {count}"
 msgstr ""
 
-#: server.js:7697
+#: server.js:7751
 msgid "List server key"
 msgstr "Clave del servidor de listas"
 
-#: server.js:7699
+#: server.js:7753
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
@@ -4189,17 +4213,17 @@ msgstr ""
 "Esta instancia no es el servidor de listas bzo designado. Gestiona la clave "
 "de este servidor en {link}."
 
-#: server.js:7702
+#: server.js:7756
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr ""
 "El servidor de listas está desactivado en esta instancia ({setting} está "
 "vacío)."
 
-#: server.js:7709
+#: server.js:7763
 msgid "Generate key"
 msgstr "Generar clave"
 
-#: server.js:7711
+#: server.js:7765
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
@@ -4207,7 +4231,7 @@ msgstr ""
 "Introduce el {setting} propio del servidor -- la misma dirección en la que "
 "ya responde a las comprobaciones de la lista blanca de administración."
 
-#: server.js:7714
+#: server.js:7768
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
@@ -4215,35 +4239,35 @@ msgstr ""
 "El servidor de listas vuelve a llamar a esta dirección para validar un "
 "informe; nunca se fía de la que un informe declara para sí."
 
-#: server.js:7716
+#: server.js:7770
 msgid "Log in above to register a server and generate a key."
 msgstr "Inicia sesión arriba para registrar un servidor y generar una clave."
 
-#: server.js:7720
+#: server.js:7774
 msgid "stale"
 msgstr "obsoleto"
 
-#: server.js:7721
+#: server.js:7775
 msgid "{players}/{max} players"
 msgstr "{players}/{max} jugadores"
 
-#: server.js:7722
+#: server.js:7776
 msgid "never reported"
 msgstr "nunca informó"
 
-#: server.js:7723
+#: server.js:7777
 msgid "Revoke"
 msgstr "Revocar"
 
-#: server.js:7724
+#: server.js:7778
 msgid "Failed"
 msgstr "Falló"
 
-#: server.js:7725
+#: server.js:7779
 msgid "Key for {url}: {key}"
 msgstr "Clave para {url}: {key}"
 
-#: server.js:7726
+#: server.js:7780
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
@@ -4251,15 +4275,15 @@ msgstr ""
 "Pégala en el panel Operador de ese servidor -- también se puede leer en la "
 "tabla de arriba en cualquier momento."
 
-#: server.js:7728
+#: server.js:7782
 msgid "All registered keys"
 msgstr "Todas las claves registradas"
 
-#: server.js:7728
+#: server.js:7782
 msgid "Your keys"
 msgstr "Tus claves"
 
-#: server.js:7729
+#: server.js:7783
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4268,522 +4292,522 @@ msgstr ""
 "demás instancias de bzo informan aquí, para que su propio {list} pueda "
 "mostrar la {table} de arriba."
 
-#: server.js:7732
+#: server.js:7786
 msgid "bzo servers table"
 msgstr "tabla de servidores bzo"
 
-#: server.js:7734
+#: server.js:7788
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "La clave de un servidor {bzfs} es otra, que se obtiene en {link}."
 
-#: server.js:7740
+#: server.js:7794
 msgid "Key"
 msgstr "Clave"
 
-#: server.js:7741
+#: server.js:7795
 msgid "Requested"
 msgstr "Solicitada"
 
-#: server.js:7741
+#: server.js:7795
 msgid "Last checked"
 msgstr "Última comprobación"
 
-#: server.js:7742
+#: server.js:7796
 msgid "Status"
 msgstr "Estado"
 
-#: server.js:9193
+#: server.js:9247
 msgid "Match duration is {duration}"
 msgstr "La partida dura {duration}"
 
-#: server.js:9203
+#: server.js:9257
 msgid "Match started"
 msgstr "Partida iniciada"
 
-#: server.js:9439 server/messages-play.cjs:1188
+#: server.js:9493 server/messages-play.cjs:1188
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "No puedes empezar a jugar durante {seconds} segundos."
 
-#: server.js:9643
+#: server.js:9697
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "Tu puntuación se guardará mientras estés en modo observador."
 
-#: server.js:9648
+#: server.js:9702
 msgid "Your score has been restored."
 msgstr "Tu puntuación se ha restaurado."
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:10250
+#: server.js:10304
 msgid "{player}, the /me command requires an argument"
 msgstr "{player}, el comando /me necesita un argumento"
 
-#: server.js:10308
+#: server.js:10362
 msgid "Commands (use /<command>? for one of them):"
 msgstr "Comandos (usa /<command>? para ver uno):"
 
-#: server.js:10350
+#: server.js:10404
 msgid "A CPU profile is already running"
 msgstr ""
 
-#: server.js:10395
+#: server.js:10449
 msgid "Recording started"
 msgstr "Grabación iniciada"
 
-#: server.js:10403 server.js:10460 server/messages-operator.cjs:337
+#: server.js:10457 server.js:10514 server/messages-operator.cjs:337
 msgid "Could not open for writing: {name} ({error})"
 msgstr "No se pudo abrir para escritura: {name} ({error})"
 
-#: server.js:10407
+#: server.js:10461
 msgid "Recording stopped"
 msgstr "Grabación detenida"
 
-#: server.js:10415
+#: server.js:10469
 msgid "Record size set to {mbytes}"
 msgstr "Tamaño de grabación: {mbytes}"
 
-#: server.js:10423
+#: server.js:10477
 msgid "Record rate set to {seconds}"
 msgstr "Frecuencia de grabación: {seconds}"
 
-#: server.js:10427
+#: server.js:10481
 msgid "Not Recording"
 msgstr "No se está grabando"
 
-#: server.js:10431
+#: server.js:10485
 msgid "Filename:  {name}"
 msgstr "Nombre de archivo:  {name}"
 
-#: server.js:10432
+#: server.js:10486
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr ""
 "         guardado:  {bytes} bytes / {packets} paquetes / {seconds} segundos"
 
-#: server.js:10438
+#: server.js:10492
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr ""
 "         En búfer:  {bytes} bytes / {packets} paquetes / {seconds} segundos"
 
-#: server.js:10452 server/messages-operator.cjs:328
+#: server.js:10506 server/messages-operator.cjs:328
 msgid "No buffer to save"
 msgstr "No hay búfer que guardar"
 
-#: server.js:10457 server/messages-operator.cjs:333
+#: server.js:10511 server/messages-operator.cjs:333
 msgid "Record buffer saved to: {name}"
 msgstr "Búfer de grabación guardado en: {name}"
 
-#: server.js:10471
+#: server.js:10525
 msgid "Recording to file: {name}"
 msgstr "Grabando en el archivo: {name}"
 
-#: server.js:10494 server.js:11877
+#: server.js:10548 server.js:11941
 msgid "BZFS Version: {version}"
 msgstr "Versión de BZFS: {version}"
 
-#: server.js:10532 server.js:12080
+#: server.js:10586 server.js:12144
 msgid "Nobody is here"
 msgstr "No hay nadie"
 
-#: server.js:10539
+#: server.js:10593
 msgid "server: {stats}"
 msgstr "servidor: {stats}"
 
-#: server.js:10581
+#: server.js:10635
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "Uso: /setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:10588
+#: server.js:10642
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "Uso: /setteam <#slot|PlayerName> <team> -- uno de {teams}"
 
-#: server.js:10594
+#: server.js:10648
 msgid "\"{player}\" is not on a team to move from"
 msgstr "\"{player}\" no está en ningún equipo del que moverlo"
 
-#: server.js:10598
+#: server.js:10652
 msgid "\"{player}\" is already {team}"
 msgstr "\"{player}\" ya está en {team}"
 
-#: server.js:10604
+#: server.js:10658
 msgid "\"{player}\" moved to {team}"
 msgstr "\"{player}\" movido a {team}"
 
-#: server.js:10605
+#: server.js:10659
 msgid "@{player} moved you to {team}"
 msgstr "@{player} te ha movido a {team}"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:10619
+#: server.js:10673
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
 msgstr ""
 
-#: server.js:10630
+#: server.js:10684
 msgid "\"{player}\" is now drawn as {model}"
 msgstr ""
 
-#: server.js:10659
+#: server.js:10713
 msgid "Moved to {position} facing {bearing}"
 msgstr "Movido a {position} mirando a {bearing}"
 
-#: server.js:10662
+#: server.js:10716
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "\"{player}\" movido a {position} mirando a {bearing}"
 
-#: server.js:10663
+#: server.js:10717
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player} te ha movido a {position} mirando a {bearing}"
 
-#: server.js:10676
+#: server.js:10730
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "Uso: /msg \"algún indicativo\" algún mensaje"
 
-#: server.js:10723
+#: server.js:10777
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "Uso: /kill <#slot|PlayerName> [reason]"
 
-#: server.js:10728
+#: server.js:10782
 msgid "An observer has no tank to kill"
 msgstr "Un observador no tiene tanque que matar"
 
-#: server.js:10732
+#: server.js:10786
 msgid "\"{player}\" is already dead"
 msgstr "\"{player}\" ya está muerto"
 
-#: server.js:10739
+#: server.js:10793
 msgid "\"{player}\" killed"
 msgstr "\"{player}\" eliminado"
 
-#: server.js:10740
+#: server.js:10794
 msgid "You were killed by an operator: {reason}"
 msgstr "Te ha matado un operador: {reason}"
 
-#: server.js:10741
+#: server.js:10795
 msgid "You were killed by an operator"
 msgstr "Te ha matado un operador"
 
-#: server.js:10914 server.js:11023
+#: server.js:10968 server.js:11077
 msgid "You were banned from this server"
 msgstr "Te han baneado de este servidor"
 
-#: server.js:10915 server.js:11024 server.js:11047
+#: server.js:10969 server.js:11078 server.js:11101
 msgid "Reason given: {reason}"
 msgstr "Motivo: {reason}"
 
-#: server.js:10916 server.js:11025
+#: server.js:10970 server.js:11079
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{player} baneado por {admin}, motivo: {reason}"
 
-#: server.js:10956 server.js:11089 server.js:11233
+#: server.js:11010 server.js:11143 server.js:11287
 msgid "Error: invalid ban duration"
 msgstr "Error: duración de baneo no válida"
 
-#: server.js:10962 server.js:11111
+#: server.js:11016 server.js:11165
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "Dirección mal formada o jugador/slot no válido: {target}"
 
-#: server.js:10966 server.js:11115
+#: server.js:11020 server.js:11169
 msgid "Pattern added to the IP banlist"
 msgstr "Patrón añadido a la lista de baneos por IP"
 
-#: server.js:10977 server.js:11126
+#: server.js:11031 server.js:11180
 msgid "Removed IP pattern from the ban list"
 msgstr "Patrón de IP eliminado de la lista de baneos"
 
-#: server.js:10979 server.js:11128 server.js:11253
+#: server.js:11033 server.js:11182 server.js:11307
 msgid "No pattern removed"
 msgstr "No se eliminó ningún patrón"
 
-#: server.js:10991 server.js:11161
+#: server.js:11045 server.js:11215
 msgid "The master ban list is disabled on this server."
 msgstr ""
 
-#: server.js:10994
+#: server.js:11048
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
 msgstr ""
 
-#: server.js:10998
+#: server.js:11052
 msgid "Master ban list loaded: {count} entries"
 msgstr ""
 
-#: server.js:11037
+#: server.js:11091
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "Sintaxis: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:11038 server.js:11067
+#: server.js:11092 server.js:11121
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\tRecuerda que el jugador verá el motivo."
 
-#: server.js:11041
+#: server.js:11095
 msgid "player \"{player}\" not found"
 msgstr "jugador \"{player}\" no encontrado"
 
-#: server.js:11046
+#: server.js:11100
 msgid "You were kicked off the server"
 msgstr "Te han expulsado del servidor"
 
-#: server.js:11048
+#: server.js:11102
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{player} expulsado por {admin}, motivo: {reason}"
 
-#: server.js:11062
+#: server.js:11116
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "Sintaxis: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> "
 "<reason>"
 
-#: server.js:11063
+#: server.js:11117
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr ""
 "\t<duration> puede ser 'short' o 'default' para la duración de baneo por "
 "defecto "
 
-#: server.js:11064
+#: server.js:11118
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\to 'forever' o 'max' para un baneo indefinido "
 
-#: server.js:11065
+#: server.js:11119
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\to un tiempo con el formato <weeks>W<days>D<hours>H<minutes>M "
 
-#: server.js:11066
+#: server.js:11120
 msgid "\tor just a number of minutes "
 msgstr "\to solo un número de minutos "
 
-#: server.js:11090 server.js:11234
+#: server.js:11144 server.js:11288
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "Ejemplos de duración:  30m 1h  1d  1w  y combinadas: 1w2d4h 1w2d1m"
 
-#: server.js:11099 server.js:11654
+#: server.js:11153 server.js:11718
 msgid "{player} has no trusted address to ban"
 msgstr "{player} no tiene una dirección fiable que banear"
 
-#: server.js:11105 server.js:11243
+#: server.js:11159 server.js:11297
 msgid "Pattern added to the BZID banlist"
 msgstr "Patrón añadido a la lista de baneos por BZID"
 
-#: server.js:11143
+#: server.js:11197
 msgid "Syntax: /checkip <ip>"
 msgstr "Sintaxis: /checkip <ip>"
 
-#: server.js:11148
+#: server.js:11202
 msgid "{address} is not banned."
 msgstr "{address} no está baneada."
 
-#: server.js:11151
+#: server.js:11205
 msgid "{address} is banned:"
 msgstr "{address} está baneada:"
 
-#: server.js:11168
+#: server.js:11222
 msgid "The master ban list has been flushed."
 msgstr ""
 
-#: server.js:11173
+#: server.js:11227
 msgid "There are no master bans loaded."
 msgstr ""
 
-#: server.js:11177
+#: server.js:11231
 msgid "There are {count} bans, only displaying the first 20"
 msgstr ""
 
-#: server.js:11181
+#: server.js:11235
 msgid "-"
 msgstr ""
 
-#: server.js:11186
+#: server.js:11240
 msgid "Unknown masterban command [{command}]"
 msgstr ""
 
-#: server.js:11187
+#: server.js:11241
 msgid "Usage: /masterban list|reload|flush"
 msgstr ""
 
-#: server.js:11195
+#: server.js:11249
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "Sintaxis: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:11196
+#: server.js:11250
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  Recuerda que el jugador verá el motivo."
 
-#: server.js:11207
+#: server.js:11261
 msgid "Error: invalid id pattern"
 msgstr "Error: patrón de id no válido"
 
-#: server.js:11215
+#: server.js:11269
 msgid "could not find player ({player})"
 msgstr "no se encontró al jugador ({player})"
 
-#: server.js:11220
+#: server.js:11274
 msgid "no BZID for player ({player})"
 msgstr "el jugador ({player}) no tiene BZID"
 
-#: server.js:11251
+#: server.js:11305
 msgid "Removed id from the ban list"
 msgstr "ID eliminado de la lista de baneos"
 
-#: server.js:11343 server.js:11357
+#: server.js:11397 server.js:11411
 msgid "Group List:"
 msgstr ""
 
-#: server.js:11344
+#: server.js:11398
 msgid "{group}"
 msgstr ""
 
-#: server.js:11354
+#: server.js:11408
 msgid "Group {group} does not exist."
 msgstr ""
 
-#: server.js:11360
+#: server.js:11414
 msgid "{group}:   "
 msgstr ""
 
-#: server.js:11362
+#: server.js:11416
 msgid "  Allows"
 msgstr ""
 
-#: server.js:11364
+#: server.js:11418
 msgid "     {perm}"
 msgstr ""
 
-#: server.js:11374
+#: server.js:11438
 msgid "No permission!"
 msgstr ""
 
-#: server.js:11379
+#: server.js:11443
 msgid "Could not find player: {name}"
 msgstr ""
 
-#: server.js:11383
+#: server.js:11447
 msgid "You are not identified"
 msgstr ""
 
-#: server.js:11396
+#: server.js:11460
 msgid "Permissions for: {callsign}"
 msgstr ""
 
-#: server.js:11401
+#: server.js:11465
 msgid "{perm}"
 msgstr ""
 
-#: server.js:11413
+#: server.js:11477
 msgid "Global Groups (only extras) for {name}: {groups}"
 msgstr ""
 
-#: server.js:11415
+#: server.js:11479
 msgid "Local groups for {name}: {groups}"
 msgstr ""
 
-#: server.js:11457
+#: server.js:11521
 msgid "Usage: /poll vote yes|no"
 msgstr "Uso: /poll vote yes|no"
 
-#: server.js:11458
+#: server.js:11522
 msgid "    or /poll ban playername"
 msgstr "    o /poll ban playername"
 
-#: server.js:11459
+#: server.js:11523
 msgid "    or /poll kick playername"
 msgstr "    o /poll kick playername"
 
-#: server.js:11460
+#: server.js:11524
 msgid "    or /poll kill playername"
 msgstr "    o /poll kill playername"
 
-#: server.js:11461
+#: server.js:11525
 msgid "    or /poll set variable value"
 msgstr "    o /poll set variable value"
 
-#: server.js:11462
+#: server.js:11526
 msgid "    or /poll flagreset"
 msgstr "    o /poll flagreset"
 
-#: server.js:11463
+#: server.js:11527
 msgid "    or /poll bots 0-{limit}"
 msgstr ""
 
-#: server.js:11465
+#: server.js:11529
 msgid "    or /poll {action} {parameters}"
 msgstr ""
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:11474
+#: server.js:11538
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player}, ahora mismo no tienes permiso para usar /vote"
 
-#: server.js:11478 server.js:11525 server.js:11552
+#: server.js:11542 server.js:11589 server.js:11616
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr ""
 "ERROR: el árbitro de votaciones ha desaparecido (esto no debería pasar nunca)"
 
-#: server.js:11482
+#: server.js:11546
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "No hay ninguna votación en curso. No hay nada que votar"
 
-#: server.js:11487
+#: server.js:11551
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player}, no has votado ni a favor ni en contra"
 
-#: server.js:11488
+#: server.js:11552
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player}, no has dado una respuesta de voto"
 
-#: server.js:11489
+#: server.js:11553
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "Uso: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:11503
+#: server.js:11567
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player}, se ha registrado tu voto a favor de {action}"
 
-#: server.js:11504
+#: server.js:11568
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player}, se ha registrado tu voto en contra de {action}"
 
-#: server.js:11506
+#: server.js:11570
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player}, ya has votado en la votación para {action} {target}"
 
-#: server.js:11510
+#: server.js:11574
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player}, hubo un error al votar en la votación para {action} {target}"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:11521
+#: server.js:11585
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player}, ahora mismo no tienes permiso para usar /veto"
 
-#: server.js:11529
+#: server.js:11593
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player}, ahora mismo no hay ninguna votación activa que vetar"
 
-#: server.js:11532
+#: server.js:11596
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player}, has cancelado la votación para {action} {target}"
 
-#: server.js:11538
+#: server.js:11602
 msgid "The poll was cancelled by {player}"
 msgstr "{player} ha cancelado la votación"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:11548
+#: server.js:11612
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player}, ahora mismo no tienes permiso para usar /poll"
 
-#: server.js:11568
+#: server.js:11632
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "Hay una votación en curso para {action} {target}"
 
-#: server.js:11571
+#: server.js:11635
 msgid "Unable to start a new poll until the current one is over"
 msgstr "No se puede iniciar otra votación hasta que termine la actual"
 
-#: server.js:11579
+#: server.js:11643
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
@@ -4791,28 +4815,28 @@ msgstr ""
 "No se puede iniciar una votación. No hay suficientes jugadores registrados "
 "jugando."
 
-#: server.js:11583
+#: server.js:11647
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr ""
 "Hace falta al menos {required} jugador más y solo hay {others} disponible."
 
-#: server.js:11584
+#: server.js:11648
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr ""
 "Hace falta al menos {required} jugador más y solo hay {others} disponibles."
 
-#: server.js:11586
+#: server.js:11650
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr ""
 "Hacen falta al menos {required} jugadores más y solo hay {others} disponible."
 
-#: server.js:11588
+#: server.js:11652
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
@@ -4820,49 +4844,49 @@ msgstr ""
 "Hacen falta al menos {required} jugadores más y solo hay {others} "
 "disponibles."
 
-#: server.js:11600 server.js:21009
+#: server.js:11664 server.js:21082
 msgid "Usage: /bots <0-{limit}|on|off>"
 msgstr ""
 
-#: server.js:11612 server.js:11682
+#: server.js:11676 server.js:11746
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "Ahora mismo no puedes pedir una votación {action}, {player}"
 
-#: server.js:11619
+#: server.js:11683
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll: sintaxis incorrecta, falta un argumento."
 
-#: server.js:11625
+#: server.js:11689
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player}, no se indicó un objetivo para la votación [{action}]"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:11627
+#: server.js:11691
 msgid "Usage: /poll {action} target"
 msgstr "Uso: /poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:11632
+#: server.js:11696
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player}, no puedes usar /poll {action} en este servidor"
 
-#: server.js:11640
+#: server.js:11704
 msgid "The player specified for a {action} vote is not here"
 msgstr "El jugador indicado para la votación {action} no está aquí"
 
-#: server.js:11644
+#: server.js:11708
 msgid "You can't kill an observer!"
 msgstr "¡No puedes matar a un observador!"
 
-#: server.js:11650
+#: server.js:11714
 msgid "{player} is protected from being polled against."
 msgstr "{player} está protegido contra votaciones."
 
-#: server.js:11694
+#: server.js:11758
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player} ha pedido una votación para {action} {target}"
 
-#: server.js:11704
+#: server.js:11768
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
@@ -4870,7 +4894,7 @@ msgstr ""
 "{available} jugador disponible, falta {needed} voto a favor para aprobar la "
 "votación ({percentage} %)"
 
-#: server.js:11705
+#: server.js:11769
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4878,7 +4902,7 @@ msgstr ""
 "{available} jugador disponible, faltan {needed} votos a favor para aprobar "
 "la votación ({percentage} %)"
 
-#: server.js:11708
+#: server.js:11772
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
@@ -4886,7 +4910,7 @@ msgstr ""
 "{available} jugadores disponibles, falta {needed} voto a favor para aprobar "
 "la votación ({percentage} %)"
 
-#: server.js:11709
+#: server.js:11773
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4894,25 +4918,25 @@ msgstr ""
 "{available} jugadores disponibles, faltan {needed} votos a favor para "
 "aprobar la votación ({percentage} %)"
 
-#: server.js:11714
+#: server.js:11778
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "No se pudo registrar tu voto automáticamente por un motivo desconocido"
 
-#: server.js:11742
+#: server.js:11806
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr ""
 "Te han baneado temporalmente porque hubo votos suficientes para echarte"
 
-#: server.js:11748
+#: server.js:11812
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "Te han expulsado porque hubo votos suficientes para echarte"
 
-#: server.js:11754
+#: server.js:11818
 msgid "You have been killed due to sufficient votes"
 msgstr "Te han matado porque hubo votos suficientes"
 
-#: server.js:11780
+#: server.js:11844
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
@@ -4920,34 +4944,34 @@ msgstr ""
 "Ha empezado una votación para {action} {target}. Tenéis hasta {seconds} "
 "segundos para votar."
 
-#: server.js:11788
+#: server.js:11852
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "Quedan {seconds} segundos en la votación para {action} {target}."
 
-#: server.js:11796
+#: server.js:11860
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "Ya hay votos suficientes para {action} {target} antes de tiempo."
 
-#: server.js:11797
+#: server.js:11861
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr ""
 "Ya hay votos suficientes para reiniciar antes de tiempo todas las banderas "
 "sin usar."
 
-#: server.js:11813
+#: server.js:11877
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "Resultado: {yes} a favor, {no} en contra, {abstain} abstenciones"
 
-#: server.js:11821
+#: server.js:11885
 msgid "The poll to {action} {target} was not successful"
 msgstr "La votación para {action} {target} no ha prosperado"
 
-#: server.js:11830
+#: server.js:11894
 msgid ""
 "The poll is now closed and was successful.  The {target} change is scheduled."
 msgstr ""
 
-#: server.js:11831
+#: server.js:11895
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
@@ -4955,19 +4979,19 @@ msgstr ""
 "La votación ha terminado y ha prosperado. {target} será baneado "
 "temporalmente."
 
-#: server.js:11832
+#: server.js:11896
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "La votación ha terminado y ha prosperado. {target} será expulsado."
 
-#: server.js:11833
+#: server.js:11897
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "La votación ha terminado y ha prosperado. {target} será eliminado."
 
-#: server.js:11836
+#: server.js:11900
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
@@ -4975,404 +4999,404 @@ msgstr ""
 "La votación ha terminado y ha prosperado. A {target} se le aplicará: "
 "{action}."
 
-#: server.js:11843
+#: server.js:11907
 msgid "The {target} change is made."
 msgstr ""
 
-#: server.js:11845
+#: server.js:11909
 msgid "{target} has been kicked."
 msgstr "{target} ha sido expulsado."
 
-#: server.js:11846
+#: server.js:11910
 msgid "{target} has been killed."
 msgstr "{target} ha sido eliminado."
 
-#: server.js:11848
+#: server.js:11912
 msgid "{target} has been {action}"
 msgstr "{target}: {action} aplicado"
 
-#: server.js:11865
+#: server.js:11929
 msgid "{player} ver: {version}"
 msgstr ""
 
-#: server.js:11871
+#: server.js:11935
 msgid "Player not found."
 msgstr "Jugador no encontrado."
 
-#: server.js:11902
+#: server.js:11966
 msgid "Countdown cancelled by {player}."
 msgstr "Cuenta atrás cancelada por {player}."
 
-#: server.js:11902
+#: server.js:11966
 msgid "Countdown cancelled"
 msgstr "Cuenta atrás cancelada"
 
-#: server.js:11928
+#: server.js:11992
 msgid "No match is running to pause"
 msgstr "No hay ninguna partida en curso que pausar"
 
-#: server.js:11936
+#: server.js:12000
 msgid "No paused match to resume"
 msgstr "No hay ninguna partida en pausa que reanudar"
 
-#: server.js:11943
+#: server.js:12007
 msgid "There is no running countdown to cancel"
 msgstr "No hay ninguna cuenta atrás que cancelar"
 
-#: server.js:11951
+#: server.js:12015
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "Uso: /countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:11956
+#: server.js:12020
 msgid "There is a countdown already in progress"
 msgstr "Ya hay una cuenta atrás en curso"
 
-#: server.js:11960
+#: server.js:12024
 msgid "A game is already in progress"
 msgstr "Ya hay una partida en curso"
 
-#: server.js:11964 server.js:11967
+#: server.js:12028 server.js:12031
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "Cuenta atrás de {seconds} en lugar de {asked}"
 
-#: server.js:11976
+#: server.js:12040
 msgid "Countdown started by {player}."
 msgstr "Cuenta atrás iniciada por {player}."
 
-#: server.js:11977
+#: server.js:12041
 msgid "Match begins in about {duration}"
 msgstr "La partida empieza en unos {duration}"
 
-#: server.js:11985
+#: server.js:12049
 msgid "The match has started!...Good Luck Teams!"
 msgstr "¡La partida ha empezado!... ¡Suerte, equipos!"
 
-#: server.js:11989
+#: server.js:12053
 msgid "Start your engines!......"
 msgstr "¡Arranquen motores!......"
 
-#: server.js:11991
+#: server.js:12055
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:12003
+#: server.js:12067
 msgid "No match is running"
 msgstr "No hay ninguna partida en curso"
 
-#: server.js:12015
+#: server.js:12079
 msgid "Usage: /say <message>"
 msgstr "Uso: /say <message>"
 
-#: server.js:12031
+#: server.js:12095
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "Uso: /mute <#slot|PlayerName>"
 
-#: server.js:12037
+#: server.js:12101
 msgid "\"{player}\" is now muted"
 msgstr "\"{player}\" ahora está silenciado"
 
-#: server.js:12038
+#: server.js:12102
 msgid "You have been muted by an operator"
 msgstr "Un operador te ha silenciado"
 
-#: server.js:12047
+#: server.js:12111
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "Uso: /unmute <#slot|PlayerName>"
 
-#: server.js:12053
+#: server.js:12117
 msgid "\"{player}\" is no longer muted"
 msgstr "\"{player}\" ya no está silenciado"
 
-#: server.js:12054
+#: server.js:12118
 msgid "You are no longer muted"
 msgstr "Ya no estás silenciado"
 
-#: server.js:12062
+#: server.js:12126
 msgid "Nobody is muted"
 msgstr "No hay nadie silenciado"
 
-#: server.js:12175
+#: server.js:12239
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "Uso: /flag drop [#slot|PlayerName]"
 
-#: server.js:12182
+#: server.js:12246
 msgid "You are not carrying a flag"
 msgstr "No llevas ninguna bandera"
 
-#: server.js:12183
+#: server.js:12247
 msgid "\"{player}\" is not carrying a flag"
 msgstr "\"{player}\" no lleva ninguna bandera"
 
-#: server.js:12192
+#: server.js:12256
 msgid "Dropped {flag} from \"{player}\""
 msgstr "{flag} soltada de \"{player}\""
 
-#: server.js:12193
+#: server.js:12257
 msgid "Your {flag} flag was dropped"
 msgstr "Se ha soltado tu bandera {flag}"
 
-#: server.js:12207
+#: server.js:12271
 msgid "{count} flags sent up"
 msgstr "{count} banderas lanzadas al aire"
 
-#: server.js:12217
+#: server.js:12281
 msgid "{count} flags reset"
 msgstr "{count} banderas reiniciadas"
 
-#: server.js:12222
+#: server.js:12286
 msgid "No flags are in the world"
 msgstr "No hay banderas en el mundo"
 
-#: server.js:12240
+#: server.js:12304
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "Uso: /flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:12247
+#: server.js:12311
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take: el jugador ({player}) no tiene bandera"
 
-#: server.js:12256
+#: server.js:12320
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin} quitó la bandera {flag}/{slot} a {player}"
 
-#: server.js:12268
+#: server.js:12332
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "Uso: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:12285
+#: server.js:12349
 msgid "flag {flag} is not in this world"
 msgstr "la bandera {flag} no está en este mundo"
 
-#: server.js:12292 server.js:12344
+#: server.js:12356 server.js:12408
 msgid "you may need to use the force"
 msgstr "quizá necesites usar la fuerza (force)"
 
-#: server.js:12299
+#: server.js:12363
 msgid "flag {flag} is an empty slot"
 msgstr "la bandera {flag} es un hueco vacío"
 
-#: server.js:12305
+#: server.js:12369
 msgid "bad flag type"
 msgstr "tipo de bandera incorrecto"
 
-#: server.js:12341
+#: server.js:12405
 msgid "flag type not found"
 msgstr "tipo de bandera no encontrado"
 
-#: server.js:12350
+#: server.js:12414
 msgid "An observer has no tank to carry a flag"
 msgstr "Un observador no tiene tanque para llevar una bandera"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:12357
+#: server.js:12421
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give: el jugador ({player}) no está vivo"
 
-#: server.js:12384
+#: server.js:12448
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin} dio la bandera {flag}/{slot} a {player}"
 
-#: server.js:12411
+#: server.js:12475
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "Uso: /mv [player] <x,y> [facing]"
 
-#: server.js:12426
+#: server.js:12490
 msgid "An observer has no tank to move"
 msgstr "Un observador no tiene tanque que mover"
 
-#: server.js:12469
+#: server.js:12533
 msgid "Nowhere to stand at {x},{y}"
 msgstr "No hay dónde ponerse en {x},{y}"
 
-#: server.js:12536
+#: server.js:12600
 msgid "Checking another player's position requires operator status"
 msgstr "Ver la posición de otro jugador requiere ser operador"
 
-#: server.js:12542
+#: server.js:12606
 msgid "Usage: /pos [player]"
 msgstr "Uso: /pos [player]"
 
-#: server.js:12548
+#: server.js:12612
 msgid "An observer has no tank position"
 msgstr "Un observador no tiene posición de tanque"
 
-#: server.js:12556
+#: server.js:12620
 msgid "You are at {position} facing {bearing}"
 msgstr "Estás en {position} mirando a {bearing}"
 
-#: server.js:12557
+#: server.js:12621
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "\"{player}\" está en {position} mirando a {bearing}"
 
-#: server.js:13043
+#: server.js:13107
 msgid "All shots now ricochet"
 msgstr "Ahora todos los disparos rebotan"
 
-#: server.js:13043
+#: server.js:13107
 msgid "Shots no longer ricochet"
 msgstr "Los disparos ya no rebotan"
 
-#: server.js:13226
+#: server.js:13290
 msgid "usage: set <name> [<value>]"
 msgstr "uso: set <name> [<value>]"
 
-#: server.js:13227
+#: server.js:13291
 msgid "bzo's own: {variables}"
 msgstr "propias de bzo: {variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13247
+#: server.js:13311
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set falló, motivo: la variable {name} no existe"
 
-#: server.js:13248 server.js:13282
+#: server.js:13312 server.js:13346
 msgid "variable {name} does not exist"
 msgstr "la variable {name} no existe"
 
-#: server.js:13252
+#: server.js:13316
 msgid "{name} is {value}"
 msgstr "{name} es {value}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13257
+#: server.js:13321
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set falló, motivo: la variable {name} no se puede modificar"
 
-#: server.js:13263
+#: server.js:13327
 msgid "{name} set"
 msgstr "{name} establecida"
 
-#: server.js:13264
+#: server.js:13328
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "Aviso de cambio de variable por {player}: set {name} {value}"
 
-#: server.js:13274
+#: server.js:13338
 msgid "usage: reset <name>"
 msgstr "uso: reset <name>"
 
-#: server.js:13285
+#: server.js:13349
 msgid "variable {name} is not writeable"
 msgstr "la variable {name} no se puede modificar"
 
-#: server.js:13291
+#: server.js:13355
 msgid "all variables reset"
 msgstr "todas las variables reiniciadas"
 
-#: server.js:13292
+#: server.js:13356
 msgid "{name} reset"
 msgstr "{name} reiniciada"
 
-#: server.js:13296
+#: server.js:13360
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "Aviso de reinicio de variable por {player}: reset {name}"
 
-#: server.js:13324
+#: server.js:13388
 msgid "No command starting with {prefix}"
 msgstr "Ningún comando empieza por {prefix}"
 
-#: server.js:13338
+#: server.js:13402
 msgid "The {command} command is only for players in the game"
 msgstr ""
 
-#: server.js:13344 server.js:13367
+#: server.js:13408 server.js:13431
 msgid "You do not have permission to run the {command} command"
 msgstr "No tienes permiso para usar el comando {command}"
 
-#: server.js:13418
+#: server.js:13482
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "Lo sentimos, ¡no tienes permiso para hablar!"
 
-#: server.js:13673
+#: server.js:13737
 msgid "You signed in as {player} on another device."
 msgstr "Has iniciado sesión como {player} en otro dispositivo."
 
-#: server.js:13695
+#: server.js:13759
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr ""
 "{player} ha iniciado sesión con ese nombre, así que el tuyo ahora es {name}."
 
-#: server.js:16189
+#: server.js:16262
 msgid "Global login approved!"
 msgstr "¡Inicio de sesión global aprobado!"
 
-#: server.js:16191
+#: server.js:16264
 msgid "Global login rejected, bad token."
 msgstr "Inicio de sesión global rechazado: token incorrecto."
 
-#: server.js:16193
+#: server.js:16266
 msgid "This callsign is not registered."
 msgstr "Este indicativo no está registrado."
 
-#: server.js:16194
+#: server.js:16267
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "Puedes registrarlo en https://forums.bzflag.org/"
 
-#: server.js:16881
+#: server.js:16954
 msgid "{count} shots left"
 msgstr "Quedan {count} disparos"
 
-#: server.js:16882
+#: server.js:16955
 msgid "1 shot left"
 msgstr "Queda 1 disparo"
 
-#: server.js:17367
+#: server.js:17440
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "Lo sentimos, en este servidor no se permite el piloto automático."
 
-#: server.js:19504
+#: server.js:19577
 msgid "Server restarting: {reason}"
 msgstr "Servidor reiniciándose: {reason}"
 
-#: server.js:21000
+#: server.js:21073
 msgid "There are no bots on this server."
 msgstr ""
 
-#: server.js:21004
+#: server.js:21077
 msgid ""
 "Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it."
 msgstr ""
 
-#: server.js:21013
+#: server.js:21086
 msgid "Bots already fill {count} places."
 msgstr ""
 
-#: server.js:21020
+#: server.js:21093
 msgid "{player} set bots to fill {count} places."
 msgstr ""
 
-#: server.js:21031
+#: server.js:21104
 msgid "The pilots have not loaded"
 msgstr "Los pilotos no se han cargado"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:21043
+#: server.js:21116
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "Uso: /bot fill <0-{max}> [{pilots}]"
 
-#: server.js:21047
+#: server.js:21120
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "No existe el piloto \"{pilot}\"; elige uno de {pilots}"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:21069
+#: server.js:21142
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "Uso: /bot add [{pilots}] [team] [count]"
 
-#: server.js:21090
+#: server.js:21163
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} pausó los bots y los pilotos automáticos"
 
-#: server.js:21091
+#: server.js:21164
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} reanudó los bots y los pilotos automáticos"
 
-#: server.js:21103
+#: server.js:21176
 msgid "Usage: /bot remove <name|all>"
 msgstr "Uso: /bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:21115
+#: server.js:21188
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5380,51 +5404,51 @@ msgstr ""
 "Uso: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
 
-#: server.js:21142
+#: server.js:21215
 msgid "Server shutting down"
 msgstr "El servidor se está apagando"
 
-#: server.js:21152
+#: server.js:21225
 msgid "Server restarting"
 msgstr "El servidor se está reiniciando"
 
-#: server.js:21409
+#: server.js:21482
 msgid "You have been kicked from the server for: {reason}"
 msgstr ""
 
-#: server.js:21410
+#: server.js:21483
 msgid "{player} was kicked for:{reason}"
 msgstr ""
 
-#: server.js:21733
+#: server.js:21839
 msgid "No Plug-ins loaded."
 msgstr ""
 
-#: server.js:21736
+#: server.js:21842
 msgid "Plug-ins loaded:"
 msgstr ""
 
-#: server.js:21745
+#: server.js:21852
 msgid "Usage: /loadplugin plug-in"
 msgstr ""
 
-#: server.js:21753 server.js:21764
+#: server.js:21860 server.js:21871
 msgid "Plug-in load failed."
 msgstr ""
 
-#: server.js:21761
+#: server.js:21868
 msgid "Plug-in loaded."
 msgstr ""
 
-#: server.js:21773
+#: server.js:21880
 msgid "Usage: /unloadplugin plug-in"
 msgstr ""
 
-#: server.js:21779
+#: server.js:21886
 msgid "Plug-In {name} unloaded."
 msgstr ""
 
-#: server.js:21782
+#: server.js:21889
 msgid "Plug-in {name} is not loaded."
 msgstr ""
 

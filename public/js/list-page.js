@@ -153,6 +153,9 @@ const PATTERN_LABELS = {
   ve: 'version', ver: 'version', version: 'version',
   ip: 'ip',
   v: 'variable', var: 'variable',
+  ev: 'everyone', everyone: 'everyone',
+  vf: 'verified', verified: 'verified',
+  pl: 'plugins', plugins: 'plugins',
   // A map's own fields. `owner` is a map's authors, and `desc` its style and
   // description, so those two read the same on every list.
   au: 'owner', author: 'owner',
@@ -371,6 +374,10 @@ function checkSet(set, entry) {
   if (set.patterns.variable
     && !(entry.v || []).some((line) => set.patterns.variable.test(line))) {
     return false;
+  }
+  // Each list matches when any one name in it does: `everyone]poll`.
+  for (const [key, field] of [['everyone', 'pe'], ['verified', 'pv'], ['plugins', 'pl']]) {
+    if (set.patterns[key] && !(entry[field] || []).some((name) => set.patterns[key].test(name))) return false;
   }
   if (set.patterns.addrDesc
     && !set.patterns.addrDesc.test(addr) && !set.patterns.addrDesc.test(desc)) {

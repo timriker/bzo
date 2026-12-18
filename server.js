@@ -2206,6 +2206,12 @@ function workOutWorldFacts(host, port, record) {
     guestWatch: guestAnswer(record?.guest?.watch),
     guestChat: guestAnswer(record?.guest?.chat),
     guestSpawn: guestAnswer(record?.guest?.spawn),
+    // What its EVERYONE and VERIFIED groups allow, and its plugins where a
+    // player may list them, as `/groupperms`, `/listplugins` or `/settings/`
+    // gave them (docs/server-info-plan.md).
+    everyone: nameList(record?.guest?.everyone?.allow),
+    verified: nameList(record?.guest?.verified?.allow),
+    plugins: nameList(record?.guest?.plugins),
     // Why this server has no picture on purpose: it excludes bzo, or its operator
     // asked to be left out (`excludeServers`, docs/server-check.md).
     banned: bzfsWorlds.blocksBzo(record) || undefined,
@@ -2378,6 +2384,16 @@ function variablePairs(variables) {
   return variables && typeof variables === 'object' ? Object.entries(variables) : [];
 }
 
+// A list of permission or plugin names as a row may carry it: strings, each
+// short, few of them. Undefined for none, so a world without one says nothing.
+// Applied to another instance's relayed list too, which arrives unchecked.
+function nameList(list) {
+  if (!Array.isArray(list)) return undefined;
+  const names = list.filter((name) => typeof name === 'string' && name)
+    .map((name) => name.replace(/[^\x20-\x7e]/g, '').slice(0, 40)).filter(Boolean).slice(0, 100);
+  return names.length > 0 ? names : undefined;
+}
+
 // Kept per world and language: a world's facts are kept between builds of
 // `/list` (`publishWorldFacts`), so the same variables come back each time.
 const variableCountHtml = new WeakMap();
@@ -2439,6 +2455,11 @@ function describeRelayedWorld(world, t) {
     // How many bzo reads of how many are set; the names open under it, and
     // are in the filter too (`v)`).
     [t('Variables'), describeVariableCount(world.variables, t)],
+    // As the server's groups name them, in its own words: what anybody may
+    // do, what a registered player may do besides, and what it runs.
+    [t('Everyone'), escapeHtml((nameList(world.everyone) || []).join(', '))],
+    [t('Verified'), escapeHtml((nameList(world.verified) || []).join(', '))],
+    [t('Plugins'), escapeHtml((nameList(world.plugins) || []).join(', '))],
     [t('sent/inflated'), escapeHtml(joinSizes(world.sent, world.inflated))],
     ['bzw/json/br', escapeHtml(joinSizes(world.bzw, world.json, world.brotli))],
   ];
@@ -3349,6 +3370,9 @@ function renderFilterHelp(listId, t) {
       ['ow owner', escapeHtml(t('The bzflag.org account that registered it'))],
       ['ip', escapeHtml(t('The IP address the list server has for it'))],
       ['v var', l10n.html(t('Any one world variable it sets, as {pair}'), { pair: code('name=value') })],
+      ['ev everyone', escapeHtml(t('Any one permission its Everyone group has, such as talk or spawn'))],
+      ['vf verified', escapeHtml(t('Any one permission its Verified group adds, such as poll or vote'))],
+      ['pl plugins', escapeHtml(t('Any one plugin it runs, where it lets players list them'))],
     ])
     + `<p>${l10n.html(t('A capitalised pattern name matches case-sensitively: {lower} ignores case, {upper} does not.'), {
       lower: code('d)league'), upper: code('D)League'),
@@ -3490,6 +3514,9 @@ function renderServerList(listId, filterId, unsorted, t) {
     ow: entry.owner || '',
     ip: entry.ip || '',
     v: Array.isArray(entry.variables) ? entry.variables.map(([name, value]) => `${name}=${value}`) : [],
+    pe: Array.isArray(entry.everyone) ? entry.everyone : [],
+    pv: Array.isArray(entry.verified) ? entry.verified : [],
+    pl: Array.isArray(entry.plugins) ? entry.plugins : [],
     hs: entry.hash || '',
     ve: entry.version || '',
     ob: typeof entry.observers === 'number' ? entry.observers : null,
@@ -3729,6 +3756,9 @@ function renderListTables({
       guestWatch: guestAnswer(world.guestWatch),
       guestChat: guestAnswer(world.guestChat),
       guestSpawn: guestAnswer(world.guestSpawn),
+      everyone: nameList(world.everyone) || [],
+      verified: nameList(world.verified) || [],
+      plugins: nameList(world.plugins) || [],
       desc: s.title,
       version: world.version || '',
       // Always the row's own link, imported or not -- `?viewmap=` already
@@ -5048,6 +5078,10 @@ try {
   if (Number.isFinite(saved?.at) && Array.isArray(saved?.servers)) remoteServerListCache = saved;
 } catch { /* none yet */ }
 let remoteServerListFailedAt = 0;
+// The saved list stands in until the first fetch, which a restart always
+// makes: the world tracker hears of the listed servers only from a fetch
+// (`bzfsWorlds.observe`), and would otherwise wait out the saved copy's age.
+let remoteServerListFetched = false;
 // A list older than this was not refreshed when it should have been: the list
 // server is not answering. Three cache lifetimes: an instance that reads the
 // list from bzo's list server holds that server's copy for a second, and the
@@ -5222,9 +5256,10 @@ function purgeUnreferencedOverviews() {
 
 async function getRemoteServerList() {
   const cached = remoteServerListCache.servers;
-  if (Date.now() - remoteServerListCache.at < REMOTE_SERVER_LIST_TTL_MS) return cached;
+  if (remoteServerListFetched && Date.now() - remoteServerListCache.at < REMOTE_SERVER_LIST_TTL_MS) return cached;
   if (cached.length > 0 && Date.now() - remoteServerListFailedAt < REMOTE_SERVER_LIST_RETRY_MS) return cached;
   let servers;
+  remoteServerListFetched = true;
   try {
     servers = await fetchServerList(DEFAULT_LIST_SERVER, BZFS_PROTOCOL_VERSION);
   } catch (error) {
@@ -6123,16 +6158,15 @@ async function performRemoteMapImport(host, port, timeout, guest = null, callsig
 async function performRemoteMapImportNow(listedServer, safeMapName, timeout, guestQuestions = null,
   callsign = VIEW_CALLSIGN, enter = undefined) {
   const { host, port, dialHost = host, dialPort = port } = listedServer;
-  let stored = bzfsWorlds.storedVariables(host, port);
-  // Nothing held yet: `/settings/` first, so a server that has the page is
-  // never joined for what it tells.
-  if (!stored && enter === undefined) {
+  // `/settings/` first, whenever it is due (`settingsDue`): a server that has
+  // the page brings its variables, permissions and plugins up to date without
+  // a join, and is never joined for what it tells.
+  if (enter === undefined && bzfsWorlds.settingsDue(host, port)) {
     const answer = await fetchServerSettings(dialHost, dialPort, { userAgent: BZO_USER_AGENT }).catch(() => null);
-    if (answer) {
-      bzfsWorlds.noteSettings(host, port, answer);
-      stored = bzfsWorlds.storedVariables(host, port);
-    }
+    if (answer) bzfsWorlds.noteSettings(host, port, answer);
+    else bzfsWorlds.noteSettingsMiss(host, port);
   }
+  const stored = bzfsWorlds.storedVariables(host, port);
   const { worldDatabase, gameSettings, queryGame, variables, worldHash, guest, serverVersion } =
     await fetchWorldFromServer(dialHost, dialPort, timeout || IMPORT_WORLD_TIMEOUT_MS, {
       guest: guestQuestions,

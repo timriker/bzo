@@ -685,8 +685,10 @@ async function enterAndProbe(socket, readFrame, selfId, probe = null,
   // What a guest may do, asked rather than tried: `/groupperms` needs no
   // permission, and its `talk` answers the chat question without a word said.
   // The plugins too where a guest may list them, since a plugin can refuse
-  // what the groups allow. A server that does not answer is probed as before.
-  if (chat && accepted && !gone) {
+  // what the groups allow. Asked on every join, an import's included: a few
+  // private lines on a visit made anyway. A server that does not answer is
+  // probed as before, where the chat question was asked.
+  if (accepted && !gone) {
     const groups = parseGroupPerms(await askServer(ASKED_GROUPS.map((group) => `/groupperms ${group}`)) || []);
     if (groups.EVERYONE) {
       guest.everyone = groups.EVERYONE;
@@ -792,7 +794,11 @@ async function enterAndProbe(socket, readFrame, selfId, probe = null,
   // Leave whether or not anything arrived: a server that is told frees the
   // slot now rather than waiting out a timeout on it.
   try { sendFrame(socket, 'ex'); } catch { /* already gone */ }
-  return { variables: vars.size > 0 ? vars : null, guest: chat || spawn ? guest : null, serverVersion };
+  return {
+    variables: vars.size > 0 ? vars : null,
+    guest: chat || spawn || guest.everyone ? guest : null,
+    serverVersion,
+  };
 }
 
 // The same visit without the world: for a server whose world bzo already holds

@@ -60,13 +60,13 @@ operator configures for servers they run.
   server asked to see or practise on your map, and that bzo server had no
   current copy. It joins only if it has never read your variables, and only
   while nobody is on. It asks no guest questions.
-- **The same visitor checking what a guest may do.** About once a month,
-  on the same join, it asks your server `/groupperms EVERYONE` and
-  `/groupperms VERIFIED`, and `/listplugins` if `EVERYONE` may list
-  plugins. These answer whether an unregistered player may chat. A server
-  that does not answer them gets one private message from the visitor to
-  itself instead, never public chat. Spawning is tried only on an empty
-  server. It leaves at once.
+- **The same visitor asking what a guest may do.** On every join it asks
+  your server `/groupperms EVERYONE` and `/groupperms VERIFIED`, and
+  `/listplugins` if `EVERYONE` may list plugins, each answered to it alone.
+  These answer whether an unregistered player may chat. About once a month
+  it joins for these alone; a server that does not answer them then gets
+  one private message from the visitor to itself instead, never public
+  chat. Spawning is tried only on an empty server. It leaves at once.
 - **`bzo-view-…` observers, and players from a bzo server.** These are
   people watching or playing through bzo, not checks.
 
