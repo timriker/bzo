@@ -2035,12 +2035,11 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
   const physicsDriverRegistry = [];
   // A `phydrv` naming a driver this file never defined.
   const unresolvedPhysicsDriverRefs = new Set();
-  // `radial`/`slide` lines inside a `physics` block -- read as far as
-  // recognizing the keyword so it never falls through as a stray unknown
-  // token, but not applied to motion: `slide` is not built yet
-  // (`docs/bzw-plan.md`, "Physics drivers"), and upstream's own `radial` has
-  // no consumer anywhere in its client either. Counted the same way
-  // `unsupportedCounts` tracks any other partially-read block.
+  // `radial` lines inside a `physics` block -- read as far as recognizing the
+  // keyword so it never falls through as a stray unknown token, but not
+  // applied to motion: upstream's own `radial` has no consumer anywhere in its
+  // client either. Counted the same way `unsupportedCounts` tracks any other
+  // partially-read block.
   const unreadPhysicsDriverKeywords = new Set();
   // `dynamicColor` / `end` (`CustomDynamicColor.cxx`, `DynamicColor.cxx`). A
   // named, time-varying RGBA a `material`'s own `dyncol <name>` line pulls
@@ -2992,7 +2991,9 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       && !currentMaterial && !currentPhysicsDriver && !currentDynamicColor && !currentTextureMatrix
       && !currentWaterLevel
       && token === 'physics') {
-      currentPhysicsDriver = { name: null, linear: null, angular: null, death: null };
+      currentPhysicsDriver = {
+        name: null, linear: null, angular: null, slide: null, death: null,
+      };
       continue;
     }
     if (currentPhysicsDriver) {
@@ -3038,7 +3039,14 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         currentPhysicsDriver.angular = vel !== 0 ? [vel * 2 * Math.PI, px, py] : null;
         continue;
       }
-      if (token === 'radial' || token === 'slide') {
+      if (token === 'slide') {
+        // Seconds to reach full speed (`PhysicsDriver::setSlideTime`); 0 or
+        // less is no slide (`PhysicsDriver::finalize`).
+        const value = streamNumber(line.split(/\s+/)[1]);
+        currentPhysicsDriver.slide = Number.isFinite(value) && value > 0 ? value : null;
+        continue;
+      }
+      if (token === 'radial') {
         unreadPhysicsDriverKeywords.add(token);
         continue;
       }
@@ -6326,8 +6334,12 @@ function buildWorldFile(map, { gameConfig, serverBzdb, puffClouds, defaultMapSiz
     // The drivers that move a tank, by upstream's index, which a move names
     // (`pd`) for a client to predict another tank on (dead-reckoning.mjs).
     physicsDrivers: (map.physicsDrivers || [])
-      .filter((driver) => driver.linear || driver.angular)
-      .map(({ index, linear, angular }) => ({ index, linear, angular })),
+      .filter((driver) => driver.linear || driver.angular || driver.slide)
+      .map(({
+        index, linear, angular, slide,
+      }) => ({
+        index, linear, angular, slide,
+      })),
     // `gameplay` -- how this map drives and shoots, for a Map Viewer preview
     // to lay over its own `gameConfig` (see `applyWorldData` in client.js).
     // Only what the map itself states, so a preview of a map that says

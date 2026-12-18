@@ -204,4 +204,52 @@ for (const flag of ['BU', 'WG']) {
   assert.ok(Math.abs(state.x - x - 30 * dt) < 1e-9, `and kept it in the air, by ${state.x - x}`);
 }
 
+// A `slide` driver (LocalPlayer.cxx:405, doSlideMotion): the stick adds to the
+// velocity the tank already has, reaching full speed over the slide time; let
+// go, the tank coasts on; turned, it keeps going the way it was going. Its own
+// `linear` horizontal push is never applied.
+{
+  const { parseBZWMap } = createRequire(import.meta.url)('../server/bzw-parse.cjs');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-slide-'));
+  const file = path.join(dir, 'ice.bzw');
+  fs.writeFileSync(file, 'physics\n  name ice\n  linear 30 0 0\n  slide 1\nend\n'
+    + 'physics\n  name off\n  slide 0\nend\n'
+    + 'box\n  position 0 0 0\n  size 300 300 4\n  phydrv ice\nend\n');
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.equal(world.physicsDrivers.find((d) => d.name === 'off').slide, null, 'slide 0 is no slide');
+  const ice = world.obstacles.find((obs) => obs.type === 'box');
+  assert.equal(ice.phydrv.slide, 1);
+
+  const colliders = buildCollisionColliders(world.obstacles, 800, true, 0);
+  const driveWorld = { config: CONFIG, colliders, topOf: (obs) => getObstacleBase(obs) + obs.size[2] };
+  const tank = { flag: null, motionFlag: null };
+  const state = createDriveState({ x: 0, y: 0, z: 4, azimuth: Math.PI / 2 });
+  Object.assign(state, { onObstacle: true, onGround: false, inAir: false, lastObstacle: ice });
+  const dt = 0.01;
+  let now = 0;
+  const run = (seconds, input) => {
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      stepDrive(state, { jumpTriggered: false, ...input }, tank, driveWorld, { now, random: () => 0.5 }, dt);
+      now += dt;
+    }
+  };
+  run(0.5, { forward: 1, rotation: 0 });
+  assert.ok(state.onObstacle, 'still on the ice');
+  assert.ok(Math.abs(state.groundVelocityY - 12.5) < 0.6, `half the slide time, half speed: ${state.groundVelocityY}`);
+  assert.ok(Math.abs(state.groundVelocityX) < 1e-6, `no linear push: ${state.groundVelocityX}`);
+  run(1, { forward: 1, rotation: 0 });
+  assert.ok(Math.abs(state.groundVelocityY - 25) < 1e-6, `held at full speed: ${state.groundVelocityY}`);
+  run(1, { forward: 0, rotation: 0 });
+  assert.ok(Math.abs(state.groundVelocityY - 25) < 1e-6, `let go, it coasts: ${state.groundVelocityY}`);
+  run(1, { forward: 0, rotation: 1 });
+  assert.ok(Math.abs(state.groundVelocityY - 25) < 1e-6 && Math.abs(state.azimuth - Math.PI / 2) > 0.5,
+    `turned, it keeps going north: ${state.groundVelocityX},${state.groundVelocityY} heading ${state.azimuth}`);
+  assert.ok(state.groundSlideDirection !== null && Math.abs(state.groundSlideDirection - Math.PI / 2) < 0.01,
+    `the move names the way it travels: ${state.groundSlideDirection}`);
+}
+
 console.log('drive tests passed');

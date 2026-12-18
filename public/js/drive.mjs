@@ -112,6 +112,10 @@ export function createDriveState({ x = 0, y = 0, z = 0, azimuth = 0 } = {}) {
     // along something, where either differs from its heading.
     slideDirection: undefined,
     groundSlideDirection: null,
+    // The horizontal velocity the last step ended with, which a slide driver
+    // builds on.
+    groundVelocityX: 0,
+    groundVelocityY: 0,
     // What the tank did, as a move packet reports it: fractions of the world's
     // tank speed and turn rate.
     forwardSpeed: 0,
@@ -336,7 +340,9 @@ function resolveStep(state, velocityX, velocityY, velocityZ, angularVelocity, dt
   if (driver && driver.linear) {
     const push = driverLinear(driver);
     velocityZ += push.z;
-    if (onSupport) {
+    // A slide driver's own horizontal push and spin are never applied
+    // (LocalPlayer.cxx:405-426): only its vertical one.
+    if (onSupport && !driver.slide) {
       driverVelocityX += push.x;
       driverVelocityY += push.y;
     }
@@ -344,7 +350,7 @@ function resolveStep(state, velocityX, velocityY, velocityZ, angularVelocity, dt
   // `angular` (LocalPlayer.cxx:416-425): the surface turns the tank with it
   // and carries it round the driver's centre, at the velocity a point that far
   // out on a turntable has.
-  if (driver && driver.angular && onSupport) {
+  if (driver && driver.angular && onSupport && !driver.slide) {
     const [av, cx, cy] = driver.angular;
     driverSpin = av;
     driverVelocityX -= av * (state.y - cy);
@@ -441,6 +447,8 @@ export function holdDrive(state) {
   state.verticalVelocity = 0;
   state.airVelocityX = 0;
   state.airVelocityY = 0;
+  state.groundVelocityX = 0;
+  state.groundVelocityY = 0;
   return noDriveEvents();
 }
 
@@ -552,6 +560,11 @@ export function stepDrive(state, intended, tank, world, clock, dt) {
   // over the timestep itself, because the timestep is what it searches.
   const coasting = state.inAir && state.jumpDirection !== null && !airControl;
   const sliding = state.inAir && airControl && config.WINGS_SLIDE_TIME > 0;
+  // A `slide` driver under the tank (LocalPlayer.cxx:405): the stick adds to
+  // the velocity the tank already has, as Wings' slide does, over the
+  // driver's own slide time. A driver only reaches a tank resting on it.
+  const slideDriver = (state.onGround || state.onObstacle) ? standingDriver(state) : null;
+  const slideTime = slideDriver?.slide || 0;
   let velocityX;
   let velocityY;
   if (coasting) {
@@ -585,6 +598,15 @@ export function stepDrive(state, intended, tank, world, clock, dt) {
         velocityX = state.lastVelocityX + (deltaX * ratio);
         velocityY = state.lastVelocityY + (deltaY * ratio);
       }
+    }
+    if (slideTime > 0) {
+      // From the velocity the tank actually had last frame, along the heading
+      // half way through this frame's turn.
+      const slid = getWingsSlideVelocity(state.groundVelocityX || 0, state.groundVelocityY || 0,
+        state.azimuth + (0.5 * dt * rotationInput * tankAngVelNow),
+        forwardInput * tankSpeedNow, tankSpeedNow, slideTime, dt);
+      velocityX = slid.x;
+      velocityY = slid.y;
     }
   }
 
@@ -766,10 +788,16 @@ export function stepDrive(state, intended, tank, world, clock, dt) {
   const trajectoryDeltaX = Number.isFinite(result.trajectoryDeltaX) ? result.trajectoryDeltaX - drivenX : actualDeltaX;
   const trajectoryDeltaY = Number.isFinite(result.trajectoryDeltaY) ? result.trajectoryDeltaY - drivenY : actualDeltaY;
 
+  // The velocity the tank ended the step with, which a slide driver builds on
+  // next frame (upstream's `getVelocity()`).
+  state.groundVelocityX = events.teleported ? 0 : step.velocityX;
+  state.groundVelocityY = events.teleported ? 0 : step.velocityY;
+
   // Where the step slid the tank off its own heading -- off its jump's, in the
-  // air -- the direction it actually went, for the packet.
+  // air -- the direction it actually went, for the packet. On a slide driver
+  // the tank travels its own way, not its heading's.
   let slideDirection = null;
-  if (result.altered && !events.teleported) {
+  if ((result.altered || slideTime > 0) && !events.teleported) {
     const distance = Math.hypot(trajectoryDeltaX, trajectoryDeltaY);
     if (distance > 0.001) {
       const actual = Math.atan2(trajectoryDeltaY, trajectoryDeltaX);
@@ -850,7 +878,7 @@ export function standingDriverIndex(state) {
 export function standingDriver(state) {
   if (!(state.onGround || state.onObstacle) || !state.lastObstacle) return null;
   const driver = resolvePhysicsDriverAt(state.lastObstacle, state.x, state.y, state.z);
-  return Number.isInteger(driver?.index) && (driver.linear || driver.angular) ? driver : null;
+  return Number.isInteger(driver?.index) && (driver.linear || driver.angular || driver.slide) ? driver : null;
 }
 
 // `_positionTolerance`'s default: how far, on any axis, a tank may stray from

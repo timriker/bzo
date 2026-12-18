@@ -1793,8 +1793,7 @@ plain box or pyramid member regardless of whether that member set its own.
   `matref` (see **Materials**).
 - `linear <x> <y> <z>` -- a velocity added to a tank resting on a surface
   naming this driver: the vertical component always, the horizontal only
-  while the tank is on the ground -- upstream's own split between a plain
-  push and its `slide` variant, below. A jump pad, a conveyor belt and an
+  while the tank is on the ground. A jump pad, a conveyor belt and an
   elevator are all this, in different directions. "Resting on" means
   actually solid -- upstream only ever assigns a driver from a surface a
   tank was expelled by (`LocalPlayer.cxx:617-624`, `:771-780`), so a
@@ -1810,10 +1809,15 @@ plain box or pyramid member regardless of whether that member set its own.
   with it and is carried round the point `x y` at the speed a point that far
   out has (`LocalPlayer.cxx:416-425`). Like the horizontal `linear`, only
   while the tank is on the surface.
+- `slide <seconds>` -- ice: a tank resting on it keeps the velocity it has,
+  and the stick only adds to it, reaching full speed over this many seconds
+  (`LocalPlayer::doSlideMotion`, the same motion `_wingsSlideTime` gives
+  Wings in the air). Let go and it coasts on; turn and it keeps going the
+  way it was going. 0 or less is no slide. A slide driver's own horizontal
+  `linear` and its `angular` are never applied, only its vertical `linear`
+  (`LocalPlayer.cxx:405-426`).
 
-Not yet read: `slide` (removes friction instead of pushing, so a tank drifts
-toward its own desired heading rather than snapping to it) -- see
-`docs/bzw-plan.md`, "Physics drivers". `radial` is parsed by upstream itself
+`radial` is parsed by upstream itself
 and never applied by any of its own renderers either -- no client code anywhere reads
 `PhysicsDriver::getRadialVel`/`getRadialPos` -- so bzo treats it the same
 way, permanently rather than provisionally.

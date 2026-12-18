@@ -20,7 +20,8 @@ import { getGroundLimit, hasAirControl } from './flags.mjs';
 // `state` is the move: x, y, z, azimuth, forwardSpeed, rotationSpeed,
 // verticalVelocity, jumpAzimuth (set in the air), slideAzimuth, airVelocityX,
 // airVelocityY, flagType and paused. `driver` is the physics driver the move
-// named, with `linear` [x, y, z] and `angular` [radians a second, x, y].
+// named, with `linear` [x, y, z], `angular` [radians a second, x, y] and
+// `slide` (seconds to full speed, or null).
 export function deadReckon(state, dt, config, driver = null) {
   const { x, y, z, azimuth } = state;
   // A paused tank does not move, whatever it was doing when the pause landed.
@@ -45,6 +46,18 @@ export function deadReckon(state, dt, config, driver = null) {
       y: y + dy,
       // Never below this tank's own ground, Burrow's included (Player.cxx:1333).
       z: Math.max(getGroundLimit(state.flagType ?? null), z + (vv * dt) + (0.5 * gravity * dt * dt)),
+      azimuth: azimuth + (rs * rotSpeed * dt),
+    };
+  }
+
+  // A slide driver (Player.cxx:1188): the tank coasts in a straight line on
+  // its own velocity, whatever its turn, and the driver adds no push or spin.
+  if (driver?.slide) {
+    const moveAzimuth = state.slideAzimuth !== undefined ? state.slideAzimuth : azimuth;
+    return {
+      x: x + (Math.cos(moveAzimuth) * fs * speed * dt),
+      y: y + (Math.sin(moveAzimuth) * fs * speed * dt),
+      z,
       azimuth: azimuth + (rs * rotSpeed * dt),
     };
   }
@@ -90,8 +103,10 @@ export function deadReckon(state, dt, config, driver = null) {
 
 // A velocity and turn rate as upstream's update carries them, the driver's
 // push and spin in them, taken down to the tank's own: `calcRelativeMotion`
-// (Player.cxx:341). `x`, `y` is where the tank is.
+// (Player.cxx:341). `x`, `y` is where the tank is. A slide driver adds no
+// push or spin (LocalPlayer.cxx:405), so there is nothing to take out.
 export function relativeMotion(vx, vy, angVel, x, y, driver) {
+  if (driver?.slide) return { vx, vy, angVel };
   let rx = vx;
   let ry = vy;
   let rAngVel = angVel;
@@ -111,6 +126,7 @@ export function relativeMotion(vx, vy, angVel, x, y, driver) {
 // `relativeMotion` run backwards: the tank's own motion with the driver's put
 // back in, as upstream's update carries it.
 export function absoluteMotion(vx, vy, angVel, x, y, driver) {
+  if (driver?.slide) return { vx, vy, angVel };
   let ax = vx;
   let ay = vy;
   let aAngVel = angVel;

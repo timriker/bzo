@@ -189,4 +189,17 @@ const near = (a, b, tolerance, what) => {
   assert.equal(back.pd, 2);
 }
 
+// A slide driver (Player.cxx:1188): a straight line along the way the tank is
+// going, however it turns, and none of the driver's push or spin.
+{
+  const ice = { index: 0, linear: [30, 0, 0], angular: [1, 0, 0], slide: 1 };
+  const move = {
+    x: 10, y: 0, z: 4, azimuth: 0, forwardSpeed: 1, rotationSpeed: 1,
+    verticalVelocity: 0, jumpAzimuth: null, slideAzimuth: Math.PI / 2,
+  };
+  const at = deadReckon(move, 1, CONFIG, ice);
+  assert.ok(Math.abs(at.x - 10) < 1e-9 && Math.abs(at.y - CONFIG.TANK_SPEED) < 1e-9, `straight north: ${at.x},${at.y}`);
+  assert.ok(Math.abs(at.azimuth - CONFIG.TANK_ROTATION_SPEED) < 1e-9, `still turning: ${at.azimuth}`);
+}
+
 console.log('dead reckoning tests passed');

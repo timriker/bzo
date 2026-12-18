@@ -1722,12 +1722,10 @@ group flag_panel
   tint 1.0 0.3 0.2 1
 end
 
-# `phydrv` -- only the two keywords bzo actually reads, matched against
-# real map usage rather than upstream's own full set (see "Physics drivers"
-# in docs/bzw-plan.md): `linear`, a velocity added to a tank resting on the
-# surface naming it, and `death`, which kills a tank outright instead.
-# `angular`, `radial` and `slide` are not read -- no real map sampled uses
-# any of the three -- so there is nothing to demonstrate for them here.
+# `phydrv` -- see "Physics drivers" in docs/bzw.md. `linear`, a velocity
+# added to a tank resting on the surface naming it; `death`, which kills a
+# tank outright instead; and `slide`, ice, further down. `radial` is never
+# applied, upstream included, so there is nothing to show for it.
 #
 # The two pads deliberately demonstrate two different rules, because
 # upstream's own driver checks are two different mechanisms, not one:
@@ -1864,6 +1862,30 @@ box
   size 3 3 0.1
   phydrv test_bounce
   matref bounce_look
+end
+
+# `slide` -- an ice rink. On it the stick only adds to the velocity the tank
+# already has, reaching full speed over the slide time: let go and it coasts,
+# turn and it keeps going the way it was going. 1.5 seconds sits in the
+# middle of what real maps use (0.05 to 5). Raised 0.1 like the other pads,
+# so a tank rests on it rather than driving through it as ground.
+physics
+  name test_ice
+  slide 1.5
+end
+
+material
+  name ice_look
+  diffuse 0.7 0.9 1 1
+  addtexture mesh
+end
+
+box
+  name PD_Ice
+  position -104 -42 0
+  size 12 12 0.1
+  phydrv test_ice
+  matref ice_look
 end
 
 # `dyncol`/`texmat` -- a material's own tint or UV animated from a named
