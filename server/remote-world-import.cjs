@@ -508,6 +508,62 @@ function guestReply(text) {
   return GUEST_REPLIES.find((reply) => text.startsWith(reply.prefix)) || null;
 }
 
+// What a guest may ask without permission (`GroupPermsCommand`,
+// commands.cxx:2505): `/groupperms <group>` names the group, then `  Allows`
+// and `  Denys` each over its permissions, five spaces in. Only `EVERYONE` and
+// `VERIFIED` are asked; other groups are for their members.
+const ASKED_GROUPS = Object.freeze(['EVERYONE', 'VERIFIED']);
+
+// The groups' allow and deny lists out of the server lines, by group. A group
+// the server did not describe -- "Group X does not exist.", or a server that
+// does not know the command -- is left out.
+function parseGroupPerms(lines) {
+  const groups = {};
+  let current = null;
+  let list = null;
+  for (const raw of lines) {
+    const line = raw.replace(ANSI_COLOUR, '');
+    const header = /^([A-Za-z0-9_.-]+):\s*$/.exec(line);
+    if (header) {
+      current = ASKED_GROUPS.includes(header[1]) ? { allow: [], deny: [] } : null;
+      if (current) groups[header[1]] = current;
+      list = null;
+    } else if (current && /^ {2}Allows\s*$/.test(line)) {
+      list = current.allow;
+    } else if (current && /^ {2}Denys\s*$/.test(line)) {
+      list = current.deny;
+    } else if (current && list && /^ {5}\S+\s*$/.test(line)) {
+      list.push(line.trim().slice(0, 40));
+    } else {
+      current = null;
+      list = null;
+    }
+  }
+  return groups;
+}
+
+// `/listplugins` (bzfsPlugins.cxx:507): "Plug-ins loaded:" and a numbered line
+// each, or "No Plug-ins loaded.". Null for a refusal or no answer.
+function parsePluginList(lines) {
+  const at = lines.findIndex((line) => /^Plug-ins loaded:|^No Plug-ins loaded\./.test(line));
+  if (at < 0) return null;
+  const plugins = [];
+  for (const line of lines.slice(at + 1)) {
+    const match = /^\d+ (\S+)/.exec(line);
+    if (!match) break;
+    plugins.push(match[1].slice(0, 60));
+  }
+  return plugins.slice(0, 50);
+}
+
+// Whether a group's lists allow a permission. Upstream's names are camelCase,
+// a plugin's own lower case; either is matched without case.
+function groupAllows(group, perm) {
+  const want = perm.toLowerCase();
+  const has = (names) => (names || []).some((name) => name.toLowerCase() === want);
+  return Boolean(group) && has(group.allow) && !has(group.deny);
+}
+
 async function enterAndProbe(socket, readFrame, selfId, probe = null,
   { callsign = IMPORT_CALLSIGN, motto = IMPORT_MOTTO } = {}) {
   const spawn = probe?.spawn === true;
@@ -592,7 +648,60 @@ async function enterAndProbe(socket, readFrame, selfId, probe = null,
     guest.watch = 'unknown';
     guest.watchDetail = gone ? `rejected, code ${rejectCode}` : 'no answer';
   }
+  // Commands to the server, each answered privately, with `/serverquery`
+  // behind them: bzfs answers in order, so its "BZFS Version:" line closes the
+  // answers, and says the build too. The lines before it, or null for no
+  // answer in time.
+  let serverVersion = null;
+  const askServer = async (commands) => {
+    for (const command of [...commands, '/serverquery']) {
+      const text = Buffer.alloc(1 + MESSAGE_LEN);
+      text.writeUInt8(SERVER_PLAYER_ID, 0);
+      text.write(command, 1, MESSAGE_LEN - 1, 'ascii');
+      sendFrame(socket, 'mg', text);
+    }
+    const lines = [];
+    const until = Date.now() + GUEST_REPLY_TIMEOUT_MS;
+    for (;;) {
+      const { code, payload } = await read(until);
+      if (!code) return null;
+      if (code === 'sk' || code === 'rj') {
+        gone = true;
+        return null;
+      }
+      if (code !== 'mg') continue;
+      const line = serverLine(payload);
+      if (line === null) continue;
+      const version = /^BZFS Version: (.+)$/.exec(line);
+      if (version) {
+        serverVersion = version[1].replace(/[^\x20-\x7e]/g, '').trim().slice(0, 80) || null;
+        return lines;
+      }
+      lines.push(line);
+    }
+  };
+
+  // What a guest may do, asked rather than tried: `/groupperms` needs no
+  // permission, and its `talk` answers the chat question without a word said.
+  // The plugins too where a guest may list them, since a plugin can refuse
+  // what the groups allow. A server that does not answer is probed as before.
   if (chat && accepted && !gone) {
+    const groups = parseGroupPerms(await askServer(ASKED_GROUPS.map((group) => `/groupperms ${group}`)) || []);
+    if (groups.EVERYONE) {
+      guest.everyone = groups.EVERYONE;
+      if (groups.VERIFIED) guest.verified = groups.VERIFIED;
+      if (!gone && (groupAllows(groups.EVERYONE, 'listPlugins') || groupAllows(groups.EVERYONE, 'plugins'))) {
+        const plugins = parsePluginList(await askServer(['/listplugins']) || []);
+        if (plugins) guest.plugins = plugins;
+      }
+      const talk = groupAllows(groups.EVERYONE, 'talk');
+      guest.chat = talk ? 'yes' : 'no';
+      guest.chatDetail = !talk ? 'chat is off for guests'
+        : groupAllows(groups.EVERYONE, 'privateMessage') ? '' : 'private messages are off';
+    }
+  }
+
+  if (chat && accepted && !gone && !guest.everyone) {
     const message = Buffer.alloc(1 + MESSAGE_LEN);
     message.writeUInt8(selfId, 0);
     message.write(GUEST_CHAT_TEXT, 1, MESSAGE_LEN - 1, 'ascii');
@@ -659,9 +768,9 @@ async function enterAndProbe(socket, readFrame, selfId, probe = null,
 
   // `/serverquery` (commands.cxx:817), which any player may send: the one
   // place bzfs says its build, "BZFS Version: <getAppVersion()>". Answered
-  // privately, so nobody else's chat shows it.
-  let serverVersion = null;
-  if (accepted && !gone) {
+  // privately, so nobody else's chat shows it. Already said where the groups
+  // were asked.
+  if (accepted && !gone && !serverVersion) {
     const query = Buffer.alloc(1 + MESSAGE_LEN);
     query.writeUInt8(SERVER_PLAYER_ID, 0);
     query.write('/serverquery', 1, MESSAGE_LEN - 1, 'ascii');

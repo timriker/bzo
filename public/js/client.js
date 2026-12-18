@@ -19396,5 +19396,12 @@ useRadarClient({ DEFAULT_MAP_SIZE, flags, getEffectiveTankColor, getFlagRadarSty
   get tanks() { return tanks; },
 });
 
-// Start the game
-init();
+// Start the game -- in a browser that can draw it. One with no WebGL at all
+// (a crawler rendering the page, mostly) is sent to the server list instead,
+// before it opens a connection or asks for a world.
+function canDrawWebGL() {
+  const probe = document.createElement('canvas');
+  return Boolean(probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'));
+}
+if (canDrawWebGL()) init();
+else window.location.replace('/list');

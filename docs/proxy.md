@@ -562,10 +562,16 @@ for a world's variables, and /list shows the answer as **Guests Watch** or
   a full server or a ban says nothing either way; any other, such as a
   plugin's `bz_eAllowPlayer`, is **No Guests**. Registered Only still lets
   guests watch: bzfs checks the spawn permission only when a tank spawns.
-- **Chat**: one private message to itself, which bzfs returns to the sender
-  alone. bzfs checks `TALK` and then `PRIVATEMESSAGE` and names the one it
-  refused. Never a public line: chat relay plugins carry public chat to IRC
-  or Discord even from an empty game.
+- **Permissions**: asked, not tried. `/groupperms EVERYONE` and
+  `/groupperms VERIFIED`, which bzfs answers anybody (commands.cxx:2505),
+  and `/listplugins` where `EVERYONE` may list plugins. Each group's allows
+  and denys, and the plugins, are kept on the record (`everyone`,
+  `verified`, `plugins`). Other groups are never asked.
+- **Chat**: from `EVERYONE`'s `talk`, and `privateMessage` for the detail.
+  Only a server that does not answer `/groupperms` gets the old test: one
+  private message to itself, which bzfs returns to the sender alone. Never a
+  public line: chat relay plugins carry public chat to IRC or Discord even
+  from an empty game.
 - **Spawn**: only on a server with no players or observers on it, joining as
   a player instead and sending one `MsgAlive`; the tank spawns or bzfs refuses
   (`playerAlive`, bzfs.cxx:3211), and the visit ends at once.

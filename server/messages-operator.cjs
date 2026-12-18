@@ -487,6 +487,12 @@ function handleImportMapForView(player, ws, message) {
   const reply = (success, extra = {}) => {
     ws.send(JSON.stringify({ type: 'importMapForViewResult', file, success, ...extra }));
   };
+  // A world is not for an index (`isCrawlerUserAgent`).
+  if (player.crawler) {
+    log(`[VIEW] ${file} refused: a crawler, ${player.clientIP || player.claimedIP || 'unknown'}`);
+    reply(false, { reason: 'View map is for players, not crawlers' });
+    return;
+  }
   const target = parseImportMapFileName(file);
   if (!target) {
     // One of this server's own maps: the same request and the same

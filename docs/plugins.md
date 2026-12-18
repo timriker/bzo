@@ -79,9 +79,10 @@ a module runs it. `example-server.json` turns `compassletters` on, for
 BZFlag players.
 
 `/listplugins`, `/loadplugin <name>[,<options as JSON>]` and
-`/unloadplugin <name|number>` are upstream's, admins only, and last until a
-restart. A client is told again what a plugin changes for it: its commands,
-its translations, its BZDB defaults.
+`/unloadplugin <name|number>` are upstream's. Anyone may list the plugins;
+loading and unloading are for admins only, and last until a restart. A
+client is told again what a plugin changes for it: its commands, its
+translations, its BZDB defaults.
 
 ## The Plugins panel
 

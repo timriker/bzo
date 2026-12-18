@@ -299,6 +299,10 @@ function robotsTxt(base) {
     'Disallow: /vendor/',
     'Disallow: /bzflag/',
     'Disallow: /view',
+    // A game, not a page: each loads a world. Spelled out as well as caught by
+    // `/*?`, for a crawler that matches plain prefixes and not wildcards.
+    'Disallow: /?practice',
+    'Disallow: /?viewmap',
     'Disallow: /*?',
     '',
     `Sitemap: ${base}/sitemap.xml`,

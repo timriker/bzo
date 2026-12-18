@@ -141,6 +141,15 @@ function mergeGuest(previous, fresh, now) {
     }
     next[`${field}At`] = now;
   }
+  // What `/groupperms` said of `EVERYONE` and `VERIFIED`, and `/listplugins`
+  // where a guest may ask: each the latest answer, dated. A join that got none
+  // keeps the last.
+  if (fresh?.everyone) {
+    next.everyone = fresh.everyone;
+    next.verified = fresh.verified || null;
+    next.plugins = fresh.plugins || null;
+    next.permissionsAt = now;
+  }
   // Banned or not is the latest join's answer, whichever way it went, dated so
   // a ban is asked about again only once a month.
   if (typeof fresh?.banned === 'boolean') {

@@ -123,8 +123,20 @@ export function findFlagSpawnPosition(flag, {
     const z = !flagsOnBuildings ? 0
       : climbZ && !clearance(spot.x, spot.y, spot.z) ? climbZ(spot.x, spot.y, spot.z)
         : landingZ(spot.x, spot.y, spot.z);
-    if (z === null) continue;
-    if (clearance(spot.x, spot.y, z)) return { x: spot.x, y: spot.y, z };
+    if (z !== null && clearance(spot.x, spot.y, z)) return { x: spot.x, y: spot.y, z };
+    // A point zone names the one spot its flags go, so another try is the
+    // same spot again. Where it has no room, the flag goes there anyway,
+    // settled onto what is under the point, rather than failing ten thousand
+    // times on the way to the same place.
+    if (zone && isPointZone(zone)) {
+      return { x: spot.x, y: spot.y, z: landingZ(spot.x, spot.y, spot.z) ?? spot.z };
+    }
   }
   return null;
+}
+
+// A zone no more than a unit across: every point in it is, for a flag, the
+// same point.
+function isPointZone(zone) {
+  return (zone.halfWidth || 0) <= 0.5 && (zone.halfDepth || 0) <= 0.5;
 }

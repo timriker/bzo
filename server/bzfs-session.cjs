@@ -485,9 +485,12 @@ const CHAT_TEXT_MAX = MESSAGE_LEN - 1;
 // that fits so no word is cut in two -- unless one word is longer than a whole
 // message, which has nowhere else to break. `max` is how much of a message the
 // pieces may use, so a caller adding a prefix to each passes what is left.
+// A line's indent is kept, as bzfs sends it: `/groupperms` lays its answer
+// out by it. A line of nothing but spaces is not sent.
 function splitBzfsChat(text, max = CHAT_TEXT_MAX) {
   const pieces = [];
-  let rest = String(text).trim();
+  let rest = String(text).trimEnd();
+  if (!rest.trim()) return pieces;
   while (rest.length > max) {
     const space = rest.lastIndexOf(' ', max);
     const cut = space > 0 ? space : max;

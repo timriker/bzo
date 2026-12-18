@@ -36,17 +36,44 @@ Counts are built: the readout pane shows per-team counts and maxima, the score
 and time limits and the shake conditions, for a bzfs row off its ping packet
 and for a bzo row off its report. None of it joins anything.
 
-Player *names and scores* are not. They need a join, which every operator sees
-as a `bzo-*` observer arriving and leaving, and `/playerlist` is permission-
-gated so a watcher cannot ask for them either. Presence has to come from the
-connection itself. These two want separating in any build: one is polite, the
-other is visible.
+Player *names and scores* are not built, and need no join. bzfs answers
+`MsgQueryPlayers` (`qp`) on a connection that has not entered
+(`sendQueryPlayers`, `bzfs.cxx:3147`), as bzstats uses it:
+
+- **`MsgTeamUpdate`**: each team's size, wins and losses -- the team score.
+- **`MsgAddPlayer`** per player playing or observing: type (robot is
+  `ComputerPlayer`), team, callsign, motto, wins, losses, team kills.
+
+The tracker already sends `qp` before every join, and keeps only a count of
+humans (`countHumans`, `server/remote-world-import.cjs`).
+
+Not in `qp`: autopilot (`MsgAutoPilot` is sent at join, not in reply to
+`qp`), registered or not, and a BZID. For a bzfs row those need a join or
+the `/settings/` plugin ([server-info-plan.md](server-info-plan.md)).
+
+### Rosters on `/list`
+
+- **bzfs rows**: `qp` on its own connection, for servers whose list entry
+  counts anyone, every few minutes; an empty server is never asked. Robots
+  are marked from `type`.
+- **bzo rows**: the instance's report carries its roster, as it already
+  carries counts, with autopilot (the `A` column) and robots (`B`). Reports
+  already fire on join and part.
+- **The pane** lists each player: callsign, team, score (wins, losses, team
+  kills), and robot or autopilot where known. The row keeps the team score
+  beside the counts.
+- **Where is a player**: a callsign search across every row, as a term in
+  the filter language, and from a player's name to the servers it is on.
 
 **Cross-server presence is a new kind of data**, and the plan should say so
 before collecting it. "Who is online and where" means the list server
 continuously knows where each player is. Upstream's list server does not do
-this; bzstats builds it by scraping. If bzo wants it, it wants an opt-out and
-a sentence explaining itself, not a cache that happened to grow.
+this; bzstats builds it by scraping `qp`. Callsigns and scores are what any
+client sees, so showing who is on now exposes nothing new. Keeping it is
+what is new: the roster is current only, never a trail, until "JSON or a
+database" below is decided. A bzfs server is not asked if it is in
+`excludeServers` or excludes bzo; server-check.md names `qp` among the
+visits.
 
 ## JSON or a database
 
@@ -175,9 +202,11 @@ groups, keys and links here are all keyed by BZID.
 
 ## Order of work
 
-1. **Presence and history**, behind the database decision, which availability-
+1. **Rosters**, current only: `qp` for bzfs rows, the report for bzo rows,
+   the pane and a callsign search.
+2. **Presence and history**, behind the database decision, which availability-
    over-a-window is the test for.
-2. **A BZFlag list server**, above, once the GETTOKEN question is decided.
+3. **A BZFlag list server**, above, once the GETTOKEN question is decided.
 
 Watch is built (above), ahead of this order rather than in it: it was wanted
 for testing, and it turned out to need no new policy -- only the map

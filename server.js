@@ -1079,6 +1079,15 @@ function logPracticeRefused(req, file, error) {
   log(`[PRACTICE] ${file} refused (${error.message}) ${requestAddress(req)}${referer ? ` from ${referer}` : ''}`);
 }
 
+// Every practice world asked for: who, signed in or not, with what, and from
+// which page. Practice is open to anyone, so this is how its callers are seen.
+function logPracticeRequest(req, file) {
+  const referer = req.get('referer');
+  const callsign = sessionFromRequest(req)?.callsign;
+  log(`[PRACTICE] ${file} ${requestAddress(req)} ${callsign ? `"${callsign}"` : 'guest'}`
+    + ` ${shortUserAgent(req.get('user-agent') || '')}${referer ? ` from ${referer}` : ''}`);
+}
+
 // A `?practice&map=` link to a bzfs server's map this server cannot open
 // (`holdImportedWorld`): a page that says why, with a link to the game here,
 // rather than a game on some other world.
@@ -1868,6 +1877,12 @@ app.get('/api/world/file/:file', async (req, res) => {
 // bzfs server's plugins do not come with it.
 app.get('/api/practice/:file', async (req, res) => {
   const { file } = req.params;
+  if (isCrawlerUserAgent(req.get('user-agent'))) {
+    logPracticeRefused(req, file, new Error('a crawler'));
+    res.status(403).json({ error: 'practice is for players, not crawlers' });
+    return;
+  }
+  logPracticeRequest(req, file);
   noteMapUse(file, 'practice', mapStatsWho(requestAddress(req), req.get('user-agent')));
   if (parseImportMapFileName(file)) {
     try {
@@ -4248,9 +4263,11 @@ ${navBlock}
 ${tables.bzoTable}
 
 <h1 id="bzflag">${escapeHtml(t('Public BZFlag servers - {count}', { count: tables.bzfsHeading }))}<span id="serverList-count"></span></h1>
-<p class="muted">${l10n.html(t('From the public list server (my.bzflag.org), cached {seconds}s ago -- {refresh}.'), {
-    seconds: cacheAgeSeconds, refresh: link('/list', t('refresh')),
+<p class="muted">${l10n.html(t('From the public list server (my.bzflag.org), cached {age} -- {refresh}.'), {
+    age: escapeHtml(listAge(cacheAgeSeconds, locale)), refresh: link('/list', t('refresh')),
   })}
+${cacheAgeSeconds > LIST_SERVER_QUIET_SECONDS
+    ? `<strong>${escapeHtml(t('my.bzflag.org is not answering; this is the last list it gave.'))}</strong>` : ''}
 ${escapeHtml(t('Pick a row to read it; its link views that map, and does not enter that game.'))}</p>
 ${flash}
 ${tables.bzfsTable}
@@ -5010,7 +5027,40 @@ if (RUNTIME_PLUGINS_DIR !== BUNDLED_PLUGINS_DIR) {
 // changes slowly enough that a few minutes stale is fine, and it keeps a
 // public page from putting one request to my.bzflag.org per visitor.
 const REMOTE_SERVER_LIST_TTL_MS = 5 * 60 * 1000;
+// While the list server does not answer, the last list it gave stands, for as
+// long as it takes, and is asked again only this often: every caller would
+// otherwise wait out its own timeout on a server already known to be down.
+const REMOTE_SERVER_LIST_RETRY_MS = 60 * 1000;
+// The last list it gave, kept on disk so a restart during an outage starts
+// from it rather than from nothing.
+const REMOTE_SERVER_LIST_PATH = path.join(CACHE_DIR, 'bzflag-list.json');
 let remoteServerListCache = { at: 0, servers: [] };
+try {
+  const saved = JSON.parse(fs.readFileSync(REMOTE_SERVER_LIST_PATH, 'utf8'));
+  if (Number.isFinite(saved?.at) && Array.isArray(saved?.servers)) remoteServerListCache = saved;
+} catch { /* none yet */ }
+let remoteServerListFailedAt = 0;
+// A list older than this was not refreshed when it should have been: the list
+// server is not answering. Three cache lifetimes: an instance that reads the
+// list from bzo's list server holds that server's copy for a second, and the
+// third is margin.
+const LIST_SERVER_QUIET_SECONDS = 3 * REMOTE_SERVER_LIST_TTL_MS / 1000;
+
+// How old the list is, in the reader's language: "5 minutes ago", "3 hours
+// ago", in its largest whole unit.
+function listAge(seconds, locale) {
+  const age = Math.max(0, Math.round(Number(seconds) || 0));
+  const [value, unit] = age < 60 ? [age, 'second']
+    : age < 3600 ? [Math.floor(age / 60), 'minute']
+      : age < 86400 ? [Math.floor(age / 3600), 'hour']
+        : [Math.floor(age / 86400), 'day'];
+  for (const tag of [String(locale || '').replace(/_/g, '-'), 'en']) {
+    try {
+      return new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }).format(-value, unit);
+    } catch { /* not a tag Intl knows; English instead */ }
+  }
+  return `${value} ${unit}s ago`;
+}
 
 // Keeps each listed BZFlag server's world import fresh enough for its row on
 // `/list` to have a picture, and no fresher (`server/bzfs-worlds.cjs`). The
@@ -5038,6 +5088,14 @@ function missingMapImages(stats) {
 
 // Who a use is counted for: a browser, by its address and user agent, hashed
 // so neither is kept. Null for bzo's own headless probes, which count nothing.
+// A crawler, by what it calls itself: `Googlebot/2.1`, `meta-webindexer/1.1`
+// and the like. Practice and View map load a world, which no index needs, so a
+// crawler that ignores robots.txt is refused them. `bot/` and not `bot`, which
+// would take in phones such as CUBOT.
+function isCrawlerUserAgent(userAgent) {
+  return /bot\/|crawler|spider|slurp|webindexer|externalagent|facebookexternalhit/i.test(userAgent || '');
+}
+
 function mapStatsWho(address, userAgent) {
   if (/HeadlessChrome/.test(userAgent || '')) return null;
   return crypto.createHash('sha256').update(`${address}|${userAgent || ''}`).digest('hex').slice(0, 16);
@@ -5152,12 +5210,24 @@ function purgeUnreferencedOverviews() {
 }
 
 async function getRemoteServerList() {
-  if (Date.now() - remoteServerListCache.at < REMOTE_SERVER_LIST_TTL_MS) {
-    return remoteServerListCache.servers;
+  const cached = remoteServerListCache.servers;
+  if (Date.now() - remoteServerListCache.at < REMOTE_SERVER_LIST_TTL_MS) return cached;
+  if (cached.length > 0 && Date.now() - remoteServerListFailedAt < REMOTE_SERVER_LIST_RETRY_MS) return cached;
+  let servers;
+  try {
+    servers = await fetchServerList(DEFAULT_LIST_SERVER, BZFS_PROTOCOL_VERSION);
+  } catch (error) {
+    if (!remoteServerListFailedAt) logError('[BZFLAG] list server unreachable, keeping the last list:', error.message);
+    remoteServerListFailedAt = Date.now();
+    if (cached.length > 0) return cached;
+    throw error;
   }
-  const servers = await fetchServerList(DEFAULT_LIST_SERVER, BZFS_PROTOCOL_VERSION);
+  if (remoteServerListFailedAt) log('[BZFLAG] list server answers again');
+  remoteServerListFailedAt = 0;
   const pinged = await countServerBots(servers);
   remoteServerListCache = { at: Date.now(), servers };
+  fs.promises.writeFile(REMOTE_SERVER_LIST_PATH, JSON.stringify(remoteServerListCache))
+    .catch((error) => logError(`Could not write ${REMOTE_SERVER_LIST_PATH}:`, error.message));
   // The one place the list is actually refreshed, so the one place worth
   // handing to the world tracker (`server/bzfs-worlds.cjs`): a row that is new
   // or whose listed configuration has changed becomes due for a world check
@@ -7455,14 +7525,13 @@ app.get('/api/list-server/bans.json', (req, res) => {
 app.get('/api/list-server/list', async (req, res) => {
   if (!requireDesignatedListServer(req, res)) return;
   res.set('Cache-Control', 'no-store');
-  let bzfs = [];
+  let bzfs = remoteServerListCache.servers;
   try {
     bzfs = await getRemoteServerList();
   } catch (error) {
     // The bzo half is this server's own registry and always available; the
-    // bzfs half is somebody else's service. A reader that gets one and not
-    // the other falls back to fetching upstream itself, which is what it did
-    // before this endpoint carried the list at all.
+    // bzfs half is somebody else's service, kept from its last answer. With
+    // none ever, a reader falls back to fetching upstream itself.
     logError('/api/list-server/list could not reach the BZFlag list server:', error);
   }
   res.json({
@@ -11209,7 +11278,9 @@ gameSetup(() => {
 // revoke one for a player while they are here. A custom permission is an
 // admin's, and nobody else's until it is granted. HIDEADMIN hides an admin
 // rather than letting them do anything, so it too waits to be granted.
-// TALK is bzo's `/mute`.
+// TALK is bzo's `/mute`. One change from upstream's defaults: LISTPLUGINS is
+// EVERYONE's, so a guest -- a list's check among them -- may see which plugins
+// a game runs.
 const BUILTIN_PERMS = new Set([
   'ACTIONMESSAGE', 'ADMINMESSAGERECEIVE', 'ADMINMESSAGESEND', 'ANTIBAN', 'ANTIKICK', 'ANTIKILL', 'ANTIPOLL',
   'ANTIPOLLBAN', 'ANTIPOLLKICK', 'ANTIPOLLKILL', 'BAN', 'BANLIST', 'CLIENTQUERY', 'COUNTDOWN', 'DATE', 'ENDGAME',
@@ -11222,9 +11293,9 @@ const BUILTIN_PERMS = new Set([
 ]);
 const EVERYONE_PERMS = new Set([
   'ACTIONMESSAGE', 'ADMINMESSAGESEND', 'CLIENTQUERY', 'DATE', 'FLAGHISTORY', 'IDLESTATS', 'LAGSTATS',
-  'PRIVATEMESSAGE', 'SHOWMOTTO', 'SPAWN', 'TALK',
+  'LISTPLUGINS', 'PRIVATEMESSAGE', 'SHOWMOTTO', 'SPAWN', 'TALK',
 ]);
-const VERIFIED_PERMS = new Set(['LISTPLUGINS', 'POLL', 'REPORT', 'VOTE', 'POLLBAN', 'POLLKICK', 'POLLFLAGRESET']);
+const VERIFIED_PERMS = new Set(['POLL', 'REPORT', 'VOTE', 'POLLBAN', 'POLLKICK', 'POLLFLAGRESET']);
 
 function hasPerm(player, perm) {
   const name = String(perm || '').toUpperCase();
@@ -11247,6 +11318,102 @@ function groupsHavePerm(groups, perm) {
   if (groupsGrantAdmin(groups, ADMIN_GROUPS)) return name !== 'HIDEADMIN';
   return EVERYONE_PERMS.has(name) || VERIFIED_PERMS.has(name);
 }
+
+// Upstream's names for the permissions (`nameFromPerm`, Permissions.cxx), in
+// the order its `/groupperms` and `/showperms` list them.
+const PERM_NAMES = Object.freeze([
+  'actionMessage', 'adminMessageReceive', 'adminMessageSend', 'antiban', 'antikick', 'antikill', 'antipoll',
+  'antipollban', 'antipollkick', 'antipollkill', 'ban', 'banlist', 'clientQuery', 'countdown', 'date', 'endGame',
+  'flagHistory', 'flagMaster', 'flagMod', 'hideAdmin', 'idleStats', 'info', 'kick', 'kill', 'lagStats', 'lagwarn',
+  'jitterwarn', 'listPerms', 'listPlugins', 'masterban', 'modCount', 'mute', 'packetlosswarn', 'playerList',
+  'plugins', 'poll', 'pollBan', 'pollKick', 'pollKill', 'pollSet', 'pollFlagReset', 'privateMessage', 'record',
+  'rejoin', 'removePerms', 'replay', 'report', 'say', 'sendHelp', 'setAll', 'setPerms', 'setVar', 'showAdmin',
+  'showMotto', 'showOthers', 'shortBan', 'shutdownServer', 'spawn', 'superKill', 'talk', 'unban', 'unmute',
+  'veto', 'viewReports', 'vote',
+]);
+
+// The groups a guest may ask about, as upstream's `/grouplist` and
+// `/groupperms` answer anybody. bzo's admin groups are not among them: which
+// bzflag.org groups run a server is for their members to know.
+const PUBLIC_GROUPS = Object.freeze({ EVERYONE: EVERYONE_PERMS, VERIFIED: VERIFIED_PERMS });
+
+defineCommand('/grouplist', COMMAND_TIER.OPEN,
+  '- list the available user groups',
+  (player) => {
+    replyToPlayer(player, 'Group List:');
+    for (const group of Object.keys(PUBLIC_GROUPS)) replyToPlayer(player, '{group}', { group });
+  });
+
+// GroupPermsCommand (commands.cxx:2505), in its layout: the group, then its
+// allows five spaces in. bzo's groups deny nothing.
+defineCommand('/groupperms', COMMAND_TIER.OPEN,
+  '[group] - list the permissions for each group',
+  (player, args) => {
+    const asked = args.trim().split(/\s+/)[0] || '';
+    if (asked && !PUBLIC_GROUPS[asked]) {
+      replyToPlayer(player, 'Group {group} does not exist.', { group: asked });
+      return;
+    }
+    if (!asked) replyToPlayer(player, 'Group List:');
+    for (const [group, perms] of Object.entries(PUBLIC_GROUPS)) {
+      if (asked && group !== asked) continue;
+      replyToPlayer(player, '{group}:   ', { group });
+      if (perms.size === 0) continue;
+      replyToPlayer(player, '  Allows');
+      for (const name of PERM_NAMES) {
+        if (perms.has(name.toUpperCase())) replyToPlayer(player, '     {perm}', { perm: name });
+      }
+    }
+  });
+
+// Whose permissions or groups `/showperms` and `/showgroup` report: the asker,
+// signed in, or with SHOWOTHERS anybody named. Null after saying why not.
+function permissionSubject(player, args) {
+  if (args.trim()) {
+    if (!hasPerm(player, 'SHOWOTHERS')) {
+      replyToPlayer(player, 'No permission!');
+      return null;
+    }
+    const target = resolveCommandTarget(args);
+    const other = target.id ? game.players.get(target.id) : null;
+    if (!other) replyToPlayer(player, 'Could not find player: {name}', { name: args.trim() });
+    return other || null;
+  }
+  if (player.verified !== true) {
+    replyToPlayer(player, 'You are not identified');
+    return null;
+  }
+  return player;
+}
+
+// ShowPermsCommand (commands.cxx:2450): what `hasPerm` says the player holds,
+// a plugin's grants included.
+defineCommand('/showperms', COMMAND_TIER.OPEN,
+  '[callsign] - list the permissions that a user has been granted',
+  (player, args) => {
+    const subject = permissionSubject(player, args);
+    if (!subject) return;
+    replyToPlayer(player, 'Permissions for: {callsign}', { callsign: subject.name });
+    const names = new Set(PERM_NAMES.filter((name) => hasPerm(subject, name)));
+    for (const custom of subject.grantedPerms || []) {
+      if (!BUILTIN_PERMS.has(custom)) names.add(custom.toLowerCase());
+    }
+    for (const name of names) replyToPlayer(player, '{perm}', { perm: name });
+  });
+
+// ShowGroupCommand (commands.cxx:2364): the bzflag.org groups the login
+// brought, then the local ones.
+defineCommand('/showgroup', COMMAND_TIER.OPEN,
+  '[callsign] - list the groups that a registered user is a member of',
+  (player, args) => {
+    const subject = permissionSubject(player, args);
+    if (!subject) return;
+    const name = String(subject.globalCallsign || subject.name || '').toUpperCase();
+    const global = sessions.get(subject.sessionId)?.groups || [];
+    replyToPlayer(player, 'Global Groups (only extras) for {name}: {groups}', { name, groups: global.join(' ') });
+    const local = ['EVERYONE', ...(subject.verified === true ? ['VERIFIED'] : [])];
+    replyToPlayer(player, 'Local groups for {name}: {groups}', { name, groups: local.join(' ') });
+  });
 
 // bz_modifyPerm (bzfsAPI.cxx:1027), and bz_ePermissionModificationEvent.
 function modifyPerm(player, perm, grant) {
@@ -19647,6 +19814,7 @@ function acceptConnection(ws, req) {
   // browser; a BZFlag client replaces it with what it sent (`seatNativeClient`).
   player.clientVersion = `${BZO_APP_VERSION} web, ${shortUserAgent(req.headers['user-agent'] || '')}`;
   player.mapStatsWho = mapStatsWho(player.clientIP || req.socket.remoteAddress, req.headers['user-agent']);
+  player.crawler = isCrawlerUserAgent(req.headers['user-agent']);
   player.headset = isHeadsetBrowserUA(req.headers['user-agent']);
   player.localAdmin = isLocalAdminRequest(req.socket.remoteAddress, req.headers, {
     enabled: LOCAL_ADMIN,
@@ -21555,8 +21723,9 @@ function loadedPlugins() {
 // bzfsPlugins.cxx's DynamicPluginCommands, in its words. Loading and
 // unloading last until the server restarts, as upstream's do; `server.json`'s
 // "plugins" is what a restart reads. bzo's admins hold both of upstream's
-// permissions, LISTPLUGINS and PLUGINS.
-defineCommand('/listplugins', COMMAND_TIER.OPERATOR,
+// permissions, LISTPLUGINS and PLUGINS. Everyone holds LISTPLUGINS: which
+// plugins a game runs is no secret, and a list may ask for it.
+defineCommand('/listplugins', COMMAND_TIER.OPEN,
   '- list the loaded plug-ins',
   (player) => {
     const loaded = loadedPlugins();

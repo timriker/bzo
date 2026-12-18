@@ -147,7 +147,7 @@ have nothing to write to and the fine grain has nowhere to live.
 
 | tier | who | commands |
 |---|---|---|
-| open | anybody who has joined | `/?`, `/help`, `/uptime`, `/serverquery`, `/msg`, `/owner`, `/date`, `/time`, `/lagstats`, `/report` |
+| open | anybody who has joined | `/?`, `/help`, `/uptime`, `/serverquery`, `/msg`, `/owner`, `/date`, `/time`, `/lagstats`, `/report`, `/listplugins`, `/grouplist`, `/groupperms`, `/showperms`, `/showgroup` |
 | operator | `isAdmin` | everything else |
 | absent | nobody | see "Deliberately out of scope" |
 
@@ -234,7 +234,6 @@ Two things it has to decide:
 | `/handicap` | the Handicap game style in `docs/game-modes-plan.md` |
 | `/lagwarn`, `/lagdrop`, `/jitterwarn`, `/jitterdrop`, `/packetlosswarn`, `/packetlossdrop` | the warn/kick machinery `docs/lag-plan.md` calls step 6: `lagwarn`/`lagdrop` and `jitterwarn`/`jitterdrop` thresholds in `server.json` and on the Operator panel, with these commands as their front end. A packet-loss threshold still waits on a transport that can lose more than a pong |
 | `/idlestats`, `/idletime` | last-input time per player, which the anti-cheat code nearly keeps already |
-| `/showgroup`, `/showperms`, `/grouplist`, `/groupperms` | read-only against what bzflag.org returned for the session. Useful, and honest, as long as nobody expects to *set* anything |
 
 ### Needs a whole subsystem
 
