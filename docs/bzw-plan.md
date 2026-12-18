@@ -247,13 +247,7 @@ Native bzfs variables (`public/js/bzdb-defaults.mjs`) that public servers set to
 something other than upstream's default and bzo does not yet read from a map's
 `-set` lines. Counts are servers of the 231 bzo had variables for on
 2026-10-02; plugin variables are left out. What bzo does read is
-`docs/bzdb.md`.
-
-- [ ] Remove server.json's old names for BZDB variables once every running
-      server has moved them into its `bzdb` block: `LEGACY_BZDB_KEYS`,
-      `shotDuration` and `shotDistance` in `readServerBzdb` (server.js), and
-      the paragraph on them in docs/installation.md. The startup log line
-      "server.json keys read as BZDB" says which servers still have some.
+`docs/bzdb.md`. None is left to read.
 
 ## Leftovers
 

@@ -7927,64 +7927,18 @@ gameSetup(() => {
 // `"_shotRange": "_shotSpeed * 3.5"`. A map's own `-set` lines go over it, as a
 // world file's go over the command line, and `/reset` takes a name back to
 // upstream's default whichever of them set it.
-//
-// The keys server.json used to spell these by are read once more, as the
-// variable each one always was, and named in the log so they can be moved.
-const LEGACY_BZDB_KEYS = Object.freeze({
-  tankSpeed: '_tankSpeed',
-  tankRotationSpeed: '_tankAngVel',
-  jumpVelocity: '_jumpVelocity',
-  gravity: '_gravity',
-  shotSpeed: '_shotSpeed',
-  shotRange: '_shotRange',
-  shotRadius: '_shotRadius',
-  shotsKeepVerticalVelocity: '_shotsKeepVerticalVelocity',
-  wingsJumpCount: '_wingsJumpCount',
-  wingsJumpVelocity: '_wingsJumpVelocity',
-  wingsGravity: '_wingsGravity',
-  wingsSlideTime: '_wingsSlideTime',
-  maxBumpHeight: '_maxBumpHeight',
-  maxFlagGrabs: '_maxFlagGrabs',
-  rejoinTime: '_rejoinTime',
-  fogMode: '_fogMode',
-  fogDensity: '_fogDensity',
-  fogStart: '_fogStart',
-  fogEnd: '_fogEnd',
-  fogColor: '_fogColor',
-  skyColor: '_skyColor',
-});
 function bzdbString(value) {
   if (typeof value === 'boolean') return value ? '1' : '0';
   return String(value);
 }
 function readServerBzdb(config) {
   const vars = new Map();
-  const legacy = [];
-  for (const [key, name] of Object.entries(LEGACY_BZDB_KEYS)) {
-    if (config[key] === undefined || config[key] === null) continue;
-    // These two were magnitudes, where upstream's gravity is a signed
-    // acceleration and negative is down.
-    const magnitude = (key === 'gravity' || key === 'wingsGravity') && Number.isFinite(Number(config[key]));
-    vars.set(name, bzdbString(magnitude ? -Math.abs(Number(config[key])) : config[key]));
-    legacy.push(`${key} -> bzdb.${name}`);
-  }
-  // `shotDuration` and `shotDistance` were two more spellings of `_shotRange`,
-  // the first as a time at the shot's speed.
-  if (Number.isFinite(Number(config.shotDuration)) && config.shotDuration !== null) {
-    vars.set('_shotRange', `_shotSpeed * ${Number(config.shotDuration)}`);
-    legacy.push('shotDuration -> bzdb._shotRange');
-  }
-  if (Number.isFinite(Number(config.shotDistance)) && config.shotDistance !== null) {
-    vars.set('_shotRange', String(Number(config.shotDistance)));
-    legacy.push('shotDistance -> bzdb._shotRange');
-  }
   const block = config.bzdb && typeof config.bzdb === 'object' && !Array.isArray(config.bzdb) ? config.bzdb : {};
   for (const [name, value] of Object.entries(block)) {
     if (typeof name === 'string' && name.startsWith('_') && value !== null && value !== undefined) {
       vars.set(name, bzdbString(value));
     }
   }
-  if (legacy.length > 0) log(`Config: server.json keys read as BZDB, move them to "bzdb": ${legacy.join(', ')}`);
   return vars;
 }
 gameSetup(() => {
