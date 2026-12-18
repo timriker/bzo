@@ -6,6 +6,45 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-18
+
+### Added
+- `/settings/` on every game's port: the server's build, BZDB variables,
+  Everyone and Verified permissions and, where those may list them, its
+  plugins, as JSON. From the bundled settings plugin, on unless
+  `server.json` turns it off; a bzfs plugin of the same name answers alike.
+- `/list` shows a BZFlag server's Everyone and Verified permissions and its
+  plugins in the row's pane, and filters them with `ev`, `vf` and `pl`.
+- `/grouplist`, `/groupperms`, `/showperms` and `/showgroup`, as in bzfs.
+  Anyone may `/listplugins`, and it names Fast Map where bzo serves its own
+  world to BZFlag clients.
+- Plugins gain upstream's `bz_getBZDBVarList`, `bz_getServerVersion`,
+  `bz_getProtocolVersion`, `bz_getGroupList`, `bz_getGroupPerms`,
+  `bz_groupAllowPerm` and `bz_getLoadedPlugins`, and a plugin's pages answer
+  at upstream's `/<name>/` as well as `/plugins/<name>/`.
+
+### Changed
+- The list check reads a server's `/settings/` instead of joining it, and on
+  a join asks `/groupperms` rather than testing chat with a message.
+- `/list` keeps the last BZFlag list through an outage of my.bzflag.org,
+  restarts included, and says so with its age.
+- Crawlers are refused Practice and View map, and a browser without WebGL
+  goes to `/list`.
+- Practice requests are logged with who asked.
+- Map files are named in lower case: `timetrial.bzw`, `noshots.bzw` and
+  `nowalls.bzw` among the bundled ones.
+- `/list` builds without holding every game, and stalls name the game that
+  held the thread.
+
+### Fixed
+- Fast Map world downloads from bzfs servers work: bzfs's HTTP replies are
+  read as it sends them.
+- A default written another way (`25` for `25.0`, `true` for `1`) no longer
+  shows as one of a server's settings.
+- A point flag zone places its flags at its point instead of failing.
+- A server line keeps its indentation for a BZFlag client.
+- Random spawns no longer land inside meshes such as pyramids.
+
 ## [1.5.2] - 2026-12-16
 
 ### Added
