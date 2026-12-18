@@ -467,6 +467,184 @@ function buildTetraMesh(tetra) {
   };
 }
 
+// A box or pyramid as the mesh upstream builds it whenever one has a transform
+// (`CustomBox.cxx:304`, `CustomPyramid.cxx:319`: `isOldBox`/`isOldPyramid`
+// only while the transform is empty), so a group spun off vertical or sheared
+// can tip it the way it tips any mesh. The faces keep bzo's own box and
+// pyramid look -- walls and caps, their textures, tints and tiling
+// (`BOX_TEXTURE_SCALES`, `PYRAMID_TEXTURE_SCALE` in render-world.js) -- so a
+// tipped crate still reads as the crate it was.
+const TIPPED_WALL_TILE = 8;
+const TIPPED_CAP_TILE = 2;
+const TIPPED_PYRAMID_TILE = 8;
+
+// Which way a face's corners turn, seen from outside: upstream's own winding,
+// counter-clockwise, so each face is put that way round from the shape's
+// centre rather than written out by hand for every corner order.
+function outwardFace(vertices, indices, centre) {
+  const [a, b, c] = indices.map((i) => vertices[i]);
+  const ux = b.x - a.x; const uy = b.y - a.y; const uz = b.z - a.z;
+  const vx = c.x - a.x; const vy = c.y - a.y; const vz = c.z - a.z;
+  const nx = (uy * vz) - (uz * vy);
+  const ny = (uz * vx) - (ux * vz);
+  const nz = (ux * vy) - (uy * vx);
+  const out = ((a.x - centre.x) * nx) + ((a.y - centre.y) * ny) + ((a.z - centre.z) * nz);
+  return out < 0 ? indices.slice().reverse() : indices;
+}
+
+// One side of a box or pyramid's material, as a face carries it: `wall` or
+// `cap`, with the stock texture its shape falls back on.
+function tippedSideMaterial(obs, side, stock) {
+  const pick = (key) => obs[`${side}${key}`];
+  return bzwFaceMaterial({
+    texture: pick('TextureUrl') ? null : (pick('Texture') || stock),
+    textureUrl: pick('TextureUrl') || null,
+    color: pick('Color') || null,
+    noRadar: !!obs.noRadar,
+    noLighting: !!pick('NoLighting'),
+    dynamicColor: pick('DynamicColor') || null,
+    textureMatrix: pick('TextureMatrix') || null,
+    specular: pick('Specular') || null,
+    emission: pick('Emission') || null,
+    shininess: pick('Shininess') ?? null,
+  });
+}
+
+function buildTippedMesh(obs, vertices, sides) {
+  const centre = vertices.reduce((sum, v) => ({ x: sum.x + v.x, y: sum.y + v.y, z: sum.z + v.z }),
+    { x: 0, y: 0, z: 0 });
+  centre.x /= vertices.length; centre.y /= vertices.length; centre.z /= vertices.length;
+  const ricochetFaces = new Set(obs.ricochetFaces || []);
+  const texcoords = [];
+  const faces = sides.map(({ indices, material, name, uv }) => {
+    const ordered = outwardFace(vertices, indices, centre);
+    const texcoordIndices = ordered.map((i) => {
+      texcoords.push(uv(vertices[i]));
+      return texcoords.length - 1;
+    });
+    return {
+      vertexIndices: ordered, normalIndices: [], texcoordIndices,
+      phydrv: obs.phydrv || null, noclusters: false, smoothBounce: false,
+      driveThrough: false, shootThrough: false, ricochet: ricochetFaces.has(name),
+      ...material,
+    };
+  });
+  return {
+    type: 'mesh', name: obs.name || null, definedIn: obs.definedIn || null,
+    vertices, normals: [], texcoords, faces,
+    checkPoints: [{ ...centre, inside: true }],
+    phydrv: null, noclusters: false, smoothBounce: false, decorative: false,
+    driveThrough: !!obs.driveThrough, shootThrough: !!obs.shootThrough, ricochet: !!obs.ricochet,
+    texture: null, textureUrl: null, color: null, noRadar: !!obs.noRadar, noLighting: false,
+  };
+}
+
+// A corner of a box or pyramid's footprint, `sx`/`sy` along its own axes,
+// turned by its `angle` and moved to its `pos`.
+function footprintCorner(obs, sx, sy, z) {
+  const cos = Math.cos(obs.angle || 0);
+  const sin = Math.sin(obs.angle || 0);
+  return {
+    x: (obs.pos?.[0] || 0) + (sx * cos) - (sy * sin),
+    y: (obs.pos?.[1] || 0) + (sx * sin) + (sy * cos),
+    z,
+  };
+}
+
+function boxAsMesh(box) {
+  const [hx, hy, h] = box.size;
+  const z0 = box.pos?.[2] || 0;
+  // Corner `i`: bit 0 is +x, bit 1 +y, bit 2 the top.
+  const vertices = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => footprintCorner(box,
+    (i & 1) ? hx : -hx, (i & 2) ? hy : -hy, z0 + ((i & 4) ? h : 0)));
+  const wall = tippedSideMaterial(box, 'wall', 'boxwall');
+  const cap = tippedSideMaterial(box, 'cap', 'roof');
+  // A wall's u runs along it from the corner it starts at, and its v up it; a
+  // cap's run along the box's own axes.
+  const wallUv = (start) => (v) => ({
+    u: Math.hypot(v.x - start.x, v.y - start.y) / TIPPED_WALL_TILE,
+    v: (v.z - z0) / TIPPED_WALL_TILE,
+  });
+  const capUv = (v) => {
+    const cos = Math.cos(-(box.angle || 0));
+    const sin = Math.sin(-(box.angle || 0));
+    const dx = v.x - (box.pos?.[0] || 0);
+    const dy = v.y - (box.pos?.[1] || 0);
+    return {
+      u: (((dx * cos) - (dy * sin)) + hx) / TIPPED_CAP_TILE,
+      v: (((dx * sin) + (dy * cos)) + hy) / TIPPED_CAP_TILE,
+    };
+  };
+  return buildTippedMesh(box, vertices, [
+    { name: 'x+', indices: [1, 3, 7, 5], material: wall, uv: wallUv(vertices[1]) },
+    { name: 'x-', indices: [2, 0, 4, 6], material: wall, uv: wallUv(vertices[2]) },
+    { name: 'y+', indices: [3, 2, 6, 7], material: wall, uv: wallUv(vertices[3]) },
+    { name: 'y-', indices: [0, 1, 5, 4], material: wall, uv: wallUv(vertices[0]) },
+    { name: 'z+', indices: [4, 5, 7, 6], material: cap, uv: capUv },
+    { name: 'z-', indices: [0, 2, 3, 1], material: cap, uv: capUv },
+  ]);
+}
+
+function pyramidAsMesh(pyramid) {
+  const [hx, hy, h] = pyramid.size;
+  const z0 = pyramid.pos?.[2] || 0;
+  // An inverted pyramid stands on its apex, its base at the top.
+  const baseZ = pyramid.inverted ? z0 + h : z0;
+  const apexZ = pyramid.inverted ? z0 : z0 + h;
+  const vertices = [
+    footprintCorner(pyramid, -hx, -hy, baseZ),
+    footprintCorner(pyramid, hx, -hy, baseZ),
+    footprintCorner(pyramid, hx, hy, baseZ),
+    footprintCorner(pyramid, -hx, hy, baseZ),
+    footprintCorner(pyramid, 0, 0, apexZ),
+  ];
+  const wall = tippedSideMaterial(pyramid, 'wall', 'pyrwall');
+  const cap = tippedSideMaterial(pyramid, 'cap', 'roof');
+  // A side's u runs along its base edge and its v up the slope to the apex.
+  const side = (a, b) => (v) => {
+    if (v === vertices[4]) {
+      const mid = { x: (vertices[a].x + vertices[b].x) / 2, y: (vertices[a].y + vertices[b].y) / 2 };
+      const edge = Math.hypot(vertices[b].x - vertices[a].x, vertices[b].y - vertices[a].y);
+      return {
+        u: edge / 2 / TIPPED_PYRAMID_TILE,
+        v: Math.hypot(Math.hypot(v.x - mid.x, v.y - mid.y), apexZ - baseZ) / TIPPED_PYRAMID_TILE,
+      };
+    }
+    return { u: Math.hypot(v.x - vertices[a].x, v.y - vertices[a].y) / TIPPED_PYRAMID_TILE, v: 0 };
+  };
+  const baseUv = (v) => {
+    const cos = Math.cos(-(pyramid.angle || 0));
+    const sin = Math.sin(-(pyramid.angle || 0));
+    const dx = v.x - (pyramid.pos?.[0] || 0);
+    const dy = v.y - (pyramid.pos?.[1] || 0);
+    return {
+      u: (((dx * cos) - (dy * sin)) + hx) / TIPPED_CAP_TILE,
+      v: (((dx * sin) + (dy * cos)) + hy) / TIPPED_CAP_TILE,
+    };
+  };
+  return buildTippedMesh(pyramid, vertices, [
+    { name: 'y-', indices: [0, 1, 4], material: wall, uv: side(0, 1) },
+    { name: 'x+', indices: [1, 2, 4], material: wall, uv: side(1, 2) },
+    { name: 'y+', indices: [2, 3, 4], material: wall, uv: side(2, 3) },
+    { name: 'x-', indices: [3, 0, 4], material: wall, uv: side(3, 0) },
+    { name: 'bottom', indices: [0, 3, 2, 1], material: cap, uv: baseUv },
+  ]);
+}
+
+// Whether a group's tip tips this member: a box or pyramid upstream builds as
+// a mesh -- a material, a face selector, `texsize`, `texoffset` or `phydrv`
+// (`isOldBox`/`isOldPyramid` false). A plain one, a base and a teleporter stay
+// upright, moved by `modifyOldStyle` instead (`applyGroupInstanceTransform`).
+function isTippableMember(member) {
+  return (member.type === 'box' || member.type === 'pyramid')
+    && member.kind !== 'base' && member.kind !== 'teleporter'
+    && !!(member.meshedByBzfs || member.hasFaceCommand);
+}
+
+function tippedMemberAsMesh(member) {
+  return member.type === 'pyramid' ? pyramidAsMesh(member) : boxAsMesh(member);
+}
+
 // `ConeObstacle::makeMesh` (ConeObstacle.cxx:86-329), ported the same way as
 // `buildTetraMesh` above: every position/size/angle stays in upstream's own
 // BZW terms (degrees where upstream reads degrees) through the whole
@@ -2000,7 +2178,6 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
   let nonVerticalSpinCount = 0;
   // Boxes, pyramids and teleporters placed by a group spun off vertical or
   // sheared -- its meshes take the whole transform, these stay upright.
-  let tippedObstacleCount = 0;
   // A world weapon occupies nothing, so it is not an obstacle.
   const weapons = [];
   let currentWeapon = null;
@@ -4410,6 +4587,14 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     } else if (!current && !currentLink && !currentZone && !currentWeapon
       && UNSUPPORTED_TOP_LEVEL_KEYWORDS.has(token)) {
       unsupportedCounts.set(token, (unsupportedCounts.get(token) || 0) + 1);
+    } else if (current && (current.type === 'box' || current.type === 'pyramid') && !current.kind
+      && (token === 'texsize' || token === 'texoffset')) {
+      // Not drawn (bzo tiles a box its own way), but upstream builds a box or
+      // pyramid stating either as a mesh (`CustomBox.cxx:187-204`), which a
+      // tipped group then tips -- see `isTippableMember`.
+      current.meshedByBzfs = true;
+      if (current.type === 'pyramid') current.hasFaceCommand = true;
+      unreadKeywordCounts.set(token, (unreadKeywordCounts.get(token) || 0) + 1);
     } else if (current && BZW_INERT_MATERIAL_KEYWORDS.has(token)) {
       // Read and dropped rather than tallied -- a box or pyramid stating one
       // of these gets exactly what upstream gives it, which is nothing.
@@ -4695,12 +4880,13 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
   }
 
   function applyGroupInstanceTransform(members, request, instanceLabel) {
-    if (request.transformOps) tippedObstacleCount += members.length;
     const [scaleX, scaleY, scaleZ] = request.scale;
     const cos = Math.cos(request.spin);
     const sin = Math.sin(request.spin);
+    const movers = request.transformOps && meshTransformMovers(request.transformOps);
 
     return members.map((member, memberIndex) => {
+      if (movers) return placeOldStyle(member, memberIndex, movers, request, instanceLabel);
       // The spin is a plain counter-clockwise turn about +Z: it carries a
       // member's position around the group's origin, and adds to the
       // member's own facing.
@@ -4721,27 +4907,61 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         ];
       }
 
-      return carrySource({
-        ...member,
-        ...placed,
-        // The group's own passability only adds permission -- true on every
-        // member type, unlike matref/phydrv below, which upstream restricts
-        // to a mesh member's own faces.
-        driveThrough: !!member.driveThrough || request.driveThrough,
-        shootThrough: !!member.shootThrough || request.shootThrough,
-        ricochet: !!member.ricochet || request.ricochet,
-        // The group's team on every base it places; an outer group, applied
-        // after an inner one, has the last word, as upstream's does.
-        ...(member.kind === 'base' && request.team ? { team: request.team } : {}),
-        // A member already named -- one that came back from a nested `group`,
-        // already carrying its own instance prefix -- keeps that name; only a
-        // still-bare plain obstacle falls back to its place in the
-        // definition, `t<n>` for a teleporter (upstream's own default,
-        // `GroupDefinition::makeTeleName`) rather than a type-letter one.
-        name: `${instanceLabel}:${member.name
-          || (member.kind === 'teleporter' ? `t${memberIndex}` : `${(member.type || 'O')[0].toUpperCase()}${memberIndex}`)}`,
-      }, member, request);
+      return finishPlacedMember(member, placed, memberIndex, request, instanceLabel);
     }).map((member) => applyGroupMeshModifiers(member, request));
+  }
+
+  // `MeshTransform::Tool::modifyOldStyle` (MeshTransform.cxx:416), which
+  // upstream's `copyWithTransform` puts every box, pyramid, base and
+  // teleporter of a tipped group through: the position takes the whole
+  // transform, each size the length its own axis comes out at, and the
+  // heading wherever its x axis now points -- the shape itself stays upright.
+  // A z axis turned upside down drops it by its height and, for a pyramid,
+  // flips it over (`PyramidBuilding::copyWithTransform`).
+  function placeOldStyle(member, memberIndex, movers, request, instanceLabel) {
+    const angle = member.angle || 0;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const xAxis = movers.moveVector({ x: c, y: s, z: 0 });
+    const yAxis = movers.moveVector({ x: -s, y: c, z: 0 });
+    const zAxis = movers.moveVector({ x: 0, y: 0, z: 1 });
+    const pos = movers.movePoint({ x: member.pos?.[0] || 0, y: member.pos?.[1] || 0, z: member.pos?.[2] || 0 });
+    const placed = { angle: Math.atan2(xAxis.y, xAxis.x) };
+    if (member.size) {
+      placed.size = [
+        member.size[0] * Math.hypot(xAxis.x, xAxis.y, xAxis.z),
+        member.size[1] * Math.hypot(yAxis.x, yAxis.y, yAxis.z),
+        member.size[2] * Math.hypot(zAxis.x, zAxis.y, zAxis.z),
+      ];
+    }
+    const flipped = zAxis.z < 0;
+    if (flipped) pos.z -= placed.size ? placed.size[2] : 0;
+    placed.pos = [pos.x, pos.y, pos.z];
+    if (member.type === 'pyramid' && flipped) placed.inverted = !member.inverted;
+    return finishPlacedMember(member, placed, memberIndex, request, instanceLabel);
+  }
+
+  function finishPlacedMember(member, placed, memberIndex, request, instanceLabel) {
+    return carrySource({
+      ...member,
+      ...placed,
+      // The group's own passability only adds permission -- true on every
+      // member type, unlike matref/phydrv below, which upstream restricts
+      // to a mesh member's own faces.
+      driveThrough: !!member.driveThrough || request.driveThrough,
+      shootThrough: !!member.shootThrough || request.shootThrough,
+      ricochet: !!member.ricochet || request.ricochet,
+      // The group's team on every base it places; an outer group, applied
+      // after an inner one, has the last word, as upstream's does.
+      ...(member.kind === 'base' && request.team ? { team: request.team } : {}),
+      // A member already named -- one that came back from a nested `group`,
+      // already carrying its own instance prefix -- keeps that name; only a
+      // still-bare plain obstacle falls back to its place in the
+      // definition, `t<n>` for a teleporter (upstream's own default,
+      // `GroupDefinition::makeTeleName`) rather than a type-letter one.
+      name: `${instanceLabel}:${member.name
+        || (member.kind === 'teleporter' ? `t${memberIndex}` : `${(member.type || 'O')[0].toUpperCase()}${memberIndex}`)}`,
+    }, member, request);
   }
 
   // A group instance's own scale/spin, applied to one point in the
@@ -5345,6 +5565,17 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
   // instance's transform. A definition `resolveDefine` already found unknown
   // or cyclic reports it for both; this only ever returns fewer meshes in
   // that case, never a second warning for the same thing.
+  // A tipped group's boxes and pyramids, as the meshes it can tip, named as
+  // the obstacle each would have been.
+  function tippedMembersAsMeshes(members) {
+    return members.flatMap((member, memberIndex) => {
+      if (!isTippableMember(member)) return [];
+      const mesh = carrySource(tippedMemberAsMesh(member), member);
+      mesh.name = member.name || `${member.type[0].toUpperCase()}${memberIndex}`;
+      return [mesh];
+    });
+  }
+
   function resolveDefineMeshes(defName, visiting) {
     const template = defineTemplates.get(defName);
     if (!template || visiting.has(defName)) return [];
@@ -5357,6 +5588,11 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       nestedOrdinals.set(nestedRequest.groupDefName, ordinal + 1);
       const nestedLabel = nestedRequest.name || `${nestedRequest.groupDefName}#${ordinal}`;
       const nestedMeshes = resolveDefineMeshes(nestedRequest.groupDefName, visiting);
+      // A tipped instance's boxes and pyramids come here as meshes, which
+      // `resolveDefine` leaves out of its own list.
+      if (nestedRequest.transformOps) {
+        nestedMeshes.push(...tippedMembersAsMeshes(resolveDefine(nestedRequest.groupDefName, new Set())));
+      }
       resolved.push(...nestedMeshes.map((m) => applyGroupInstanceTransformToMesh(m, nestedRequest, nestedLabel)));
     }
 
@@ -5401,7 +5637,10 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       nestedOrdinals.set(nestedRequest.groupDefName, ordinal + 1);
       const nestedLabel = nestedRequest.name || `${nestedRequest.groupDefName}#${ordinal}`;
       const nestedMembers = resolveDefine(nestedRequest.groupDefName, visiting);
-      resolved.push(...applyGroupInstanceTransform(nestedMembers, nestedRequest, nestedLabel));
+      resolved.push(...applyGroupInstanceTransform(
+        nestedRequest.transformOps ? nestedMembers.filter((m) => !isTippableMember(m)) : nestedMembers,
+        nestedRequest, nestedLabel,
+      ));
     }
 
     visiting.delete(defName);
@@ -5591,7 +5830,10 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       }
     }
     const members = resolveDefine(request.groupDefName, new Set());
-    const placed = applyGroupInstanceTransform(members, request, instanceLabel);
+    const placed = applyGroupInstanceTransform(
+      request.transformOps ? members.filter((m) => !isTippableMember(m)) : members,
+      request, instanceLabel,
+    );
     // A teleporter only becomes a real, linkable placement here, at the
     // outermost instance -- one full pass through every enclosing transform,
     // however many levels deep it started. `buildTeleporterLinks` (below,
@@ -5613,6 +5855,7 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     // maps do this -- `import-Planet-MoFo.com_4202.bzw`'s "base_pillar")
     // reaches `meshes` the same way a box/pyramid one reaches `obstacles`.
     const definedMeshes = resolveDefineMeshes(request.groupDefName, new Set());
+    if (request.transformOps) definedMeshes.push(...tippedMembersAsMeshes(members));
     meshes.push(...definedMeshes.map((m) => {
       const placed = applyGroupInstanceTransformToMesh(m, request, instanceLabel);
       // Drawn by the batch above, not one by one: the copy still exists
@@ -5657,12 +5900,6 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     warn(
       `Ignoring ${nonVerticalSpinCount} "spin" line(s) about an axis other than `
       + `vertical in ${mapLabel} -- bzo's box/pyramid model can't tip that way`
-    );
-  }
-  if (tippedObstacleCount > 0) {
-    warn(
-      `Not tipping ${tippedObstacleCount} obstacle(s) placed by a group spun off `
-      + `vertical or sheared in ${mapLabel} -- bzo's box/pyramid model can't tip that way`
     );
   }
   if (unreadWeaponTypes.size > 0) {

@@ -1259,6 +1259,38 @@ group Watchtower
   size 1 1 1.5
 end
 
+# A group tipped off vertical (`spin` about a horizontal axis). Upstream tips
+# only what it builds as a mesh -- here the `matref`'d slab, which becomes a
+# ramp -- and keeps a plain box upright, moving it with the group
+# (`MeshTransform::Tool::modifyOldStyle`): the post beside the ramp's foot
+# stands straight. Like any slope, the ramp stops a tank driving into it; jump
+# on and the tank stands where it lands, and can drive down off it.
+material
+  name tilt_ramp
+  diffuse 0.9 0.8 0.5 1
+  addtexture boxwall
+end
+
+define TiltDemo
+  box
+    name Ramp
+    position 0 0 0
+    size 8 3 0.5
+    matref tilt_ramp
+  end
+  box
+    name Post
+    position -8 5 0
+    size 0.5 0.5 3
+  end
+enddef
+
+group TiltDemo
+  name Tilted
+  spin -15 0 1 0
+  shift 100 42 1.6
+end
+
 # Mesh geometry, clear of the corner tests and the watchtowers. One of each
 # of the three shapes upstream's own wiki.bzflag.org/Mesh examples carry --
 # a solid cube, a texcoord'd two-sided billboard, and a jump-through floor --

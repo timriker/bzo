@@ -1488,8 +1488,14 @@ the shape out of bzo's axis-aligned box/pyramid model, the same as `shear`
 always does. On a plain box or pyramid it is counted for the load to name.
 On a `group` it is read in full, with the group's `shear` and the rest of
 its transform, as upstream's ordered `MeshTransform` (`CustomGroup.cxx:
-129-139`), and applied to every mesh the group places. The group's boxes,
-pyramids and teleporters stay upright, and the load names how many.
+129-139`), and applied to every mesh the group places. A box or pyramid
+upstream builds as a mesh -- one with a material, a face selector, `texsize`,
+`texoffset` or `phydrv` -- becomes one and tips with the group, its walls and
+caps keeping their look. A plain one, a base or a teleporter stays upright,
+as upstream keeps it (`MeshTransform::Tool::modifyOldStyle`): its position
+takes the whole transform, each size the length its own axis comes out at,
+and its heading wherever its x axis now points; a group that turns it upside
+down flips a pyramid over.
 `bmbz.ducatileague.org:5172`'s helicopter tail rotors are a `group` spun
 90° about `0 1 0` around a spinning `blades` mesh.
 

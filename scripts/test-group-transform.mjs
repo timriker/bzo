@@ -91,4 +91,56 @@ near(walls.map((w) => w.pos).find((p) => Math.hypot(p[0] - bases[0].pos[0], p[1]
   place(0, -110, [['shift', 0, 620], ['spin', -45]]), 'and the walls with it');
 assert.ok(Math.abs(bases[0].angle - (-45 * Math.PI) / 180) < 1e-9, 'facing turned by the spin');
 
+// A group tipped off vertical (MeshTransform::Tool::modifyOldStyle): a plain
+// box stays upright -- its position takes the whole transform, its height the
+// length its z axis comes out at -- while one upstream builds as a mesh (here a
+// `matref`) tips with the group. Turned over, a plain pyramid flips.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-tip-'));
+  const file = path.join(dir, 'tip.bzw');
+  fs.writeFileSync(file, `material
+  name crate
+  diffuse 1 0 0 1
+end
+define d
+  box
+    name plain
+    position 10 0 0
+    size 2 3 4
+  end
+  box
+    name meshed
+    position -10 0 0
+    size 2 3 4
+    matref crate
+  end
+  pyramid
+    name pyr
+    position 0 10 0
+    size 2 2 5
+  end
+enddef
+group d
+  name g
+  spin 90 1 0 0
+  shift 0 0 50
+end
+`);
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const plain = world.obstacles.find((o) => o.name === 'g:plain');
+  assert.equal(plain.type, 'box', 'a plain box stays a box');
+  // (10, 0, 0) turned a quarter about x stays at (10, 0, 0), then up 50; its
+  // z axis now points along -y, so its height is still 4 and it stays upright.
+  assert.ok([10, 0, 50].every((v, i) => Math.abs(plain.pos[i] - v) < 1e-6), `moved by the whole transform: ${plain.pos}`);
+  assert.ok([2, 3, 4].every((v, i) => Math.abs(plain.size[i] - v) < 1e-6), `sized by its own axes: ${plain.size}`);
+  const meshed = world.obstacles.find((o) => o.name === 'g:meshed');
+  assert.equal(meshed.type, 'mesh', 'a material box tips as a mesh');
+  assert.ok(Math.abs(meshed.bounds.maxY - meshed.bounds.minY - 4) < 1e-6,
+    `its height lies along y now: ${meshed.bounds.minY}..${meshed.bounds.maxY}`);
+  const pyr = world.obstacles.find((o) => o.name === 'g:pyr');
+  assert.equal(pyr.type, 'pyramid');
+  assert.ok(!pyr.inverted, 'a quarter turn leaves z pointing sideways, not down: not flipped');
+}
+
 console.log('group transform tests passed');

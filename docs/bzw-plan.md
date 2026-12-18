@@ -138,14 +138,10 @@ What is left:
       no representation in bzo's axis-aligned box/pyramid model at all. A
       group's meshes already take it.
 - [ ] `scale` stated directly on a plain box or pyramid, no `group` involved.
-- [ ] A `spin` about anything but the vertical axis on a box or pyramid,
-      directly or through a `group` (a group's meshes already take it) --
-      tips a shape out of bzo's axis-aligned model the same way `shear`
-      does. The most common
-      thing bzo drops on a real map: 63 such lines across 7 of the 54 live
-      servers `scripts/survey-live-maps.mjs` imported, one map alone
-      accounting for 24. Needs a general oriented box/pyramid
-      representation, or upstream's own mesh-conversion fallback.
+- [ ] A `spin` about anything but the vertical axis stated on a box or
+      pyramid itself -- upstream builds such a box as a mesh and tips it, the
+      same conversion a tipped `group` already gets (see "Groups" in
+      `docs/bzw.md`). The load counts these as "Ignoring ... spin line(s)".
 
 ## Materials and appearance
 
