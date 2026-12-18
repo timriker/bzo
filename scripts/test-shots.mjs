@@ -122,6 +122,37 @@ for (const value of [1, 3, '3', MAX_SHOT_SLOTS, MAX_SHOT_SLOTS + 1, 0, '0', -1, 
   }
 }
 
+// A base's `oncap <flag>` (CustomBase.cxx:45): one capture-triggered world
+// weapon at the base, along its rotation, for its own team's flag -- and a
+// type upstream does not know fires an ordinary shell, named on load.
+{
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { parseBZWMap } = require('../server/bzw-parse.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bzo-oncap-'));
+  const file = path.join(dir, 'oncap.bzw');
+  fs.writeFileSync(file, `base
+  position 100 50 2
+  rotation 90
+  color 3
+  oncap sw
+end
+base
+  position -100 50 0
+  color 1
+  oncap NOPE
+end
+`);
+  const world = parseBZWMap(file, { quiet: true });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const [blue, red] = world.weapons;
+  assert.deepEqual([blue.x, blue.y, blue.z, blue.type, blue.trigger, blue.eventTeam], [100, 50, 2, 'SW', 'capture', 3]);
+  assert.ok(Math.abs(blue.rotation - (Math.PI / 2)) < 1e-9, 'along the base\'s rotation');
+  assert.equal(red.type, null, 'an unknown type is an ordinary shell');
+  assert.ok(world.messages.some((m) => /NOPE/.test(m.text || m)), 'and named on load');
+}
+
 // --- Shot slots as a clock ---------------------------------------------------
 {
   // `_reloadTime` defaults to `_shotRange / _shotSpeed` (global.cxx:127), and a

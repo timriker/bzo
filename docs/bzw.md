@@ -1442,9 +1442,14 @@ loses a point. The notice is upstream's own whole phrase rather than a name:
 entry and says **"Killed by the server"**, which every world weapon kill does,
 because `lookupPlayer` finds the pseudo-player by name and never by id.
 
-`trigger` and `eventteam` make an event-fired weapon instead of a timed one.
-bzo has no event hooks to hang one on, so a map using either is named on load and
-that weapon fires on its timer.
+`trigger oncap` and `eventteam <team>` make an event-fired weapon instead of
+a timed one: it fires one shot each time that team's flag is captured
+(`WorldWeapons.cxx:302`). Upstream also reads `onspawn` and `ondie` and never
+fires them, and neither does bzo. A `base`'s own `oncap <flag>`
+(`CustomBase.cxx:45`) is the same weapon at the base: it fires that flag's shot
+from the base's position along its rotation, level, when the base's team's
+flag is captured -- `oncap SW` sets off a shock wave on the losing team's base.
+A base a group places fires from where the group put it.
 
 ## Groups
 

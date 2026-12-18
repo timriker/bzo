@@ -4413,6 +4413,11 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         current.hasFaceCommand = true;
       }
       if (current.type !== 'group') current.meshedByBzfs = true;
+    } else if (current && current.kind === 'base' && token === 'oncap') {
+      // `oncap <flag>` (CustomBase.cxx:45): a world weapon fired from this
+      // base when its own team's flag is captured -- built once every base is
+      // placed, below. Upstream fires `SW` when the line names nothing.
+      current.onCap = (line.split(/\s+/)[1] || 'SW').trim().toUpperCase();
     } else if (current && current.kind === 'base' && token === 'color') {
       const [, color] = line.split(/\s+/);
       const team = parseInt(color, 10);
@@ -6058,6 +6063,30 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     );
   }
 
+  // Each `oncap` base's weapon (CustomBase::writeToGroupDef ->
+  // WorldWeaponGlobalEventHandler): one capture-triggered shot, fired for
+  // rogue from the base's own position along its rotation, level, when the
+  // base's team's flag is captured -- the same weapon a `weapon` block's
+  // `trigger oncap` and `eventteam` make. A base placed by a group fires from
+  // where the group put it.
+  for (const base of obstacles) {
+    if (base.kind !== 'base' || !base.onCap) continue;
+    const type = getFlagType(base.onCap) && !isTeamFlag(base.onCap) ? base.onCap : null;
+    if (!type) unreadWeaponTypes.add(base.onCap);
+    weapons.push({
+      x: base.pos?.[0] || 0,
+      y: base.pos?.[1] || 0,
+      z: base.pos?.[2] || 0,
+      rotation: base.angle || 0,
+      tilt: 0,
+      type,
+      initDelay: WORLD_WEAPON_DEFAULT_DELAY,
+      delays: normalizeWorldWeaponDelays([]),
+      trigger: 'capture',
+      eventTeam: base.team ?? 1,
+      onCapBase: base.name || null,
+    });
+  }
   if (unresolvedTransformRefs.size > 0) {
     warn(
       `Ignoring "xform" naming a transform not defined before it in ${mapLabel}:`
