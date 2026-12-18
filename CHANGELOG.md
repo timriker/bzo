@@ -6,6 +6,35 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-18
+
+### Added
+- `slide` physics drivers: on ice the stick only adds to a tank's velocity,
+  reaching full speed over the slide time, so it coasts and keeps its course.
+- `texsize` and `texoffset` on a box or pyramid tile its faces as upstream's
+  do, per face or for all of them.
+- `transform` blocks and `xform`, on boxes, pyramids, meshes and groups.
+- A base's `oncap <flag>` fires that flag's shot from the base when its
+  team's flag is captured.
+- `spheremap` on a box's or pyramid's walls or caps, inline or through a
+  `matref`.
+- `bzo.bzw` shows each: an ice rink, a tipped ramp, leaning shapes sharing
+  one transform, texture tiling and a sphere-mapped crate.
+
+### Changed
+- A group tipped off vertical or sheared places its members as upstream
+  does: a box or pyramid upstream builds as a mesh tips with it, and a plain
+  one, a base or a teleporter stays upright.
+- A box or pyramid tipped, sheared or scaled by its own lines is built as a
+  mesh and transformed, as upstream builds it.
+- `server.json`'s world variables are read from its `bzdb` block alone; the
+  old top-level keys (`tankSpeed`, `gravity`, `shotDuration` and the rest)
+  are no longer read.
+
+### Fixed
+- A tank no longer spawns sunk into a roof where a slab runs into a taller
+  box.
+
 ## [1.5.3] - 2026-12-18
 
 ### Added
