@@ -7,8 +7,9 @@
 
 // plugin-http.cjs - a plugin's web pages, shaped as upstream's
 // (include/bzfsHTTPAPI.h) so a VDir ports line for line. Upstream serves them
-// at `/<name>/` on the game port; bzo serves them at `/plugins/<name>/` on its
-// own web server, with upstream's index of them at `/plugins/`.
+// at `/<name>/` on the game port; bzo serves them at `/plugins/<name>/`, with
+// upstream's index of them at `/plugins/`, and at `/<name>/` too wherever no
+// page of bzo's own has that name.
 //
 // A VDir's `RequiredAuthentiction` is upstream's: eBZID sends a visitor to
 // bzflag.org's weblogin and checks the token that comes back, eHTTPBasic and
@@ -128,7 +129,7 @@ function makeResponse() {
 
 // GenerateResponse (bzfsHTTPAPI.cxx:1358): the status, its type only on a
 // 200, the redirect, no-cache, MD5, the page's own headers and cookies.
-function sendResponse(res, response, vdirName) {
+function sendResponse(res, response, pagePath) {
   const status = STATUS_BY_CODE[response.ReturnCode] ?? 500;
   res.status(status);
   if (status === 301 || status === 302) {
@@ -145,7 +146,7 @@ function sendResponse(res, response, vdirName) {
   for (const [name, value] of response.cookies) {
     res.cookie(name, value, {
       domain: response.CookieDomain || undefined,
-      path: response.CookiePath || `/plugins/${vdirName}`,
+      path: response.CookiePath || pagePath,
       maxAge: 3600 * 1000,
       httpOnly: true,
     });
@@ -252,7 +253,7 @@ function createWebAuth({ checkToken, serverGroups = () => [], groupsHavePerm, lo
   // `%TOKEN%` and `%USERNAME%` ride in one parameter with the key, as
   // /login's do, since an unencoded `&` would belong to weblogin.php's own
   // query; the page the visitor asked for is kept here, not in that URL.
-  async function bzid(vdir, name, req, res, request, response, base) {
+  async function bzid(vdir, name, req, res, request, response, base, pagePath = `/plugins/${name}`) {
     const cached = vdir.CacheAuthentication ? sessions.get(request.GetCookie(SESSION_COOKIE)) : null;
     if (cached?.vdir === name) {
       identify(request, cached);
@@ -282,7 +283,7 @@ function createWebAuth({ checkToken, serverGroups = () => [], groupsHavePerm, lo
       const who = { vdir: name, bzid: reply.bzid, callsign: reply.callsign || callsign, groups: reply.groups || [] };
       if (vdir.CacheAuthentication) {
         res.cookie(SESSION_COOKIE, sessions.add(who), {
-          path: `/plugins/${name}`, maxAge: SESSION_TTL_MS, httpOnly: true, sameSite: 'lax', secure: base.startsWith('https:'),
+          path: pagePath, maxAge: SESSION_TTL_MS, httpOnly: true, sameSite: 'lax', secure: base.startsWith('https:'),
         });
       }
       return { ok: true, url: started.url, who };
@@ -308,7 +309,12 @@ const WAIT_LIMIT_MS = 120 * 1000;
 // `report` hears what it throws. GeneratePage may also return a promise of its
 // status. `webAuth` (createWebAuth) and `base`, the scheme and host the
 // visitor used, serve a VDir that asks for authentication.
-async function servePage(vdir, name, req, res, { body, address, report, webAuth, base = '', timers = globalThis }) {
+// `mount` is where the page is served from, and so where its cookies are
+// scoped: `/plugins`, or `` for upstream's `/<name>/`.
+async function servePage(vdir, name, req, res, {
+  body, address, report, webAuth, base = '', timers = globalThis, mount = '/plugins',
+}) {
+  const pagePath = `${mount}/${name}`;
   let request = makeRequest(req, body, address);
   const response = makeResponse();
   const waitForIt = PAGE_STATUS.indexOf('eWaitForIt');
@@ -318,9 +324,9 @@ async function servePage(vdir, name, req, res, { body, address, report, webAuth,
     const method = vdir.RequiredAuthentiction || 0;
     if (method !== 0 && !webAuth) throw new Error('authentication asked for, and none offered');
     if (method === AUTH_METHODS.indexOf('eBZID')) {
-      const outcome = await webAuth.bzid(vdir, name, req, res, request, response, base);
+      const outcome = await webAuth.bzid(vdir, name, req, res, request, response, base, pagePath);
       if (!outcome.ok) {
-        sendResponse(res, response, name);
+        sendResponse(res, response, pagePath);
         return;
       }
       if (outcome.who) {
@@ -328,7 +334,7 @@ async function servePage(vdir, name, req, res, { body, address, report, webAuth,
         webAuth.identify(request, outcome.who);
       }
     } else if (method !== 0 && !await webAuth.httpUser(vdir, request, response)) {
-      sendResponse(res, response, name);
+      sendResponse(res, response, pagePath);
       return;
     }
     status = await vdir.GeneratePage(request, response);
@@ -349,7 +355,7 @@ async function servePage(vdir, name, req, res, { body, address, report, webAuth,
     res.status(404).type('text/plain').end('Not Found\n');
     return;
   }
-  sendResponse(res, response, name);
+  sendResponse(res, response, pagePath);
 }
 
 module.exports = { HTTP_CONSTANTS, createWebAuth, indexPage, servePage };

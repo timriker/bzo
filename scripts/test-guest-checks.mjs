@@ -296,6 +296,61 @@ assert.equal(tracker.recordFor(server.host, server.port).guest.banned, false);
   assert.equal((t.recordFor(bzfs.host, bzfs.port).silent === true), true, 'but not for a bzfs on the same host');
 }
 
+// A server that answers `/settings/` is not joined, busy or not: its answer
+// is what the join was for. One without the page is joined as before, and is
+// not asked for the page again for a month.
+{
+  const host = { host: 'settings.example.org', port: 5154, title: 's', info: {} };
+  const plain = { host: 'plain.example.org', port: 5154, title: 'p', info: {} };
+  const joins = [];
+  const asked = [];
+  const busy = { worldHash: 'p'.padEnd(33, '1'), players: 2, observers: 0, full: false };
+  const t = createBzfsWorldTracker({
+    statePath: path.join(dir, 'settings.json'),
+    queryServerStatus: async (h) => (h === host.host ? busy : { ...busy, players: 0 }),
+    importWorld: async () => { throw new Error('no import expected'); },
+    probeGuestAccess: async (h) => { joins.push(h); return { watch: 'yes', chat: 'yes' }; },
+    fetchSettings: async (h) => {
+      asked.push(h);
+      // A bzfs with no web plugin at all: the fetch fails outright.
+      if (h !== host.host) throw new TypeError('fetch failed');
+      return {
+        serverVersion: 'bzo-test',
+        variables: [['_tankSpeed', '30']],
+        guest: {
+          watch: 'yes', chat: 'yes', spawn: 'no', spawnDetail: 'spawning is off for guests',
+          everyone: { allow: ['talk'], deny: [] }, verified: null, plugins: ['settings'],
+        },
+      };
+    },
+    hasPicture: () => true,
+    log: () => {},
+    logError: () => {},
+  });
+  t.observe([host, plain]);
+  t.noteImport(host.host, host.port, busy.worldHash, null, []);
+  t.noteImport(plain.host, plain.port, busy.worldHash, null, []);
+  clock += 25 * 60 * 60 * 1000;
+  await t.tick();
+  clock += 31 * 1000;
+  await t.tick();
+  const record = t.recordFor(host.host, host.port);
+  assert.equal(joins.includes(host.host), false, 'a server with /settings/ is not joined');
+  assert.equal(record.serverVersion, 'bzo-test');
+  assert.deepEqual(t.storedVariables(host.host, host.port), [['_tankSpeed', '30']]);
+  assert.equal(record.guest.spawn, 'no');
+  assert.deepEqual(record.guest.everyone.allow, ['talk']);
+  assert.deepEqual(record.guest.plugins, ['settings']);
+  assert.equal(record.joinOwed, false, 'and owes no join, though it is busy');
+  assert.ok(joins.includes(plain.host), 'one without the page is joined');
+  const plainAsks = asked.filter((h) => h === plain.host).length;
+  clock += 8 * 24 * 60 * 60 * 1000;
+  await t.tick();
+  clock += 31 * 1000;
+  await t.tick();
+  assert.equal(asked.filter((h) => h === plain.host).length, plainAsks, 'a miss is not asked again within the month');
+}
+
 Date.now = realNow;
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('guest check tests passed');

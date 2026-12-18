@@ -308,6 +308,7 @@ const {
 } = require('./server/list-server.cjs');
 const mapOverview = require('./server/map-overview.cjs');
 const { createBzfsWorldTracker } = require('./server/bzfs-worlds.cjs');
+const { fetchServerSettings } = require('./server/server-settings.cjs');
 const { createMapStats } = require('./server/map-stats.cjs');
 const { createMapIndex } = require('./server/map-index.cjs');
 const {
@@ -583,6 +584,12 @@ app.use('/plugins', pluginPageRateLimit, express.raw({ type: () => true, limit: 
     res.status(404).type('text/plain').send('Not Found\n');
     return;
   }
+  answerPluginPage(page, rest, req, res);
+});
+
+// One plugin page, at `/plugins/<name>/` or at upstream's `/<name>/`
+// (`pluginPagesAtUpstreamPaths`, at the end of this file).
+function answerPluginPage(page, rest, req, res) {
   if (rest.length === 0) {
     res.redirect(301, `${req.baseUrl}/${encodeURIComponent(page.name)}/`);
     return;
@@ -593,6 +600,7 @@ app.use('/plugins', pluginPageRateLimit, express.raw({ type: () => true, limit: 
     report: (error) => log(`[PLUGIN] ${page.plugin}: GeneratePage: ${error?.stack || error}`),
     webAuth: pluginWebAuth,
     base: loginBase(req) || '',
+    mount: req.baseUrl,
   }).catch((error) => {
     // Nothing above this route waits on the promise, and an unhandled
     // rejection stops the server.
@@ -603,7 +611,7 @@ app.use('/plugins', pluginPageRateLimit, express.raw({ type: () => true, limit: 
   // does, so it is metered as /login is.
   if (req.query.bzauth !== undefined) loginRateLimit(req, res, serve);
   else serve();
-});
+}
 // A plugin page's BZID login (`eBZID`): the server's admin groups are asked
 // about as a /login asks about them, and decide what the visitor may do.
 const pluginWebAuth = createWebAuth({
@@ -5122,9 +5130,12 @@ const bzfsWorlds = createBzfsWorldTracker({
   },
   onPassComplete: () => purgeUnreferencedOverviews(),
   isExcluded: (host, port) => isExcludedServer(host, port),
+  fetchSettings: (host, port) => fetchServerSettings(host, port, { userAgent: BZO_USER_AGENT }),
+  normalizeVariables: (variables) => collectNonDefaultVariables(variables),
   log,
   logError,
 });
+
 
 // `excludeServers` in server.json: BZFlag servers whose operators asked this
 // one to leave them out of its own background checks (docs/server-check.md).
@@ -6112,7 +6123,16 @@ async function performRemoteMapImport(host, port, timeout, guest = null, callsig
 async function performRemoteMapImportNow(listedServer, safeMapName, timeout, guestQuestions = null,
   callsign = VIEW_CALLSIGN, enter = undefined) {
   const { host, port, dialHost = host, dialPort = port } = listedServer;
-  const stored = bzfsWorlds.storedVariables(host, port);
+  let stored = bzfsWorlds.storedVariables(host, port);
+  // Nothing held yet: `/settings/` first, so a server that has the page is
+  // never joined for what it tells.
+  if (!stored && enter === undefined) {
+    const answer = await fetchServerSettings(dialHost, dialPort, { userAgent: BZO_USER_AGENT }).catch(() => null);
+    if (answer) {
+      bzfsWorlds.noteSettings(host, port, answer);
+      stored = bzfsWorlds.storedVariables(host, port);
+    }
+  }
   const { worldDatabase, gameSettings, queryGame, variables, worldHash, guest, serverVersion } =
     await fetchWorldFromServer(dialHost, dialPort, timeout || IMPORT_WORLD_TIMEOUT_MS, {
       guest: guestQuestions,
@@ -11366,6 +11386,16 @@ defineCommand('/groupperms', COMMAND_TIER.OPEN,
     }
   });
 
+// What one of bzo's groups allows, for the plugin API's group calls: a test
+// of an upper-case permission name, or null for no such group. An admin
+// group holds every permission but HIDEADMIN, as an admin does (`hasPerm`).
+function pluginGroupPerms(group) {
+  const name = String(group || '').toUpperCase();
+  if (PUBLIC_GROUPS[name]) return (perm) => PUBLIC_GROUPS[name].has(perm);
+  if (ADMIN_GROUPS.some((admin) => admin.toUpperCase() === name)) return (perm) => perm !== 'HIDEADMIN';
+  return null;
+}
+
 // Whose permissions or groups `/showperms` and `/showgroup` report: the asker,
 // signed in, or with SHOWOTHERS anybody named. Null after saying why not.
 function permissionSubject(player, args) {
@@ -15851,6 +15881,15 @@ function ownOrigins() {
 // client reached this server at, over plain HTTP, which the same port
 // answers. `cacheUrl` false turns it off, and a string is used as written,
 // as bzfs uses it.
+// Whether this game serves its own world over HTTP, as upstream's fastmap
+// plugin does: on the BZFlag port, and not turned off or pointed elsewhere
+// (a URL there is bzfs's `-cacheurl`, not fastmap).
+function servesWorldLikeFastmap() {
+  const configured = game.BZFLAG_CONFIG?.cacheUrl;
+  return Boolean(game.bzflagServer && LISTEN_IS_BZFLAG)
+    && configured !== false && !(typeof configured === 'string' && configured.trim());
+}
+
 function bzflagCacheUrl(world, socket) {
   const configured = game.BZFLAG_CONFIG?.cacheUrl;
   if (configured === false) return null;
@@ -21416,6 +21455,25 @@ const PLUGIN_API = Object.freeze({
   // bz_getPublicDescription (bzfsAPI.cxx:3395): the server's title, as the
   // list server shows it.
   bz_getPublicDescription: () => serverConfig.title || '',
+  // bz_getServerVersion and bz_getProtocolVersion (bzfsAPI.cxx): the build,
+  // as `/serverquery` says it, and the protocol number alone, `0221`, as
+  // upstream's getProtocolVersion has it without the `BZFS` in front.
+  bz_getServerVersion: () => BZO_APP_VERSION,
+  bz_getProtocolVersion: () => BZFS_PROTOCOL_VERSION.replace(/^BZFS/, ''),
+  // bz_getLoadedPlugins (bzfsAPI.cxx:3412): each plugin's name, as upstream
+  // lists a plugin by its Name(), and Fast Map where bzo does fastmap's job.
+  bz_getLoadedPlugins: () => [
+    ...loadedPlugins().map((entry) => entry.meta?.name || entry.id),
+    ...(builtInPlugins().includes('fastmap') ? ['Fast Map'] : []),
+  ],
+  // bz_getGroupList, bz_getGroupPerms and bz_groupAllowPerm (bzfsAPI.cxx:1556):
+  // bzo's groups as upstream's groupAccess would hold them (`pluginGroupPerms`).
+  bz_getGroupList: () => [...Object.keys(PUBLIC_GROUPS), ...ADMIN_GROUPS],
+  bz_getGroupPerms: (group) => {
+    const allows = pluginGroupPerms(group);
+    return allows ? PERM_NAMES.filter((name) => allows(name.toUpperCase())) : [];
+  },
+  bz_groupAllowPerm: (group, perm) => Boolean(pluginGroupPerms(group)?.(String(perm || '').toUpperCase())),
   // bzo's: words after the title on both lists, '' for none, from the next
   // push to each (`listTitle`).
   bz_setPublicDescriptionSuffix: (text) => {
@@ -21611,6 +21669,12 @@ const PLUGIN_API = Object.freeze({
   bz_CustomZoneObject: CustomZoneObject,
 
   bz_BZDBItemExists: (name) => bzdbValue(name) !== undefined,
+  // bz_getBZDBVarList (bzfsAPI.cxx:2217): every variable, set or not, as
+  // upstream's BZDB.iterate walks them.
+  bz_getBZDBVarList: () => [...new Set([
+    ...Object.keys(BZDB_DEFAULTS), ...Object.keys(PLUGIN_BZDB_DEFAULTS),
+    ...game.pluginBzdbDefaults.keys(), ...game.liveBzdb.keys(),
+  ])],
   bz_getBZDBString: (name) => String(bzdbValue(name) ?? ''),
   bz_getBZDBDouble: (name) => Number(bzdbValue(name) ?? 0),
   bz_getBZDBInt: (name) => Math.trunc(Number(bzdbValue(name) ?? 0)),
@@ -21720,6 +21784,13 @@ function loadedPlugins() {
   return game.plugins.list().filter((entry) => entry.state === 'loaded');
 }
 
+// What upstream would list as plugins that bzo does itself: fastmap, where
+// this game serves its world (`servesWorldLikeFastmap`). After the loaded
+// ones, so `/unloadplugin <number>` still counts those alone.
+function builtInPlugins() {
+  return servesWorldLikeFastmap() ? ['fastmap'] : [];
+}
+
 // bzfsPlugins.cxx's DynamicPluginCommands, in its words. Loading and
 // unloading last until the server restarts, as upstream's do; `server.json`'s
 // "plugins" is what a restart reads. bzo's admins hold both of upstream's
@@ -21729,12 +21800,14 @@ defineCommand('/listplugins', COMMAND_TIER.OPEN,
   '- list the loaded plug-ins',
   (player) => {
     const loaded = loadedPlugins();
-    if (loaded.length === 0) {
+    const builtIn = builtInPlugins();
+    if (loaded.length + builtIn.length === 0) {
       replyToPlayer(player, 'No Plug-ins loaded.');
       return;
     }
     replyToPlayer(player, 'Plug-ins loaded:');
     loaded.forEach((entry, index) => replyToPlayer(player, `${index + 1} ${entry.id} ${entry.meta.version}`));
+    builtIn.forEach((name, index) => replyToPlayer(player, `${loaded.length + index + 1} ${name} (built in)`));
   });
 
 defineCommand('/loadplugin', COMMAND_TIER.OPERATOR,
@@ -21911,3 +21984,17 @@ function createGame(name, entry) {
     createGame(name, { ...entry, port });
   }
 }
+
+// Plugin pages at upstream's `/<name>/` as well as `/plugins/<name>/`, so a
+// link or a tool written for a bzfs plugin -- a list asking `/settings/` --
+// finds the same page here. Last of every route, so a page of bzo's own with
+// the same name is the one served.
+app.use((req, res, next) => {
+  const [, name = '', ...rest] = req.path.split('/');
+  const page = name ? game.plugins?.webPage(decodeURIComponent(name)) : null;
+  if (!page) {
+    next();
+    return;
+  }
+  pluginPageRateLimit(req, res, () => answerPluginPage(page, rest, req, res));
+});

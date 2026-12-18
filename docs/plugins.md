@@ -80,7 +80,11 @@ BZFlag players.
 
 `/listplugins`, `/loadplugin <name>[,<options as JSON>]` and
 `/unloadplugin <name|number>` are upstream's. Anyone may list the plugins;
-loading and unloading are for admins only, and last until a restart. A
+loading and unloading are for admins only, and last until a restart. The
+list also names fastmap, last and marked built in, where a game serves its
+own world to BZFlag clients ([bzflag-clients.md](bzflag-clients.md)), as a
+bzfs that loads it would. `bz_getLoadedPlugins` gives each plugin's name, as
+upstream's gives each `Name()`, and Fast Map there. A
 client is told again what a plugin changes for it: its commands, its
 translations, its BZDB defaults.
 
@@ -189,6 +193,7 @@ Upstream's, by its names:
   team overload of `bz_sendTextMessage`, which JavaScript cannot tell from
   the player one), `bz_sendPlayCustomLocalSound`, `bz_debugMessage`.
 - BZDB: `bz_getBZDBBool`, `Double`, `Int`, `String`, `bz_BZDBItemExists`,
+  `bz_getBZDBVarList`,
   `bz_registerCustomBZDBBool`, `Double`, `Int`, `String`,
   `bz_removeCustomBZDBVariable`.
 - Commands: `bz_registerCustomSlashCommand`, `bz_removeCustomSlashCommand`.
@@ -197,11 +202,15 @@ Upstream's, by its names:
   `bz_isCountDownInProgress`, `bz_isCountDownPaused`.
 - Polls: `bz_registerCustomPollType`, `bz_removeCustomPollType`,
   `bz_pollActive`, `bz_pollVeto`.
-- Permissions: `bz_hasPerm`, `bz_grantPerm`, `bz_revokePerm`.
+- Permissions: `bz_hasPerm`, `bz_grantPerm`, `bz_revokePerm`,
+  `bz_getGroupList`, `bz_getGroupPerms`, `bz_groupAllowPerm`. bzo's groups
+  are `EVERYONE`, `VERIFIED` and each of `adminGroups`, which holds every
+  permission but `hideAdmin`.
 - Map: `bz_registerCustomMapObject`, `bz_removeCustomMapObject`,
   `bz_CustomZoneObject`.
 - Web: `bzhttp_RegisterVDir`, `bzhttp_RemoveVDir`, `bzhttp_RemoveAllVdirs`.
-- Server: `bz_getPublicDescription`, the server's title,
+- Server: `bz_getServerVersion`, `bz_getProtocolVersion`,
+  `bz_getLoadedPlugins`, `bz_getPublicDescription`, the server's title,
   `bz_getPublicAddr`, the first `publicUrl` -- a URL, where upstream's is
   host:port -- and `bz_getGameType`, one of `eFFAGame` (team free-for-all),
   `eOpenFFAGame`, `eCTFGame` or `eRabbitGame`.
@@ -304,9 +313,10 @@ is built this way.
 `bzhttp_RegisterVDir` (`server/plugin-http.cjs`) serves a plugin's pages,
 for a stats page or a league's endpoint. Upstream serves a VDir at
 `/<name>/`; bzo at `/plugins/<name>/`, with upstream's index of them at
-`/plugins/`. The Request, Response and enums are upstream's, `eWaitForIt` is
-asked again as upstream asks it, and `GeneratePage` may return a promise
-instead.
+`/plugins/`, and at `/<name>/` as well wherever no page of bzo's own has the
+name. `request.Resource` is the path asked for, either one. The Request,
+Response and enums are upstream's, `eWaitForIt` is asked again as upstream
+asks it, and `GeneratePage` may return a promise instead.
 
 A VDir's `RequiredAuthentiction` is upstream's:
 
@@ -379,9 +389,13 @@ alone. Today's fastest registered player follows the server's title on both
 lists. And upgrade, which tells a BZFlag client older than `minVersion`
 (2.4.32) that the map draws what it cannot, and where to see it -- a newer
 BZFlag, or the server on the web -- after it joins and every `interval`
-minutes, on the `maps` listed or every map. Each
-is off until `server.json` names it, and when on does what its upstream does
-by default.
+minutes, on the `maps` listed or every map. And settings, the server's
+build, BZDB variables, `EVERYONE` and `VERIFIED` permissions and, where
+those may list them, its plugins, as JSON at `/settings/`: what a list or a
+tool would otherwise join to learn
+([server-info-plan.md](server-info-plan.md)). Each is off until
+`server.json` names it, settings excepted, which is on until `server.json`
+sets it `false`; when on, each does what its upstream does by default.
 
 ## Behind the proxy
 

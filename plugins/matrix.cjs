@@ -70,7 +70,7 @@ function linkPage(bz, links) {
     RequiredAuthentiction: bz.eBZID,
     BZIDAuthenicationGroups: links.groupsToAsk,
     async GeneratePage(request, response) {
-      const page = request.Resource.replace(/^\/plugins\/matrix\/?/i, '');
+      const page = request.Resource.replace(/^(?:\/plugins)?\/matrix\/?/i, '');
       if (page !== 'link') return bz.eNoPage;
       return answer(response, await links.complete({
         key: request.GetParamater('key'),

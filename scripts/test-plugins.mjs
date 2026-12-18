@@ -232,13 +232,18 @@ module.exports = {
 }
 
 // The upstream ports, against a stub of the server: every bundled plugin is
-// off until server.json names it.
+// off until server.json names it, but settings, which is on until it is
+// turned off.
 {
   const bundledDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'plugins');
   const idle = createPluginHost({ dirs: [bundledDir] });
   idle.loadAll();
-  assert.deepEqual(idle.list().filter((entry) => entry.state !== 'off').map((entry) => entry.id), [],
-    'no bundled plugin runs unless asked');
+  assert.deepEqual(idle.list().filter((entry) => entry.state !== 'off').map((entry) => entry.id), ['settings'],
+    'no bundled plugin runs unless asked, but settings');
+  const quiet = createPluginHost({ dirs: [bundledDir], settings: { settings: false } });
+  quiet.loadAll();
+  assert.deepEqual(quiet.list().filter((entry) => entry.state !== 'off').map((entry) => entry.id), [],
+    'and settings is off once server.json says false');
 
   let now = 1000;
   const sent = [];

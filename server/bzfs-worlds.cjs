@@ -64,6 +64,42 @@ const JOIN_RETRY_MS = 20 * 60 * 1000;
 // is tried again after a week.
 const VARIABLES_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
 
+// A record with a `/settings/` answer taken in: everything a join would
+// have learned, dated now.
+function withSettings(record, answer, now) {
+  return {
+    ...record,
+    serverVersion: answer.serverVersion || record.serverVersion,
+    serverVersionAskedAt: now,
+    variables: answer.variables,
+    variablesAt: now,
+    variablesAskedAt: now,
+    guest: mergeGuest(record.guest, answer.guest, now),
+    settingsAt: now,
+    settingsMissAt: undefined,
+  };
+}
+
+// What a join to this server would be for now: each guest question, its
+// build, its world variables. Watching is answered by the join the chat
+// question already makes. A new world from a file brings its own variables,
+// unless `/settings/` has just told them.
+function joinWants(record, status, now, fingerprint) {
+  const listChanged = Boolean(record.fingerprint) && record.fingerprint !== fingerprint;
+  const wantChat = guestFactDue(record.guest, 'chat', now, listChanged)
+    || guestFactDue(record.guest, 'watch', now, listChanged);
+  const wantSpawn = guestFactDue(record.guest, 'spawn', now, listChanged);
+  const wantVersion = !(now - (record.serverVersionAskedAt || 0) < VERSION_RECHECK_MS);
+  const newFileWorld = Boolean(status.worldHash && record.worldHash && status.worldHash !== record.worldHash
+    && !/^t/i.test(status.worldHash)) && record.settingsAt !== now;
+  const wantVariables = newFileWorld || variablesDue(record, now);
+  return { wantChat, wantSpawn, wantVersion, wantVariables, wantJoin: wantChat || wantSpawn || wantVersion || wantVariables };
+}
+
+// A server that did not answer `/settings/` is asked again after this long:
+// a plugin is installed rarely, and asking costs it one HTTP request.
+const SETTINGS_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
+
 // What an unregistered player may do there -- watch, chat, spawn -- is asked during
 // the one join a server costs (`enterAndProbe` in remote-world-import.cjs) and
 // trusted for a month: an operator changes a groups file rarely, and a changed
@@ -233,7 +269,7 @@ function serverKey(host, port) {
 function createBzfsWorldTracker(deps) {
   const {
     statePath, queryServerStatus, importWorld, probeGuestAccess, hasPicture, onPassComplete, log, logError,
-    isExcluded = () => false,
+    isExcluded = () => false, fetchSettings = null, normalizeVariables = null,
   } = deps;
   // `host:port` -> { worldHash, fingerprint, checkedAt, error, errorAt }
   const records = new Map();
@@ -275,6 +311,9 @@ function createBzfsWorldTracker(deps) {
         for (const field of ['bzwSize', 'jsonSize', 'brotliSize']) {
           if (typeof value[field] === 'string') { delete value[field]; pruned += 1; }
         }
+        // Kept variables are the ones that differ from the defaults, by
+        // today's comparison: `25` is `25.0`, `true` is `1`.
+        if (normalizeVariables && Array.isArray(value.variables)) value.variables = normalizeVariables(value.variables);
         for (const field of ['bzw', 'json', 'brotli']) {
           if (value[field] !== undefined && !Number.isFinite(value[field])) {
             delete value[field];
@@ -458,7 +497,7 @@ function createBzfsWorldTracker(deps) {
 
   async function check(server, now) {
     const key = serverKey(server.host, server.port);
-    const record = records.get(key) || {};
+    let record = records.get(key) || {};
     if (record.guest?.banned === true) {
       await checkBan(server, record, key, now);
       return;
@@ -480,23 +519,38 @@ function createBzfsWorldTracker(deps) {
       return;
     }
 
+    // A server that answers `/settings/` (plugins/settings.cjs, and bzfs's
+    // plugin of the same name) says everything a join is for, busy or not, so
+    // it is asked first whenever a join would be due, and is not joined.
+    // One that does not answer is asked again in `SETTINGS_RETRY_MS`: a bzfs
+    // with another web plugin answers with its HTML index, and one with none
+    // holds the connection for its 2.5 s non-player timeout and then sends
+    // `BZFS0221`, which no HTTP client reads as a reply.
+    if (fetchSettings && joinWants(record, status, now, fingerprint).wantJoin
+      && !(now - (record.settingsMissAt || 0) < SETTINGS_RETRY_MS)) {
+      let answer = null;
+      try {
+        answer = await fetchSettings(server.host, server.port);
+      } catch {
+        answer = null;
+      }
+      if (answer) {
+        record = withSettings(record, answer, now);
+        log(`[WORLDS] ${key} /settings/: chat ${answer.guest.chat}, spawn ${answer.guest.spawn}; ${answer.serverVersion}`);
+      } else {
+        record = { ...record, settingsMissAt: now };
+      }
+      records.set(key, record);
+    }
+
     // What a join here would be for: the guest questions, the server's build
     // (`/serverquery`), and its world variables. Each waits for a server with
     // nobody on it, so nobody sees bzo-list come and go; a busy one owes the
     // join and is asked again in `JOIN_RETRY_MS`.
-    const listChanged = Boolean(record.fingerprint) && record.fingerprint !== fingerprint;
     // Robots see nothing, so a server with only robots on it counts as empty.
     const people = Number.isInteger(status.humans) ? status.humans : status.players + status.observers;
     const empty = people === 0 && !status.full;
-    // Watching is answered by the join the chat question already makes.
-    const wantChat = guestFactDue(record.guest, 'chat', now, listChanged)
-      || guestFactDue(record.guest, 'watch', now, listChanged);
-    const wantSpawn = guestFactDue(record.guest, 'spawn', now, listChanged);
-    const wantVersion = !(now - (record.serverVersionAskedAt || 0) < VERSION_RECHECK_MS);
-    const newFileWorld = Boolean(status.worldHash && record.worldHash && status.worldHash !== record.worldHash
-      && !/^t/i.test(status.worldHash));
-    const wantVariables = newFileWorld || variablesDue(record, now);
-    const wantJoin = wantChat || wantSpawn || wantVersion || wantVariables;
+    const { wantSpawn, wantJoin } = joinWants(record, status, now, fingerprint);
     const join = empty && wantJoin;
     const guestQuestions = { chat: true, spawn: wantSpawn };
 
@@ -755,6 +809,15 @@ function createBzfsWorldTracker(deps) {
     },
     // The world variables a join here last read, as `[name, value]` pairs of
     // those away from upstream's defaults, or null where none has.
+    // A `/settings/` answer got some other way -- a player's import asking
+    // before it joins -- kept as the check keeps its own.
+    noteSettings(host, port, answer) {
+      if (!host || !port || !answer) return;
+      load();
+      const key = serverKey(host, port);
+      records.set(key, withSettings(records.get(key) || {}, answer, Date.now()));
+      save();
+    },
     storedVariables(host, port) {
       load();
       const record = records.get(serverKey(host, port));

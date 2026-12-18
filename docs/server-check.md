@@ -45,6 +45,9 @@ operator configures for servers they run.
 
 - **A connection that never joins.** Most visits only ask your world's hash
   (`MsgWantWHash`), on a socket that never enters the game. Nobody sees it.
+- **`GET /settings/` on your game port.** A server that answers it with the
+  settings plugin's JSON is never joined: what bzo-list joins for is in it.
+  One that does not is asked again a month later.
 - **`bzo-list` joining as an observer, then leaving.** It joins for a
   moment to read your BZDB variables, which bzfs sends only to a player who
   has joined, and only while nobody, player or observer, is on your server.

@@ -42,6 +42,14 @@ assert.deepEqual(
   collectNonDefaultVariables(new Map([['_tankSpeed', '32']])), [['_tankSpeed', '32']],
   'a changed world variable is recorded even though bzo does not read it yet');
 assert.deepEqual(
+  collectNonDefaultVariables(new Map([['_tankSpeed', '25'], ['_explodeTime', '5.000000'],
+    ['_disableBots', 'false'], ['_noClimb', 'True']])), [],
+  'the default written another way is the default: 25 is 25.0, false is 0, True is 1');
+assert.deepEqual(
+  collectNonDefaultVariables(new Map([['_disableBots', 'true'], ['_noClimb', 'off'], ['_wingsJumpCount', '2']])),
+  [['_disableBots', 'true'], ['_noClimb', 'off'], ['_wingsJumpCount', '2']],
+  'an on/off or a number that does differ still counts');
+assert.deepEqual(
   collectNonDefaultVariables(new Map([['_bzoMade Up', 'x'], ['_ok', 'y']])), [['_ok', 'y']],
   'a name upstream does not define is still recorded; one that cannot survive a .bzw line is not');
 assert.deepEqual(

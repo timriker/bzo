@@ -129,9 +129,11 @@ refuse a guest a declared `spawn`.
 
 bzo's games give the same answers as a patched bzfs with the plugin:
 
-- **`/settings/`** on every game port, same shape: `liveBzdb`,
-  `bzo-<release>-<build>`, `EVERYONE` and `VERIFIED` from bzo's own rules,
-  and `plugins`. bzo enforces these itself, so for bzo they are exact.
+- **`/settings/`** on every game port, from the same plugin as bzfs's:
+  `plugins/settings.cjs`, bundled and on by default, written against the
+  same API calls as the C++ one, so the two answer alike and the JavaScript
+  one is the reference. bzo enforces its groups itself, so for bzo the
+  answer is exact.
 - **The `ws` dump** on bzo's BZFlag side (`server/bzflag-native.cjs`), with
   `varsSent` as above, so a tool that knows only proposal 1 reads bzo too.
 - **The slash commands**: built. bzo answers `/serverquery`, `/grouplist`,
@@ -169,19 +171,37 @@ today:
    `/serverquery`.
 2. **The join asks** -- built; see [proxy.md](proxy.md) "Guest access".
 3. **bzo answers** the permission commands -- built, as above.
-4. **bzo serves `/settings/`** on every game port.
-5. **The tracker reads `/settings/` first**, joining only without it. This
+4. **bzo's plugin API** -- built; [plugins.md](plugins.md) "API" and
+   "Web pages". It gained the calls the plugin needs:
+   `bz_getBZDBVarList`, `bz_getServerVersion`, `bz_getProtocolVersion`,
+   `bz_getGroupList`, `bz_getGroupPerms`, `bz_groupAllowPerm` and
+   `bz_getLoadedPlugins`. And a plugin's pages answer at upstream's
+   `/<name>/` as well as `/plugins/<name>/`, where no bzo page has the name.
+5. **`plugins/settings.cjs`**, on by default in bzo -- built;
+   [plugins.md](plugins.md) "Bundled plugins".
+6. **The tracker reads `/settings/` first** -- built; [proxy.md](proxy.md)
+   "Guest access". Joining only without it. This
    alone ends the joins on bz.rikers.org's games, gus and orin-bzo.
-6. **The `settings` plugin** in `$HOME/bzflag/plugins`, tested against the
-   reference bzfs on :4154.
-7. **The `ws` patch** to bzfs, 2.4 and 2.6, and the same in bzo's BZFlag
+7. **The C++ `settings` plugin** -- built: `$HOME/bzflag/plugins/settings`,
+   a port of the JavaScript one, in that tree's build, and loaded by the
+   reference bzfs on :4154. Both answer in one shape: `protocol` as
+   `BZFS0221`, and `plugins` by name, as upstream's `bz_getLoadedPlugins`
+   gives them.
+8. **The `ws` patch** to bzfs, 2.4 and 2.6, and the same in bzo's BZFlag
    side; the tracker keeps variables from `ws`.
-8. **Upstream PRs** for both, asking for the plugin in 2.6's default
+9. **Upstream PRs** for both, asking for the plugin in 2.6's default
    configuration ([bzflag-2.6-plan.md](bzflag-2.6-plan.md)).
-9. **server-check.md** recommends the plugin and `fastmap`, and says what
-   bzo then stops doing.
+10. **server-check.md** recommends the plugin and `fastmap`, and says what
+    bzo then stops doing.
 
 ## Open
+
+- **bzfs's HTTP replies.** `bzfsHTTPAPI.cxx` ends its status and header
+  lines with a bare `\n`, not `\r\n`, and follows the body with a stray
+  `\n\n`. curl reads that; a strict HTTP client such as Node's `fetch`
+  refuses it, which made every fastmap download fail until bzo read these
+  replies itself (`server/http-get.cjs`). Worth fixing upstream with the
+  plugin.
 
 - **Operator uptake.** The forum post asks whether operators would run the
   plugin; no answers yet.

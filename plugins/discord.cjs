@@ -141,7 +141,7 @@ function linkPages(bz, link, log) {
     RequiredAuthentiction: bz.eBZID,
     CacheAuthentication: true,
     async GeneratePage(request, response) {
-      const page = request.Resource.replace(/^\/plugins\/discord\/?/i, '');
+      const page = request.Resource.replace(/^(?:\/plugins)?\/discord\/?/i, '');
       const base = `https://${request.GetHeader('host')}`;
       const who = {
         base,

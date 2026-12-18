@@ -562,6 +562,12 @@ for a world's variables, and /list shows the answer as **Guests Watch** or
   a full server or a ban says nothing either way; any other, such as a
   plugin's `bz_eAllowPlayer`, is **No Guests**. Registered Only still lets
   guests watch: bzfs checks the spawn permission only when a tank spawns.
+- **`/settings/` first**: a server that answers it (bzo's settings plugin,
+  or bzfs's) is not joined at all, busy or not. Its build, variables and
+  `EVERYONE` permissions are taken from it, and watch, chat and spawn read
+  from those, as declared. A server without the page is asked again a month
+  later, and joined as below meanwhile. A player's View map or Import of a
+  server bzo holds no variables for asks the page too, before it would join.
 - **Permissions**: asked, not tried. `/groupperms EVERYONE` and
   `/groupperms VERIFIED`, which bzfs answers anybody (commands.cxx:2505),
   and `/listplugins` where `EVERYONE` may list plugins. Each group's allows

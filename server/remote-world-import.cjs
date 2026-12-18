@@ -32,6 +32,7 @@
 const crypto = require('node:crypto');
 const dgram = require('node:dgram');
 const net = require('node:net');
+const { httpGet } = require('./http-get.cjs');
 const { BZDB_DEFAULTS } = require('../public/js/bzdb-defaults.mjs');
 const zlib = require('node:zlib');
 
@@ -885,6 +886,14 @@ async function fetchCachedWorld(cacheUrl, host, worldHash, timeout) {
   }
   if ((url.protocol !== 'http:' && url.protocol !== 'https:')
     || url.hostname.toLowerCase() !== String(host).toLowerCase()) return null;
+  // Plain HTTP, which is what bzfs's fastmap serves, through the reader that
+  // takes bzfs's bare-`\n` header lines (`http-get.cjs`); `fetch` refuses them.
+  if (url.protocol === 'http:') {
+    const reply = await httpGet(url.hostname, Number(url.port) || 80, `${url.pathname}${url.search}`,
+      { timeout, maxBytes: MAX_WORLD_DATABASE_BYTES + 64 * 1024 });
+    if (!reply || reply.status !== 200 || reply.body.length > MAX_WORLD_DATABASE_BYTES) return null;
+    return crypto.createHash('md5').update(reply.body).digest('hex') === worldHash.slice(1) ? reply.body : null;
+  }
   try {
     const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(timeout) });
     if (!response.ok || !response.body) return null;
@@ -1987,6 +1996,21 @@ function fmt3(v) { return `${fmt(v[0])} ${fmt(v[1])} ${fmt(v[2])}`; }
 // disagree.
 const NON_SETTING_VARIABLES = new Set(['poll', '_worldSize']);
 
+// Whether two BZDB values say the same thing: as written, as a number
+// (`25` is the default `25.0`), or as on and off, which upstream reads as
+// anything but `0`, `off`, `false`, `no` or `disable` (StateDatabase.cxx:252).
+const BZDB_FALSE = new Set(['0', 'off', 'false', 'no', 'disable']);
+const BZDB_SWITCH = /^(0|1|on|off|true|false|yes|no|enable|disable)$/i;
+function sameBzdbValue(a, b) {
+  if (a === b) return true;
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const x = a.trim();
+  const y = b.trim();
+  if (x !== '' && y !== '' && Number.isFinite(Number(x)) && Number.isFinite(Number(y))) return Number(x) === Number(y);
+  if (BZDB_SWITCH.test(x) && BZDB_SWITCH.test(y)) return BZDB_FALSE.has(x.toLowerCase()) === BZDB_FALSE.has(y.toLowerCase());
+  return false;
+}
+
 function collectNonDefaultVariables(variables) {
   if (!variables) return [];
   const out = [];
@@ -1996,7 +2020,7 @@ function collectNonDefaultVariables(variables) {
     // A name or value carrying a newline or a quote would not survive the
     // round trip through a `.bzw` line, and nothing upstream defines one.
     if (/[\s"]/.test(name) || /[\n\r"]/.test(value)) continue;
-    if (BZDB_DEFAULTS[name] === value) continue;
+    if (sameBzdbValue(BZDB_DEFAULTS[name], value)) continue;
     out.push([name, value]);
   }
   out.sort((a, b) => a[0].localeCompare(b[0]));

@@ -245,7 +245,7 @@ module.exports = {
       VDirDescription: () => 'Fastest laps on each map',
       RequiredAuthentiction: bz.eNoAuth,
       GeneratePage: (request, response) => {
-        if (request.Resource.replace(/^\/plugins\/laptimer\/?/i, '') !== '') return bz.eNoPage;
+        if (request.Resource.replace(/^(?:\/plugins)?\/laptimer\/?/i, '') !== '') return bz.eNoPage;
         response.ReturnCode = bz.e200OK;
         response.AddHeader('Content-Type', 'text/html; charset=utf-8');
         const period = PERIODS.find((each) => each.id === request.GetParamater('period'))

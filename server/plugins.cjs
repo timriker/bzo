@@ -89,12 +89,20 @@ function checkPlugin(plugin) {
 // `server.json`'s `plugins`: a plugin's id to `false` (off), `true` (on), or
 // an object of its options (on unless its `enabled` is false). A plugin it
 // does not name is off, wherever its file came from: a file on disk is not a
-// request to run it. A name is matched in any case, its own spelling first, so
-// a config written when bundled plugins had mixed-case names still reads.
+// request to run it -- except those in `ON_UNLESS_NAMED`, bundled ones every
+// server should run, which are on until `false` turns them off. A name is
+// matched in any case, its own spelling first, so a config written when
+// bundled plugins had mixed-case names still reads.
+const ON_UNLESS_NAMED = new Set([
+  // `/settings/`, what a list or a tool would otherwise join a game to learn
+  // (docs/server-info-plan.md).
+  'settings',
+]);
+
 function pluginSetting(settings, id) {
   const key = settings && (Object.hasOwn(settings, id)
     ? id : Object.keys(settings).find((name) => name.toLowerCase() === id.toLowerCase()));
-  const value = key ? settings[key] : false;
+  const value = key ? settings[key] : ON_UNLESS_NAMED.has(id);
   if (value === false) return { enabled: false, config: {} };
   if (value && typeof value === 'object') {
     const { enabled = true, ...config } = value;
