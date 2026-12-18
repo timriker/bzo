@@ -34,20 +34,23 @@ import { getShotEffects } from './flags.mjs';
 // inherited: the alternative is every spawn landing under a mesh floor.
 export const SPAWN_DROP_FUDGE = 0.05;
 
-// Whether a tank fits here: the server's own anti-cheat test, which is the
-// looser one, so a spot it picks is never one it would then refuse.
+// Whether a tank fits here, with no vertical slack: upstream's
+// `isValidClearance` has none. The anti-cheat test forgives a tank 0.15 into
+// a surface, and a spot clear of this stricter test always passes it too. That
+// slack here would accept a slab's top where the slab runs into a taller box,
+// spawning the tank sunk into the box's roof.
 function isSpawnClear(colliders, x, y, z, azimuth, tankRadius = 2) {
   return !findTankObstacle(colliders, x, y, z, {
     azimuth,
     radius: tankRadius,
     reversingOnGround: false,
-    verticalEpsilon: 0.15,
   });
 }
 
 // Whether a tank here is wholly inside a solid mesh, touching none of its
-// faces: upstream's clearance asks `MeshObstacle::containsPoint` too
-// (DropGeometry.cxx:158). A drive-through mesh traps nobody.
+// faces. Upstream's `isValidClearance` tests faces only, so it spawns a tank
+// inside a mesh -- a textured box among them -- where bzo does not. A
+// drive-through mesh traps nobody.
 function isInsideMesh(colliders, x, y, z) {
   return colliders.some((obs) => obs.type === 'mesh' && !obs.driveThrough && meshContainsTank(obs, x, y, z));
 }
