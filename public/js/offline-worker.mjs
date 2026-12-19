@@ -22,6 +22,7 @@
 // messages either way and objects are the port's open and close.
 
 import { createBotGame, motionOf, TICK_SECONDS } from './bot-game.mjs';
+import * as botHost from './bot-host.mjs';
 import { DEFAULT_PILOT } from './autopilot.mjs';
 import { ALL_PLAYERS, SERVER_PLAYER } from './player-ids.mjs';
 import { BZDB_DEFAULTS } from './bzdb-defaults.mjs';
@@ -143,6 +144,41 @@ async function loadWorld() {
       send(data);
     },
     onError: (id, message) => console.error(`offline bot ${id}: ${message}`),
+  });
+  startRoutes();
+}
+
+// The bots' routes on workers of this one's (`route-worker.mjs`), the
+// world's ordinary graph on one and every flag's on the other, so a graph's
+// first route -- seconds on a big map -- stops neither the bots nor the
+// player's game. Where either cannot start or fails, they are searched in
+// the tick.
+let routes = null;
+function startRoutes() {
+  if (routes || typeof Worker !== 'function') return;
+  const lanes = { ordinary: null, flag: null };
+  const stop = (why) => {
+    if (routes !== lanes) return;
+    console.error(`offline route worker ${why}; routing in the tick`);
+    Object.values(lanes).forEach((worker) => worker?.terminate());
+    routes = null;
+    botHost.setRouteThread(null);
+  };
+  routes = lanes;
+  try {
+    for (const lane of Object.keys(lanes)) {
+      const worker = new Worker(new URL('./route-worker.mjs', import.meta.url), { type: 'module' });
+      lanes[lane] = worker;
+      worker.onmessage = ({ data }) => botHost.receiveRoute(data);
+      worker.onerror = (event) => stop(`failed: ${event.message || 'error'}`);
+    }
+  } catch (error) {
+    stop(`did not start: ${error.message}`);
+    return;
+  }
+  botHost.setRouteThread((message, lane) => {
+    if (lane === 'all') Object.values(lanes).forEach((worker) => worker.postMessage(message));
+    else lanes[lane].postMessage(message);
   });
 }
 

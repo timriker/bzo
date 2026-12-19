@@ -26,6 +26,14 @@
 //                               world's physics with no control applied
 //   halt({ bots: [own] })     -> the same, each tank stopped where it is
 //   onError(fn)               fn(id, message) for a bot whose tick threw
+//   setRouteThread(post)      routes worked out on other threads
+//                             (`route-worker.mjs`), `post(message, lane)`
+//                             sending one: lane `ordinary` (the world's own
+//                             jump), `flag` (every graph a flag makes) or
+//                             `all`; null to search in the tick again
+//   receiveRoute(reply)       that thread's answer to a route
+//   prepareRoutes()           -> ms, or null when the route thread will
+//                             answer `ready` itself
 
 import * as autopilot from './autopilot.mjs';
 import * as pilotWorld from './autopilot-world.mjs';
@@ -58,6 +66,7 @@ export function setConfig(next) {
   config = next;
   configureFlagEffects(config);
   configureTankDimensions(config);
+  routerWorld = null;
 }
 
 export function removeBot(id) {
@@ -76,6 +85,7 @@ export function setWorld(next) {
   world = next;
   colliders = buildCollisionColliders(world.obstacles, world.mapSize, world.noWalls, world.wallHeight);
   router = null;
+  routerWorld = null;
   probes = null;
   bases = null;
   baseObstacles = null;
@@ -111,9 +121,13 @@ function getBases() {
   return bases;
 }
 
-function getRouter() {
-  if (!router) {
-    router = pilotWorld.createRouter(() => ({
+// The world as a router takes it, kept until the world or the config moves,
+// so every bot's router sees the same one and the route thread is sent it
+// once.
+let routerWorld = null;
+function getRouterWorld() {
+  if (!routerWorld) {
+    routerWorld = {
       obstacles: world.obstacles,
       mapSize: world.mapSize,
       waterLevel: world.waterLevel,
@@ -123,19 +137,73 @@ function getRouter() {
       allowJumping: config.ALLOW_JUMPING === true,
       jump: { velocity: config.JUMP_VELOCITY, gravity: config.GRAVITY, tankSpeed: config.TANK_SPEED },
       wings: { velocity: config.WINGS_JUMP_VELOCITY, gravity: config.WINGS_GRAVITY, count: config.WINGS_JUMP_COUNT },
-    }));
+    };
   }
+  return routerWorld;
+}
+
+function getRouter() {
+  if (!router) router = pilotWorld.createRouter(getRouterWorld);
   return router;
 }
 
+// The route threads, when the host has them: a graph's first route builds
+// every move on the map, seconds on a big one, and a tick that did it would
+// stop every bot for as long. Each bot asks through its own router
+// (`createAsyncRouter`), which answers `ROUTE_PENDING` until a thread has;
+// Ace drives on meanwhile. A flag's graph -- Wings above all, each flap it
+// may take another flight from every node -- builds on a lane of its own,
+// so no ordinary route waits behind it.
+let postRoute = null;
+let routeWorldSent = null;
+
+export function setRouteThread(post) {
+  postRoute = post;
+  routeWorldSent = null;
+  for (const bot of bots.values()) bot.router = null;
+}
+
+export function receiveRoute({ bot, ...reply }) {
+  bots.get(bot)?.router?.receive(reply);
+}
+
+function sendRouteWorld(current) {
+  if (current === routeWorldSent) return;
+  routeWorldSent = current;
+  postRoute({ type: 'world', world: current }, 'all');
+}
+
+// The lane a route's graph is built on: the world's own jump, or a flag's.
+function routeLane({ wings, burrowed, phasing, superJump }) {
+  return wings || burrowed === true || phasing === true || superJump ? 'flag' : 'ordinary';
+}
+
+function botRouter(bot) {
+  if (!postRoute) return getRouter();
+  if (!bot.router) {
+    bot.router = pilotWorld.createAsyncRouter(getRouterWorld, (message) => {
+      if (message.type === 'world') sendRouteWorld(message.world);
+      else postRoute({ ...message, bot: bot.id }, routeLane(message.options || {}));
+    });
+  }
+  return bot.router;
+}
+
 // The route graph a bot plans its first route on, built now rather than on
-// that first route: on a big map it takes seconds, and every bot stands still
-// while it builds. Ace's ordinary graph: the world's jump, or the ground where
-// it has none. Answers how long it took, in milliseconds.
+// that first route: on a big map it takes seconds. Ace's ordinary graph: the
+// world's jump, or the ground where it has none. Answers how long it took,
+// in milliseconds -- or null with a route thread, which builds it and
+// answers `ready` itself.
 export function prepareRoutes() {
+  const canJump = config?.ALLOW_JUMPING === true;
+  if (postRoute) {
+    sendRouteWorld(getRouterWorld());
+    postRoute({ type: 'prepare', canJump }, 'ordinary');
+    return null;
+  }
   const started = Date.now();
   const at = { x: 0, y: 0, z: 0 };
-  getRouter()(at, at, { canJump: config?.ALLOW_JUMPING === true });
+  getRouter()(at, at, { canJump });
   return Date.now() - started;
 }
 
@@ -186,7 +254,7 @@ function buildView(bot, self, shared) {
     flagZones: world.flagZones || [],
     spawnZones: world.spawnZones || [],
     ...getProbes(),
-    findRoute: getRouter(),
+    findRoute: botRouter(bot),
     antidote: own.antidote,
     waypoint: own.waypoint ?? null,
   };

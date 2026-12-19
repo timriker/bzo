@@ -998,6 +998,8 @@ class MinHeap {
     return this.ids.length;
   }
 
+  // Both move a hole rather than swap, so each level costs one write a
+  // side, and the new entry is written once where it settles.
   push(id, key) {
     const { ids, keys } = this;
     let i = ids.length;
@@ -1005,33 +1007,34 @@ class MinHeap {
     keys.push(key);
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (keys[parent] <= keys[i]) break;
-      [ids[parent], ids[i]] = [ids[i], ids[parent]];
-      [keys[parent], keys[i]] = [keys[i], keys[parent]];
+      if (keys[parent] <= key) break;
+      ids[i] = ids[parent];
+      keys[i] = keys[parent];
       i = parent;
     }
+    ids[i] = id;
+    keys[i] = key;
   }
 
   pop() {
     const { ids, keys } = this;
     const top = ids[0];
-    const lastId = ids.pop();
-    const lastKey = keys.pop();
-    if (ids.length) {
-      ids[0] = lastId;
-      keys[0] = lastKey;
+    const id = ids.pop();
+    const key = keys.pop();
+    const size = ids.length;
+    if (size) {
       let i = 0;
       for (;;) {
-        const l = (2 * i) + 1;
-        const r = l + 1;
-        let m = i;
-        if (l < ids.length && keys[l] < keys[m]) m = l;
-        if (r < ids.length && keys[r] < keys[m]) m = r;
-        if (m === i) break;
-        [ids[m], ids[i]] = [ids[i], ids[m]];
-        [keys[m], keys[i]] = [keys[i], keys[m]];
+        let m = (2 * i) + 1;
+        if (m >= size) break;
+        if (m + 1 < size && keys[m + 1] < keys[m]) m += 1;
+        if (keys[m] >= key) break;
+        ids[i] = ids[m];
+        keys[i] = keys[m];
         i = m;
       }
+      ids[i] = id;
+      keys[i] = key;
     }
     return top;
   }

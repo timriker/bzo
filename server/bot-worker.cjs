@@ -30,11 +30,60 @@
 // Out: results { bots: [{ id, pre, self, post, mode, targetId, intent?, report? }] }
 //      ready   { ms } the route graph is built
 //      error   { id, message }
+//
+// Routes are searched on threads of this one's (`server/route-worker.cjs`),
+// so no tick waits on one: the world's ordinary graph on one, every flag's on
+// the other (`setRouteThread` in bot-host.mjs). Where either fails, routes
+// are searched in the tick again.
 
-const { parentPort } = require('worker_threads');
+const path = require('path');
+const { parentPort, Worker } = require('worker_threads');
 
 let host = null;
 const waiting = [];
+// Each lane's thread, or null once routing is back in the tick.
+let routes = null;
+// A `prepare` the ordinary thread has yet to answer.
+let preparing = false;
+
+function startRoutes() {
+  const lanes = { ordinary: null, flag: null };
+  routes = lanes;
+  for (const lane of Object.keys(lanes)) {
+    const worker = new Worker(path.join(__dirname, 'route-worker.cjs'));
+    lanes[lane] = worker;
+    worker.on('message', (message) => {
+      if (routes !== lanes) return;
+      if (message.type === 'ready') {
+        preparing = false;
+        parentPort.postMessage(message);
+      } else if (message.type === 'error') {
+        routesFailed(message.message);
+      } else {
+        host.receiveRoute(message);
+      }
+    });
+    worker.on('error', (error) => routesFailed(error.message));
+    worker.on('exit', (code) => routesFailed(`stopped (${code})`));
+  }
+  host.setRouteThread((message, lane) => {
+    if (lane === 'all') Object.values(lanes).forEach((worker) => worker.postMessage(message));
+    else lanes[lane].postMessage(message);
+  });
+}
+
+function routesFailed(why) {
+  if (!routes) return;
+  const lanes = routes;
+  routes = null;
+  Object.values(lanes).forEach((worker) => worker.terminate());
+  host.setRouteThread(null);
+  parentPort.postMessage({ type: 'error', id: null, message: `route thread ${why}; routing in the tick` });
+  if (preparing) {
+    preparing = false;
+    parentPort.postMessage({ type: 'ready', ms: host.prepareRoutes() });
+  }
+}
 
 function handle(message) {
   switch (message.type) {
@@ -49,7 +98,12 @@ function handle(message) {
     case 'tick': parentPort.postMessage({ type: 'results', bots: host.tick(message) }); break;
     case 'idle': parentPort.postMessage({ type: 'results', bots: host.idle(message) }); break;
     case 'halt': parentPort.postMessage({ type: 'results', bots: host.halt(message) }); break;
-    case 'prepare': parentPort.postMessage({ type: 'ready', ms: host.prepareRoutes() }); break;
+    case 'prepare': {
+      const ms = host.prepareRoutes();
+      if (ms === null) preparing = true;
+      else parentPort.postMessage({ type: 'ready', ms });
+      break;
+    }
     default: break;
   }
 }
@@ -62,6 +116,11 @@ parentPort.on('message', (message) => {
 import('../public/js/bot-host.mjs').then((module) => {
   host = module;
   host.onError((id, message) => parentPort.postMessage({ type: 'error', id, message }));
+  try {
+    startRoutes();
+  } catch (error) {
+    parentPort.postMessage({ type: 'error', id: null, message: `route thread did not start: ${error.message}; routing in the tick` });
+  }
   for (const message of waiting.splice(0)) handle(message);
 }).catch((error) => {
   parentPort.postMessage({ type: 'error', id: null, message: `pilots did not load: ${error.message}` });
