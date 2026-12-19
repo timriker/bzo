@@ -392,7 +392,7 @@ function handleM(player, ws, message) {
   // this packet, and how long the client says it took to send it -- so
   // jitter needs no field the move does not carry. Measured whatever
   // the anti-cheat mode is: it is a statistic, not a judgement.
-  const stall = player.lag.recordUpdate(now, Number(message.sdt));
+  const stall = player.lag.recordUpdate(now, Number(message.sdt), clientTimestamp);
   // A move held up on TCP: logged, at most once a second a player, to
   // judge whether moves need a lossy transport (docs/lag-plan.md).
   // A server bot's moves never cross a network, so it is left out.

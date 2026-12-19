@@ -109,6 +109,9 @@ function createLagTracker() {
   // than zero, because "no interval open" has to be distinguishable from a
   // timestamp and not merely unlikely to collide with one.
   let lastUpdateAt = null;
+  // The client's own clock at the last update, for a client that says when
+  // it sent rather than how long it waited: a BZFlag client's timestamp.
+  let lastClientTime = null;
   // The recent round trips a spike is judged against, and the tallies the
   // leaving player's summary line reports.
   const recentRtts = [];
@@ -160,16 +163,24 @@ function createLagTracker() {
     // took to send it. A steady sender makes those agree whatever the latency
     // is, so what is left is the variation.
     //
-    // `nowMs` is the server clock; `clientGapSeconds` is the move's `sdt`. The
-    // arrival gap is measured here rather than passed in, so there is one
-    // definition of it and nothing else can reset it.
+    // `nowMs` is the server clock; `clientGapSeconds` is the move's `sdt`. A
+    // client with no `sdt` -- a BZFlag client -- is differenced on its own
+    // clock, `clientTime` (the move's `ct`), as `LagInfo::updateLag`
+    // differences its timestamp. The arrival gap is measured here rather than
+    // passed in, so there is one definition of it and nothing else can reset
+    // it.
     // Returns the wait and the client's send gap when it was a stall, else null.
-    recordUpdate(nowMs, clientGapSeconds) {
+    recordUpdate(nowMs, clientGapSeconds, clientTime) {
       if (!Number.isFinite(nowMs)) return null;
       const previous = lastUpdateAt;
+      const previousClientTime = lastClientTime;
       lastUpdateAt = nowMs;
+      lastClientTime = Number.isFinite(clientTime) ? clientTime : null;
       // The first update after a reset starts an interval rather than being one.
       if (previous === null) return null;
+      if (!Number.isFinite(clientGapSeconds) && previousClientTime !== null && lastClientTime !== null) {
+        clientGapSeconds = lastClientTime - previousClientTime;
+      }
       if (!Number.isFinite(clientGapSeconds) || !(clientGapSeconds > 0)) return null;
       const arrivalGapSeconds = (nowMs - previous) / 1000;
       if (!(arrivalGapSeconds > 0)) return null;
@@ -198,6 +209,7 @@ function createLagTracker() {
     // the server did not spend waiting.
     resetUpdateGap() {
       lastUpdateAt = null;
+      lastClientTime = null;
     },
 
     // "don't wait for ping to come back" (LagInfo.cxx:67). With a ping

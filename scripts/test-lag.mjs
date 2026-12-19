@@ -194,6 +194,20 @@ assert.equal(truncateContinued('x'.repeat(40), 22), `${'x'.repeat(21)}~`);
   assert.ok(!row.includes('ms'));
 }
 
+// A BZFlag client sends no `sdt`: its stalls are measured on its own clock,
+// `ct`, as `LagInfo::updateLag` differences the timestamp.
+{
+  const lag = createLagTracker();
+  assert.equal(lag.recordUpdate(1000, NaN, 10.0), null);
+  assert.equal(lag.recordUpdate(1050, NaN, 10.05), null, 'on time is no stall');
+  const stall = lag.recordUpdate(2050, NaN, 10.1);
+  assert.deepEqual(stall, { waitedMs: 1000, sentMs: 50 }, 'sent 50ms apart, waited a second');
+  assert.equal(lag.getStallSummary().updates, 2);
+  // Neither a gap nor a clock: nothing to measure against.
+  assert.equal(lag.recordUpdate(3050, NaN, undefined), null);
+  assert.equal(lag.getStallSummary().updates, 2);
+}
+
 // lagCompare: observers first, then ascending, so the worst connection is the
 // last line a chat window leaves on screen.
 {
