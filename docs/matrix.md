@@ -219,7 +219,8 @@ unencrypted chat with the member in its place.
   without the port, or its room's alias -- or the start or any part of one,
   if that names only one server; `!use` alone says which, and
   `!use none` drops the choice. A game is named by its `host:port` or its map;
-  the server's own name is its main game.
+  the server's own name is its main game. With no game picked, a command
+  runs in the game the room talks to.
 - `!playerlist`, or any server command with `!` for its slash, runs on that
   server; `/playerlist` works too, where Element is told to send it as a
   message. With nothing picked, the server with `"links": true` runs it.

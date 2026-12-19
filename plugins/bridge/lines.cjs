@@ -74,16 +74,22 @@ function people(bz) {
   return { players, playing: players.length, observing, bots };
 }
 
+// What a player plays on, as a bridge says it: the scoreboard's `T` letter
+// (server/client-type.cjs) as a word. Bots are never said.
+const CLIENT_WORDS = Object.freeze({ b: 'BZFlag', v: 'VR', m: 'mobile', d: 'desktop' });
+
 // A person joining or leaving, as a bridge says it, with who is in now:
 // `Foo joined, p 2 o 1 b 1` -- players, observers and bots, each left out at
-// none -- and `Foo joined hix, p 2` with the game's map as `where`. Bots and
+// none -- `Foo joined hix, p 2` with the game's map as `where`, and
+// `Foo (mobile) joined` with their scoreboard letter as `type`. Bots and
 // observers are counted from what the game reports; the one leaving is
 // already gone from it.
-function rosterLine(bz, callsign, joined, where = '') {
+function rosterLine(bz, callsign, joined, where = '', type = '') {
   const { playing, observing, bots } = people(bz);
   const counts = [['p', playing], ['o', observing], ['b', bots]].filter(([, n]) => n > 0)
     .map(([key, n]) => `${key} ${n}`).join(' ');
-  return `${plain(callsign)} ${joined ? 'joined' : 'left'}${where ? ` ${where}` : ''}, ${counts || 'p 0'}`;
+  const on = CLIENT_WORDS[type] ? ` (${CLIENT_WORDS[type]})` : '';
+  return `${plain(callsign)}${on} ${joined ? 'joined' : 'left'}${where ? ` ${where}` : ''}, ${counts || 'p 0'}`;
 }
 
 // The game a bridge's room talks to: the one with the most people playing,
@@ -143,7 +149,7 @@ function createRoster({ bz, store, say, setTimer = setTimeout, now = Date.now, e
       else if (!told.delete(callsign)) return false;
       save();
       if (rejoined) return false;
-      say(rosterLine(bz, record.callsign, joined, where) + extra);
+      say(rosterLine(bz, record.callsign, joined, where, record.clientType) + extra);
       return true;
     },
   };

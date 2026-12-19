@@ -201,6 +201,14 @@ assert.equal(discordLinkConfigured({ applicationId: '111' }), false);
   mirror.relay('Orin', 'two', 'chat', '+');
   await mirror.flush();
   assert.equal(posts.at(-1).content, '**@Tim Riker**: one\n**+Orin**: two');
+  // Another game's line, led by its map.
+  mirror.relay('Orin', 'over here', 'chat', '', 'hix-ad');
+  await mirror.flush();
+  assert.equal(posts.at(-1).content, '[hix-ad] over here');
+  mirror.relay('Tim Riker', 'one', 'chat');
+  mirror.relay('Orin', 'two', 'chat', '', 'hix-ad');
+  await mirror.flush();
+  assert.equal(posts.at(-1).content, '**Tim Riker**: one\n[hix-ad] **Orin**: two');
 
   // A join or leave: no speaker, so under the webhook's own name, in italics.
   mirror.event('Tim_R joined, p 2 o 1');

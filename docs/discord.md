@@ -93,6 +93,10 @@ webhook's URL in the plugin's `webhookUrl`. It needs no bot and none of the
 Linked Roles keys. On start the server logs `discord: public chat mirrored to
 a channel`.
 
+A server with several `games` mirrors them all to the one channel, and
+talks to the busiest, as a Matrix room does: see
+[Several games](matrix.md#several-games). Server commands run in that game.
+
 What goes is what every player in the game sees: chat to all, and `/me`, as
 `bz_eFilteredChatMessageEvent` reports it. Team
 chat, private messages, the admin channel, a muted player's lines and every

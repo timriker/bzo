@@ -171,6 +171,10 @@ const sync = (next, events = [], state = []) => ({
   assert.equal(rosterLine(roster(people), 'Foo', true), 'Foo joined, p 2 o 1 b 1');
   assert.equal(rosterLine(roster([{ team: 1, bot: true }]), '\u001b[31mFoo', false), 'Foo left, b 1');
   assert.equal(rosterLine(roster([]), 'Foo', false), 'Foo left, p 0');
+  // What they play on, the scoreboard's letter as a word.
+  assert.equal(rosterLine(roster(people), 'Foo', true, 'hix', 'm'), 'Foo (mobile) joined hix, p 2 o 1 b 1');
+  assert.equal(rosterLine(roster([]), 'Foo', false, '', 'b'), 'Foo (BZFlag) left, p 0');
+  assert.equal(rosterLine(roster([]), 'Foo', false, '', 's'), 'Foo left, p 0', 'a bot\'s letter says nothing');
 }
 
 // Joins and leaves said once: after a restart, a person coming back is not
@@ -791,7 +795,7 @@ const sync = (next, events = [], state = []) => ({
   assert.match(notices.at(-1).body, /^Talk to the game servers/);
   // `!use none`: back to the server that answers links, `!shelp` its own.
   await both('!use none');
-  assert.equal(notices.at(-1).body, 'No server picked: your commands go to bz.rikers.org:5154, the default. !use <server> picks one.');
+  assert.equal(notices.at(-1).body, 'No server picked: your commands go to the game the room talks to on bz.rikers.org:5154. !use <server> picks one.');
   assert.deepEqual(accounts['@bot:x']['org.bzflag.targets'], {});
   ran.length = 0;
   heard = notices.length;
@@ -1011,6 +1015,7 @@ assert.equal(withoutReplyFallback('no reply'), 'no reply');
     async must(...args) { return (await this.api(...args)).data; },
     async notice(room, body) { notices.push(body); },
   };
+  let active = 5154;
   const commands = createMatrixCommands({
     bz: {
       bz_getGameList: () => [
@@ -1028,9 +1033,16 @@ assert.equal(withoutReplyFallback('no reply'), 'no reply');
     room: '#bz-rikers-org:x',
     url: 'https://bz.rikers.org',
     answer: true,
+    active: () => active,
     log: () => {},
   });
   await commands.start();
+  // No game picked: the one the room talks to.
+  active = 5155;
+  await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!playerlist' });
+  assert.equal(ran.pop().game, 5155, 'run in the room\'s game');
+  assert.equal(notices.pop(), 'bz.rikers.org:5155 hix-ad: /playerlist\nok');
+  active = 5154;
   await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!servers' });
   assert.equal(notices.pop(), 'Servers:\nbz.rikers.org:5154 hix (#bz-rikers-org:x)\nbz.rikers.org:5155 hix-ad');
   await commands.handle({ roomId: '!dm', userId: '@tim:x', text: '!use hix' });

@@ -12120,7 +12120,8 @@ defineCommand('/playerlist', COMMAND_TIER.OPEN,
       const udpName = link ? 'udp' : (other.udpChannel?.kind || 'udp');
       const udp = `${udpIn ? ` ${udpName}` : ''}${udpOut ? '+' : ''}`;
       const address = other.clientIP || (other.claimedIP ? `${other.claimedIP} (unverified)` : 'unknown');
-      replyToPlayer(player, `#${other.id} ${other.name} [${other.team}] ${address}${udp}`
+      // The scoreboard's `T` letter, what they play on (server/client-type.cjs).
+      replyToPlayer(player, `#${other.id} ${other.name} [${other.team}] ${playerClientType(other)} ${address}${udp}`
         + (marks.length ? ` (${marks.join(', ')})` : ''));
     }
   });
@@ -21248,6 +21249,8 @@ function pluginRecord(player) {
     // client, and for bzo's `vr` while a headset session runs, then `mobile`
     // or `desktop`; and whether Ace or Roger is driving for them.
     client: player.native ? 'bzflag' : (player.xr ? 'vr' : (player.mobile ? 'mobile' : 'desktop')),
+    // bzo's: the scoreboard's `T` letter (server/client-type.cjs).
+    clientType: playerClientType(player),
     autopilot: player.autopilot === true,
   };
 }

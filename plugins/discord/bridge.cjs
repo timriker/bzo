@@ -64,8 +64,9 @@ function createChatMirror({
     const one = speakers.size === 1 && !lines[0].event;
     const text = lines.map((line) => {
       if (line.event) return `_${line.text.replace(/([\\*_~`|>])/g, '\\$1')}_`;
+      const tag = line.where ? `[${line.where}] ` : '';
       const said = line.action ? `*${line.text}*` : line.text;
-      return one ? said : `${boldName(`${line.mark}${line.name}`)}: ${said}`;
+      return one ? `${tag}${said}` : `${tag}${boldName(`${line.mark}${line.name}`)}: ${said}`;
     }).join('\n');
     // A post with no one speaker goes under the webhook's own name, as set in
     // Discord, rather than the server's description on every join and leave.
@@ -107,11 +108,12 @@ function createChatMirror({
 
   return {
     // One public chat line, from `name`, with `mark` ('@', '+' or '') before
-    // it. `msgType` 'action' is `/me`.
-    relay(name, text, msgType, mark = '') {
+    // it, and `[where]` before that when it is said in a game other than the
+    // one the channel talks to. `msgType` 'action' is `/me`.
+    relay(name, text, msgType, mark = '', where = '') {
       const said = plain(text);
       if (!said) return;
-      queue.push({ name, text: said, action: msgType === 'action', mark });
+      queue.push({ name, text: said, action: msgType === 'action', mark, where: plain(where) });
       if (queue.length > QUEUE_LIMIT) queue.splice(0, queue.length - QUEUE_LIMIT);
       schedule();
     },

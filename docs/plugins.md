@@ -174,6 +174,8 @@ Where bzo differs:
 - And `client`, bzo's: what the player is playing on now, `bzflag` for a
   BZFlag client, and for bzo's `vr` while a headset session runs, then
   `mobile` or `desktop`; and `autopilot`, whether a pilot drives for them.
+- And `clientType`, bzo's: the scoreboard's `T` letter, as
+  [server/client-type.cjs](../server/client-type.cjs) gives it.
 
 ## API
 

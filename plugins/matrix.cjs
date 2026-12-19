@@ -167,6 +167,7 @@ module.exports = {
       url: publicUrl,
       space: typeof config.space === 'string' && config.space ? config.space : null,
       answer: links.answer,
+      active: () => target.id,
       log,
     });
     const roster = createRoster({

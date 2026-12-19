@@ -25,7 +25,7 @@ const path = require('node:path');
 const { createDiscordLink, discordLinkConfigured } = require('./discord/link.cjs');
 const { createChatMirror, createDiscordToGame } = require('./discord/bridge.cjs');
 const { createGateway } = require('./discord/gateway.cjs');
-const { createRoster } = require('./bridge/lines.cjs');
+const { createChatTarget, createRoster, gameList, inGame } = require('./bridge/lines.cjs');
 
 const WEBHOOK_PREFIX = 'https://discord.com/api/webhooks/';
 const DISCORD_API = 'https://discord.com/api/v10';
@@ -66,16 +66,19 @@ async function directMessage(config, userId, content) {
 }
 
 // A server command from a member, `/bzo <command>` or `!command` in the
-// bridged channel: run as their linked BZFlag account. Resolves to what to
-// tell them -- the answer, or why there is none.
+// bridged channel: run as their linked BZFlag account, in the game the
+// channel talks to, which a server with several games names first. Resolves
+// to what to tell them -- the answer, or why there is none.
 async function runFor(bz, link, user, asked) {
   const linked = link?.linkFor(user.id);
   if (!linked) return 'Link your BZFlag account first, through the BZFlag player role in this server.';
   const line = `/${String(asked).trim().replace(/^[/!]/, '')}`;
-  const replies = await bz.bz_runCommand(line, {
+  const target = running?.target?.id ?? null;
+  const replies = await inGame(bz, target, () => bz.bz_runCommand(line, {
     callsign: linked.callsign, bzid: linked.bzid, admin: linked.admin, via: 'Discord',
-  });
-  const content = [line, ...(replies.length ? replies : ['(no reply)'])].join('\n');
+  }));
+  const where = gameList(bz).length > 1 ? `${inGame(bz, target, () => bz.bz_getMapName())}: ` : '';
+  const content = [`${where}${line}`, ...(replies.length ? replies : ['(no reply)'])].join('\n');
   return content.length > REPLY_LIMIT ? `${content.slice(0, REPLY_LIMIT - 1)}…` : content;
 }
 
@@ -174,12 +177,17 @@ module.exports = {
     author: 'Tim Riker',
     description: 'Public chat to and from a Discord channel, and Discord Linked Roles',
     license: 'AGPL-3.0',
+    everyGame: true,
   },
 
   Init(bz, config) {
     const log = (text) => bz.log(text);
     const logError = (what, error) => bz.log(`${what}: ${error?.message || error}`);
-    const state = { bz, stopped: false, gateway: null, mirror: null, link: null };
+    // The game the channel talks to, the busiest, as Matrix's room
+    // (docs/matrix.md, "Several games").
+    const target = createChatTarget(bz);
+    target.update();
+    const state = { bz, stopped: false, gateway: null, mirror: null, link: null, target };
     running = state;
 
     if (discordLinkConfigured(config)) {
@@ -207,6 +215,7 @@ module.exports = {
     state.roster = createRoster({
       bz, store: jsonStore(bz, 'discord-roster.json', null), say: (line) => state.mirror.event(line),
       setTimer: bz.setTimeout,
+      everyGame: true,
     });
     log('public chat mirrored to a channel');
 
@@ -226,7 +235,7 @@ module.exports = {
             if (linked) return `${linked.admin ? '@' : '+'}${linked.callsign}`;
             return message.member?.nick || message.author?.global_name || message.author?.username;
           },
-          announce: ({ name, line }) => bz.bz_sendRelayMessage('Discord', name, line),
+          announce: ({ name, line }) => inGame(bz, target.id, () => bz.bz_sendRelayMessage('Discord', name, line)),
           onCommand: ({ message, text }) => answerBang(bz, config, state.link, message, text, log)
             .catch((error) => logError(text, error)),
           log,
@@ -256,19 +265,28 @@ module.exports = {
   },
 
   // Public chat, as every player read it, to the channel: with BZFlag's
-  // scoreboard mark, `@` for an admin and `+` for a signed-in player.
+  // scoreboard mark, `@` for an admin and `+` for a signed-in player. Every
+  // game's, called as that game's work; one other than the game the channel
+  // talks to is led by its map.
   Event(data) {
     if (!running?.mirror) return;
-    const { bz, mirror, roster } = running;
-    // A person coming or going, with who is in now; bots come and go unsaid.
+    const { bz, mirror, roster, target } = running;
+    const many = gameList(bz).length > 1;
+    const away = many && bz.bz_getGameID() !== target.id ? bz.bz_getMapName() : '';
+    // A person coming or going, with who is in now and, where it moves, the
+    // game the channel now talks to; bots come and go unsaid.
     if (data.eventType === 'bz_ePlayerJoinEvent' || data.eventType === 'bz_ePlayerPartEvent') {
-      roster.heard(data.record, data.eventType === 'bz_ePlayerJoinEvent');
+      const moved = target.update();
+      const said = roster.heard(data.record, data.eventType === 'bz_ePlayerJoinEvent', {
+        where: many ? bz.bz_getMapName() : '', extra: moved ? ` · chat → ${moved.map}` : '',
+      });
+      if (moved && !said) mirror.event(`chat → ${moved.map}`);
       return;
     }
     // What the server says to everyone -- a plugin's lap record, a match
     // starting -- as an event line, like a join.
     if (data.eventType === 'bz_eServerMsgEvent') {
-      if (data.to === bz.BZ_ALLUSERS) mirror.event(data.message);
+      if (data.to === bz.BZ_ALLUSERS) mirror.event(away ? `[${away}] ${data.message}` : data.message);
       return;
     }
     if (data.eventType !== 'bz_eFilteredChatMessageEvent') return;
@@ -276,7 +294,7 @@ module.exports = {
     const record = bz.bz_getPlayerByIndex(data.from);
     if (!record) return;
     mirror.relay(record.callsign, data.message, data.messageType === bz.eActionMessage ? 'action' : 'chat',
-      record.admin ? '@' : (record.verified ? '+' : ''));
+      record.admin ? '@' : (record.verified ? '+' : ''), away);
   },
 
   Cleanup() {

@@ -41,7 +41,7 @@ const enc = encodeURIComponent;
 // `name` is this server's, as members pick it; `room` its bridged room, by the
 // alias the options gave. `answer` is whether it answers links for the space.
 // `space` gathers the servers' rooms.
-function createMatrixCommands({ bz, client, links, name, room, url = '', space = null, answer, log }) {
+function createMatrixCommands({ bz, client, links, name, room, url = '', space = null, answer, active = () => null, log }) {
   let spaceId = null;
   // Whether this server answers its account's direct rooms when a member has
   // picked no server, and the rooms other servers bridge: worked out from the
@@ -179,13 +179,17 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
   }
 
   // Run as the member's linked account in `on`, the game they picked (the
-  // main one unless they picked another), the answer cut to a message's
-  // size, led by the game and the command unless `echo` is false.
+  // one the room talks to, `active()`, unless they picked another), the
+  // answer cut to a message's size, led by the game and the command unless
+  // `echo` is false.
   async function run(userId, text, { echo = true, on = null } = {}) {
     const record = links.linkFor(userId);
     if (!record) return 'Link your BZFlag account first: type !link.';
-    // No game picked is the main one, named as any other is.
-    on ??= choices([me()]).find((each) => !each.game || each.game.main) ?? null;
+    // No game picked is the room's, named as any other is; the main one
+    // before the room has one.
+    const own = choices([me()]);
+    on ??= own.find((each) => each.game && each.game.port === active())
+      ?? own.find((each) => !each.game || each.game.main) ?? null;
     const line = /^[!/]shelp$/i.test(text.trim()) ? '/help' : `/${text.replace(/^[!/]/, '')}`;
     const who = { callsign: record.callsign, bzid: record.bzid, admin: record.admin, via: 'Matrix' };
     const replies = await (on?.game && typeof bz.bz_withGame === 'function'
@@ -242,14 +246,14 @@ function createMatrixCommands({ bz, client, links, name, room, url = '', space =
         if (!asked) {
           const chosen = (await targets())[userId];
           await client.notice(roomId, chosen ? `Your commands go to ${chosen}.`
-            : `No server picked: your commands go to ${name}, the default. !use <server> picks one.`);
+            : `No server picked: your commands go to the game the room talks to on ${name}. !use <server> picks one.`);
           return;
         }
         if (asked.toLowerCase() === 'none') {
           const now = await targets();
           delete now[userId];
           await client.must('PUT', targetsPath(), { body: now });
-          await client.notice(roomId, `No server picked: your commands go to ${name}, the default. !use <server> picks one.`);
+          await client.notice(roomId, `No server picked: your commands go to the game the room talks to on ${name}. !use <server> picks one.`);
           return;
         }
         const named = bestNamed(choices(await refresh()), asked);
