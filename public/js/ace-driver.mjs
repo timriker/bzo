@@ -919,6 +919,15 @@ export class AceDriver extends Roger {
   avoidDeathFall(ctx) {
     this.dropOnTheMove(ctx);
     this.avoidBadFlags(ctx);
+    // Driving a route, the route knows where the surfaces are -- none of its
+    // nodes is in water, and each flight lands where it was planned -- so it
+    // has the say: the look-ahead below would see water past an edge the
+    // route turns along, and stop him there for good. Off a route, or on the
+    // straight line he drives while one is worked out, it still stops him.
+    if (ctx.out.intent.route?.length && !this.route?.pending && ctx.out.speed >= 0) {
+      this.edgeAhead(ctx, { onRoute: true });
+      return;
+    }
     super.avoidDeathFall(ctx);
   }
 
@@ -1355,16 +1364,28 @@ export class AceDriver extends Roger {
   // water below, and otherwise drive at `raisedFactor` of the speed, which on a
   // walkway a tank's width wide is the difference between staying on it and
   // driving off the side.
-  edgeAhead(ctx) {
+  // `onRoute`: driving a route, which never puts him in water, so water
+  // below only slows him as any edge does.
+  edgeAhead(ctx, { onRoute = false } = {}) {
     const { view, me, out } = ctx;
     if (me.z <= 0.01) return;
     // A route knows where the surface is, and its follower brakes for it; and
     // a jump goes at the speed chosen for it.
     if (out.jump || out.intent.route?.[0]?.flight) return;
     if (this.tuning.raised === 'curve' && out.intent.route?.length) return;
+    // Water a look-ahead's length on stops him, as upstream's `avoidDeathFall`
+    // stops for water its ray meets; anything else under him only slows him.
     const waterLevel = view.world.waterLevel;
-    if (Number.isFinite(waterLevel) && waterLevel > 0) out.speed = 0;
-    else out.speed *= this.tuning.raisedFactor;
+    if (!onRoute && Number.isFinite(waterLevel) && waterLevel > 0) {
+      const heading = out.speed < 0 ? me.azimuth + Math.PI : me.azimuth;
+      const reach = 8 * view.world.tankHeight;
+      const ahead = this.surfaceAt(view, me.x + (reach * Math.cos(heading)), me.y + (reach * Math.sin(heading)), me.z);
+      if (ahead < waterLevel) {
+        out.speed = 0;
+        return;
+      }
+    }
+    out.speed *= this.tuning.raisedFactor;
   }
 }
 

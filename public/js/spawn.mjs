@@ -55,11 +55,9 @@ function isInsideMesh(colliders, x, y, z) {
   return colliders.some((obs) => obs.type === 'mesh' && !obs.driveThrough && meshContainsTank(obs, x, y, z));
 }
 
-// `waterLevel` -- a floating-point tank has no ground to fall to under a map
-// with one; upstream's own `minZ = waterLevel` for this search
-// (`RandomSpawnPolicy.cxx:93-96`, `SpawnPolicy.cxx:116-119`), so the "else the
-// ground" floor moves up to the water's surface rather than leaving one that
-// only ever resolves to an instant `WaterDeath`.
+// `waterLevel` -- upstream's own `minZ = waterLevel` for this search
+// (`RandomSpawnPolicy.cxx:93-96`, `SpawnPolicy.cxx:116-119`): nothing under it
+// is a landing, and the ground is one only where there is no water.
 function groundLevelOf(waterLevel) {
   return Number.isFinite(waterLevel) && waterLevel > 0 ? waterLevel : 0;
 }
@@ -109,14 +107,16 @@ export function dropSpawnPosition(colliders, x, y, z, azimuth, waterLevel = null
   const groundLevel = groundLevelOf(waterLevel);
 
   if (clear(z)) {
-    const below = tops.filter((top) => top <= z).sort((a, b) => b - a);
+    // Upstream stops at the first top under `minZ` and checks the ground only
+    // when `minZ <= 0` (DropGeometry.cxx:250-268): over open water there is
+    // nowhere to stand, and the spot is no spot -- not the water's surface,
+    // which a tank falls through and drowns in.
+    const below = tops.filter((top) => top <= z && top >= groundLevel).sort((a, b) => b - a);
     for (const top of below) {
       if (clear(top + SPAWN_DROP_FUDGE)) return top + SPAWN_DROP_FUDGE;
     }
-    if (z >= groundLevel && clear(groundLevel + SPAWN_DROP_FUDGE)) {
-      return groundLevel + SPAWN_DROP_FUDGE;
-    }
-    return z + SPAWN_DROP_FUDGE;
+    if (groundLevel <= 0 && clear(SPAWN_DROP_FUDGE)) return SPAWN_DROP_FUDGE;
+    return null;
   }
 
   const above = tops.filter((top) => top >= z).sort((a, b) => a - b);

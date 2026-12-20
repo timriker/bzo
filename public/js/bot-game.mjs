@@ -587,7 +587,8 @@ export function createBotGame({
       world: {
         allowJumping: config.ALLOW_JUMPING === true,
         teamFlags: flags.some((flag) => flag.team !== null),
-        waterLevel: null,
+        // The pilot stops short of it (`avoidDeathFall`), as the server's bots do.
+        waterLevel: world.waterLevel > 0 ? world.waterLevel : null,
         shotSpeed: config.SHOT_SPEED,
         maxShots: maxShots(),
         tankHeight: TANK.height,
