@@ -239,6 +239,7 @@ const {
   normalizeRabbitSelection,
   normalizeTeamLimits,
   resolveTeamMode,
+  dropTeamsWithoutBases,
   teamModeFromMaximums,
   isColorTeam,
   isObserverTeam,
@@ -9043,8 +9044,11 @@ gameSetup(() => {
   const configuredMaxPlayers = Number(serverConfig.maxPlayers);
   game.MAX_REAL_PLAYERS = game.mapTeamMode?.maxRealPlayers
     ?? (Number.isInteger(configuredMaxPlayers) && configuredMaxPlayers > 0 ? configuredMaxPlayers : 16);
-  game.TEAM_MODE = resolveTeamMode(
-    serverConfig.teamMode, game.mapTeamMode, game.MAX_REAL_PLAYERS, serverConfig.rabbit);
+  const baseTeams = new Set((game.OBSTACLES || []).filter((obs) => obs.kind === 'base').map((obs) => obs.team));
+  const based = dropTeamsWithoutBases(resolveTeamMode(
+    serverConfig.teamMode, game.mapTeamMode, game.MAX_REAL_PLAYERS, serverConfig.rabbit), baseTeams);
+  game.TEAM_MODE = based.mode;
+  if (based.dropped.length > 0) log(`Teams without a base left out: ${based.dropped.join(', ')}`);
   // `maxPlayers = maxRealPlayers + maxTeam[ObserverTeam]` (CmdLineOptions.cxx:458).
   // Derived and never configured, which is why the panel offers a playing limit and
   // an observer limit and not this: reaching it refuses a connection outright

@@ -370,6 +370,22 @@ function resolveTeamMode(serverValue, mapOverride = null, maxRealPlayers = Numbe
   };
 }
 
+// The colour teams a world with bases may hold: those with a base. bzfs will
+// not start a capture-the-flag world that allows a team it has no base for
+// ("base was not defined for Green", bzfs.cxx:1144); bzo serves the map and
+// leaves that team out instead. `baseTeams` is the bases' BZFlag team indexes.
+// A world with no base at all, team deathmatch, keeps every team. Answers the
+// mode and the teams left out.
+function dropTeamsWithoutBases(mode, baseTeams) {
+  const based = new Set([...baseTeams].map((index) => BZFLAG_TEAM_ORDER[index]));
+  if (!mode.enabled || based.size === 0) return { mode, dropped: [] };
+  const dropped = mode.teams.filter((team) => isColorTeam(team) && !based.has(team));
+  if (dropped.length === 0) return { mode, dropped };
+  const teams = mode.teams.filter((team) => !dropped.includes(team));
+  const limits = Object.fromEntries(Object.entries(mode.limits).filter(([team]) => !dropped.includes(team)));
+  return { mode: { ...mode, teams, limits }, dropped };
+}
+
 // Upstream picks evenly among the teams that tie (autoTeamSelect, bzfs.cxx:1902),
 // which leaves the second player on an empty map more likely to be founded
 // beside the first than across from them: two of the three remaining teams are
@@ -648,6 +664,7 @@ module.exports = {
   clampPlayingLimits,
   parseBZWTeamMode,
   resolveTeamMode,
+  dropTeamsWithoutBases,
   teamModeFromMaximums,
   selectPlayerTeam,
   getPlayerTeamColor,

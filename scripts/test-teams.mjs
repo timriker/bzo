@@ -496,4 +496,19 @@ for (const capping of [RED, BLUE, ROGUE, PLAYER_TEAM.OBSERVER, null, undefined])
   assert.equal(getInitialPlayerColor(teams, PLAYER_TEAM.OBSERVER, pick), WHITE);
 }
 
+// A world with bases offers no colour team without one, where bzfs would
+// refuse to start (tricolor: red, blue and purple bases, no -mp).
+{
+  const all = serverTeams.resolveTeamMode({ enabled: true }, null, 10);
+  const { mode, dropped } = serverTeams.dropTeamsWithoutBases(all, new Set([1, 3, 4]));
+  assert.deepEqual(dropped, ['green']);
+  assert.ok(!mode.teams.includes('green') && mode.limits.green === undefined);
+  assert.ok(['rogue', 'observer', 'red', 'blue', 'purple'].every((team) => mode.teams.includes(team)));
+  // No bases at all is team deathmatch, and keeps every team.
+  assert.deepEqual(serverTeams.dropTeamsWithoutBases(all, new Set()).dropped, []);
+  // FFA has no colour teams to drop.
+  const ffa = serverTeams.resolveTeamMode({ enabled: false }, null, 10);
+  assert.deepEqual(serverTeams.dropTeamsWithoutBases(ffa, new Set([1])).dropped, []);
+}
+
 console.log('player team tests passed');
