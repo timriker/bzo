@@ -372,7 +372,9 @@ export function createBotGame({
     emit('newRabbit', { type: 'newRabbit', playerId: rabbitId });
   }
 
-  function killBot(id, killerId, shot) {
+  // `reason` is the server's `DEATH_REASON`: `shot`, or `water` with no
+  // killer.
+  function killBot(id, killerId, shot, reason = 'shot') {
     const bot = bots.get(id);
     drop(id, bot.record, true);
     bot.record = { ...bot.record, alive: false, losses: bot.record.losses + 1 };
@@ -382,7 +384,7 @@ export function createBotGame({
       victimId: id,
       shooterId: killerId,
       projectileId: shot?.id ?? null,
-      reason: 'shot',
+      reason,
       deathMessage: null,
       phydrv: null,
       victimFlag: null,
@@ -587,6 +589,7 @@ export function createBotGame({
         antidoteFlags: false,
         jumpVelocity: config.JUMP_VELOCITY,
         jumpFlagVelocity: config.JUMP_FLAG_VELOCITY,
+        maxBumpHeight: config.MAX_BUMP_HEIGHT,
         gravity: config.GRAVITY,
         lockOnAngle: getFlagTuning().lockOnAngle,
         shotLimits: config.SHOT_LIMITS || {},
@@ -639,6 +642,9 @@ export function createBotGame({
       };
       if (message.sd !== undefined) pm.sd = message.sd;
       pendingMoves.push(pm);
+      // `waterLevel`: a tank at or below it is destroyed, as the server's own
+      // test has it (`WaterDeath`), with nobody to credit.
+      if (bot.record.alive && world.waterLevel > 0 && message.z <= world.waterLevel) killBot(id, null, null, 'water');
     } else if (message.type === 'shoot' && bot.record.alive) {
       if (bot.slotFreeAt.length >= maxShots()) return;
       const slot = bot.slotFreeAt.length % maxShots();
