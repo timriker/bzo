@@ -21,6 +21,7 @@
 //   node scripts/arena.mjs --level-a easy --scale yes        # skill follows the score
 //   node scripts/arena.mjs --flags 30                        # with superflags
 //   node scripts/arena.mjs --ctf yes                         # capture the flag
+//   node scripts/arena.mjs --ctf yes --capture first         # captures over fights, both sides
 //   node scripts/arena.mjs --map import-1vs1.catay.be_5157.bzw --ctf yes
 //   node scripts/arena.mjs --map import-bmbz.org_5174.bzw    # rabbit chase, as it runs
 //   node scripts/arena.mjs --rabbit killer                   # rabbit chase anywhere
@@ -39,6 +40,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBotGame, motionOf, TICK_SECONDS } from '../public/js/bot-game.mjs';
 import { FLAG_ABBREVIATIONS, isTeamFlag } from '../public/js/flags.mjs';
+import { practiceConfig } from '../public/js/bzdb.mjs';
 import { getTeamFromColorIndex } from '../public/js/teams.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,10 +50,14 @@ const mapName = args.get('map') || 'hix.bzw';
 const minutes = Number(args.get('minutes') || 10);
 const size = Number(args.get('size') || 3);
 const games = Number(args.get('games') || 1);
+// `--capture first`: Ace's `capture` tuning for both sides, under any
+// `--tuning-a`/`--tuning-b` of their own.
+const captureTuning = args.has('capture') ? { capture: args.get('capture') } : {};
 const sides = ['a', 'b'].map((key) => ({
   key,
   pilot: args.get(key) || 'ace',
-  tuning: args.get(`tuning-${key}`) ? JSON.parse(args.get(`tuning-${key}`)) : undefined,
+  tuning: args.get(`tuning-${key}`) || args.has('capture')
+    ? { ...captureTuning, ...JSON.parse(args.get(`tuning-${key}`) || '{}') } : undefined,
   level: args.get(`level-${key}`) || undefined,
 }));
 // `--why yes`: each team kill told, with where the shot came from.
@@ -89,11 +95,16 @@ function readCached() {
 }
 
 const { practice, file } = (await fetchPractice()) || readCached();
-const mapConfig = practice?.init.config || {};
+// The world as practice plays it (`practiceConfig`): the server's base for its
+// own maps with the world's own options and BZDB laid over -- where a map
+// spawns, whether it jumps, its shots.
+const mapConfig = practice?.init.configBase
+  ? practiceConfig(practice.init.configBase, { bzdb: file.bzdb, gameplay: file.gameplay, teamMode: file.teamMode }).config
+  : {};
 // `--rabbit score|killer|random`, or the server's own `-rabbit`: everybody a
 // hunter but the rabbit, and each side's time and kills as the rabbit told.
 const rabbit = args.has('rabbit') ? (args.get('rabbit') === 'no' ? null : args.get('rabbit'))
-  : practice?.init.teamMode?.rabbitSelection || null;
+  : file.teamMode?.rabbitSelection || null;
 
 // The server's defaults for what a bot game reads, under the map's own, under
 // what the command line says.

@@ -192,6 +192,11 @@ const COVER_REACHED = 6;
 export const ACE_TUNING = Object.freeze({
   follow: 'nodes',
   speed: 'bearing',
+  // How a capture ranks: `balanced` behind a flag thief, a camper, a foe
+  // running away with the game or a lost game's hunt; `first` ahead of them
+  // all, stopping only for a foe close enough to fight -- a test of whether a
+  // map's flags and bases can be reached (scripts/arena.mjs).
+  capture: 'balanced',
   // With a foe to go after, a flag is gone for only on the way: the longest
   // detour it may add to the drive to him, at his best, and as much again at
   // no skill -- the better Ace is, the more he keeps to the fight.
@@ -801,6 +806,10 @@ export class Ace extends AceFighter {
       return foe ? this.fightClose(ctx, foe) : false;
     }
     if (this.antidoteTarget(ctx)) return false;
+    if (this.tuning.capture === 'first' && this.captureTarget(ctx)) {
+      const foe = ctx.me.canFire ? this.closeFoe(ctx) : null;
+      return foe ? this.fightClose(ctx, foe) : false;
+    }
     // Whoever has Ace's flag comes before anything else, however far off.
     const carrier = this.ourFlagCarrier(ctx);
     if (carrier && distance2D(ctx.me, carrier) > ROGER_CHASE_RANGE) {
