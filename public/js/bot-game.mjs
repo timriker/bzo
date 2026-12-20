@@ -40,11 +40,11 @@ import {
 } from './flags.mjs';
 import { FLAG_DROP_TEST_RADIUS, findFlagLandingZ, findFlagRestZ, getColliderTopY, hasFlagClearance } from './flag-drop.mjs';
 import { environmentAsk, flagState, mayGrab, takeFlag } from './flag-rules.mjs';
-import { findFlagSpawnPosition, planFlagSlots } from './flag-spawn.mjs';
+import { findFlagSpawnPosition, getFlagSpawnZone, planFlagSlots } from './flag-spawn.mjs';
 import { getShotTankHit, getWorldReloadSeconds, normalizeShotSlotCount, shockWaveHitsTank } from './shots.mjs';
 import { buildTeleporterIndex } from './teleport.mjs';
 import { traceBeam } from './trace.mjs';
-import { pickSpawnPosition, spawnsOnBuildings, teamSpawnZones } from './spawn.mjs';
+import { getRandomZonePoint, pickSpawnPosition, spawnsOnBuildings, teamSpawnZones } from './spawn.mjs';
 import { pickNewRabbit } from './rabbit.mjs';
 import {
   areFoes, getPlayerRanking, getTeamColorIndex, getTeamFromColorIndex, getTeamScoreDeltasForCapture, isColorTeam,
@@ -103,24 +103,33 @@ export function createBotGame({
   const flagHeight = Number(config.FLAG_HEIGHT) || 0;
   const maxHeight = Math.max(0, ...colliders.filter((obs) => obs.collisionKind !== 'boundary').map(getColliderTopY));
   const flagOf = (id) => flags.find((flag) => flag.owner === id && flag.status === FLAG_STATUS.ON_TANK) || null;
-  // A team flag's home: the middle of the top of one of its team's bases
-  // (`getFlagSpawnPoint` upstream).
+  // The world's flag zones as the server holds them: the types that may spawn
+  // in each, and its own `zoneflag` slots, team flags among them.
+  const flagZones = (world.flagZones || []).map((zone, index) => ({
+    ...zone, index, flagTypes: new Set(zone.flags || []), flagCounts: new Map(Object.entries(zone.counts || {})),
+  }));
+  // A team flag's home: the middle of the top of its team's base, the same
+  // one every time -- its index into the team's bases, as the server's
+  // `getTeamFlagBase` and upstream's `getRandomBase(flag.getIndex())` have it.
   const basesOf = (color) => world.obstacles.filter((obs) => obs.kind === 'base' && obs.team === color);
-  function homeOf(color) {
-    const bases = basesOf(color);
-    const base = bases[Math.floor(Math.random() * bases.length)];
+  function homeOf(flag) {
+    const bases = basesOf(flag.team);
+    const base = bases.length ? bases[flag.index % bases.length] : null;
     return base ? { x: base.pos[0], y: base.pos[1], z: getBaseTop(base) } : { x: 0, y: 0, z: floorZ };
   }
   // Somewhere new for a flag on the ground, as the server spawns one, or a
   // team flag home.
   function placeFlag(flag) {
     if (flag.team !== null) {
-      flag.position = homeOf(flag.team);
+      // A `zoneflag` team flag comes back in its own zone, as the server's.
+      const zone = getFlagSpawnZone(flag, flagZones);
+      flag.position = zone ? getRandomZonePoint(zone) : homeOf(flag);
       flag.owner = null;
       flag.status = FLAG_STATUS.ON_GROUND;
       return;
     }
     const spot = findFlagSpawnPosition(flag, {
+      zones: flagZones,
       mapSize: Number(config.MAP_SIZE) || 800,
       baseSize: BASE_SIZE,
       maxHeight,
@@ -136,8 +145,10 @@ export function createBotGame({
     const forbidden = config.FORBIDDEN_FLAGS || [];
     const pool = (config.SUPER_FLAG_POOL || []).filter((type) => !forbidden.includes(type));
     const { slots } = planFlagSlots({
-      teamColors: teamFlags.map(getTeamColorIndex).filter((color) => basesOf(color).length > 0),
+      // Upstream's order, red to purple, as the server's.
+      teamColors: teamFlags.map(getTeamColorIndex).filter((color) => basesOf(color).length > 0).sort((a, b) => a - b),
       requiredCounts: config.REQUIRED_FLAGS || {},
+      zones: flagZones,
       forbidden,
       superCount: pool.length > 0 ? Number(config.SUPER_FLAG_COUNT) || 0 : 0,
     });

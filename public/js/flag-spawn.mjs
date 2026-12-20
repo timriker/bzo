@@ -44,14 +44,30 @@ export function createFlagSlot(index, teamColorIndex, { requiredType = null, zon
   };
 }
 
-// Every slot a game has, in upstream's order: team flags (`teamColors`), then
-// `+f` types (`requiredCounts`, abbreviation to count), then each zone's
-// flags, then `superCount` random slots that draw from the pool. A forbidden
-// type is left out wherever it is asked for, and a zone cannot put a team
-// flag anywhere but its base. Returns the slots and the zone types skipped.
+// Every slot a game has, in upstream's order: team flags (`teamColors`, red to
+// purple), then `+f` types (`requiredCounts`, abbreviation to count), then each
+// zone's flags, then `superCount` random slots that draw from the pool. A
+// team's flags are its zones' `zoneflag` ones, each tied to its zone, or one
+// at its base where it has none (`addZoneTeamFlags`, CmdLineOptions.cxx:1534
+// and :1757). A forbidden type is left out wherever it is asked for, and a
+// zone team flag for a team not playing is skipped. Returns the slots and the
+// zone types skipped.
 export function planFlagSlots({ teamColors = [], requiredCounts = {}, zones = [], forbidden = [], superCount = 0 }) {
   const slots = [];
-  teamColors.forEach((color) => slots.push(createFlagSlot(slots.length, color)));
+  const playing = new Set();
+  teamColors.forEach((color) => {
+    const abbreviation = getTeamFlagAbbreviation(color);
+    playing.add(abbreviation);
+    let zoned = 0;
+    if (!forbidden.includes(abbreviation)) {
+      zones.forEach((zone) => {
+        const count = zone.flagCounts?.get(abbreviation) || 0;
+        for (let n = 0; n < count; n++) slots.push(createFlagSlot(slots.length, color, { zoneIndex: zone.index }));
+        zoned += count;
+      });
+    }
+    if (zoned === 0) slots.push(createFlagSlot(slots.length, color));
+  });
   Object.entries(requiredCounts).forEach(([abbreviation, count]) => {
     if (forbidden.includes(abbreviation)) return;
     for (let n = 0; n < count; n++) slots.push(createFlagSlot(slots.length, null, { requiredType: abbreviation }));
@@ -60,6 +76,7 @@ export function planFlagSlots({ teamColors = [], requiredCounts = {}, zones = []
   zones.forEach((zone) => {
     (zone.unknownFlags || []).forEach((abbreviation) => skipped.add(abbreviation));
     (zone.flagCounts || new Map()).forEach((count, abbreviation) => {
+      if (isTeamFlag(abbreviation) && playing.has(abbreviation)) return;
       if (forbidden.includes(abbreviation) || isTeamFlag(abbreviation)) {
         skipped.add(abbreviation);
         return;

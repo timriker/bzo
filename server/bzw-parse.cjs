@@ -3013,7 +3013,9 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         const wanted = requested.trim().toUpperCase();
         const wantedQuality = wanted === 'GOOD' || wanted === 'BAD' ? wanted === 'BAD' : null;
         for (const abbreviation of FLAG_ABBREVIATIONS) {
-          if (isTeamFlag(abbreviation)) continue;
+          // `good` and `bad` never take in a team flag (CustomZone.cxx:160);
+          // a team flag by name does, and is that team's flag there.
+          if (isTeamFlag(abbreviation) && wantedQuality !== null) continue;
           const matches = wantedQuality === null
             ? abbreviation === wanted
             : isBadFlag(abbreviation) === wantedQuality;
@@ -6700,8 +6702,14 @@ function clientZones(zones = []) {
   return {
     safetyZones: zones.filter((zone) => zone.safety.size > 0)
       .map((zone) => ({ ...shape(zone), teams: [...zone.safety] })),
-    flagZones: zones.filter((zone) => zone.flagTypes.size > 0)
-      .map((zone) => ({ ...shape(zone), flags: [...zone.flagTypes] })),
+    // `flags` the types that may spawn there; `counts` its own `zoneflag`
+    // slots, team flags among them, which only that zone holds.
+    flagZones: zones.filter((zone) => zone.flagTypes.size > 0 || zone.flagCounts?.size > 0)
+      .map((zone) => ({
+        ...shape(zone),
+        flags: [...zone.flagTypes],
+        ...(zone.flagCounts?.size > 0 ? { counts: Object.fromEntries(zone.flagCounts) } : {}),
+      })),
     spawnZones: zones.filter((zone) => zone.teams.size > 0)
       .map((zone) => ({ ...shape(zone), teams: [...zone.teams] })),
   };

@@ -2020,6 +2020,29 @@ for (const theirs of ['ST', 'CL', 'MQ', 'SE', null]) {
   assert.equal(flagState(ground, 0).type, 'V', 'and shows it once held');
 }
 
+// Team flags in zones, as daft has them: a team's `zoneflag` flags are its
+// flags, tied to their zone, and one with none gets the one at its base
+// (`addZoneTeamFlags`). Red, green, blue, purple whatever order is asked.
+{
+  const { planFlagSlots } = await import('../public/js/flag-spawn.mjs');
+  const zones = [
+    { index: 0, flagCounts: new Map([['G*', 1]]) },
+    { index: 1, flagCounts: new Map([['R*', 2], ['P*', 1]]) },
+  ];
+  const { slots, skipped } = planFlagSlots({ teamColors: [3, 1, 2].sort((a, b) => a - b), zones });
+  assert.deepEqual(slots.map((slot) => [slot.type, slot.zoneIndex]),
+    [['R*', 1], ['R*', 1], ['G*', 0], ['B*', null]], 'zone team flags, then a base flag for a team without one');
+  assert.deepEqual([...skipped], ['P*'], "purple's zone flag, with no purple team, is skipped");
+  const { createRequire } = await import('node:module');
+  const { parseBZWMap } = createRequire(import.meta.url)('../server/bzw-parse.cjs');
+  const map = parseBZWMap('zones.bzw', { quiet: true, text: [
+    'zone', '  position 0 0 0', '  size 1 1 1', '  zoneflag R*', '  zoneflag good', 'end',
+  ].join('\n') });
+  const counts = map.zones[0].flagCounts;
+  assert.equal(counts.get('R*'), 1, 'a team flag by name is a zone flag');
+  assert.deepEqual([...counts.keys()].filter((type) => type.endsWith('*')), ['R*'], 'good adds no team flag');
+}
+
 // A flag zone inside a solid tower: the spot touches none of its faces, so
 // the tower is asked whether it holds the spot, and the flag climbs onto its
 // top, as upstream's dropIt does. A search that cannot succeed gives up within

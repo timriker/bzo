@@ -14719,6 +14719,15 @@ function getRandomTeamBase(colorIndex) {
   return bases.length === 0 ? null : bases[Math.floor(Math.random() * bases.length)];
 }
 
+// The base a team flag goes home to: always the same one, its index into the
+// team's bases in world order, as upstream's `getRandomBase(flag.getIndex())`
+// is despite its name (`TeamBases.cxx:124`, `bzfs.cxx:2626`/`:3809`). A
+// player spawns on a random one; a flag does not.
+function getTeamFlagBase(flag) {
+  const bases = getTeamBases(flag.team);
+  return bases.length === 0 ? null : bases[flag.index % bases.length];
+}
+
 // TeamBase::getRandomPosition. A point on the base's top surface, kept a tank
 // radius clear of its edges.
 function getRandomBasePosition(base) {
@@ -16556,13 +16565,14 @@ function resetFlag(flag) {
       return;
     }
   } else {
-    // getFlagSpawnPoint upstream. With no flag spawn zones the flag returns to
-    // the centre of the top of one of its team's bases.
-    const base = getRandomTeamBase(flag.team);
-    flag.position = base
-      ? { x: base.pos[0], y: base.pos[1], z: getBaseTop(base) }
-
-      : { x: 0, y: 0, z: 0 };
+    // getFlagSpawnPoint upstream: a `zoneflag` team flag back into its own
+    // zone, any other to the centre of the top of its team's base
+    // (`getTeamFlagBase`).
+    const zone = getFlagSpawnZone(flag);
+    const base = zone ? null : getTeamFlagBase(flag);
+    flag.position = zone ? getRandomZonePoint(zone)
+      : base ? { x: base.pos[0], y: base.pos[1], z: getBaseTop(base) }
+        : { x: 0, y: 0, z: 0 };
     // A team flag is `required`, so it does not fly in -- it simply appears.
     // While its team has nobody on it, it stays out of the world entirely.
     flag.status = isTeamEmpty(flag.team) ? FLAG_STATUS.NO_EXIST : FLAG_STATUS.ON_GROUND;
@@ -17122,7 +17132,7 @@ function dropFlag(flag, now = Date.now(), { placedBy = null } = {}) {
         const centreY = findFlagLandingZ(0, 0, getMaxObstacleTopY(game.OBSTACLES));
         const centre = { x: 0, y: 0, z: centreY === null ? getFlagFloorY() : centreY };
         if (centreY === null || isOpposingBaseAt(centre, flag.team)) {
-          const base = getRandomTeamBase(flag.team);
+          const base = getTeamFlagBase(flag);
           landing = base ? { x: base.pos[0], y: base.pos[1], z: getBaseTop(base) } : centre;
         } else {
           landing = centre;
@@ -17486,7 +17496,10 @@ function createFlags() {
   // "if none allowed then no extra flags either" (CmdLineOptions.cxx:1779).
   const superCount = getSuperFlagPool().length > 0 ? game.SUPER_FLAGS.count : 0;
   const { slots, skipped: skippedZoneFlags } = flagSpawn.planFlagSlots({
-    teamColors: teamFlagTeams.map(getTeamColorIndex),
+    // Red, green, blue, purple: upstream's own order (CmdLineOptions.cxx:1839),
+    // not bzo's team list's, so a flag's index -- which picks its base -- is
+    // upstream's.
+    teamColors: teamFlagTeams.map(getTeamColorIndex).sort((a, b) => a - b),
     requiredCounts: game.REQUIRED_FLAG_COUNTS,
     zones: game.MAP_ZONES,
     forbidden: zoneForbiddenFlags,
