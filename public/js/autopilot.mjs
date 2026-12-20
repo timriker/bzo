@@ -359,6 +359,8 @@ export class Ace extends AceFighter {
   // Ace sees everything the view holds -- every tank, every shot, wherever
   // it is. How fair a bot should play is a separate question, for later.
   think(view) {
+    // The world's `_maxBumpHeight`: the step Ace drives up without a jump.
+    this.stepUp = Number.isFinite(view.world?.maxBumpHeight) ? view.world.maxBumpHeight : MAX_STEP_UP;
     this.frameSeconds = this.lastThinkAt === null ? 0 : Math.max(0, view.now - this.lastThinkAt);
     this.lastThinkAt = view.now;
     this.goalFlag = null;
@@ -1062,7 +1064,7 @@ export class Ace extends AceFighter {
       // level, or up one jump.
       if (routed) {
         if ((this.unreachable.get(flag.index) ?? -Infinity) > view.now) continue;
-      } else if (pos.z - me.z > Math.max(reach, MAX_STEP_UP)) {
+      } else if (pos.z - me.z > Math.max(reach, this.stepUp)) {
         continue;
       }
       if (flag.team === me.teamColor) {
@@ -1116,7 +1118,7 @@ export class Ace extends AceFighter {
     // Up onto whatever the flag sits on: at full speed, from where the jump
     // clears the top on the way up and comes down on it before falling past.
     const rise = target.pos.z - me.z;
-    if (rise > MAX_STEP_UP && Math.abs(out.rotation) < JUMP_AIM_TOLERANCE && !me.inAir) {
+    if (rise > this.stepUp && Math.abs(out.rotation) < JUMP_AIM_TOLERANCE && !me.inAir) {
       const edge = ctx.view.firstBuilding(me, me.azimuth, JUMP_LOOKAHEAD);
       if (edge && edge.top - me.z <= this.jumpReach(ctx)) this.takeJump(ctx, edge.top - me.z, edge.distance);
     }
@@ -1434,7 +1436,7 @@ export class Ace extends AceFighter {
     if (!this.flagFliesHome(ctx, me)) return null;
     let base = null;
     let best = Infinity;
-    const reach = Math.max(MAX_STEP_UP, this.jumpReach(ctx));
+    const reach = Math.max(this.stepUp, this.jumpReach(ctx));
     const pyramids = this.jumpReach(ctx) > 0 && typeof view.flagTraps === 'function'
       ? view.flagTraps().map((trap) => ({ ...trap, pyramid: true })) : [];
     for (const b of [...(view.bases || []).filter((each) => each.team !== me.teamColor), ...pyramids]) {

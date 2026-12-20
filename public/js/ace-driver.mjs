@@ -62,7 +62,8 @@ const LOOP_MIN_ROOM = 3;
 const TELEPORT_SETTLE_SECONDS = 3;
 const TELEPORT_SETTLE_TURN = 0.15;
 const SHED_FORGET_SECONDS = 30;
-// A step a tank drives up without a jump: `_maxBumpHeight`'s default.
+// A step a tank drives up without a jump: `_maxBumpHeight`'s default, and
+// what `stepUp` is until a view says the world's own.
 export const MAX_STEP_UP = 0.33;
 // How much of one jump's height a flag may sit above Ace, and still be worth
 // jumping for; how square to the flag he must be to jump; how far ahead he
@@ -174,6 +175,10 @@ const BAD_FLAG_MARGIN = 1.5;
 // stuck. The first of Ace's layers over Roger; `Ace` (`autopilot.mjs`) is all
 // of them.
 export class AceDriver extends Roger {
+  // The step Ace drives up without a jump: the world's `_maxBumpHeight`,
+  // read each `think` (autopilot.mjs).
+  stepUp = MAX_STEP_UP;
+
   // Left Turn Only and Right Turn Only refuse the other way, so a turn that
   // way is made the long way round, as a loop (`loopSpeed`) -- every pilot
   // decision asks for the short way, and a tank that cannot take it never
@@ -200,7 +205,7 @@ export class AceDriver extends Roger {
   turnSpeed(ctx, bearing, distance) {
     const { view, me } = ctx;
     if (Math.abs(bearing) <= this.tuning.turnInPlace) return HALF_PI - Math.abs(bearing);
-    if (me.z > MAX_STEP_UP) return 0;
+    if (me.z > this.stepUp) return 0;
     const rate = this.turnRate(ctx);
     const top = me.topSpeed ?? view.world.tankSpeed;
     const fits = top > 0 ? (distance * rate) / (2 * top) : 0;
@@ -215,7 +220,7 @@ export class AceDriver extends Roger {
   // sticks and says whether it did.
   reverseOnto(ctx, bearing, distance) {
     const { view, me, out } = ctx;
-    if (me.flag === 'FO' || me.z > MAX_STEP_UP) return false;
+    if (me.flag === 'FO' || me.z > this.stepUp) return false;
     const rate = this.turnRate(ctx);
     const top = me.topSpeed ?? view.world.tankSpeed;
     if (!(rate > 0) || !(top > 0)) return false;
@@ -466,7 +471,7 @@ export class AceDriver extends Roger {
     const nodes = route.nodes;
     // Up off the ground, where an edge is a fall, a node counts only once Ace
     // is on it and the aim does not run ahead to cut a corner.
-    const raised = here.z > MAX_STEP_UP;
+    const raised = here.z > this.stepUp;
     const tuning = this.tuning;
     const reached = raised ? tuning.reachedRaised : tuning.reachedGround;
     while (route.at < nodes.length) {
@@ -498,7 +503,7 @@ export class AceDriver extends Roger {
     out.intent.route = nodes.slice(route.at);
     const next = nodes[route.at];
     if (next.flight && !me.inAir) {
-      if (next.z > MAX_STEP_UP) this.shedPhasingOnTakeoff(ctx);
+      if (next.z > this.stepUp) this.shedPhasingOnTakeoff(ctx);
       if (!next.flight.jump && this.driveOffDirect(ctx, here, next)) return true;
       this.fly(ctx, here, route.at > 0 ? nodes[route.at - 1] : here, next.flight, next,
         this.landingAim(nodes, route.at));
@@ -507,7 +512,7 @@ export class AceDriver extends Roger {
     // Oscillation Overthruster on top of where a lift goes is a tank inside
     // the floor, so it goes before the way up, with time for the drop to land.
     const lift = nodes.slice(route.at, route.at + 4).find((node) => node.teleport);
-    if (lift && me.flag === 'OO' && lift.z > here.z + MAX_STEP_UP
+    if (lift && me.flag === 'OO' && lift.z > here.z + this.stepUp
       && Math.hypot(lift.teleport.x - here.x, lift.teleport.y - here.y) < OO_SHED_RANGE) {
       out.dropFlag = true;
       this.noteShed(ctx);
@@ -528,7 +533,7 @@ export class AceDriver extends Roger {
         const prev = route.at > 0 ? nodes[route.at - 1] : route.from;
         // Not into a takeoff, which lines itself up (`lineUpJump`, `fly`).
         const takeoff = nodes[route.at + 1]?.jump || nodes[route.at + 1]?.flight;
-        if (prev && !takeoff && Math.abs(prev.z - next.z) <= MAX_STEP_UP
+        if (prev && !takeoff && Math.abs(prev.z - next.z) <= this.stepUp
           && Math.hypot(next.x - prev.x, next.y - prev.y) >= RAISED_LINE_MIN) aim = this.lineAim(here, prev, next);
       }
     }
@@ -643,7 +648,7 @@ export class AceDriver extends Roger {
       const point = { x: here.x + (ux * reach), y: here.y + (uy * reach) };
       const hit = ctx.view.firstHit({ ...point, z: here.z + 1 }, { ...point, z: here.z - 1 });
       const floor = hit ? hit.z : 0;
-      if (Math.abs(floor - here.z) <= MAX_STEP_UP) return point;
+      if (Math.abs(floor - here.z) <= this.stepUp) return point;
     }
     return null;
   }
@@ -799,7 +804,7 @@ export class AceDriver extends Roger {
       let point = nodes[at];
       for (let k = at; k < nodes.length; k++) {
         const node = nodes[k];
-        if (k > at && (node.jump || node.bridge || Math.abs(node.z - level) > MAX_STEP_UP)) break;
+        if (k > at && (node.jump || node.bridge || Math.abs(node.z - level) > this.stepUp)) break;
         const step = Math.hypot(node.x - from.x, node.y - from.y);
         if (step >= left) {
           const t = left / step;
@@ -989,7 +994,7 @@ export class AceDriver extends Roger {
   driveOffDirect(ctx, here, landing) {
     const { view, me, out } = ctx;
     const drop = here.z - landing.z;
-    if (drop <= MAX_STEP_UP || !(view.world.gravity < 0)) return false;
+    if (drop <= this.stepUp || !(view.world.gravity < 0)) return false;
     const dx = landing.x - here.x;
     const dy = landing.y - here.y;
     const length = Math.hypot(dx, dy);
@@ -999,7 +1004,7 @@ export class AceDriver extends Roger {
     let edge = null;
     for (let s = 1; s < length; s += 1) {
       const z = this.surfaceAt(view, here.x + (ux * s), here.y + (uy * s), here.z);
-      if (Math.abs(z - here.z) > MAX_STEP_UP) {
+      if (Math.abs(z - here.z) > this.stepUp) {
         edge = s;
         break;
       }
@@ -1014,7 +1019,7 @@ export class AceDriver extends Roger {
     const speed = Math.min(top, Math.max(DRIVE_OFF_SLOWEST * top, (length - leave) / fall));
     const reach = leave + (speed * fall);
     const down = { x: here.x + (ux * reach), y: here.y + (uy * reach), z: landing.z };
-    if (Math.abs(this.surfaceAt(view, down.x, down.y, here.z) - landing.z) > MAX_STEP_UP) return false;
+    if (Math.abs(this.surfaceAt(view, down.x, down.y, here.z) - landing.z) > this.stepUp) return false;
     const below = { x: brink.x, y: brink.y, z: landing.z };
     if (!this.laneClear(ctx, below, down, ux, uy)) return false;
     const bearing = normalizeAngle(Math.atan2(dy, dx) - me.azimuth);
@@ -1319,7 +1324,7 @@ export class AceDriver extends Roger {
     } else {
       out.speed = plan.speed;
       out.jump = true;
-      if (rise > MAX_STEP_UP) this.shedPhasingOnTakeoff(ctx);
+      if (rise > this.stepUp) this.shedPhasingOnTakeoff(ctx);
     }
     return true;
   }

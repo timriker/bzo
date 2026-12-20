@@ -14453,6 +14453,7 @@ const autopilotWorld = () => ({
   mapSize: currentWorldMapSize || DEFAULT_MAP_SIZE,
   waterLevel: currentWorldWaterHeight > 0 ? currentWorldWaterHeight : null,
   teleporterLinks: TELEPORTER_GRAPH?.links || [],
+  maxBumpHeight: gameConfig?.MAX_BUMP_HEIGHT,
   // The jump itself always, for a tank whose flag lets it jump where the
   // world does not; whether this one may is the pilot's to say.
   allowJumping: gameConfig?.ALLOW_JUMPING === true,
@@ -14683,6 +14684,7 @@ function buildAutopilotView() {
       shakeTimeout: shakeTimeoutSeconds(gameConfig.FLAG_SHAKE_TIMEOUT),
       jumpVelocity: gameConfig.JUMP_VELOCITY,
       jumpFlagVelocity: gameConfig.JUMP_FLAG_VELOCITY,
+      maxBumpHeight: gameConfig.MAX_BUMP_HEIGHT,
       gravity: gameConfig.GRAVITY,
       lockOnAngle: getFlagTuning().lockOnAngle,
       shotsNeedFlag: gameConfig.SHOTS_NEED_FLAG === true,

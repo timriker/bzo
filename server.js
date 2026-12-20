@@ -20561,6 +20561,7 @@ function botSharedView(now) {
       antidoteFlags: game.ANTIDOTE_FLAGS,
       jumpVelocity: game.GAME_CONFIG.JUMP_VELOCITY,
       jumpFlagVelocity: game.GAME_CONFIG.JUMP_FLAG_VELOCITY,
+      maxBumpHeight: game.GAME_CONFIG.MAX_BUMP_HEIGHT,
       gravity: game.GAME_CONFIG.GRAVITY,
       // `_shotsNeedFlag`: any flag is a weapon, Useless included.
       shotsNeedFlag: game.GAME_CONFIG.SHOTS_NEED_FLAG === true,

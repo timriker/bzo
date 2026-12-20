@@ -132,6 +132,7 @@ function getRouterWorld() {
       mapSize: world.mapSize,
       waterLevel: world.waterLevel,
       teleporterLinks: world.teleporterLinks || [],
+      maxBumpHeight: config.MAX_BUMP_HEIGHT,
       // The jump itself always, for a tank whose flag lets it jump where the
       // world does not; whether this one may is the pilot's to say.
       allowJumping: config.ALLOW_JUMPING === true,

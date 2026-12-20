@@ -348,7 +348,7 @@ export function createRouter(world) {
     // jump: the ground it is on is all it can reach.
     const burrowed = options.burrowed === true;
     const canJump = !burrowed && (options.canJump ?? current.allowJumping !== false);
-    const jumpKey = JSON.stringify([current.jump ?? null, current.wings ?? null]);
+    const jumpKey = JSON.stringify([current.jump ?? null, current.wings ?? null, current.maxBumpHeight ?? null]);
     if (!built || built.obstacles !== current.obstacles || built.mapSize !== current.mapSize
       || built.jumpKey !== jumpKey) {
       built = { obstacles: current.obstacles, mapSize: current.mapSize, jumpKey, graphs: new Map() };

@@ -76,7 +76,9 @@ const STRAIGHT_CLEARANCE = TIGHT_RADIUS;
 // How far a grid route beside something may stray from a straight leg and
 // still be taken for one: the step of a diagonal walked across and along.
 const ZIGZAG_SLACK = NAV_CELL * 0.75;
-const STEP_UP = 0.33;
+// A step a tank drives up without a jump, where the world states none:
+// upstream's `_maxBumpHeight` default.
+const DEFAULT_STEP_UP = 0.33;
 // Flights: the forward speeds tried, the step an arc is flown in, how far
 // one can reach and how long it can last, the tank's height against what it
 // flies over, and the seconds a jump or a drive-off costs to set up -- a jump
@@ -229,11 +231,15 @@ function topsAt(obs, x, y) {
   return [getObstacleBase(obs) + height(obs)];
 }
 
-// `world`: { obstacles, mapSize, waterLevel?, jump: { velocity, gravity,
-// tankSpeed, flaps? } | null }. `jump` null is a world nobody jumps in;
+// `world`: { obstacles, mapSize, waterLevel?, maxBumpHeight?, jump: { velocity,
+// gravity, tankSpeed, flaps? } | null }. `jump` null is a world nobody jumps in;
 // `flaps`, for Wings, is how many more jumps it takes in the air.
 export function buildNavGraph(world) {
   const { obstacles, mapSize } = world;
+  // The world's `_maxBumpHeight` (`maxBumpHeight`): how high a step a tank
+  // drives up, and so what counts as the same level. Archipelago's is 1.
+  const stepUp = Number.isFinite(world.maxBumpHeight) && world.maxBumpHeight >= 0
+    ? world.maxBumpHeight : DEFAULT_STEP_UP;
   const half = mapSize / 2;
   const columns = Math.floor(mapSize / NAV_CELL);
   // Column `cx` is centred at x = origin + cx * NAV_CELL, and row `cy` at
@@ -429,7 +435,7 @@ export function buildNavGraph(world) {
         // Same level or a step up: walk. A diagonal may not cut a corner.
         for (const id of ahead) {
           const rise = nodes[id].z - node.z;
-          if (rise > STEP_UP || rise < -STEP_UP) continue;
+          if (rise > stepUp || rise < -stepUp) continue;
           if (diagonal && !(levelNear(column(node.cx + dx, node.cy), node.z)
             && levelNear(column(node.cx, node.cy + dy), node.z))) continue;
           if (crossesTeleporter(node.x, node.y, nodes[id].x, nodes[id].y, node.z)) continue;
@@ -443,11 +449,16 @@ export function buildNavGraph(world) {
       if (!diagonal && !levelNear(ahead, node.z)) {
         const beyond = column(node.cx + (dx * 2), node.cy + (dy * 2));
         // Driven across, so a lone face crossed from behind -- a door out of
-        // a tower -- lets it by (`blockedOnTheWay`).
-        if (beyond && !blockedOnTheWay(node, node.x + (dx * 2 * NAV_CELL), node.y - (dy * 2 * NAV_CELL), node.z + 0.01)) {
+        // a tower -- lets it by (`blockedOnTheWay`); and at the higher of the
+        // two levels, so a step a tank climbs is one: the column at its foot
+        // has no node, a tank's radius there meeting the step's side, and a
+        // base half a unit up on archipelago (`_maxBumpHeight 1`) is driven
+        // onto across it.
+        if (beyond) {
           for (const id of beyond) {
-            if (Math.abs(nodes[id].z - node.z) > STEP_UP) continue;
+            if (Math.abs(nodes[id].z - node.z) > stepUp) continue;
             if (crossesTeleporter(node.x, node.y, nodes[id].x, nodes[id].y, node.z)) continue;
+            if (blockedOnTheWay(node, nodes[id].x, nodes[id].y, Math.max(node.z, nodes[id].z) + 0.01)) continue;
             out.push({ to: id, cost: ((2 * NAV_CELL) / tankSpeed) + BRIDGE_COST, jump: false, bridge: true });
           }
         }
@@ -494,7 +505,7 @@ export function buildNavGraph(world) {
     const frontNode = (face) => {
       const id = nodeAt(face.x + (face.nx * (face.half + TELEPORT_APPROACH)),
         face.y + (face.ny * (face.half + TELEPORT_APPROACH)), face.z + 0.01);
-      if (id === null || Math.abs(nodes[id].z - face.z) > STEP_UP) return null;
+      if (id === null || Math.abs(nodes[id].z - face.z) > stepUp) return null;
       const ahead = ((nodes[id].x - face.x) * face.nx) + ((nodes[id].y - face.y) * face.ny);
       return ahead > face.half ? id : null;
     };
@@ -561,14 +572,14 @@ export function buildNavGraph(world) {
     let walled = false;
     for (let d = FLIGHT_STEP; d <= FLIGHT_REACH; d += FLIGHT_STEP) {
       const { ids, solid } = columnAt(d);
-      const level = ids && ids.some((id) => Math.abs(nodes[id].z - node.z) <= STEP_UP);
-      if (level && isBlocked(solid, node.z + STEP_UP)) walled = true;
+      const level = ids && ids.some((id) => Math.abs(nodes[id].z - node.z) <= stepUp);
+      if (level && isBlocked(solid, node.z + stepUp)) walled = true;
       if (!level) {
         if (edge === null) edge = d;
         different = true;
         break;
       }
-      if (ids.some((id) => Math.abs(nodes[id].z - node.z) > STEP_UP)) different = true;
+      if (ids.some((id) => Math.abs(nodes[id].z - node.z) > stepUp)) different = true;
     }
     if (!different) return;
     // A drive-off leaves along an edge with floor to either side of it, not
@@ -662,7 +673,7 @@ export function buildNavGraph(world) {
           previous = z;
         }
         if (landed === null || landed === node.id || flapsLeft > 0) continue;
-        if (!jumping && nodes[landed].z >= node.z - STEP_UP) continue;
+        if (!jumping && nodes[landed].z >= node.z - stepUp) continue;
         if (!landingHasRoom(nodes[landed], ux, uy)) continue;
         const cost = (launch / u) + time + (jumping ? JUMP_SETUP_SECONDS : FLIGHT_SETUP_SECONDS);
         if ((best.get(landed)?.cost ?? Infinity) <= cost) continue;
@@ -703,7 +714,7 @@ export function buildNavGraph(world) {
 
   function levelNear(ids, z) {
     if (!ids) return false;
-    return ids.some((id) => Math.abs(nodes[id].z - z) <= STEP_UP);
+    return ids.some((id) => Math.abs(nodes[id].z - z) <= stepUp);
   }
 
   // The node a point is standing on: the surface nearest it, within a column
@@ -726,7 +737,7 @@ export function buildNavGraph(world) {
           if (!ids) continue;
           for (const id of ids) {
             const node = nodes[id];
-            if (node.z > z + STEP_UP) continue;
+            if (node.z > z + stepUp) continue;
             const dist = Math.hypot(node.x - x, node.y - y) + (NODE_HEIGHT_WEIGHT * Math.abs(node.z - z));
             if (!best || dist < best.dist) best = { id, dist };
           }
@@ -937,7 +948,7 @@ export function buildNavGraph(world) {
       const y = a.y + (dy * t);
       const ids = column(columnOf(x), rowOf(y));
       if (!ids) return false;
-      const level = ids.find((id) => Math.abs(nodes[id].z - a.z) <= STEP_UP);
+      const level = ids.find((id) => Math.abs(nodes[id].z - a.z) <= stepUp);
       if (level === undefined) return false;
       // Clear where the line actually runs, not at the column's centre, which
       // can be two units off it -- enough to shave a rib a column test passes.
@@ -970,7 +981,7 @@ export function buildNavGraph(world) {
       for (let k = i + 1; k < Math.min(route.length, i + SMOOTH_LOOKAHEAD); k++) {
         const next = route[k];
         if (next.jump || next.bridge || next.flight || next.teleport) break;
-        if (Math.abs(next.z - anchor.z) > STEP_UP) break;
+        if (Math.abs(next.z - anchor.z) > stepUp) break;
         // Where the grid route went close by something it is kept: its many
         // short legs are a curve round it, and a straight leg there is a
         // sharp corner a tank at speed swings wide of, into what it was
