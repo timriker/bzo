@@ -1353,6 +1353,42 @@ pyramid
   shift 126 42 0
 end
 
+# A one-way door, as tricolor's towers have: a mesh face stops only a tank
+# driving into its front, the side its normal points to (`World::hitBuilding`
+# takes a face as a hit only where the move's dot with its normal is
+# negative). This one's front faces east -- its corners run counter-clockwise
+# seen from the east -- so a tank heading east to the base drives through
+# it, and one heading back west is stopped. Upstream draws a face from its
+# front alone, so from the west there is nothing to see but the posts.
+material
+  name OneWayDoor
+  color 0.2 0.8 1 0.4
+end
+
+box
+  name OneWayDoorNorthPost
+  position 70 7 0
+  size 1 1 6
+end
+
+box
+  name OneWayDoorSouthPost
+  position 70 -7 0
+  size 1 1 6
+end
+
+mesh
+  name OneWayDoor
+  vertex 70 -6 0
+  vertex 70 6 0
+  vertex 70 6 6
+  vertex 70 -6 6
+  face
+    vertices 0 1 2 3
+    matref OneWayDoor
+  endface
+end
+
 # Mesh geometry, clear of the corner tests and the watchtowers. One of each
 # of the three shapes upstream's own wiki.bzflag.org/Mesh examples carry --
 # a solid cube, a texcoord'd two-sided billboard, and a jump-through floor --
