@@ -390,6 +390,34 @@ export function buildNavGraph(world) {
     }
     return tightKnown[id] === 1;
   };
+  // Whether a tank driving from `a` to (`bx`, `by`) at height `z` meets
+  // something on the way that the columns' own tests, a tank's radius round
+  // each centre, fall short of: a wall thinner than a column standing
+  // between two -- a fort's curved wall, built as a mesh, on mw-remix. Open
+  // ground half way is the end of it. Anything there is driven through a
+  // step at a time, each step tested going on from the last, so a lone
+  // mesh face stops only a tank driving into its front, as upstream's does
+  // (`meshFaceBlocksDirection`) -- tricolor's tower doors let a tank out and
+  // not back in -- and a solid wall meets the tank at its near face.
+  const blockedOnTheWay = (a, bx, by, z) => {
+    const mx = (a.x + bx) / 2;
+    const my = (a.y + by) / 2;
+    if (!findTankObstacle(near(mx, my), mx, my, z, { radius: STAND_RADIUS })) return false;
+    // Steps under a tank's breadth, so each overlaps the last.
+    const steps = Math.ceil(Math.hypot(bx - a.x, by - a.y) / STAND_RADIUS);
+    let px = a.x;
+    let py = a.y;
+    for (let i = 1; i <= steps; i++) {
+      const x = a.x + (((bx - a.x) * i) / steps);
+      const y = a.y + (((by - a.y) * i) / steps);
+      if (findTankObstacle(near(x, y), x, y, z, { radius: STAND_RADIUS, fromX: px, fromY: py, fromZ: z })) return true;
+      px = x;
+      py = y;
+    }
+    return false;
+  };
+  const wallBetween = (a, b) => !(phasing && a.z === 0 && b.z === 0)
+    && blockedOnTheWay(a, b.x, b.y, Math.max(a.z, b.z) + 0.01);
   const computeMoves = (node) => {
     const out = [];
     // A direction is a step in columns and rows; a row step is south.
@@ -405,6 +433,7 @@ export function buildNavGraph(world) {
           if (diagonal && !(levelNear(column(node.cx + dx, node.cy), node.z)
             && levelNear(column(node.cx, node.cy + dy), node.z))) continue;
           if (crossesTeleporter(node.x, node.y, nodes[id].x, nodes[id].y, node.z)) continue;
+          if (wallBetween(node, nodes[id])) continue;
           out.push({ to: id, cost: (step / tankSpeed) + (tight(id) ? TIGHT_COST : 0), jump: false });
         }
       }
@@ -413,9 +442,9 @@ export function buildNavGraph(world) {
       // empty column, open air at this level, to the same level beyond.
       if (!diagonal && !levelNear(ahead, node.z)) {
         const beyond = column(node.cx + (dx * 2), node.cy + (dy * 2));
-        const gapX = node.x + (dx * NAV_CELL);
-        const gapY = node.y - (dy * NAV_CELL);
-        if (beyond && !findTankObstacle(near(gapX, gapY), gapX, gapY, node.z + 0.01, { radius: STAND_RADIUS })) {
+        // Driven across, so a lone face crossed from behind -- a door out of
+        // a tower -- lets it by (`blockedOnTheWay`).
+        if (beyond && !blockedOnTheWay(node, node.x + (dx * 2 * NAV_CELL), node.y - (dy * 2 * NAV_CELL), node.z + 0.01)) {
           for (const id of beyond) {
             if (Math.abs(nodes[id].z - node.z) > STEP_UP) continue;
             if (crossesTeleporter(node.x, node.y, nodes[id].x, nodes[id].y, node.z)) continue;
@@ -577,6 +606,9 @@ export function buildNavGraph(world) {
         let z0 = node.z;
         let v0 = vz;
         let flapsLeft = flaps;
+        // Time spent held under a ceiling, when the tank goes nowhere.
+        let held = 0;
+        const along = (t) => launch + (u * (t - held));
         const longest = FLIGHT_MAX_SECONDS + (flaps * 2 * (jump?.velocity ?? 0) / gravity);
         for (let t = dt; t <= longest; t += dt) {
           if (flapsLeft > 0 && v0 - (gravity * (t - t0)) <= 0) {
@@ -587,7 +619,7 @@ export function buildNavGraph(world) {
           }
           const rising = v0 - (gravity * (t - t0));
           const z = z0 + (v0 * (t - t0)) - (0.5 * gravity * (t - t0) * (t - t0));
-          const solid = solidAt(launch + (u * t));
+          const solid = solidAt(along(t));
           if (solid < 0) break;
           const ids = rising < 0 ? columnNodes[solid] : null;
           if (ids) {
@@ -607,9 +639,26 @@ export function buildNavGraph(world) {
           // pace further on, which is as close as a pilot takes off.
           // And its back, rising: a jump from under a roof's edge has its
           // centre out from under it while its tail still meets it.
+          // Rising into something overhead -- a roof over the last column
+          // too, so not a wall met side on -- the tank is held where it met
+          // it until gravity has taken its rise, then falls from there, as
+          // upstream's collision keeps it (LocalPlayer.cxx: a downward
+          // normal cancels no horizontal speed, and the move is refused
+          // until the tank stops rising). A base under a fort's roof ring
+          // is reached that way.
+          if (rising > 0 && z >= previous && isBlocked(solid, z) && !isBlocked(solid, previous)
+            && isBlocked(solidAt(along(t - dt)), z)) {
+            const hold = (rising + (gravity * dt)) / gravity;
+            held += hold;
+            t0 = t - dt + hold;
+            z0 = previous;
+            v0 = 0;
+            t = t0;
+            continue;
+          }
           if (z < -1 || isBlocked(solid, z)) break;
-          if (rising > 0 && (isBlocked(solidAt(launch + (u * t) + JUMP_FRONT), z - JUMP_NOSE_CLEARANCE)
-            || isBlocked(solidAt(launch + (u * t) - JUMP_FRONT), z))) break;
+          if (rising > 0 && (isBlocked(solidAt(along(t) + JUMP_FRONT), z - JUMP_NOSE_CLEARANCE)
+            || isBlocked(solidAt(along(t) - JUMP_FRONT), z))) break;
           previous = z;
         }
         if (landed === null || landed === node.id || flapsLeft > 0) continue;
