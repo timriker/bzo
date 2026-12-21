@@ -618,7 +618,7 @@ module.exports = {
       kept.days = days;
     }
     this.records[map] = kept;
-    if (changed) this.save();
+    if (changed) this.save(map);
     // Every board, of every period, the lap made the ten fastest of, best
     // place first, an all-time one ahead of a shorter period's.
     const dayLap = kept.days.find((entry) => entry.day === today && sameKind(entry) && entry.ms === ms);
@@ -665,9 +665,12 @@ module.exports = {
     }
   },
 
-  save() {
+  // Games share the file: write this map's laps over what is on disk now,
+  // leaving every other game's as that game last saved them.
+  save(map) {
     try {
-      fs.writeFileSync(this.file, `${JSON.stringify(this.records, null, 2)}\n`);
+      const records = { ...this.load(), [map]: this.records[map] };
+      fs.writeFileSync(this.file, `${JSON.stringify(records, null, 2)}\n`);
     } catch (error) {
       this.bz.bz_debugMessage(0, `laptimer: could not save ${this.file}: ${error.message}`);
     }
