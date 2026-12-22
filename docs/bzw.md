@@ -897,7 +897,12 @@ in-client View dialog have sortable Date and Author columns: Date is the year
 `created` gives, or `≤` the year `archived` gives. An archived map's authors
 are not linked to forum profiles, since an old name may belong to somebody
 else today. A client gets the block in the world it downloads, as `metadata`; a BZFlag
-client gets nothing, since its world has no room for it.
+client gets nothing of it in its world, which has no room for it, in 2.4 or 2.6.
+
+Every player joining a game is told the map's credit in chat, from the block:
+`Map: <title> by <authors>, <year>` and `License: <licence>`, each field held
+to 80 characters and a licence to its name without its URL. A title that
+already names its author says so once. A map with no `title` says nothing.
 
 Write a description as repeated `description` lines rather than the
 proposal's `metablock description` ... `endmetablock`. bzo reads both, but a
@@ -1031,7 +1036,9 @@ of it -- upstream reads a quoted argument as one token and never touches the
 inside.
 
 The lines go out as ordinary **server chat to the player who just joined**, which
-is how upstream sends them, and is why they are not `motd`:
+is how upstream sends them, and is why they are not `motd`. A BZFlag client is
+sent them by the server on joining; a bzo client reads them from the world it
+loads.
 
 | bzo | upstream | what it is |
 |---|---|---|

@@ -171,6 +171,7 @@ const {
 const discovery = require('./server/discovery.cjs');
 const l10n = require('./server/l10n.cjs');
 const { localized, N_ } = require('./public/js/i18n.mjs');
+const { mapCreditLines } = require('./public/js/map-credit.mjs');
 const helpDocs = require('./server/help-docs.cjs');
 const {
   SHOT_COLLISION_RADIUS,
@@ -13485,6 +13486,20 @@ function screenMotto(player, motto) {
   return '';
 }
 
+// What a player is told about the map on joining a game. A BZFlag client
+// is sent the map's `-srvmsg` lines, as bzfs sends them; a bzo client has
+// them already, from the world it loads. Everyone is then given the map's
+// credit (`mapCreditLines`).
+function greetWithMap(player) {
+  if (player.bot) return;
+  if (player.native) {
+    for (const text of game.mapServerOptions?.serverMessages || []) {
+      sendToPlayer(player, { type: 'message', src: SERVER_PLAYER, dst: player.id, msgType: 'server', text, ts: Date.now() });
+    }
+  }
+  for (const [text, params] of mapCreditLines(game.mapMetadata)) replyToPlayer(player, text, params);
+}
+
 // A chat line as everyone is sent it. bz_eMessageFilteredEvent when the
 // filter changed it, as bzfs's sendFilteredMessage: a plugin may change the
 // filtered line again.
@@ -20379,6 +20394,7 @@ messagesPlay.useServer({
   resolveJoinName,
   screenCallsign,
   screenMotto,
+  greetWithMap,
   noteMapUse,
   resolveViewMapChoice,
   restoreConnectTime,

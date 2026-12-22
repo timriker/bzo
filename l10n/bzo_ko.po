@@ -1574,7 +1574,7 @@ msgstr ""
 "오퍼레이터: 이 서버에서 관리자 권한이 있는 bzflag.org 글로벌 콜사인으로 로그"
 "인"
 
-#: public/js/client.js:4433 server.js:2984 server.js:3286 server.js:3843
+#: public/js/client.js:4433 server.js:2985 server.js:3287 server.js:3844
 msgid "Practice"
 msgstr ""
 
@@ -1645,7 +1645,7 @@ msgstr "오토파일럿 {pilot}: {intent}"
 msgid "AutoPilot {pilot}"
 msgstr "오토파일럿 {pilot}"
 
-#: public/js/client.js:6935 server.js:13655
+#: public/js/client.js:6935 server.js:13668
 msgid "You do not have permission to speak on the admin channel."
 msgstr "관리자 채널에서 말할 권한이 없어요."
 
@@ -1930,8 +1930,8 @@ msgstr ""
 msgid "master list not loaded"
 msgstr ""
 
-#: public/js/client.js:10907 server.js:2141 server.js:4585 server.js:7688
-#: server.js:7779
+#: public/js/client.js:10907 server.js:2142 server.js:4586 server.js:7689
+#: server.js:7780
 msgid "never"
 msgstr "한 번도 없음"
 
@@ -1939,7 +1939,7 @@ msgstr "한 번도 없음"
 msgid "{reason} (by {who})"
 msgstr ""
 
-#: public/js/client.js:10923 public/js/client.js:10924 server.js:7699
+#: public/js/client.js:10923 public/js/client.js:10924 server.js:7700
 msgid "Remove"
 msgstr ""
 
@@ -2007,15 +2007,15 @@ msgstr "텔레포터 {count}개"
 msgid "{count} teleporters"
 msgstr "텔레포터 {count}개"
 
-#: public/js/client.js:11103 server.js:3253
+#: public/js/client.js:11103 server.js:3254
 msgid "water"
 msgstr "물"
 
-#: public/js/client.js:11104 server.js:3253
+#: public/js/client.js:11104 server.js:3254
 msgid "weather"
 msgstr "날씨"
 
-#: public/js/client.js:11105 server.js:3253
+#: public/js/client.js:11105 server.js:3254
 msgid "custom ground"
 msgstr "사용자 지정 지면"
 
@@ -2027,7 +2027,7 @@ msgstr "{map} 보기"
 msgid "{server} did not answer"
 msgstr "{server} 응답 없음"
 
-#: public/js/client.js:11257 server.js:3139 server.js:3834 server.js:3886
+#: public/js/client.js:11257 server.js:3140 server.js:3835 server.js:3887
 msgid "Watch"
 msgstr "관전"
 
@@ -2035,7 +2035,7 @@ msgstr "관전"
 msgid "Watch the live game on {server}"
 msgstr "{server}의 라이브 게임 관전"
 
-#: public/js/client.js:11276 public/js/client.js:11284 server.js:3844
+#: public/js/client.js:11276 public/js/client.js:11284 server.js:3845
 msgid "Re-import"
 msgstr "다시 가져오기"
 
@@ -2214,7 +2214,7 @@ msgstr "존 진입"
 msgid "Unzoned"
 msgstr "존 해제"
 
-#: public/js/client.js:15421 server.js:10238
+#: public/js/client.js:15421 server.js:10239
 msgid "Shots need a flag here: pick one up on the course."
 msgstr ""
 
@@ -2406,19 +2406,19 @@ msgstr "디버그 모드: 켜짐"
 msgid "Debug Mode: OFF"
 msgstr "디버그 모드: 꺼짐"
 
-#: public/js/hud.js:835 server.js:2632
+#: public/js/hud.js:835 server.js:2633
 msgid "Red"
 msgstr "레드"
 
-#: public/js/hud.js:836 server.js:2632
+#: public/js/hud.js:836 server.js:2633
 msgid "Green"
 msgstr "그린"
 
-#: public/js/hud.js:837 server.js:2632
+#: public/js/hud.js:837 server.js:2633
 msgid "Blue"
 msgstr "블루"
 
-#: public/js/hud.js:838 server.js:2632
+#: public/js/hud.js:838 server.js:2633
 msgid "Purple"
 msgstr "퍼플"
 
@@ -2699,7 +2699,7 @@ msgstr "{min}~{max}"
 msgid "Position"
 msgstr "위치"
 
-#: public/js/inspect-panel.mjs:74 server.js:3226
+#: public/js/inspect-panel.mjs:74 server.js:3227
 msgid "Size"
 msgstr "크기"
 
@@ -2732,7 +2732,7 @@ msgid "{n} more lines"
 msgstr "{n}줄 더"
 
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2460
+#: server.js:2461
 msgid "World"
 msgstr "월드"
 
@@ -2869,6 +2869,26 @@ msgstr ", 필터 후 {count}"
 msgid "Clear filter"
 msgstr "필터 지우기"
 
+#: public/js/map-credit.mjs:32
+msgid "Map: {title} by {author}, {year}"
+msgstr ""
+
+#: public/js/map-credit.mjs:33
+msgid "Map: {title} by {author}"
+msgstr ""
+
+#: public/js/map-credit.mjs:34
+msgid "Map: {title}, {year}"
+msgstr ""
+
+#: public/js/map-credit.mjs:35
+msgid "Map: {title}"
+msgstr ""
+
+#: public/js/map-credit.mjs:36
+msgid "License: {license}"
+msgstr ""
+
 # review: 근거리
 #: public/js/radar.js:32
 msgid "Short"
@@ -2927,7 +2947,7 @@ msgstr "헌트"
 msgid "Silence"
 msgstr ""
 
-#: public/js/settings.js:25 server.js:2774
+#: public/js/settings.js:25 server.js:2775
 msgid "Autopilot"
 msgstr "오토파일럿"
 
@@ -3066,444 +3086,444 @@ msgstr "마이크 입력을 시작할 수 없었어요."
 msgid "Could not enumerate microphone devices."
 msgstr "마이크 장치 목록을 가져올 수 없었어요."
 
-#: server.js:1124 server.js:1134
+#: server.js:1125 server.js:1135
 msgid "Error {code}"
 msgstr ""
 
-#: server.js:1135
+#: server.js:1136
 msgid "Practice on {server} is not available: {error}."
 msgstr ""
 
-#: server.js:1139
+#: server.js:1140
 msgid "Play on {server}"
 msgstr ""
 
-#: server.js:2135
+#: server.js:2136
 msgid "unreachable"
 msgstr ""
 
-#: server.js:2148 server.js:7726
+#: server.js:2149 server.js:7727
 msgid "Banned by"
 msgstr ""
 
-#: server.js:2158
+#: server.js:2159
 msgid "next list refresh"
 msgstr ""
 
-#: server.js:2159 server.js:3225
+#: server.js:2160 server.js:3226
 msgid "Now"
 msgstr "현재"
 
-#: server.js:2360
+#: server.js:2361
 msgid "Map hash"
 msgstr "맵 해시"
 
-#: server.js:2408 server.js:2421
+#: server.js:2409 server.js:2422
 msgid "read by bzo"
 msgstr "bzo가 읽음"
 
-#: server.js:2408 server.js:2421
+#: server.js:2409 server.js:2422
 msgid "ignored by bzo"
 msgstr "bzo가 무시함"
 
-#: server.js:2423
+#: server.js:2424
 msgid "{read}/{total} set"
 msgstr "{read}/{total}개 설정됨"
 
-#: server.js:2456 server.js:3281 server.js:3959
+#: server.js:2457 server.js:3282 server.js:3960
 msgid "Version"
 msgstr "버전"
 
-#: server.js:2457
+#: server.js:2458
 msgid "BZFlag hash"
 msgstr "BZFlag 해시"
 
-#: server.js:2460
+#: server.js:2461
 msgid "temporary"
 msgstr "임시"
 
-#: server.js:2463
+#: server.js:2464
 msgid "Variables"
 msgstr "변수"
 
-#: server.js:2466
+#: server.js:2467
 msgid "Everyone"
 msgstr ""
 
-#: server.js:2467
+#: server.js:2468
 msgid "Verified"
 msgstr ""
 
-#: server.js:2468
+#: server.js:2469
 msgid "Plugins"
 msgstr ""
 
-#: server.js:2469
+#: server.js:2470
 msgid "sent/inflated"
 msgstr "전송/압축 해제"
 
-#: server.js:2513 server.js:2542
+#: server.js:2514 server.js:2543
 msgid "Classic Capture-the-Flag"
 msgstr "클래식 캡처 더 플래그"
 
-#: server.js:2514 server.js:2545
+#: server.js:2515 server.js:2546
 msgid "Rabbit Chase"
 msgstr "래빗 체이스"
 
-#: server.js:2515
+#: server.js:2516
 msgid "Open (Teamless) Free-For-All"
 msgstr "오픈(팀 없음) 프리 포 올"
 
-#: server.js:2516
+#: server.js:2517
 msgid "Free-style"
 msgstr "프리스타일"
 
-#: server.js:2539
+#: server.js:2540
 msgid "Replay server"
 msgstr "리플레이 서버"
 
-#: server.js:2547
+#: server.js:2548
 msgid "Free-for-all"
 msgstr "프리 포 올"
 
-#: server.js:2582
+#: server.js:2583
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr ""
 "월드 해시: 같은 월드를 쓰는 행끼리 모아 정렬하고, 해시가 없는 행은 마지막"
 
-#: server.js:2604
+#: server.js:2605
 msgid "just started"
 msgstr "방금 시작됨"
 
-#: server.js:2605
+#: server.js:2606
 msgid "{minutes}m"
 msgstr "{minutes}분"
 
-#: server.js:2607
+#: server.js:2608
 msgid "{hours}h {minutes}m"
 msgstr "{hours}시간 {minutes}분"
 
-#: server.js:2608
+#: server.js:2609
 msgid "{days}d {hours}h"
 msgstr "{days}일 {hours}시간"
 
-#: server.js:2632 server.js:3224 server.js:3577
+#: server.js:2633 server.js:3225 server.js:3578
 msgid "Observers"
 msgstr "관전자"
 
-#: server.js:2651 server.js:3229
+#: server.js:2652 server.js:3230
 msgid "none"
 msgstr "없음"
 
-#: server.js:2656
+#: server.js:2657
 msgid "{servers} with {players} player"
 msgstr "서버 {servers}개, 플레이어 {players}명"
 
-#: server.js:2657
+#: server.js:2658
 msgid "{servers} with {players} players"
 msgstr "서버 {servers}개, 플레이어 {players}명"
 
-#: server.js:2658
+#: server.js:2659
 msgid ", {bots} bot"
 msgstr ", 봇 {bots}개"
 
-#: server.js:2658
+#: server.js:2659
 msgid ", {bots} bots"
 msgstr ", 봇 {bots}개"
 
-#: server.js:2667
+#: server.js:2668
 msgid ", {excluded} excluded"
 msgstr ""
 
-#: server.js:2677
+#: server.js:2678
 msgid ", {waiting} without overview"
 msgstr ", 개요도 없음 {waiting}개"
 
-#: server.js:2703
+#: server.js:2704
 msgid "Super Flags"
 msgstr "슈퍼플래그"
 
-#: server.js:2704
+#: server.js:2705
 msgid "Antidote Flags"
 msgstr "해독 플래그"
 
-#: server.js:2708
+#: server.js:2709
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "배드 플래그 해제까지 {secs}초"
 
-#: server.js:2709
+#: server.js:2710
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "배드 플래그 해제까지 {secs}초"
 
-#: server.js:2713
+#: server.js:2714
 msgid "{wins} Win Drops Bad Flag"
 msgstr "{wins}킬 시 배드 플래그 해제"
 
-#: server.js:2713
+#: server.js:2714
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "{wins}킬 시 배드 플래그 해제"
 
-#: server.js:2715
+#: server.js:2716
 msgid "No Teamkills"
 msgstr "팀킬 금지"
 
-#: server.js:2718
+#: server.js:2719
 msgid "Handicap"
 msgstr "핸디캡"
 
-#: server.js:2719
+#: server.js:2720
 msgid "Inertia"
 msgstr "관성"
 
-#: server.js:2722
+#: server.js:2723
 msgid "No Bots"
 msgstr "봇 금지"
 
-#: server.js:2726
+#: server.js:2727
 msgid "Guests Watch"
 msgstr "게스트 관전 가능"
 
-#: server.js:2727
+#: server.js:2728
 msgid "No Guests"
 msgstr "게스트 불가"
 
-#: server.js:2728
+#: server.js:2729
 msgid "Guests Play"
 msgstr "게스트 플레이 가능"
 
-#: server.js:2729
+#: server.js:2730
 msgid "Registered Only"
 msgstr "등록 사용자만"
 
-#: server.js:2730
+#: server.js:2731
 msgid "Guests Chat"
 msgstr "게스트 채팅 가능"
 
-#: server.js:2731
+#: server.js:2732
 msgid "Guests Muted"
 msgstr "게스트 음소거"
 
-#: server.js:2735
+#: server.js:2736
 msgid "Time limit"
 msgstr "제한 시간"
 
-#: server.js:2736
+#: server.js:2737
 msgid "Max team score"
 msgstr "팀 최대 점수"
 
-#: server.js:2737
+#: server.js:2738
 msgid "Max player score"
 msgstr "플레이어 최대 점수"
 
-#: server.js:2745
+#: server.js:2746
 msgid "{shots} Shot"
 msgstr "{shots}발"
 
-#: server.js:2746
+#: server.js:2747
 msgid "{shots} Shots"
 msgstr "{shots}발"
 
-#: server.js:2775
+#: server.js:2776
 msgid "Bots"
 msgstr "봇"
 
-#: server.js:2858 server.js:3097 server.js:3464
+#: server.js:2859 server.js:3098 server.js:3465
 msgid "None."
 msgstr "없음."
 
-#: server.js:2919
+#: server.js:2920
 msgid "hashing…"
 msgstr "해시 계산 중…"
 
-#: server.js:2943
+#: server.js:2944
 msgid "Obj"
 msgstr "객체"
 
-#: server.js:2950 server.js:3422
+#: server.js:2951 server.js:3423
 msgid "Obstacles in the world"
 msgstr "월드의 장애물 수"
 
-#: server.js:2951 server.js:3423
+#: server.js:2952 server.js:3424
 msgid "Mesh faces in the world"
 msgstr "월드의 메시 면 수"
 
-#: server.js:2954 server.js:3427
+#: server.js:2955 server.js:3428
 msgid "Times viewed, one a day for each visitor"
 msgstr ""
 
-#: server.js:2955 server.js:3428
+#: server.js:2956 server.js:3429
 msgid "Servers on the BZFlag list seen running this map"
 msgstr ""
 
-#: server.js:2957
+#: server.js:2958
 msgid "When the map was made, or ≤ the year an archive held it"
 msgstr ""
 
-#: server.js:2958 server.js:3435
+#: server.js:2959 server.js:3436
 msgid "Map authors"
 msgstr ""
 
-#: server.js:2959 server.js:3433
+#: server.js:2960 server.js:3434
 msgid "Map file name"
 msgstr "맵 파일 이름"
 
-#: server.js:2959 server.js:3127 server.js:3591
+#: server.js:2960 server.js:3128 server.js:3592
 msgid "Name"
 msgstr "이름"
 
-#: server.js:2960
+#: server.js:2961
 msgid "Game style the map sets"
 msgstr "맵이 정하는 게임 스타일"
 
-#: server.js:2977 server.js:3604
+#: server.js:2978 server.js:3605
 msgid "Filter syntax"
 msgstr "필터 문법"
 
-#: server.js:2981 server.js:3142 server.js:3774
+#: server.js:2982 server.js:3143 server.js:3775
 msgid "View map"
 msgstr "맵 보기"
 
-#: server.js:2985
+#: server.js:2986
 msgid "Still hashing"
 msgstr "아직 해시 계산 중"
 
-#: server.js:3077
+#: server.js:3078
 msgid "Overview of {name}"
 msgstr "{name} 개요도"
 
-#: server.js:3109
+#: server.js:3110
 msgid "unreadable: {error}"
 msgstr "읽을 수 없음: {error}"
 
-#: server.js:3110
+#: server.js:3111
 msgid " -- {viewers} watching"
 msgstr " — {viewers}명 관전 중"
 
-#: server.js:3123
+#: server.js:3124
 msgid "When it was recorded (UTC)"
 msgstr "녹화 시각(UTC)"
 
-#: server.js:3124
+#: server.js:3125
 msgid "How long it runs"
 msgstr "재생 시간"
 
-#: server.js:3125
+#: server.js:3126
 msgid "Players in it, observers not counted"
 msgstr "참가 플레이어 수(관전자 제외)"
 
-#: server.js:3127
+#: server.js:3128
 msgid "Replay file name"
 msgstr "리플레이 파일 이름"
 
-#: server.js:3128
+#: server.js:3129
 msgid "The map it was played on"
 msgstr "플레이한 맵"
 
-#: server.js:3140
+#: server.js:3141
 msgid "Unreadable"
 msgstr "읽을 수 없음"
 
-#: server.js:3207
+#: server.js:3208
 msgid "{viewers} watching, at {time}"
 msgstr "{viewers}명 관전 중, {time} 지점"
 
-#: server.js:3222
+#: server.js:3223
 msgid "Recorded by"
 msgstr "녹화한 사람"
 
-#: server.js:3227
+#: server.js:3228
 msgid "Error"
 msgstr "오류"
 
-#: server.js:3265
+#: server.js:3266
 msgid "Boxes"
 msgstr "박스"
 
-#: server.js:3266
+#: server.js:3267
 msgid "Pyramids"
 msgstr "피라미드"
 
-#: server.js:3267
+#: server.js:3268
 msgid "Meshes"
 msgstr "메시"
 
-#: server.js:3268
+#: server.js:3269
 msgid "Bases"
 msgstr "기지"
 
-#: server.js:3269
+#: server.js:3270
 msgid "Teleporters"
 msgstr "텔레포터"
 
-#: server.js:3278 server.js:3957
+#: server.js:3279 server.js:3958
 msgid "Created"
 msgstr ""
 
-#: server.js:3279
+#: server.js:3280
 msgid "Archived"
 msgstr ""
 
-#: server.js:3280
+#: server.js:3281
 msgid "Posted"
 msgstr ""
 
-#: server.js:3282 server.js:3958
+#: server.js:3283 server.js:3959
 msgid "License"
 msgstr ""
 
-#: server.js:3283 server.js:3592
+#: server.js:3284 server.js:3593
 msgid "Description"
 msgstr ""
 
-#: server.js:3284
+#: server.js:3285
 msgid "Note"
 msgstr ""
 
-#: server.js:3287
+#: server.js:3288
 msgid "Played here"
 msgstr ""
 
-#: server.js:3288
+#: server.js:3289
 msgid "{time} by {players}"
 msgstr ""
 
-#: server.js:3294
+#: server.js:3295
 msgid "World size"
 msgstr "월드 크기"
 
-#: server.js:3295
+#: server.js:3296
 msgid "Has"
 msgstr "포함"
 
-#: server.js:3296
+#: server.js:3297
 msgid "Missing images"
 msgstr ""
 
-#: server.js:3297
+#: server.js:3298
 msgid "Hashed"
 msgstr "해시됨"
 
-#: server.js:3297
+#: server.js:3298
 msgid "generated at boot"
 msgstr "부팅 시 생성"
 
-#: server.js:3297
+#: server.js:3298
 msgid "yes"
 msgstr "예"
 
-#: server.js:3297
+#: server.js:3298
 msgid "not yet"
 msgstr "아직"
 
-#: server.js:3298
+#: server.js:3299
 msgid "Hash"
 msgstr "해시"
 
-#: server.js:3299
+#: server.js:3300
 msgid "Modified"
 msgstr "수정 시각"
 
-#: server.js:3318
+#: server.js:3319
 msgid ""
 "Plain text is a glob over the address, description, version, hash and owner "
 "-- {examples} -- and a word with no {star} or {query} in it is wrapped in "
@@ -3513,7 +3533,7 @@ msgstr ""
 "{star}나 {query}가 없는 단어는 앞뒤를 와일드카드로 감싸므로 어디에서든 일치해"
 "요."
 
-#: server.js:3321 server.js:3414
+#: server.js:3322 server.js:3415
 msgid ""
 "A leading {slash} starts filters instead: comma-separated, combined with "
 "{and}."
@@ -3521,11 +3541,11 @@ msgstr ""
 "맨 앞에 {slash}를 붙이면 대신 필터가 시작돼요. 쉼표로 구분하고 {and} 조건으"
 "로 결합돼요."
 
-#: server.js:3322 server.js:3415
+#: server.js:3323 server.js:3416
 msgid "and"
 msgstr "그리고"
 
-#: server.js:3324
+#: server.js:3325
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
@@ -3533,83 +3553,83 @@ msgstr ""
 "두 번째 {slash}는 다른 조건 묶음을 시작하고, 어느 한 묶음에라도 일치하는 서버"
 "가 표시돼요."
 
-#: server.js:3325 server.js:3448
+#: server.js:3326 server.js:3449
 msgid "{hash} begins a comment."
 msgstr "{hash}부터는 주석이에요."
 
-#: server.js:3326
+#: server.js:3327
 msgid "Booleans -- {on} for on, {off} for off"
 msgstr "불리언 — {on}은 켜짐, {off}는 꺼짐"
 
-#: server.js:3327
+#: server.js:3328
 msgid "Free-for-all with teams"
 msgstr "팀이 있는 프리 포 올"
 
-#: server.js:3328
+#: server.js:3329
 msgid "Open free-for-all, no teams"
 msgstr "팀 없는 오픈 프리 포 올"
 
-#: server.js:3329
+#: server.js:3330
 msgid "Capture-the-flag"
 msgstr "캡처 더 플래그"
 
-#: server.js:3330
+#: server.js:3331
 msgid "Rabbit chase"
 msgstr "래빗 체이스"
 
-#: server.js:3331
+#: server.js:3332
 msgid "Tanks can jump unaided"
 msgstr "탱크가 플래그 없이 점프 가능"
 
-#: server.js:3332
+#: server.js:3333
 msgid "Shots ricochet"
 msgstr "탄환이 도탄됨"
 
-#: server.js:3333
+#: server.js:3334
 msgid "Score affects tank performance"
 msgstr "점수가 탱크 성능에 영향을 줌"
 
-#: server.js:3334
+#: server.js:3335
 msgid "Tanks have inertia"
 msgstr "탱크에 관성이 있음"
 
-#: server.js:3335
+#: server.js:3336
 msgid "Antidote flags are spawned"
 msgstr "해독 플래그가 생성됨"
 
-#: server.js:3336
+#: server.js:3337
 msgid "A replay server"
 msgstr "리플레이 서버"
 
-#: server.js:3337
+#: server.js:3338
 msgid "The pane has a map overview"
 msgstr "패널에 맵 개요도가 있음"
 
-#: server.js:3338
+#: server.js:3339
 msgid "A generated world, which usually changes on restart"
 msgstr "생성된 월드(보통 재시작하면 바뀜)"
 
-#: server.js:3339
+#: server.js:3340
 msgid "Autopilot and robots allowed"
 msgstr "오토파일럿과 로봇 허용"
 
-#: server.js:3340
+#: server.js:3341
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "bzflag.org 로그인이 없는 플레이어도 관전으로 참가 가능"
 
-#: server.js:3341
+#: server.js:3342
 msgid "Players with no bzflag.org login may spawn"
 msgstr "bzflag.org 로그인이 없는 플레이어도 출전 가능"
 
-#: server.js:3342
+#: server.js:3343
 msgid "Players with no bzflag.org login may chat"
 msgstr "bzflag.org 로그인이 없는 플레이어도 채팅 가능"
 
-#: server.js:3343
+#: server.js:3344
 msgid "Excluded from bzo list by server owner"
 msgstr ""
 
-#: server.js:3345
+#: server.js:3346
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3617,121 +3637,121 @@ msgstr ""
 "{bots}, {guestWatch}, {guests}, {guestChat}의 경우, bzo가 아직 알아내지 못한 "
 "서버는 {plus}와 {minus} 어느 쪽에도 일치하지 않아요."
 
-#: server.js:3349 server.js:3418
+#: server.js:3350 server.js:3419
 msgid "Numbers -- a name, then {operators}, then a number"
 msgstr "숫자 — 이름, {operators}, 숫자 순서"
 
-#: server.js:3352
+#: server.js:3353
 msgid "Active shots a tank may have"
 msgstr "탱크가 동시에 쏠 수 있는 탄 수"
 
-#: server.js:3353
+#: server.js:3354
 msgid "Players at the controls now, observers excluded"
 msgstr ""
 
-#: server.js:3354
+#: server.js:3355
 msgid "Bots now"
 msgstr "현재 봇 수"
 
-#: server.js:3355
+#: server.js:3356
 msgid "People on autopilot now"
 msgstr ""
 
-#: server.js:3356
+#: server.js:3357
 msgid "Playing slots still free"
 msgstr "남은 플레이 자리"
 
-#: server.js:3357
+#: server.js:3358
 msgid "Colour teams the server offers"
 msgstr "서버가 제공하는 색상 팀 수"
 
-#: server.js:3358
+#: server.js:3359
 msgid "Time limit, in seconds"
 msgstr "제한 시간(초)"
 
-#: server.js:3359
+#: server.js:3360
 msgid "The server's own player ceiling"
 msgstr "서버 자체의 플레이어 상한"
 
-#: server.js:3360
+#: server.js:3361
 msgid "Team score that ends the game"
 msgstr "게임이 끝나는 팀 점수"
 
-#: server.js:3361
+#: server.js:3362
 msgid "Player score that ends the game"
 msgstr "게임이 끝나는 플레이어 점수"
 
-#: server.js:3362
+#: server.js:3363
 msgid "Kills that shed a bad flag"
 msgstr "배드 플래그가 떨어지는 킬 수"
 
-#: server.js:3363
+#: server.js:3364
 msgid "Tenths of a second to shed a bad flag"
 msgstr "배드 플래그가 떨어지기까지 시간(0.1초 단위)"
 
-#: server.js:3364
+#: server.js:3365
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr "로그, 레드, 그린, 블루, 퍼플, 관전자 팀의 플레이어 수"
 
-#: server.js:3365
+#: server.js:3366
 msgid "That team's maximum"
 msgstr "그 팀의 최대 인원"
 
-#: server.js:3366
+#: server.js:3367
 msgid "That team's free slots"
 msgstr "그 팀의 남은 자리"
 
-#: server.js:3368 server.js:3430
+#: server.js:3369 server.js:3431
 msgid ""
 "Patterns -- a name, then {glob} for a glob or {regex} for a regular "
 "expression"
 msgstr "패턴 — 이름 뒤에 글롭은 {glob}, 정규식은 {regex}"
 
-#: server.js:3371
+#: server.js:3372
 msgid "The address, host and port"
 msgstr "주소(호스트와 포트)"
 
-#: server.js:3372
+#: server.js:3373
 msgid "The description"
 msgstr "설명"
 
-#: server.js:3373
+#: server.js:3374
 msgid "Either one"
 msgstr "둘 중 하나"
 
-#: server.js:3374 server.js:3444
+#: server.js:3375 server.js:3445
 msgid "The world hash the pane shows"
 msgstr "패널에 표시되는 월드 해시"
 
-#: server.js:3375
+#: server.js:3376
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "서버 버전: {bzo} 또는 bzfs 자체 빌드"
 
-#: server.js:3376
+#: server.js:3377
 msgid "The bzflag.org account that registered it"
 msgstr "서버를 등록한 bzflag.org 계정"
 
-#: server.js:3377
+#: server.js:3378
 msgid "The IP address the list server has for it"
 msgstr "목록 서버가 가진 IP 주소"
 
-#: server.js:3378
+#: server.js:3379
 msgid "Any one world variable it sets, as {pair}"
 msgstr "설정한 월드 변수 중 하나({pair} 형식)"
 
-#: server.js:3379
+#: server.js:3380
 msgid "Any one permission its Everyone group has, such as talk or spawn"
 msgstr ""
 
-#: server.js:3380
+#: server.js:3381
 msgid "Any one permission its Verified group adds, such as poll or vote"
 msgstr ""
 
-#: server.js:3381
+#: server.js:3382
 msgid "Any one plugin it runs, where it lets players list them"
 msgstr ""
 
-#: server.js:3383 server.js:3446
+#: server.js:3384 server.js:3447
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
@@ -3739,144 +3759,144 @@ msgstr ""
 "패턴 이름을 대문자로 쓰면 대소문자를 구분해요. {lower}는 구분하지 않고 "
 "{upper}는 구분해요."
 
-#: server.js:3386 server.js:3449
+#: server.js:3387 server.js:3450
 msgid "Examples"
 msgstr "예시"
 
-#: server.js:3387
+#: server.js:3388
 msgid "Two or three shots, and somebody playing"
 msgstr "탄 2~3발, 그리고 누군가 플레이 중"
 
-#: server.js:3388
+#: server.js:3389
 msgid "Capture-the-flag between exactly two teams"
 msgstr "정확히 두 팀 간의 캡처 더 플래그"
 
-#: server.js:3389
+#: server.js:3390
 msgid "Leagues, by description"
 msgstr "리그(설명으로 검색)"
 
-#: server.js:3390
+#: server.js:3391
 msgid "bzo servers only"
 msgstr "bzo 서버만"
 
-#: server.js:3391
+#: server.js:3392
 msgid "No version known yet"
 msgstr "아직 버전 모름"
 
-#: server.js:3392
+#: server.js:3393
 msgid "Somebody is watching"
 msgstr "누군가 관전 중"
 
-#: server.js:3393
+#: server.js:3394
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "래빗 체이스, 도탄, 3발"
 
-#: server.js:3394
+#: server.js:3395
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "캡처 더 플래그 또는 래빗 체이스"
 
-#: server.js:3395
+#: server.js:3396
 msgid "No map overview yet"
 msgstr "아직 맵 개요도 없음"
 
-#: server.js:3396
+#: server.js:3397
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr ""
 "켜짐/꺼짐과 관계없이 {variable}을(를) 지정한 서버. 꺼짐을 뜻하는 것은 {off}"
 
-#: server.js:3411
+#: server.js:3412
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
 "in it is wrapped in both, so it matches anywhere."
 msgstr ""
 
-#: server.js:3417
+#: server.js:3418
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
 msgstr ""
 
-#: server.js:3421
+#: server.js:3422
 msgid "The year it was made, or an archive held it"
 msgstr ""
 
-#: server.js:3425
+#: server.js:3426
 msgid "File size in bytes, as this server has it"
 msgstr ""
 
-#: server.js:3426
+#: server.js:3427
 msgid "Texture images that are not there"
 msgstr ""
 
-#: server.js:3434
+#: server.js:3435
 msgid "The title"
 msgstr ""
 
-#: server.js:3436
+#: server.js:3437
 msgid "The game style, or the description"
 msgstr ""
 
-#: server.js:3437
+#: server.js:3438
 msgid "The version"
 msgstr ""
 
-#: server.js:3438
+#: server.js:3439
 msgid "When it was made"
 msgstr ""
 
-#: server.js:3439
+#: server.js:3440
 msgid "When an archive held it"
 msgstr ""
 
-#: server.js:3440
+#: server.js:3441
 msgid "When it was posted to its forum thread"
 msgstr ""
 
-#: server.js:3441
+#: server.js:3442
 msgid "Its licence"
 msgstr ""
 
-#: server.js:3442
+#: server.js:3443
 msgid "Where it was published, or downloaded from"
 msgstr ""
 
-#: server.js:3443
+#: server.js:3444
 msgid "What was changed from the file as found"
 msgstr ""
 
-#: server.js:3450
+#: server.js:3451
 msgid "Maps by one author"
 msgstr ""
 
-#: server.js:3451
+#: server.js:3452
 msgid "Made before 2005"
 msgstr ""
 
-#: server.js:3452
+#: server.js:3453
 msgid "Capture-the-flag maps a server runs"
 msgstr ""
 
-#: server.js:3453
+#: server.js:3454
 msgid "Published on the BZFlag forums"
 msgstr ""
 
-#: server.js:3454
+#: server.js:3455
 msgid "Any licence stated"
 msgstr ""
 
-#: server.js:3455
+#: server.js:3456
 msgid "Many mesh faces or many obstacles"
 msgstr ""
 
-#: server.js:3578
+#: server.js:3579
 msgid "On autopilot, blank where unknown"
 msgstr ""
 
-#: server.js:3579
+#: server.js:3580
 msgid "Bots, blank where unknown"
 msgstr "봇 수(모르면 빈칸)"
 
-#: server.js:3581
+#: server.js:3582
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
@@ -3884,147 +3904,147 @@ msgstr ""
 "게임 유형: 노랑 프리 포 올, 빨강 캡처 더 플래그, 하양 래빗 체이스, 청록 리플"
 "레이"
 
-#: server.js:3583
+#: server.js:3584
 msgid "Superflags"
 msgstr "슈퍼플래그"
 
-#: server.js:3586
+#: server.js:3587
 msgid "This server already holds an import of that map"
 msgstr "이 서버에 이미 그 맵을 가져와 두었어요"
 
-#: server.js:3591
+#: server.js:3592
 msgid "Sort by address"
 msgstr ""
 
-#: server.js:3592
+#: server.js:3593
 msgid "Sort by description"
 msgstr ""
 
-#: server.js:3735
+#: server.js:3736
 msgid "Server excluded."
 msgstr ""
 
-#: server.js:3739
+#: server.js:3740
 msgid "Server excluded. Contact {owner}."
 msgstr ""
 
-#: server.js:3774 server.js:3832 server.js:3899
+#: server.js:3775 server.js:3833 server.js:3900
 msgid "Launch"
 msgstr "실행"
 
-#: server.js:3809 server.js:3943 server.js:3963 server.js:7800
+#: server.js:3810 server.js:3944 server.js:3964 server.js:7801
 msgid "Owner"
 msgstr "소유자"
 
-#: server.js:3812
+#: server.js:3813
 msgid "Next check"
 msgstr ""
 
-#: server.js:3814
+#: server.js:3815
 msgid "Imported"
 msgstr "가져옴"
 
-#: server.js:3831 server.js:3844
+#: server.js:3832 server.js:3845
 msgid "Import"
 msgstr "가져오기"
 
-#: server.js:3838 server.js:3896 server/discovery.cjs:265
+#: server.js:3839 server.js:3897 server/discovery.cjs:265
 msgid "Play"
 msgstr "플레이"
 
-#: server.js:3886
+#: server.js:3887
 msgid "Enter game"
 msgstr "게임 입장"
 
-#: server.js:3898
+#: server.js:3899
 msgid "Login and Play"
 msgstr "로그인 후 플레이"
 
-#: server.js:3942
+#: server.js:3943
 msgid "BZFlag server"
 msgstr "BZFlag 서버"
 
-#: server.js:3944
+#: server.js:3945
 msgid "Carried by"
 msgstr "중계"
 
-#: server.js:3962
+#: server.js:3963
 msgid "Up"
 msgstr "가동 시간"
 
-#: server.js:3964
+#: server.js:3965
 msgid "Voice chat"
 msgstr "음성 채팅"
 
-#: server.js:3964
+#: server.js:3965
 msgid "configured"
 msgstr "설정됨"
 
-#: server.js:3966
+#: server.js:3967
 msgid "Also at"
 msgstr "다른 주소"
 
-#: server.js:4015
+#: server.js:4016
 msgid "(admin)"
 msgstr "(관리자)"
 
-#: server.js:4016
+#: server.js:4017
 msgid "Log out"
 msgstr "로그아웃"
 
-#: server.js:4018
+#: server.js:4019
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "서버를 등록하려면 bzflag.org 계정으로 로그인하세요"
 
-#: server.js:4019
+#: server.js:4020
 msgid "Log in with your bzflag.org account"
 msgstr "bzflag.org 계정으로 로그인"
 
-#: server.js:4030
+#: server.js:4031
 msgid "maps"
 msgstr "맵"
 
-#: server.js:4030
+#: server.js:4031
 msgid "replays"
 msgstr "리플레이"
 
-#: server.js:4031
+#: server.js:4032
 msgid "keys"
 msgstr "키"
 
-#: server.js:4031
+#: server.js:4032
 msgid "bans"
 msgstr ""
 
-#: server.js:4031
+#: server.js:4032
 msgid "help"
 msgstr "도움말"
 
-#: server.js:4035
+#: server.js:4036
 msgid "This server isn't open to your account; the list is shown signed out."
 msgstr ""
 
-#: server.js:4037
+#: server.js:4038
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "{file}을(를) 가져왔어요. 아래 로컬 맵 표에 있어요."
 
-#: server.js:4039
+#: server.js:4040
 msgid "Import failed: {error}"
 msgstr "가져오기 실패: {error}"
 
-#: server.js:4043
+#: server.js:4044
 msgid "{server} still excludes bzo."
 msgstr ""
 
-#: server.js:4053
+#: server.js:4054
 msgid "bzo servers"
 msgstr "bzo 서버"
 
-#: server.js:4303
+#: server.js:4304
 msgid "Public bzo servers - {count}"
 msgstr "공개 bzo 서버 - {count}"
 
-#: server.js:4304
+#: server.js:4305
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -4032,37 +4052,37 @@ msgstr ""
 "지정된 bzo 목록 서버 {server}에서 가져왔어요. 행을 고르면 내용이 보이고, "
 "Enter나 패널의 링크로 들어가요."
 
-#: server.js:4305
+#: server.js:4306
 msgid "disabled on this instance"
 msgstr "이 인스턴스에서는 비활성화됨"
 
-#: server.js:4309
+#: server.js:4310
 msgid "Public BZFlag servers - {count}"
 msgstr "공개 BZFlag 서버 - {count}"
 
-#: server.js:4310
+#: server.js:4311
 msgid "From the public list server (my.bzflag.org), cached {age} -- {refresh}."
 msgstr ""
 
-#: server.js:4311
+#: server.js:4312
 msgid "refresh"
 msgstr "새로 고침"
 
-#: server.js:4314
+#: server.js:4315
 msgid "my.bzflag.org is not answering; this is the last list it gave."
 msgstr ""
 
-#: server.js:4315
+#: server.js:4316
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr ""
 "행을 고르면 내용이 보여요. 링크는 그 맵을 보여 줄 뿐 게임에 들어가지 않아요."
 
-#: server.js:4319
+#: server.js:4320
 msgid "Local maps - {count}"
 msgstr "로컬 맵 - {count}"
 
-#: server.js:4320
+#: server.js:4321
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
@@ -4070,11 +4090,11 @@ msgstr ""
 "이 서버의 {directory}에 이미 있는 맵이에요. 행을 고르면 내용이 보이고, 링크"
 "로 그 맵을 볼 수 있어요."
 
-#: server.js:4325
+#: server.js:4326
 msgid "Local replays - {count}"
 msgstr "로컬 리플레이 - {count}"
 
-#: server.js:4326
+#: server.js:4327
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4082,7 +4102,7 @@ msgstr ""
 "이 서버의 {directory}에 있는 bzfs 녹화예요. 행을 고르면 내용이 보이고, '관"
 "전'을 누르면 그 리플레이를 보는 모두에게 재생돼요."
 
-#: server.js:4343
+#: server.js:4344
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4090,7 +4110,7 @@ msgstr ""
 "bzo {version}(빌드 {build}): 브라우저에서 데스크톱, 휴대폰, 헤드셋으로 즐기"
 "는 BZFlag, 그리고 플레이할 서버 목록이에요."
 
-#: server.js:4346
+#: server.js:4347
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
@@ -4098,7 +4118,7 @@ msgstr ""
 "Copyright (C) 2025-2026 Tim Riker. {license}에 따른 자유 소프트웨어이며, 소스"
 "는 {source}에 있어요."
 
-#: server.js:4350
+#: server.js:4351
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
@@ -4106,75 +4126,75 @@ msgstr ""
 "BZFlag 서버를 운영하나요? {page}에서 bzo가 언제 방문하는지, 방문하지 않도록 "
 "요청하는 방법을 알려 드려요."
 
-#: server.js:4351
+#: server.js:4352
 msgid "bzo on your BZFlag server"
 msgstr "내 BZFlag 서버와 bzo"
 
-#: server.js:4387 server.js:7323
+#: server.js:4388 server.js:7324
 msgid "This server isn't open to you."
 msgstr ""
 
-#: server.js:4420
+#: server.js:4421
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr "BZFlag 목록 서버에 연결할 수 없었어요. 잠시 후 다시 시도하세요."
 
-#: server.js:7700
+#: server.js:7701
 msgid "blank keeps the end; forever, 1W2D3H, or minutes"
 msgstr ""
 
-#: server.js:7705
+#: server.js:7706
 msgid "master list"
 msgstr ""
 
-#: server.js:7712
+#: server.js:7713
 msgid "keep end"
 msgstr ""
 
-#: server.js:7718
+#: server.js:7719
 msgid "address or range, 1.2.3.*"
 msgstr ""
 
-#: server.js:7719 server.js:7725
+#: server.js:7720 server.js:7726
 msgid "Callsign"
 msgstr ""
 
-#: server.js:7720
+#: server.js:7721
 msgid "forever, 1W2D3H, or minutes"
 msgstr ""
 
-#: server.js:7726
+#: server.js:7727
 msgid "Added"
 msgstr ""
 
-#: server.js:7734
+#: server.js:7735
 msgid "Bans"
 msgstr ""
 
-#: server.js:7736
+#: server.js:7737
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only. Every "
 "bzo server that lists here follows this server's own."
 msgstr ""
 
-#: server.js:7737
+#: server.js:7738
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only, marked "
 "with where each came from. This server's own apply here alone."
 msgstr ""
 
-#: server.js:7739
+#: server.js:7740
 msgid "Addresses - {count}"
 msgstr ""
 
-#: server.js:7745
+#: server.js:7746
 msgid "BZIDs - {count}"
 msgstr ""
 
-#: server.js:7757
+#: server.js:7758
 msgid "List server key"
 msgstr "목록 서버 키"
 
-#: server.js:7759
+#: server.js:7760
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
@@ -4182,16 +4202,16 @@ msgstr ""
 "이 인스턴스는 지정된 bzo 목록 서버가 아니에요. 이 서버의 키는 {link}에서 관리"
 "하세요."
 
-#: server.js:7762
+#: server.js:7763
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr ""
 "이 인스턴스에서는 목록 서버가 비활성화돼 있어요({setting}이(가) 비어 있음)."
 
-#: server.js:7769
+#: server.js:7770
 msgid "Generate key"
 msgstr "키 생성"
 
-#: server.js:7771
+#: server.js:7772
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
@@ -4199,7 +4219,7 @@ msgstr ""
 "서버 자체의 {setting}을(를) 입력하세요. 관리자 허용 목록 확인에 이미 응답하"
 "고 있는 바로 그 주소예요."
 
-#: server.js:7774
+#: server.js:7775
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
@@ -4207,35 +4227,35 @@ msgstr ""
 "목록 서버는 보고를 검증하려고 이 주소로 다시 연결해요. 보고가 스스로 주장하"
 "는 주소는 절대 믿지 않아요."
 
-#: server.js:7776
+#: server.js:7777
 msgid "Log in above to register a server and generate a key."
 msgstr "위에서 로그인하면 서버를 등록하고 키를 생성할 수 있어요."
 
-#: server.js:7780
+#: server.js:7781
 msgid "stale"
 msgstr "오래됨"
 
-#: server.js:7781
+#: server.js:7782
 msgid "{players}/{max} players"
 msgstr "플레이어 {players}/{max}명"
 
-#: server.js:7782
+#: server.js:7783
 msgid "never reported"
 msgstr "보고한 적 없음"
 
-#: server.js:7783
+#: server.js:7784
 msgid "Revoke"
 msgstr "폐기"
 
-#: server.js:7784
+#: server.js:7785
 msgid "Failed"
 msgstr "실패"
 
-#: server.js:7785
+#: server.js:7786
 msgid "Key for {url}: {key}"
 msgstr "{url} 키: {key}"
 
-#: server.js:7786
+#: server.js:7787
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
@@ -4243,15 +4263,15 @@ msgstr ""
 "이 키를 그 서버의 오퍼레이터 패널에 붙여 넣으세요. 위 표에서도 언제든 볼 수 "
 "있어요."
 
-#: server.js:7788
+#: server.js:7789
 msgid "All registered keys"
 msgstr "등록된 모든 키"
 
-#: server.js:7788
+#: server.js:7789
 msgid "Your keys"
 msgstr "내 키"
 
-#: server.js:7789
+#: server.js:7790
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4259,588 +4279,588 @@ msgstr ""
 "이 인스턴스({url})가 지정된 bzo 목록 서버예요. 다른 모든 bzo 인스턴스가 여기"
 "로 보고하므로, 각자의 {list}에 위의 {table}을(를) 보여 줄 수 있어요."
 
-#: server.js:7792
+#: server.js:7793
 msgid "bzo servers table"
 msgstr "bzo 서버 표"
 
-#: server.js:7794
+#: server.js:7795
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "{bzfs} 서버의 키는 다른 것으로, {link}에서 받아요."
 
-#: server.js:7800
+#: server.js:7801
 msgid "Key"
 msgstr "키"
 
-#: server.js:7801
+#: server.js:7802
 msgid "Requested"
 msgstr "요청 시각"
 
-#: server.js:7801
+#: server.js:7802
 msgid "Last checked"
 msgstr "마지막 확인"
 
-#: server.js:7802
+#: server.js:7803
 msgid "Status"
 msgstr "상태"
 
-#: server.js:9212
+#: server.js:9213
 msgid "Match duration is {duration}"
 msgstr "경기 시간: {duration}"
 
-#: server.js:9222
+#: server.js:9223
 msgid "Match started"
 msgstr "경기 시작"
 
-#: server.js:9458 server/messages-play.cjs:1194
+#: server.js:9459 server/messages-play.cjs:1199
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "{seconds}초 동안 플레이를 시작할 수 없어요."
 
-#: server.js:9662
+#: server.js:9663
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "관전자 모드인 동안 점수 기록이 저장돼요."
 
-#: server.js:9667
+#: server.js:9668
 msgid "Your score has been restored."
 msgstr "점수가 복원됐어요."
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:10269
+#: server.js:10270
 msgid "{player}, the /me command requires an argument"
 msgstr "{player} 님, /me 명령에는 인수가 필요해요"
 
-#: server.js:10327
+#: server.js:10328
 msgid "Commands (use /<command>? for one of them):"
 msgstr "명령 (하나만 보려면 /<command>?):"
 
-#: server.js:10369
+#: server.js:10370
 msgid "A CPU profile is already running"
 msgstr ""
 
-#: server.js:10414
+#: server.js:10415
 msgid "Recording started"
 msgstr "녹화 시작"
 
-#: server.js:10422 server.js:10479 server/messages-operator.cjs:337
+#: server.js:10423 server.js:10480 server/messages-operator.cjs:337
 msgid "Could not open for writing: {name} ({error})"
 msgstr "쓰기용으로 열 수 없어요: {name} ({error})"
 
-#: server.js:10426
+#: server.js:10427
 msgid "Recording stopped"
 msgstr "녹화 중지"
 
-#: server.js:10434
+#: server.js:10435
 msgid "Record size set to {mbytes}"
 msgstr "녹화 크기 설정: {mbytes}"
 
-#: server.js:10442
+#: server.js:10443
 msgid "Record rate set to {seconds}"
 msgstr "녹화 간격 설정: {seconds}"
 
-#: server.js:10446
+#: server.js:10447
 msgid "Not Recording"
 msgstr "녹화 중 아님"
 
-#: server.js:10450
+#: server.js:10451
 msgid "Filename:  {name}"
 msgstr "파일 이름:  {name}"
 
-#: server.js:10451
+#: server.js:10452
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "   저장됨:  {bytes}바이트 / {packets}패킷 / {seconds}초"
 
-#: server.js:10457
+#: server.js:10458
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "버퍼:  {bytes}바이트 / {packets}패킷 / {seconds}초"
 
-#: server.js:10471 server/messages-operator.cjs:328
+#: server.js:10472 server/messages-operator.cjs:328
 msgid "No buffer to save"
 msgstr "저장할 버퍼가 없어요"
 
-#: server.js:10476 server/messages-operator.cjs:333
+#: server.js:10477 server/messages-operator.cjs:333
 msgid "Record buffer saved to: {name}"
 msgstr "녹화 버퍼 저장됨: {name}"
 
-#: server.js:10490
+#: server.js:10491
 msgid "Recording to file: {name}"
 msgstr "파일로 녹화 중: {name}"
 
-#: server.js:10513 server.js:11906
+#: server.js:10514 server.js:11907
 msgid "BZFS Version: {version}"
 msgstr "BZFS 버전: {version}"
 
-#: server.js:10551 server.js:12109
+#: server.js:10552 server.js:12110
 msgid "Nobody is here"
 msgstr "아무도 없어요"
 
-#: server.js:10558
+#: server.js:10559
 msgid "server: {stats}"
 msgstr "서버: {stats}"
 
-#: server.js:10600
+#: server.js:10601
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "사용법: /setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:10607
+#: server.js:10608
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "사용법: /setteam <#slot|PlayerName> <team> -- {teams} 중 하나"
 
-#: server.js:10613
+#: server.js:10614
 msgid "\"{player}\" is not on a team to move from"
 msgstr "\"{player}\" 님은 옮길 수 있는 팀에 속해 있지 않아요"
 
-#: server.js:10617
+#: server.js:10618
 msgid "\"{player}\" is already {team}"
 msgstr "\"{player}\" 님은 이미 {team} 소속이에요"
 
-#: server.js:10623
+#: server.js:10624
 msgid "\"{player}\" moved to {team}"
 msgstr "\"{player}\" 님을 {team}에 배정했어요"
 
-#: server.js:10624
+#: server.js:10625
 msgid "@{player} moved you to {team}"
 msgstr "@{player} 님이 나를 {team}에 배정했어요"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:10638
+#: server.js:10639
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
 msgstr ""
 
-#: server.js:10649
+#: server.js:10650
 msgid "\"{player}\" is now drawn as {model}"
 msgstr ""
 
-#: server.js:10678
+#: server.js:10679
 msgid "Moved to {position} facing {bearing}"
 msgstr "{position} 위치로 이동, 방향 {bearing}"
 
-#: server.js:10681
+#: server.js:10682
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "\"{player}\" 님을 {position} 위치로 이동, 방향 {bearing}"
 
-#: server.js:10682
+#: server.js:10683
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player} 님이 나를 {position} 위치로 이동, 방향 {bearing}"
 
-#: server.js:10695
+#: server.js:10696
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "사용법: /msg \"some callsign\" some message"
 
-#: server.js:10742
+#: server.js:10743
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "사용법: /kill <#slot|PlayerName> [reason]"
 
-#: server.js:10747
+#: server.js:10748
 msgid "An observer has no tank to kill"
 msgstr "관전자는 처치할 탱크가 없어요"
 
-#: server.js:10751
+#: server.js:10752
 msgid "\"{player}\" is already dead"
 msgstr "\"{player}\" 님은 이미 죽었어요"
 
-#: server.js:10758
+#: server.js:10759
 msgid "\"{player}\" killed"
 msgstr "\"{player}\" 님을 처치했어요"
 
-#: server.js:10759
+#: server.js:10760
 msgid "You were killed by an operator: {reason}"
 msgstr "오퍼레이터가 나를 처치했어요: {reason}"
 
-#: server.js:10760
+#: server.js:10761
 msgid "You were killed by an operator"
 msgstr "오퍼레이터가 나를 처치했어요"
 
-#: server.js:10933 server.js:11042
+#: server.js:10934 server.js:11043
 msgid "You were banned from this server"
 msgstr "이 서버에서 차단됐어요"
 
-#: server.js:10934 server.js:11043 server.js:11066
+#: server.js:10935 server.js:11044 server.js:11067
 msgid "Reason given: {reason}"
 msgstr "사유: {reason}"
 
-#: server.js:10935 server.js:11044
+#: server.js:10936 server.js:11045
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{player} 님이 {admin} 님에게 차단됨, 사유: {reason}"
 
-#: server.js:10975 server.js:11108 server.js:11252
+#: server.js:10976 server.js:11109 server.js:11253
 msgid "Error: invalid ban duration"
 msgstr "오류: 잘못된 차단 기간"
 
-#: server.js:10981 server.js:11130
+#: server.js:10982 server.js:11131
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "잘못된 주소 또는 유효하지 않은 플레이어/슬롯: {target}"
 
-#: server.js:10985 server.js:11134
+#: server.js:10986 server.js:11135
 msgid "Pattern added to the IP banlist"
 msgstr "IP 차단 목록에 패턴을 추가했어요"
 
-#: server.js:10996 server.js:11145
+#: server.js:10997 server.js:11146
 msgid "Removed IP pattern from the ban list"
 msgstr "차단 목록에서 IP 패턴을 제거했어요"
 
-#: server.js:10998 server.js:11147 server.js:11272
+#: server.js:10999 server.js:11148 server.js:11273
 msgid "No pattern removed"
 msgstr "제거된 패턴이 없어요"
 
-#: server.js:11010 server.js:11180
+#: server.js:11011 server.js:11181
 msgid "The master ban list is disabled on this server."
 msgstr ""
 
-#: server.js:11013
+#: server.js:11014
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
 msgstr ""
 
-#: server.js:11017
+#: server.js:11018
 msgid "Master ban list loaded: {count} entries"
 msgstr ""
 
-#: server.js:11056
+#: server.js:11057
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "구문: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:11057 server.js:11086
+#: server.js:11058 server.js:11087
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\t사유는 해당 사용자에게 표시된다는 점을 기억하세요."
 
-#: server.js:11060
+#: server.js:11061
 msgid "player \"{player}\" not found"
 msgstr "\"{player}\" 플레이어를 찾을 수 없어요"
 
-#: server.js:11065
+#: server.js:11066
 msgid "You were kicked off the server"
 msgstr "서버에서 추방됐어요"
 
-#: server.js:11067
+#: server.js:11068
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{player} 님이 {admin} 님에게 추방됨, 사유: {reason}"
 
-#: server.js:11081
+#: server.js:11082
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "구문: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 
-#: server.js:11082
+#: server.js:11083
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr "\t<duration>: 기본 차단 시간은 'short' 또는 'default' "
 
-#: server.js:11083
+#: server.js:11084
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\t영구 차단은 'forever' 또는 'max' "
 
-#: server.js:11084
+#: server.js:11085
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\t또는 <weeks>W<days>D<hours>H<minutes>M 형식의 시간 "
 
-#: server.js:11085
+#: server.js:11086
 msgid "\tor just a number of minutes "
 msgstr "\t또는 분 단위 숫자만 "
 
-#: server.js:11109 server.js:11253
+#: server.js:11110 server.js:11254
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "기간 예:  30m 1h  1d  1w  조합: 1w2d4h 1w2d1m"
 
-#: server.js:11118 server.js:11683
+#: server.js:11119 server.js:11684
 msgid "{player} has no trusted address to ban"
 msgstr "{player} 님은 차단할 신뢰된 주소가 없어요"
 
-#: server.js:11124 server.js:11262
+#: server.js:11125 server.js:11263
 msgid "Pattern added to the BZID banlist"
 msgstr "BZID 차단 목록에 패턴을 추가했어요"
 
-#: server.js:11162
+#: server.js:11163
 msgid "Syntax: /checkip <ip>"
 msgstr "구문: /checkip <ip>"
 
-#: server.js:11167
+#: server.js:11168
 msgid "{address} is not banned."
 msgstr "{address}: 차단되지 않음."
 
-#: server.js:11170
+#: server.js:11171
 msgid "{address} is banned:"
 msgstr "{address}: 차단됨:"
 
-#: server.js:11187
+#: server.js:11188
 msgid "The master ban list has been flushed."
 msgstr ""
 
-#: server.js:11192
+#: server.js:11193
 msgid "There are no master bans loaded."
 msgstr ""
 
-#: server.js:11196
+#: server.js:11197
 msgid "There are {count} bans, only displaying the first 20"
 msgstr ""
 
-#: server.js:11200
+#: server.js:11201
 msgid "-"
 msgstr ""
 
-#: server.js:11205
+#: server.js:11206
 msgid "Unknown masterban command [{command}]"
 msgstr ""
 
-#: server.js:11206
+#: server.js:11207
 msgid "Usage: /masterban list|reload|flush"
 msgstr ""
 
-#: server.js:11214
+#: server.js:11215
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "구문: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:11215
+#: server.js:11216
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  사유는 해당 사용자에게 표시된다는 점을 기억하세요."
 
-#: server.js:11226
+#: server.js:11227
 msgid "Error: invalid id pattern"
 msgstr "오류: 잘못된 ID 패턴"
 
-#: server.js:11234
+#: server.js:11235
 msgid "could not find player ({player})"
 msgstr "플레이어를 찾을 수 없어요 ({player})"
 
-#: server.js:11239
+#: server.js:11240
 msgid "no BZID for player ({player})"
 msgstr "플레이어에게 BZID가 없어요 ({player})"
 
-#: server.js:11270
+#: server.js:11271
 msgid "Removed id from the ban list"
 msgstr "차단 목록에서 ID를 제거했어요"
 
-#: server.js:11362 server.js:11376
+#: server.js:11363 server.js:11377
 msgid "Group List:"
 msgstr ""
 
-#: server.js:11363
+#: server.js:11364
 msgid "{group}"
 msgstr ""
 
-#: server.js:11373
+#: server.js:11374
 msgid "Group {group} does not exist."
 msgstr ""
 
-#: server.js:11379
+#: server.js:11380
 msgid "{group}:   "
 msgstr ""
 
-#: server.js:11381
+#: server.js:11382
 msgid "  Allows"
 msgstr ""
 
-#: server.js:11383
+#: server.js:11384
 msgid "     {perm}"
 msgstr ""
 
-#: server.js:11403
+#: server.js:11404
 msgid "No permission!"
 msgstr ""
 
-#: server.js:11408
+#: server.js:11409
 msgid "Could not find player: {name}"
 msgstr ""
 
-#: server.js:11412
+#: server.js:11413
 msgid "You are not identified"
 msgstr ""
 
-#: server.js:11425
+#: server.js:11426
 msgid "Permissions for: {callsign}"
 msgstr ""
 
-#: server.js:11430
+#: server.js:11431
 msgid "{perm}"
 msgstr ""
 
-#: server.js:11442
+#: server.js:11443
 msgid "Global Groups (only extras) for {name}: {groups}"
 msgstr ""
 
-#: server.js:11444
+#: server.js:11445
 msgid "Local groups for {name}: {groups}"
 msgstr ""
 
-#: server.js:11486
+#: server.js:11487
 msgid "Usage: /poll vote yes|no"
 msgstr "사용법: /poll vote yes|no"
 
-#: server.js:11487
+#: server.js:11488
 msgid "    or /poll ban playername"
 msgstr "    또는 /poll ban playername"
 
-#: server.js:11488
+#: server.js:11489
 msgid "    or /poll kick playername"
 msgstr "    또는 /poll kick playername"
 
-#: server.js:11489
+#: server.js:11490
 msgid "    or /poll kill playername"
 msgstr "    또는 /poll kill playername"
 
-#: server.js:11490
+#: server.js:11491
 msgid "    or /poll set variable value"
 msgstr "    또는 /poll set variable value"
 
-#: server.js:11491
+#: server.js:11492
 msgid "    or /poll flagreset"
 msgstr "    또는 /poll flagreset"
 
-#: server.js:11492
+#: server.js:11493
 msgid "    or /poll bots 0-{limit}"
 msgstr ""
 
-#: server.js:11494
+#: server.js:11495
 msgid "    or /poll {action} {parameters}"
 msgstr ""
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:11503
+#: server.js:11504
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player} 님, 지금은 /vote를 실행할 권한이 없어요"
 
-#: server.js:11507 server.js:11554 server.js:11581
+#: server.js:11508 server.js:11555 server.js:11582
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr "오류: 투표 관리자가 사라졌어요 (일어나면 안 되는 일)"
 
-#: server.js:11511
+#: server.js:11512
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "진행 중인 투표가 없어요. 투표할 대상이 없어요"
 
-#: server.js:11516
+#: server.js:11517
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player} 님, 찬성이나 반대로 투표하지 않았어요"
 
-#: server.js:11517
+#: server.js:11518
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player} 님, 투표 답을 입력하지 않았어요"
 
-#: server.js:11518
+#: server.js:11519
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "사용법: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:11532
+#: server.js:11533
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player} 님, {action} 찬성표가 기록됐어요"
 
-#: server.js:11533
+#: server.js:11534
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player} 님, {action} 반대표가 기록됐어요"
 
-#: server.js:11535
+#: server.js:11536
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player} 님, {target} {action} 투표에 이미 투표했어요"
 
-#: server.js:11539
+#: server.js:11540
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player} 님, {target} {action} 투표 중 오류가 발생했어요"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:11550
+#: server.js:11551
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player} 님, 지금은 /veto를 실행할 권한이 없어요"
 
-#: server.js:11558
+#: server.js:11559
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player} 님, 거부할 진행 중인 투표가 없어요"
 
-#: server.js:11561
+#: server.js:11562
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player} 님, {target} {action} 투표를 취소했어요"
 
-#: server.js:11567
+#: server.js:11568
 msgid "The poll was cancelled by {player}"
 msgstr "{player} 님이 투표를 취소했어요"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:11577
+#: server.js:11578
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player} 님, 지금은 /poll을 실행할 권한이 없어요"
 
-#: server.js:11597
+#: server.js:11598
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "{target} {action} 투표가 진행 중이에요"
 
-#: server.js:11600
+#: server.js:11601
 msgid "Unable to start a new poll until the current one is over"
 msgstr "현재 투표가 끝나야 새 투표를 시작할 수 있어요"
 
-#: server.js:11608
+#: server.js:11609
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
 msgstr "새 투표를 시작할 수 없어요. 플레이 중인 등록 플레이어가 부족해요."
 
-#: server.js:11612
+#: server.js:11613
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr "다른 플레이어가 최소 {required}명 필요한데 {others}명뿐이에요."
 
-#: server.js:11613
+#: server.js:11614
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr "다른 플레이어가 최소 {required}명 필요한데 {others}명뿐이에요."
 
-#: server.js:11615
+#: server.js:11616
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr "다른 플레이어가 최소 {required}명 필요한데 {others}명뿐이에요."
 
-#: server.js:11617
+#: server.js:11618
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
 msgstr "다른 플레이어가 최소 {required}명 필요한데 {others}명뿐이에요."
 
-#: server.js:11629 server.js:21197
+#: server.js:11630 server.js:21211
 msgid "Usage: /bots <0-{limit}|on|off>"
 msgstr ""
 
-#: server.js:11641 server.js:11711
+#: server.js:11642 server.js:11712
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "{player} 님, 지금은 {action} 투표를 요청할 수 없어요"
 
-#: server.js:11648
+#: server.js:11649
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll: 구문이 잘못됐어요. 인수가 필요해요."
 
-#: server.js:11654
+#: server.js:11655
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player} 님, [{action}] 투표 대상이 지정되지 않았어요"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:11656
+#: server.js:11657
 msgid "Usage: /poll {action} target"
 msgstr "사용법: /poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:11661
+#: server.js:11662
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player} 님, 이 서버에서는 /poll {action} 명령을 쓸 수 없어요"
 
-#: server.js:11669
+#: server.js:11670
 msgid "The player specified for a {action} vote is not here"
 msgstr "{action} 투표 대상 플레이어가 여기 없어요"
 
-#: server.js:11673
+#: server.js:11674
 msgid "You can't kill an observer!"
 msgstr "관전자는 처치할 수 없어요!"
 
-#: server.js:11679
+#: server.js:11680
 msgid "{player} is protected from being polled against."
 msgstr "{player} 님은 투표 대상이 될 수 없어요."
 
-#: server.js:11723
+#: server.js:11724
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player} 님이 {target} {action} 투표를 요청했어요"
 
-#: server.js:11733
+#: server.js:11734
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
@@ -4848,7 +4868,7 @@ msgstr ""
 "{available}명 투표 가능, 통과하려면 찬성 {needed}표가 더 필요해요 "
 "({percentage} %)"
 
-#: server.js:11734
+#: server.js:11735
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4856,7 +4876,7 @@ msgstr ""
 "{available}명 투표 가능, 통과하려면 찬성 {needed}표가 더 필요해요 "
 "({percentage} %)"
 
-#: server.js:11737
+#: server.js:11738
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
@@ -4864,7 +4884,7 @@ msgstr ""
 "{available}명 투표 가능, 통과하려면 찬성 {needed}표가 더 필요해요 "
 "({percentage} %)"
 
-#: server.js:11738
+#: server.js:11739
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4872,507 +4892,507 @@ msgstr ""
 "{available}명 투표 가능, 통과하려면 찬성 {needed}표가 더 필요해요 "
 "({percentage} %)"
 
-#: server.js:11743
+#: server.js:11744
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "알 수 없는 이유로 자동 투표를 하지 못했어요"
 
-#: server.js:11771
+#: server.js:11772
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr "추방 찬성표가 충분해서 일시적으로 차단됐어요"
 
-#: server.js:11777
+#: server.js:11778
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "추방 찬성표가 충분해서 추방됐어요"
 
-#: server.js:11783
+#: server.js:11784
 msgid "You have been killed due to sufficient votes"
 msgstr "찬성표가 충분해서 처치됐어요"
 
-#: server.js:11809
+#: server.js:11810
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
 msgstr ""
 "{target} {action} 투표가 시작됐어요. 최대 {seconds}초 동안 투표할 수 있어요."
 
-#: server.js:11817
+#: server.js:11818
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "{target} {action} 투표가 {seconds}초 남았어요."
 
-#: server.js:11825
+#: server.js:11826
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "표가 충분히 모여 {target} {action} 조기 실행."
 
-#: server.js:11826
+#: server.js:11827
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr "표가 충분히 모여 사용하지 않은 플래그를 모두 조기 초기화해요."
 
-#: server.js:11842
+#: server.js:11843
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "투표 결과: 찬성 {yes}, 반대 {no}, 기권 {abstain}"
 
-#: server.js:11850
+#: server.js:11851
 msgid "The poll to {action} {target} was not successful"
 msgstr "{target} {action} 투표가 부결됐어요"
 
-#: server.js:11859
+#: server.js:11860
 msgid ""
 "The poll is now closed and was successful.  The {target} change is scheduled."
 msgstr ""
 
-#: server.js:11860
+#: server.js:11861
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
 msgstr "투표가 끝나고 가결됐어요. {target} 님은 일시 차단될 예정이에요."
 
-#: server.js:11861
+#: server.js:11862
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "투표가 끝나고 가결됐어요. {target} 님은 추방될 예정이에요."
 
-#: server.js:11862
+#: server.js:11863
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "투표가 끝나고 가결됐어요. {target} 님은 처치될 예정이에요."
 
-#: server.js:11865
+#: server.js:11866
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
 msgstr "투표가 끝나고 가결됐어요. {target} 님에게 {action} 실행 예정이에요."
 
-#: server.js:11872
+#: server.js:11873
 msgid "The {target} change is made."
 msgstr ""
 
-#: server.js:11874
+#: server.js:11875
 msgid "{target} has been kicked."
 msgstr "{target} 님이 추방됐어요."
 
-#: server.js:11875
+#: server.js:11876
 msgid "{target} has been killed."
 msgstr "{target} 님이 처치됐어요."
 
-#: server.js:11877
+#: server.js:11878
 msgid "{target} has been {action}"
 msgstr "{target} 님에게 {action} 실행됨"
 
-#: server.js:11894
+#: server.js:11895
 msgid "{player} ver: {version}"
 msgstr ""
 
-#: server.js:11900
+#: server.js:11901
 msgid "Player not found."
 msgstr "플레이어를 찾을 수 없어요."
 
-#: server.js:11931
+#: server.js:11932
 msgid "Countdown cancelled by {player}."
 msgstr "{player} 님이 카운트다운을 취소했어요."
 
-#: server.js:11931
+#: server.js:11932
 msgid "Countdown cancelled"
 msgstr "카운트다운 취소됨"
 
-#: server.js:11957
+#: server.js:11958
 msgid "No match is running to pause"
 msgstr "일시 정지할 경기가 없어요"
 
-#: server.js:11965
+#: server.js:11966
 msgid "No paused match to resume"
 msgstr "재개할 일시 정지된 경기가 없어요"
 
-#: server.js:11972
+#: server.js:11973
 msgid "There is no running countdown to cancel"
 msgstr "취소할 카운트다운이 없어요"
 
-#: server.js:11980
+#: server.js:11981
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "사용법: /countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:11985
+#: server.js:11986
 msgid "There is a countdown already in progress"
 msgstr "이미 카운트다운이 진행 중이에요"
 
-#: server.js:11989
+#: server.js:11990
 msgid "A game is already in progress"
 msgstr "이미 경기가 진행 중이에요"
 
-#: server.js:11993 server.js:11996
+#: server.js:11994 server.js:11997
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "카운트다운: {asked} 대신 {seconds}"
 
-#: server.js:12005
+#: server.js:12006
 msgid "Countdown started by {player}."
 msgstr "{player} 님이 카운트다운을 시작했어요."
 
-#: server.js:12006
+#: server.js:12007
 msgid "Match begins in about {duration}"
 msgstr "약 {duration} 후 경기 시작"
 
-#: server.js:12014
+#: server.js:12015
 msgid "The match has started!...Good Luck Teams!"
 msgstr "경기가 시작됐어요!...모든 팀, 행운을 빌어요!"
 
-#: server.js:12018
+#: server.js:12019
 msgid "Start your engines!......"
 msgstr "시동을 걸어요!......"
 
-#: server.js:12020
+#: server.js:12021
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:12032
+#: server.js:12033
 msgid "No match is running"
 msgstr "진행 중인 경기가 없어요"
 
-#: server.js:12044
+#: server.js:12045
 msgid "Usage: /say <message>"
 msgstr "사용법: /say <message>"
 
-#: server.js:12060
+#: server.js:12061
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "사용법: /mute <#slot|PlayerName>"
 
-#: server.js:12066
+#: server.js:12067
 msgid "\"{player}\" is now muted"
 msgstr "\"{player}\" 님을 음소거했어요"
 
-#: server.js:12067
+#: server.js:12068
 msgid "You have been muted by an operator"
 msgstr "오퍼레이터가 나를 음소거했어요"
 
-#: server.js:12076
+#: server.js:12077
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "사용법: /unmute <#slot|PlayerName>"
 
-#: server.js:12082
+#: server.js:12083
 msgid "\"{player}\" is no longer muted"
 msgstr "\"{player}\" 님의 음소거가 해제됐어요"
 
-#: server.js:12083
+#: server.js:12084
 msgid "You are no longer muted"
 msgstr "음소거가 해제됐어요"
 
-#: server.js:12091
+#: server.js:12092
 msgid "Nobody is muted"
 msgstr "음소거된 사람이 없어요"
 
-#: server.js:12205
+#: server.js:12206
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "사용법: /flag drop [#slot|PlayerName]"
 
-#: server.js:12212
+#: server.js:12213
 msgid "You are not carrying a flag"
 msgstr "플래그를 들고 있지 않아요"
 
-#: server.js:12213
+#: server.js:12214
 msgid "\"{player}\" is not carrying a flag"
 msgstr "\"{player}\" 님은 플래그를 들고 있지 않아요"
 
-#: server.js:12222
+#: server.js:12223
 msgid "Dropped {flag} from \"{player}\""
 msgstr "\"{player}\" 님의 {flag} 플래그를 버리게 했어요"
 
-#: server.js:12223
+#: server.js:12224
 msgid "Your {flag} flag was dropped"
 msgstr "{flag} 플래그가 버려졌어요"
 
-#: server.js:12237
+#: server.js:12238
 msgid "{count} flags sent up"
 msgstr "플래그 {count}개를 하늘로 날려 보냈어요"
 
-#: server.js:12247
+#: server.js:12248
 msgid "{count} flags reset"
 msgstr "플래그 {count}개 초기화됨"
 
-#: server.js:12252
+#: server.js:12253
 msgid "No flags are in the world"
 msgstr "맵에 플래그가 없어요"
 
-#: server.js:12270
+#: server.js:12271
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "사용법: /flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:12277
+#: server.js:12278
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take: 플레이어({player})에게 플래그가 없어요"
 
-#: server.js:12286
+#: server.js:12287
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin} 님이 {player} 님의 플래그 {flag}/{slot} 회수"
 
-#: server.js:12298
+#: server.js:12299
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "사용법: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:12315
+#: server.js:12316
 msgid "flag {flag} is not in this world"
 msgstr "이 월드에 없는 플래그: {flag}"
 
-#: server.js:12322 server.js:12374
+#: server.js:12323 server.js:12375
 msgid "you may need to use the force"
 msgstr "force 옵션이 필요할 수 있어요"
 
-#: server.js:12329
+#: server.js:12330
 msgid "flag {flag} is an empty slot"
 msgstr "플래그 {flag}: 빈 슬롯이에요"
 
-#: server.js:12335
+#: server.js:12336
 msgid "bad flag type"
 msgstr "잘못된 플래그 종류"
 
-#: server.js:12371
+#: server.js:12372
 msgid "flag type not found"
 msgstr "플래그 종류를 찾을 수 없어요"
 
-#: server.js:12380
+#: server.js:12381
 msgid "An observer has no tank to carry a flag"
 msgstr "관전자는 플래그를 들 탱크가 없어요"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:12387
+#: server.js:12388
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give: 플레이어({player})가 살아 있지 않아요"
 
-#: server.js:12414
+#: server.js:12415
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin} 님이 {player} 님에게 플래그 {flag}/{slot} 지급"
 
-#: server.js:12441
+#: server.js:12442
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "사용법: /mv [player] <x,y> [facing]"
 
-#: server.js:12456
+#: server.js:12457
 msgid "An observer has no tank to move"
 msgstr "관전자는 옮길 탱크가 없어요"
 
-#: server.js:12499
+#: server.js:12500
 msgid "Nowhere to stand at {x},{y}"
 msgstr "{x},{y}에는 설 곳이 없어요"
 
-#: server.js:12566
+#: server.js:12567
 msgid "Checking another player's position requires operator status"
 msgstr "다른 플레이어의 위치를 확인하려면 오퍼레이터 권한이 필요해요"
 
-#: server.js:12572
+#: server.js:12573
 msgid "Usage: /pos [player]"
 msgstr "사용법: /pos [player]"
 
-#: server.js:12578
+#: server.js:12579
 msgid "An observer has no tank position"
 msgstr "관전자는 탱크 위치가 없어요"
 
-#: server.js:12586
+#: server.js:12587
 msgid "You are at {position} facing {bearing}"
 msgstr "현재 위치 {position}, 방향 {bearing}"
 
-#: server.js:12587
+#: server.js:12588
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "\"{player}\" 님 위치 {position}, 방향 {bearing}"
 
-#: server.js:13073
+#: server.js:13074
 msgid "All shots now ricochet"
 msgstr "이제 모든 탄이 도탄돼요"
 
-#: server.js:13073
+#: server.js:13074
 msgid "Shots no longer ricochet"
 msgstr "이제 탄이 도탄되지 않아요"
 
-#: server.js:13256
+#: server.js:13257
 msgid "usage: set <name> [<value>]"
 msgstr "사용법: set <name> [<value>]"
 
-#: server.js:13257
+#: server.js:13258
 msgid "bzo's own: {variables}"
 msgstr "bzo 전용: {variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13277
+#: server.js:13278
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set 실패, 사유: 변수 {name} 없음"
 
-#: server.js:13278 server.js:13312
+#: server.js:13279 server.js:13313
 msgid "variable {name} does not exist"
 msgstr "변수 {name} 없음"
 
-#: server.js:13282
+#: server.js:13283
 msgid "{name} is {value}"
 msgstr "{name}: {value}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13287
+#: server.js:13288
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set 실패, 사유: 변수 {name} 쓰기 불가"
 
-#: server.js:13293
+#: server.js:13294
 msgid "{name} set"
 msgstr "{name} 설정됨"
 
-#: server.js:13294
+#: server.js:13295
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "변수 변경 알림: {player} 님이 set {name} {value} 실행"
 
-#: server.js:13304
+#: server.js:13305
 msgid "usage: reset <name>"
 msgstr "사용법: reset <name>"
 
-#: server.js:13315
+#: server.js:13316
 msgid "variable {name} is not writeable"
 msgstr "변수 {name} 쓰기 불가"
 
-#: server.js:13321
+#: server.js:13322
 msgid "all variables reset"
 msgstr "모든 변수 초기화됨"
 
-#: server.js:13322
+#: server.js:13323
 msgid "{name} reset"
 msgstr "{name} 초기화됨"
 
-#: server.js:13326
+#: server.js:13327
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "변수 초기화 알림: {player} 님이 reset {name} 실행"
 
-#: server.js:13354
+#: server.js:13355
 msgid "No command starting with {prefix}"
 msgstr "{prefix}(으)로 시작하는 명령이 없어요"
 
-#: server.js:13368
+#: server.js:13369
 msgid "The {command} command is only for players in the game"
 msgstr ""
 
-#: server.js:13374 server.js:13397
+#: server.js:13375 server.js:13398
 msgid "You do not have permission to run the {command} command"
 msgstr "{command} 명령을 실행할 권한이 없어요"
 
-#: server.js:13475
+#: server.js:13474
 msgid ""
 "The callsign {name} is not allowed here, so yours is {assigned}. Sign in to "
 "play under a registered callsign."
 msgstr ""
 
-#: server.js:13486
+#: server.js:13485
 msgid "Your motto was not allowed here and has been cleared."
 msgstr ""
 
-#: server.js:13509
+#: server.js:13522
 msgid "No callsigns are allowed past the filter"
 msgstr ""
 
-#: server.js:13514
+#: server.js:13527
 msgid "Usage: /filter [allow|remove <callsign>]"
 msgstr ""
 
-#: server.js:13520
+#: server.js:13533
 msgid "{name} is allowed past the filter"
 msgstr ""
 
-#: server.js:13524
+#: server.js:13537
 msgid "{name} was not allowed past the filter"
 msgstr ""
 
-#: server.js:13530
+#: server.js:13543
 msgid "{name} is no longer allowed past the filter"
 msgstr ""
 
-#: server.js:13581
+#: server.js:13594
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "죄송하지만 채팅할 수 없어요!"
 
-#: server.js:13836
+#: server.js:13849
 msgid "You signed in as {player} on another device."
 msgstr "다른 기기에서 {player} 님으로 로그인했어요."
 
-#: server.js:13858
+#: server.js:13871
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr ""
 "{player} 님이 그 이름으로 로그인해서 내 이름이 {name}(으)로 바뀌었어요."
 
-#: server.js:16370
+#: server.js:16383
 msgid "Global login approved!"
 msgstr "글로벌 로그인 승인됨!"
 
-#: server.js:16372
+#: server.js:16385
 msgid "Global login rejected, bad token."
 msgstr "글로벌 로그인 거부됨, 잘못된 토큰."
 
-#: server.js:16374
+#: server.js:16387
 msgid "This callsign is not registered."
 msgstr "이 콜사인은 등록되지 않았어요."
 
-#: server.js:16375
+#: server.js:16388
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "https://forums.bzflag.org/ 에서 등록할 수 있어요"
 
-#: server.js:17063
+#: server.js:17076
 msgid "{count} shots left"
 msgstr "{count}발 남음"
 
-#: server.js:17064
+#: server.js:17077
 msgid "1 shot left"
 msgstr "1발 남음"
 
-#: server.js:17549
+#: server.js:17562
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "죄송하지만 이 서버에서는 오토파일럿을 쓸 수 없어요."
 
-#: server.js:19689
+#: server.js:19702
 msgid "Server restarting: {reason}"
 msgstr "서버 재시작: {reason}"
 
-#: server.js:21188
+#: server.js:21202
 msgid "There are no bots on this server."
 msgstr ""
 
-#: server.js:21192
+#: server.js:21206
 msgid ""
 "Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it."
 msgstr ""
 
-#: server.js:21201
+#: server.js:21215
 msgid "Bots already fill {count} places."
 msgstr ""
 
-#: server.js:21208
+#: server.js:21222
 msgid "{player} set bots to fill {count} places."
 msgstr ""
 
-#: server.js:21219
+#: server.js:21233
 msgid "The pilots have not loaded"
 msgstr "파일럿이 로드되지 않았어요"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:21231
+#: server.js:21245
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "사용법: /bot fill <0-{max}> [{pilots}]"
 
-#: server.js:21235
+#: server.js:21249
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "\"{pilot}\" 파일럿이 없어요. {pilots} 중 하나"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:21257
+#: server.js:21271
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "사용법: /bot add [{pilots}] [team] [count]"
 
-#: server.js:21278
+#: server.js:21292
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} 님이 봇과 오토파일럿을 일시 정지했어요"
 
-#: server.js:21279
+#: server.js:21293
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} 님이 봇과 오토파일럿을 다시 시작했어요"
 
-#: server.js:21291
+#: server.js:21305
 msgid "Usage: /bot remove <name|all>"
 msgstr "사용법: /bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:21303
+#: server.js:21317
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5380,51 +5400,51 @@ msgstr ""
 "사용법: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
 
-#: server.js:21330
+#: server.js:21344
 msgid "Server shutting down"
 msgstr "서버 종료 중"
 
-#: server.js:21340
+#: server.js:21354
 msgid "Server restarting"
 msgstr "서버 재시작 중"
 
-#: server.js:21599
+#: server.js:21613
 msgid "You have been kicked from the server for: {reason}"
 msgstr ""
 
-#: server.js:21600
+#: server.js:21614
 msgid "{player} was kicked for:{reason}"
 msgstr ""
 
-#: server.js:21956
+#: server.js:21970
 msgid "No Plug-ins loaded."
 msgstr ""
 
-#: server.js:21959
+#: server.js:21973
 msgid "Plug-ins loaded:"
 msgstr ""
 
-#: server.js:21969
+#: server.js:21983
 msgid "Usage: /loadplugin plug-in"
 msgstr ""
 
-#: server.js:21977 server.js:21988
+#: server.js:21991 server.js:22002
 msgid "Plug-in load failed."
 msgstr ""
 
-#: server.js:21985
+#: server.js:21999
 msgid "Plug-in loaded."
 msgstr ""
 
-#: server.js:21997
+#: server.js:22011
 msgid "Usage: /unloadplugin plug-in"
 msgstr ""
 
-#: server.js:22003
+#: server.js:22017
 msgid "Plug-In {name} unloaded."
 msgstr ""
 
-#: server.js:22006
+#: server.js:22020
 msgid "Plug-in {name} is not loaded."
 msgstr ""
 
@@ -5582,23 +5602,23 @@ msgstr ""
 "{server}에서 {map} 맵을 가져왔어요 ({bytes}바이트). 지금 '보기'로 열 수 있어"
 "요."
 
-#: server/messages-play.cjs:975
+#: server/messages-play.cjs:977
 msgid "bad request"
 msgstr ""
 
-#: server/messages-play.cjs:1233
+#: server/messages-play.cjs:1238
 msgid "Team is not available: {team}"
 msgstr "사용할 수 없는 팀: {team}"
 
-#: server/messages-play.cjs:1237
+#: server/messages-play.cjs:1242
 msgid "You stay {team}"
 msgstr "계속 {team}에 있어요"
 
-#: server/messages-play.cjs:1246
+#: server/messages-play.cjs:1251
 msgid "Team is full: {team}"
 msgstr "팀이 가득 찼어요: {team}"
 
-#: server/messages-play.cjs:1251
+#: server/messages-play.cjs:1256
 msgid "You will join {team} when you next spawn"
 msgstr "다음 스폰 때 {team}에 합류해요"
 

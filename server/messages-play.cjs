@@ -119,6 +119,7 @@ let resetTeamFlags;
 let resolveJoinName;
 let screenCallsign;
 let screenMotto;
+let greetWithMap;
 let resolveViewMapChoice;
 let noteMapUse;
 let restoreConnectTime;
@@ -214,6 +215,7 @@ function useServer(deps, live) {
     resolveJoinName,
     screenCallsign,
     screenMotto,
+    greetWithMap,
     resolveViewMapChoice,
     noteMapUse,
     restoreConnectTime,
@@ -1182,6 +1184,9 @@ function handleJoinGame(player, ws, message) {
   }
 
   broadcastPlayerRecord('playerJoined', player);
+  // The map's greeting and credit, on arriving rather than on every change
+  // of team or tank.
+  if (previousTeam === null) greetWithMap(player);
   pluginEvent('bz_ePlayerJoinEvent', () => ({
     playerID: Number(player.id), record: pluginRecord(player), reason: '',
   }));

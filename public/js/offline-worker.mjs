@@ -29,6 +29,8 @@ import { BZDB_DEFAULTS } from './bzdb-defaults.mjs';
 import { getTeamColorIndex, isColorTeam } from './teams.mjs';
 import { getInitialPlayerColor, getJoinPlayerColor, pickDistinctColor } from './player-colors.mjs';
 import { clampPracticeBots, PRACTICE_DEFAULT_BOTS } from './practice.mjs';
+import { localized } from './i18n.mjs';
+import { mapCreditLines } from './map-credit.mjs';
 
 const PLAYER_ID = '0';
 let botCount = PRACTICE_DEFAULT_BOTS;
@@ -53,8 +55,19 @@ const send = (message) => self.postMessage(JSON.stringify(message));
 const offlineLine = () => `Offline, ${botCount > 0 ? 'against bots, ' : ''}in ${world.init.currentMap || 'the last map played'},`
   + ' ⚙ Settings → Player Options → Server: This server, joins the game.';
 
-function serverMessage(text) {
-  send({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', text, ts: Date.now() });
+function serverMessage(text, params) {
+  send({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', ...localized(text, params), ts: Date.now() });
+}
+
+// The map's credit, told once on the first join as a server tells it
+// (`greetWithMap`): at the join, or when the map is in if the join came first.
+let mapCredit = null;
+let joinedOnce = false;
+let creditTold = false;
+function tellMapCredit() {
+  if (creditTold || !joinedOnce || !mapCredit) return;
+  creditTold = true;
+  for (const [text, params] of mapCredit) serverMessage(text, params);
 }
 
 function playingTeams() {
@@ -104,6 +117,7 @@ async function loadWorld() {
   const response = await fetch(world.init.world.url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const file = await response.json();
+  mapCredit = mapCreditLines(file.metadata);
   ctfTeams = playingTeams().filter((team) => isColorTeam(team)
     && (file.obstacles || []).some((obs) => obs.kind === 'base' && obs.team === getTeamColorIndex(team)));
   if (ctfTeams.length < 2) ctfTeams = [];
@@ -234,6 +248,8 @@ function join(message) {
   human = playing ? { x: player.x, y: player.y, z: player.z, azimuth: player.azimuth, at: Date.now() } : null;
   send({ type: 'playerJoined', player });
   serverMessage(offlineLine());
+  joinedOnce = true;
+  tellMapCredit();
   // The bots spawn clear of each other once the world is there to check.
   if (game && game.bots.size === 0) addBots();
 }
@@ -352,6 +368,7 @@ self.onmessage = ({ data }) => {
     if (Number.isInteger(data.bots)) botCount = clampPracticeBots(data.bots);
     open();
     loadWorld().then(() => {
+      tellMapCredit();
       // Joined while the map loaded: on a team of the game it turned out to
       // be, and spawned properly now that it is here.
       if (human && player.alive) {
