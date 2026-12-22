@@ -83,8 +83,12 @@ function withSettings(record, answer, now) {
 // What a join to this server would be for now: each guest question, its
 // build, its world variables. Watching is answered by the join the chat
 // question already makes. A new world from a file brings its own variables,
-// unless `/settings/` has just told them.
+// unless `/settings/` has just told them. A `/settings/` answer within
+// `SETTINGS_FRESH_MS` has told everything a join is for, so nothing is.
 function joinWants(record, status, now, fingerprint) {
+  if (record.settingsAt && now - record.settingsAt < SETTINGS_FRESH_MS) {
+    return { wantChat: false, wantSpawn: false, wantVersion: false, wantVariables: false, wantJoin: false, why: '' };
+  }
   const listChanged = Boolean(record.fingerprint) && record.fingerprint !== fingerprint;
   const wantChat = guestFactDue(record.guest, 'chat', now, listChanged)
     || guestFactDue(record.guest, 'watch', now, listChanged);
@@ -93,7 +97,10 @@ function joinWants(record, status, now, fingerprint) {
   const newFileWorld = Boolean(status.worldHash && record.worldHash && status.worldHash !== record.worldHash
     && !/^t/i.test(status.worldHash)) && record.settingsAt !== now;
   const wantVariables = newFileWorld || variablesDue(record, now);
-  return { wantChat, wantSpawn, wantVersion, wantVariables, wantJoin: wantChat || wantSpawn || wantVersion || wantVariables };
+  // What the join is for, for its log line.
+  const why = [listChanged && 'list entry changed', wantChat && 'chat', wantSpawn && 'spawn',
+    wantVersion && 'version', newFileWorld ? 'new world' : (wantVariables && 'variables')].filter(Boolean).join(', ');
+  return { wantChat, wantSpawn, wantVersion, wantVariables, wantJoin: wantChat || wantSpawn || wantVersion || wantVariables, why };
 }
 
 // A `/settings/` answer this recent is current enough for a player's import
@@ -344,19 +351,29 @@ function createBzfsWorldTracker(deps) {
   }
 
   // Debounced, because a pass over a long list touches every record and this
-  // is a cache nothing waits on.
-  function save() {
+  // is a cache nothing waits on. A join is written at once (`now`): a restart
+  // inside the wait would forget it, and the next boot would join again.
+  function save({ now = false } = {}) {
     // Never write what was never read.
     load();
-    if (writeTimer) return;
-    writeTimer = setTimeout(() => {
-      writeTimer = null;
+    const write = () => {
       try {
         fs.mkdirSync(path.dirname(statePath), { recursive: true });
         fs.writeFileSync(statePath, JSON.stringify(Object.fromEntries(records), null, 1) + '\n');
       } catch (error) {
         logError(`Could not write ${statePath}:`, error);
       }
+    };
+    if (now) {
+      clearTimeout(writeTimer);
+      writeTimer = null;
+      write();
+      return;
+    }
+    if (writeTimer) return;
+    writeTimer = setTimeout(() => {
+      writeTimer = null;
+      write();
     }, 5000);
     if (writeTimer.unref) writeTimer.unref();
   }
@@ -535,6 +552,7 @@ function createBzfsWorldTracker(deps) {
     // with another web plugin answers with its HTML index, and one with none
     // holds the connection for its 2.5 s non-player timeout and then sends
     // `BZFS0221`, which no HTTP client reads as a reply.
+    let settingsDown = false;
     if (fetchSettings && !(now - (record.settingsMissAt || 0) < SETTINGS_RETRY_MS)
       && (joinWants(record, status, now, fingerprint).wantJoin || !(now - (record.settingsAt || 0) < SETTINGS_FRESH_MS))) {
       let answer = null;
@@ -546,6 +564,11 @@ function createBzfsWorldTracker(deps) {
       if (answer) {
         record = withSettings(record, answer, now);
         log(`[WORLDS] ${key} /settings/: chat ${answer.guest.chat}, spawn ${answer.guest.spawn}; ${answer.serverVersion}`);
+      } else if (record.settingsAt) {
+        // One that has answered before is down or restarting, not without
+        // the page: not joined now, and asked again on its next check.
+        settingsDown = true;
+        log(`[WORLDS] ${key} /settings/ did not answer; not joined`);
       } else {
         record = { ...record, settingsMissAt: now };
       }
@@ -559,8 +582,8 @@ function createBzfsWorldTracker(deps) {
     // Robots see nothing, so a server with only robots on it counts as empty.
     const people = Number.isInteger(status.humans) ? status.humans : status.players + status.observers;
     const empty = people === 0 && !status.full;
-    const { wantSpawn, wantJoin } = joinWants(record, status, now, fingerprint);
-    const join = empty && wantJoin;
+    const { wantSpawn, wantJoin, why } = joinWants(record, status, now, fingerprint);
+    const join = empty && wantJoin && !settingsDown;
     const guestQuestions = { chat: true, spawn: wantSpawn };
 
     // The whole point of the dial: a world that has not changed needs no
@@ -578,6 +601,7 @@ function createBzfsWorldTracker(deps) {
         lastImportAt = now;
         lastGuestVisitAt = now;
         joinOwed = false;
+        log(`[WORLDS] ${key} joining for ${why}`);
         variablesAskedAt = now;
         try {
           const { serverVersion: visitedVersion, variables: visitedVariables, ...answers } =
@@ -620,7 +644,7 @@ function createBzfsWorldTracker(deps) {
         errorAt: null,
         dueNow: false,
       });
-      save();
+      save({ now: join });
       return;
     }
 
@@ -632,6 +656,7 @@ function createBzfsWorldTracker(deps) {
       return;
     }
     lastImportAt = now;
+    if (join) log(`[WORLDS] ${key} joining if empty, for ${why}`);
     try {
       // Without a join the import keeps the variables already held, and the
       // join is owed. With one it is made only if the server is still empty
@@ -686,7 +711,7 @@ function createBzfsWorldTracker(deps) {
       });
       log(`[WORLDS] ${key} could not be imported: ${error.message}`);
     }
-    save();
+    save({ now: join });
   }
 
   async function tick() {

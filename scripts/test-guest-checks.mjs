@@ -349,6 +349,47 @@ assert.equal(tracker.recordFor(server.host, server.port).guest.banned, false);
   clock += 31 * 1000;
   await t.tick();
   assert.equal(asked.filter((h) => h === plain.host).length, plainAsks, 'a miss is not asked again within the month');
+  // A join is on disk at once, so a restart cannot forget it and join again.
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'));
+  assert.ok(saved[`${plain.host}:${plain.port}`]?.checkedAt, 'a join is written without the debounce');
+}
+
+// A changed list entry does not join a server whose `/settings/` has just
+// answered, and one that answered before and is down for a restart is not
+// joined, nor written off as having no page.
+{
+  const host = { host: 'own.example.org', port: 5179, title: 'before', info: {} };
+  const joins = [];
+  let settingsUp = true;
+  const empty = { worldHash: 'p'.padEnd(33, '2'), players: 0, observers: 0, full: false };
+  const t = createBzfsWorldTracker({
+    statePath: path.join(dir, 'own.json'),
+    queryServerStatus: async () => empty,
+    importWorld: async () => { throw new Error('no import expected'); },
+    probeGuestAccess: async (h) => { joins.push(h); return { watch: 'yes', chat: 'yes' }; },
+    fetchSettings: async () => {
+      if (!settingsUp) throw new TypeError('fetch failed');
+      return { serverVersion: 'bzo-test', variables: [], guest: { watch: 'yes', chat: 'yes', spawn: 'yes' } };
+    },
+    hasPicture: () => true,
+    log: () => {},
+    logError: () => {},
+  });
+  t.observe([host]);
+  t.noteImport(host.host, host.port, empty.worldHash, null, []);
+  clock += 25 * 60 * 60 * 1000;
+  await t.tick();
+  assert.ok(t.recordFor(host.host, host.port).settingsAt, 'it answered');
+  t.observe([{ ...host, title: 'after' }]);
+  clock += 2 * 60 * 60 * 1000;
+  await t.tick();
+  assert.deepEqual(joins, [], 'a changed list entry does not join a server /settings/ answered for');
+  settingsUp = false;
+  t.observe([{ ...host, title: 'again' }]);
+  clock += 2 * 60 * 60 * 1000;
+  await t.tick();
+  assert.deepEqual(joins, [], 'nor does its page being down');
+  assert.equal(t.recordFor(host.host, host.port).settingsMissAt, undefined, 'and it is asked again next time');
 }
 
 Date.now = realNow;
