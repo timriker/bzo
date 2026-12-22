@@ -83,7 +83,10 @@ export function createBotGame({
   teamFlags = [], onTeamCaptured = () => {}, rabbitSelection = null, onRabbit = () => {},
   onThought = () => {},
 }) {
-  const colliders = buildCollisionColliders(world.obstacles, world.mapSize, world.noWalls, world.wallHeight);
+  // The world's own size: `config` is the server's, which a map's `world size`
+  // does not change here.
+  const mapSize = Number(world.mapSize) || Number(config.MAP_SIZE) || 800;
+  const colliders = buildCollisionColliders(world.obstacles, mapSize, world.noWalls, world.wallHeight);
   const teleports = buildTeleporterIndex(world.obstacles, world.teleporterLinks || []);
   const bots = new Map();
   const shots = new Map();
@@ -130,7 +133,7 @@ export function createBotGame({
     }
     const spot = findFlagSpawnPosition(flag, {
       zones: flagZones,
-      mapSize: Number(config.MAP_SIZE) || 800,
+      mapSize,
       baseSize: BASE_SIZE,
       maxHeight,
       flagsOnBuildings: config.FLAGS_ON_BUILDINGS === true || floorZ > 0,
@@ -252,7 +255,7 @@ export function createBotGame({
       .concat(others().filter((tank) => tank.id !== id && tank.alive).map((tank) => ({ ...tank, flag: null })));
     const spot = pickSpawnPosition({
       colliders,
-      mapSize: Number(config.MAP_SIZE) || 800,
+      mapSize,
       waterLevel: world.waterLevel,
       zones: teamSpawnZones(world.spawnZones || [], getTeamColorIndex(team)),
       config,
@@ -318,7 +321,7 @@ export function createBotGame({
     let beamHit = null;
     if (effects.beam) {
       const traced = traceBeam(
-        { colliders, teleports, mapSize: Number(config.MAP_SIZE) || 800 },
+        { colliders, teleports, mapSize },
         { x: shot.x, y: shot.y, z: shot.z },
         { x: shot.dirX, y: shot.dirY, z: shot.dirZ },
         speed * shotLifetime(flagType),
@@ -605,7 +608,7 @@ export function createBotGame({
         gravity: config.GRAVITY,
         lockOnAngle: getFlagTuning().lockOnAngle,
         shotLimits: config.SHOT_LIMITS || {},
-        mapSize: config.MAP_SIZE,
+        mapSize,
         shockOutRadius: getShotEffects('SW').shockOutRadius,
         noTeamKills: config.NO_TEAM_KILLS === true,
       },
