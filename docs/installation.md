@@ -571,8 +571,8 @@ paragraph) has how they work.
 `"filterChat": true` masks swearing in chat and `"filterCallsigns": true`
 screens callsigns and mottos at join, in any language, letting real words
 such as "hello" through; `"badwords"` names a list of your own.
-[chat-filter.md](chat-filter.md) has how it works, `/filter` for the
-callsigns let past it, and `-filterChat` in a map's options.
+[chat-filter.md](chat-filter.md) has how it works, and `/filter` for the
+callsigns let past it.
 
 ## Kicks and bans
 

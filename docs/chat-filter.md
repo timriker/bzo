@@ -9,16 +9,15 @@ word is not filtered because a listed one hides inside it: "hello" holds
 
 ## Settings
 
-- `"filterChat": true` in `server.json`, or `-filterChat` in a map's options,
-  masks filtered words in chat.
-- `"filterCallsigns": true`, or `-filterCallsigns`, screens callsigns and
-  mottos at join.
-- `false` in `server.json` keeps either off over a map's.
+- `"filterChat": true` in `server.json` masks filtered words in chat.
+- `"filterCallsigns": true` screens callsigns and mottos at join.
 - `"badwords": "<file>"`, relative to `server.json`, is a server's own list
   in place of the shipped ones: one word or phrase per line, `#` comments.
-  A map's `-badwords` is not read; a map does not name files on the server.
-- `-filterSimple` is read and has no effect. It was for the false positives
-  that real words now prevent.
+- They are `server.json`'s alone. bzfs refuses `-filterChat`,
+  `-filterCallsigns`, `-filterSimple` and `-badwords` in a world file, so no
+  map states them.
+- There is no `-filterSimple`: it was for the false positives that real
+  words now prevent.
 
 ## What a Filtered Word Becomes
 

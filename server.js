@@ -13440,12 +13440,10 @@ function chatFilterFor(badwords) {
   return chatFilters.get(key);
 }
 gameSetup(() => {
-  // Either switch in `server.json` or in the map's options turns it on, and
-  // `false` in `server.json` keeps it off, as with the other bzfs switches.
-  const on = (name) => serverConfig[name] !== false
-    && (serverConfig[name] === true || game.mapServerOptions[name] === true);
-  game.FILTER_CHAT = on('filterChat');
-  game.FILTER_CALLSIGNS = on('filterCallsigns');
+  // server.json's alone: bzfs refuses -filterChat and -filterCallsigns in
+  // a world file (CmdLineOptions.cxx checkFromWorldFile).
+  game.FILTER_CHAT = serverConfig.filterChat === true;
+  game.FILTER_CALLSIGNS = serverConfig.filterCallsigns === true;
   game.chatFilter = game.FILTER_CHAT || game.FILTER_CALLSIGNS ? chatFilterFor(serverConfig.badwords) : null;
 });
 

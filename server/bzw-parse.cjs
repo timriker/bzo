@@ -1592,14 +1592,6 @@ function parseBZWServerOptions(lines) {
     if (readOption('-noTeamKills')) options.noTeamKills = true;
     // -disableBots: "disallow clients from using autopilot or robots".
     if (readOption('-disableBots')) options.disableBots = true;
-    // -filterChat, -filterCallsigns: the bad-word filter on chat, and on
-    // callsigns and mottos at join (docs/chat-filter-plan.md). -filterSimple
-    // is read and has no effect: bzo's filter lets real words through, which
-    // is what -filterSimple was for. -badwords is server.json's alone: a map
-    // does not name files on the server.
-    if (readOption('-filterChat')) options.filterChat = true;
-    if (readOption('-filterCallsigns')) options.filterCallsigns = true;
-    readOption('-filterSimple');
     // -tk: "player does not die when killing a teammate". Note which way round
     // this runs -- upstream kills a team killer *by default*, and the switch is
     // what turns that off, so `-tk` is the lenient setting rather than the
