@@ -200,6 +200,19 @@ groups, keys and links here are all keyed by BZID.
   source of truth for BZIDs and groups, and no password ever passes through
   bzo.
 
+## Map downloads
+
+Held: not to be built until the forum discussion on offering maps for
+download has progressed.
+
+A map's name in the `/list` map pane would link to the map file itself, for
+download, only when its `metadata` block has a `license` that is open --
+one that lets anyone copy, change and pass the file on. Public Domain,
+CC0, CC BY and CC BY-SA, and the GPL family qualify; a NonCommercial (NC)
+or NoDerivatives (ND) licence does not, nor does a map with no `license`, a
+licence bzo cannot read, or a statement such as "All rights reserved". Any
+other map keeps its name as it is now, linked to where it was published.
+
 ## Order of work
 
 1. **Rosters**, current only: `qp` for bzfs rows, the report for bzo rows,
