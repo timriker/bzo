@@ -70,7 +70,6 @@ be playing something else by the time you read this.
 | Gap | Server | Map |
 | --- | --- | --- |
 | `spheremap` | `bmbz.ducatileague.org:5185` | FATALITY by tankatek |
-| `occluder` | `1purplepanzer.mooo.com:4101` | Desert War |
 | an `arc` bzo refuses to build | `bmbz.ducatileague.org:5162` | Pool Table by GEP |
 
 Group-placed teleporter links are broken on import for a different reason --
@@ -229,13 +228,6 @@ What's left:
       `PhysicsDriver::getRadialVel`/`getRadialPos` consumer anywhere in its
       own renderer), the same shelved-feature shape as `combineMode: decal`
       under "Materials" above.
-
-## Zones and occluders
-
-- [ ] `occluder` -- a mesh marked as blocking what is behind it, upstream's
-      own visibility cull. One map of 54. bzo culls through three.js's own
-      frustum culling and nothing else, so this is a rendering-speed
-      keyword with no gameplay meaning; last in line here for that reason.
 
 ## BZDB variables
 

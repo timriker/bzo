@@ -79,7 +79,9 @@ give a number, `-st`, `-sw`, `-time`, `-mps` and `-mts` take the larger and
 | `-maxidle <s>` | -- | not yet: [commands-plan.md](commands-plan.md) has the last-input tracking it needs |
 | `-speedtol <x>` | `antiCheat` | intentional: the server simulates every tank and checks drift and collisions against that, rather than one speed multiplier |
 | `-spamtime`, `-spamwarn` | -- | not yet, no plan |
-| `-badwords`, `-filterChat`, `-filterCallsigns`, `-filterSimple` | -- | not yet: [chat-filter-plan.md](chat-filter-plan.md) |
+| `-filterChat`, `-filterCallsigns` | `filterChat`, `filterCallsigns`; map `-filterChat`, `-filterCallsigns` | yes: [chat-filter.md](chat-filter.md) |
+| `-badwords <file>` | `badwords` | yes |
+| `-filterSimple` | -- | intentional: read and ignored; real words pass, which is what it was for |
 | `-passwd`, `-password` | `adminGroups`, `adminWhitelist`, `localAdmin` | intentional: admins are global logins in a group, or an address; there is no shared password |
 | `-userdb`, `-groupdb` | `adminGroups` | intentional: permissions come from bzflag.org groups -- see [login.md](login.md) |
 | `-ban <ip>` | `/ban`, kept in `bans.json` | yes, as a command rather than an option |

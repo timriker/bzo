@@ -566,6 +566,14 @@ options, turns all of it off, autopilot included; `"disableBots": false`
 keeps it on over the map's. `AGENTS.md` (the `docs/bots-plan.md`
 paragraph) has how they work.
 
+## Chat filter
+
+`"filterChat": true` masks swearing in chat and `"filterCallsigns": true`
+screens callsigns and mottos at join, in any language, letting real words
+such as "hello" through; `"badwords"` names a list of your own.
+[chat-filter.md](chat-filter.md) has how it works, `/filter` for the
+callsigns let past it, and `-filterChat` in a map's options.
+
 ## Kicks and bans
 
 An admin's `/kick <player> <reason>` removes a player, and

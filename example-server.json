@@ -35,6 +35,8 @@
   },
   "bzflagAutoSpawn": false,
   "daySpeed": 72,
+  "filterCallsigns": true,
+  "filterChat": true,
   "flagShakeTimeout": 0,
   "flagShakeWins": 0,
   "flagsOnBuildings": false,

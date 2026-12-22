@@ -1,0 +1,10 @@
+# Real words the chat filter must not catch that the frequency lists miss,
+# such as place names. One per line; rebuild with
+# scripts/build-chat-filter-lists.mjs.
+clitheroe
+cockburn
+essex
+middlesex
+penistone
+scunthorpe
+sussex

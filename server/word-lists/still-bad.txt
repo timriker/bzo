@@ -1,0 +1,22 @@
+# Entries that are also common words in another language but mean the same
+# insult there, so they stay filtered when written exactly. Every other entry
+# that is a common word in some language passes as that word
+# (scripts/build-chat-filter-lists.mjs). One per line.
+bastard
+bastardo
+bitch
+curak
+fuck
+fuckin
+fucking
+goddamn
+hovno
+kokot
+kurva
+neger
+nigger
+prdel
+puta
+shit
+srat
+zmrd

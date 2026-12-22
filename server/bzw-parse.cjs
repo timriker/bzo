@@ -91,6 +91,12 @@ const BZW_INERT_MATERIAL_KEYWORDS = new Set([
   // no caller outside `BzMaterial` itself, confirmed by grep. Dead in a real
   // bzflag client, so dead here.
   'shader', 'addshader', 'noshaders',
+  // Upstream's client makes an occluder face a plane to skip drawing what is
+  // fully hidden behind it (MeshSceneNodeGenerator::setupOccluders), a
+  // speed-up that never changes the picture for an opaque face. bzo draws
+  // everything and the depth buffer hides it. The world compiler still
+  // sends it to BZFlag clients (bzw-compile.cjs).
+  'occluder',
 ]);
 
 // `MeshTransform` (`src/game/MeshTransform.cxx`), the `shift`/`scale`/
@@ -1586,6 +1592,14 @@ function parseBZWServerOptions(lines) {
     if (readOption('-noTeamKills')) options.noTeamKills = true;
     // -disableBots: "disallow clients from using autopilot or robots".
     if (readOption('-disableBots')) options.disableBots = true;
+    // -filterChat, -filterCallsigns: the bad-word filter on chat, and on
+    // callsigns and mottos at join (docs/chat-filter-plan.md). -filterSimple
+    // is read and has no effect: bzo's filter lets real words through, which
+    // is what -filterSimple was for. -badwords is server.json's alone: a map
+    // does not name files on the server.
+    if (readOption('-filterChat')) options.filterChat = true;
+    if (readOption('-filterCallsigns')) options.filterCallsigns = true;
+    readOption('-filterSimple');
     // -tk: "player does not die when killing a teammate". Note which way round
     // this runs -- upstream kills a team killer *by default*, and the switch is
     // what turns that off, so `-tk` is the lenient setting rather than the
@@ -2798,11 +2812,12 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       target.useColorOnTexture = false;
       return true;
     }
-    if (token === 'shader' || token === 'addshader' || token === 'noshaders') {
+    if (token === 'shader' || token === 'addshader' || token === 'noshaders' || token === 'occluder') {
       // `BzMaterial` parses and stores a material's shader list, and nothing
       // anywhere upstream ever reads it back -- `getShader`/`getShaderCount`
       // have no caller outside `BzMaterial` itself. Read and dropped, the
-      // same as `ambient` below.
+      // same as `ambient` below. `occluder` only culls drawing upstream
+      // (BZW_INERT_MATERIAL_KEYWORDS).
       return true;
     }
     if (token === 'groupalpha') {
@@ -2934,6 +2949,13 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
         warn(`Ignoring incomplete link block in ${mapLabel}`);
       }
       currentLink = null;
+      continue;
+    }
+
+    // A link may be named, as any world object may upstream
+    // (WorldFileObject); nothing refers to a link by its name.
+    if (currentLink && token === 'name') {
+      currentLink.name = line.split(/\s+/).slice(1).join(' ');
       continue;
     }
 
@@ -3254,12 +3276,12 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
       if (applyBzwMaterialToken(currentMaterial, token, line.split(/\s+/))) {
         continue;
       }
-      // Everything else a material block can say -- ambient and groupAlpha
-      // (both read and dropped; see `applyBzwMaterialToken` above),
-      // shader/addshader/noshaders, occluder, resetmat -- is
-      // dropped, and counted on the way out. A material keyword bzo does not read changes
-      // what a map looks like, so the map should say which ones it wanted
-      // rather than leaving it to be discovered by surveying the tree.
+      // Anything else a material block says -- `resetmat`, or a word bzo
+      // does not know -- is dropped and counted on the way out. A material
+      // keyword bzo does not read changes what a map looks like, so the map
+      // should say which ones it wanted rather than leaving it to be
+      // discovered by surveying the tree. The ones that never change the
+      // picture are read silently in `applyBzwMaterialToken` above.
       unreadKeywordCounts.set(token, (unreadKeywordCounts.get(token) || 0) + 1);
       continue;
     }

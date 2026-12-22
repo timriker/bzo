@@ -234,6 +234,7 @@ const { CustomZoneObject, createPluginHost, scanCustomMapObjects } = require('./
 const { createWebAuth, indexPage, servePage } = require('./server/plugin-http.cjs');
 const { getKillScoreDeltas } = require('./public/js/scoring.mjs');
 const { createBanStore, parseDuration, parseMasterBans } = require('./server/bans.cjs');
+const { loadChatFilter } = require('./server/chat-filter-lists.cjs');
 const {
   clampPlayingLimits,
   normalizeRabbitSelection,
@@ -368,6 +369,10 @@ function layTankDimensions(each) {
 setGameEnterHook(layTankDimensions);
 // Every game this process hosts, the main one first.
 const allGames = [mainGame];
+// Whether every game in server.json's `games` has been built. Until then a
+// cache is not pruned to the games that exist, or a game not built yet
+// would lose its files.
+let allGamesCreated = false;
 // Whether `entry` is a map some game is playing: the live map of any game.
 function isLiveMapEntry(entry) {
   return Boolean(entry) && allGames.some((each) => each.LIVE_MAP_ENTRY === entry);
@@ -8402,7 +8407,9 @@ gameSetup(() => {
         fs.writeFileSync(cachePath, v8.serialize(kept));
         // Every game's cache stays, this one's and the others'.
         game.liveMapCacheFile = path.basename(cachePath);
-        pruneDir(LIVE_MAP_CACHE_DIR, new Set(allGames.map((each) => each.liveMapCacheFile).filter(Boolean)), log);
+        if (allGamesCreated) {
+          pruneDir(LIVE_MAP_CACHE_DIR, new Set(allGames.map((each) => each.liveMapCacheFile).filter(Boolean)), log);
+        }
       } catch (error) {
         logError(`Could not write ${cachePath}:`, error);
       }
@@ -13395,6 +13402,134 @@ function handleServerCommand(player, text, channel = ALL_PLAYERS) {
   return true;
 }
 
+// The bad-word filter (docs/chat-filter-plan.md): `filterChat` masks
+// filtered words in chat, and `filterCallsigns` screens callsigns and mottos
+// at join, as bzfs's -filterChat and -filterCallsigns. One filter per list,
+// shared by every game using it; `badwords` names a server's own list,
+// relative to `server.json`, in place of the shipped ones.
+const chatFilters = new Map();
+// Callsigns let in despite a match -- registered ones, and any an operator
+// allows -- which are then never filtered as a word in chat, so players can
+// still talk to them. Beside `server.json`, kept across restarts.
+const CHAT_FILTER_PATH = path.join(path.dirname(CONFIG_PATH), 'chat-filter.json');
+const chatFilterAllowed = new Set();
+try {
+  const saved = JSON.parse(fs.readFileSync(CHAT_FILTER_PATH, 'utf8'));
+  for (const name of saved.allowed || []) chatFilterAllowed.add(String(name));
+} catch (error) {
+  if (error.code !== 'ENOENT') logError(`Could not read ${CHAT_FILTER_PATH}:`, error);
+}
+function saveChatFilterAllowed() {
+  try {
+    const allowed = [...chatFilterAllowed].sort((a, b) => a.localeCompare(b));
+    fs.writeFileSync(CHAT_FILTER_PATH, `${JSON.stringify({ allowed }, null, 2)}\n`);
+  } catch (error) {
+    logError(`Could not write ${CHAT_FILTER_PATH}:`, error);
+  }
+}
+function chatFilterFor(badwords) {
+  const file = typeof badwords === 'string' && badwords.trim()
+    ? path.resolve(path.dirname(CONFIG_PATH), badwords.trim())
+    : null;
+  const key = file || '';
+  if (!chatFilters.has(key)) {
+    const filter = loadChatFilter({ badwordsFile: file, log });
+    for (const name of chatFilterAllowed) filter.allow(name);
+    chatFilters.set(key, filter);
+  }
+  return chatFilters.get(key);
+}
+gameSetup(() => {
+  // Either switch in `server.json` or in the map's options turns it on, and
+  // `false` in `server.json` keeps it off, as with the other bzfs switches.
+  const on = (name) => serverConfig[name] !== false
+    && (serverConfig[name] === true || game.mapServerOptions[name] === true);
+  game.FILTER_CHAT = on('filterChat');
+  game.FILTER_CALLSIGNS = on('filterCallsigns');
+  game.chatFilter = game.FILTER_CHAT || game.FILTER_CALLSIGNS ? chatFilterFor(serverConfig.badwords) : null;
+});
+
+function allowFilteredCallsign(name) {
+  if (chatFilterAllowed.has(name)) return;
+  chatFilterAllowed.add(name);
+  for (const filter of chatFilters.values()) filter.allow(name);
+  saveChatFilterAllowed();
+}
+
+// A callsign the filter catches. A registered one, signed in, is kept: the
+// forum's rule is that a registered player plays under their registered
+// name, and a name may mean something in a language its owner does not
+// speak. It is allowed from then on, so it is not filtered in chat either.
+// A guest's is replaced, as a name a signed-in player owns is, rather than
+// refused: a bzo client rejoins by itself, and would be refused forever.
+function screenCallsign(player, name) {
+  if (!game.FILTER_CALLSIGNS || !game.chatFilter || player.bot) return name;
+  if (chatFilterAllowed.has(name) || !game.chatFilter.isBad(name)) return name;
+  if (player.verified) {
+    log(`"${name}" is registered; callsign allowed past the filter`);
+    allowFilteredCallsign(name);
+    return name;
+  }
+  const assigned = `Player ${player.playerNumber}`;
+  log(`"${name}" renamed to "${assigned}": callsign filtered`);
+  replyToPlayer(player, 'The callsign {name} is not allowed here, so yours is {assigned}. Sign in to play under a registered callsign.',
+    { name, assigned });
+  return assigned;
+}
+
+// A motto the filter catches is cleared rather than refusing the join, as
+// upstream does with one it cannot read.
+function screenMotto(player, motto) {
+  if (!motto || !game.FILTER_CALLSIGNS || !game.chatFilter || player.bot) return motto;
+  if (!game.chatFilter.isBad(motto)) return motto;
+  log(`"${player.name}" motto cleared: filtered`);
+  replyToPlayer(player, 'Your motto was not allowed here and has been cleared.');
+  return '';
+}
+
+// A chat line as everyone is sent it. bz_eMessageFilteredEvent when the
+// filter changed it, as bzfs's sendFilteredMessage: a plugin may change the
+// filtered line again.
+function filterChatText(player, text) {
+  if (!game.FILTER_CHAT || !game.chatFilter || !text) return text;
+  const filtered = game.chatFilter.filterText(text);
+  if (!filtered.changed) return text;
+  const event = pluginEvent('bz_eMessageFilteredEvent', () => ({
+    playerID: Number(player.id), rawMessage: text, filteredMessage: filtered.text,
+  }));
+  return event ? String(event.filteredMessage ?? filtered.text) : filtered.text;
+}
+
+defineCommand('/filter', COMMAND_TIER.OPERATOR,
+  '[allow|remove <callsign>] - list the callsigns allowed past the chat filter, or change them',
+  (player, args) => {
+    const [action, ...rest] = String(args || '').trim().split(/\s+/);
+    const name = rest.join(' ').replace(/^"(.*)"$/, '$1');
+    if (!action) {
+      if (chatFilterAllowed.size === 0) replyToPlayer(player, 'No callsigns are allowed past the filter');
+      for (const allowed of [...chatFilterAllowed].sort()) replyToPlayer(player, allowed);
+      return;
+    }
+    if (!name || (action !== 'allow' && action !== 'remove')) {
+      replyToPlayer(player, 'Usage: /filter [allow|remove <callsign>]');
+      return;
+    }
+    if (action === 'allow') {
+      allowFilteredCallsign(name);
+      log(`[CMD] "${player.name}" allowed "${name}" past the filter`);
+      replyToPlayer(player, '{name} is allowed past the filter', { name });
+      return;
+    }
+    if (!chatFilterAllowed.delete(name)) {
+      replyToPlayer(player, '{name} was not allowed past the filter', { name });
+      return;
+    }
+    for (const filter of chatFilters.values()) filter.disallow(name);
+    saveChatFilterAllowed();
+    log(`[CMD] "${player.name}" removed "${name}" from the filter's allowed callsigns`);
+    replyToPlayer(player, '{name} is no longer allowed past the filter', { name });
+  });
+
 // Chat delivery, for every destination bzo has. Extracted from the `message`
 // handler so `/msg` reaches the same code: a typed message and one picked in the
 // chat entry are one action, and the moment they are two functions the admin
@@ -13421,12 +13556,17 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
     };
   };
   const raw = pluginEvent('bz_eRawChatMessageEvent', () => chatData(rawText));
-  const text = raw ? String(raw.message ?? '') : rawText;
-  if (!text) return;
+  const unfiltered = raw ? String(raw.message ?? '') : rawText;
+  if (!unfiltered) return;
+  const text = filterChatText(player, unfiltered);
+  // server.log keeps what was typed, so an operator can see what the filter
+  // hid; `(filtered)` says the others read it masked.
+  const logged = text === unfiltered ? text : `${unfiltered} (filtered)`;
   // The writer's English copy goes beside the line for BZFlag clients
   // (`bzflag-native`), and only as long as the line is still what they wrote:
-  // one a plugin has changed is sent as it now reads, without it.
-  const en = english && text === rawText ? { en: english } : {};
+  // one a plugin has changed is sent as it now reads, without it. The filter
+  // holds the copy to the same words as the line.
+  const en = english && unfiltered === rawText ? { en: filterChatText(player, english) } : {};
   // bz_eFilteredChatMessageEvent, once a line has gone to whoever it was for:
   // the line as they read it, which a plugin only hears. Upstream fires it
   // from `/msg` alone (commands.cxx:1044); here every delivered line does.
@@ -13458,12 +13598,12 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
 
   // Log locally only, for a line addressed to the server itself
   if (targetId === SERVER_PLAYER) {
-    log(`[CHAT] "${fromName}"->${toName}: ${text}`);
+    log(`[CHAT] "${fromName}"->${toName}: ${logged}`);
     return;
   }
 
   if (targetId === ALL_PLAYERS) {
-    log(`[CHAT] "${fromName}"->ALL: ${text}`);
+    log(`[CHAT] "${fromName}"->ALL: ${logged}`);
     broadcastAll({
       type: 'message',
       src: fromId,
@@ -13486,7 +13626,7 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
   // cannot see you have sent is worse than one echoed back.
   const chatTeam = getTeamFromColorIndex(channelTeam(targetId));
   if (chatTeam) {
-    log(`[CHAT] "${fromName}"->${toName}: ${text}`);
+    log(`[CHAT] "${fromName}"->${toName}: ${logged}`);
     const payload = {
       type: 'message',
       src: fromId,
@@ -13515,7 +13655,7 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
       replyToPlayer(player, 'You do not have permission to speak on the admin channel.');
       return;
     }
-    log(`[CHAT] "${fromName}"->[ADMIN]: ${text}`);
+    log(`[CHAT] "${fromName}"->[ADMIN]: ${logged}`);
     const payload = JSON.stringify({
       type: 'message',
       src: fromId,
@@ -13536,7 +13676,7 @@ function deliverChatMessage(player, targetId, msgType, rawText, english = null) 
 
   // Send to specific player if id exists
   if (typeof targetId === 'string' && game.players.has(targetId)) {
-    log(`[CHAT] "${fromName}"->${toName}: ${text}`);
+    log(`[CHAT] "${fromName}"->${toName}: ${logged}`);
     const targetPlayer = game.players.get(targetId);
     const payload = {
       type: 'message',
@@ -15727,7 +15867,7 @@ function pruneBzflagWorlds(...names) {
     for (const name of each.bzflagWorldFiles || []) keep.add(name);
     if (each.LIVE_MAP?.plain) keep.add(`${each.LIVE_MAP.plain.md5}.bwc`);
   }
-  pruneDir(BZFLAG_WORLD_DIR, keep, (text) => logError(`[BZFLAG] ${text}`));
+  if (allGamesCreated) pruneDir(BZFLAG_WORLD_DIR, keep, (text) => logError(`[BZFLAG] ${text}`));
 }
 
 function bzfsCacheout(mapPath, reason) {
@@ -20239,6 +20379,8 @@ messagesPlay.useServer({
   requestPause,
   resetTeamFlags,
   resolveJoinName,
+  screenCallsign,
+  screenMotto,
   noteMapUse,
   resolveViewMapChoice,
   restoreConnectTime,
@@ -21981,17 +22123,38 @@ function createGame(name, entry) {
   });
   return created;
 }
+// One game a turn of the event loop, after the main game: building one
+// takes about a second, and the main port -- this server's page, the list
+// server, sign-in -- opens and answers between them rather than after all
+// of them.
 {
   const entries = baseServerConfig.games && typeof baseServerConfig.games === 'object'
     ? Object.entries(baseServerConfig.games) : [];
+  const pending = [];
   for (const [name, entry] of entries) {
     const port = Number(entry?.port);
     if (!/^[\w-]+$/.test(name) || !Number.isInteger(port) || port <= 0 || port > 65535 || port === PORT) {
       logError(`games.${name}: needs a name of letters, digits, - and _, and a port of its own`);
       continue;
     }
-    createGame(name, { ...entry, port });
+    pending.push([name, { ...entry, port }]);
   }
+  const started = Date.now();
+  const createNext = () => {
+    const next = pending.shift();
+    if (!next) {
+      allGamesCreated = true;
+      if (entries.length > 0) log(`Games: ${allGames.length - 1} built in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+      return;
+    }
+    try {
+      createGame(...next);
+    } catch (error) {
+      logError(`games.${next[0]}: could not be built:`, error);
+    }
+    setImmediate(createNext);
+  };
+  setImmediate(createNext);
 }
 
 // Plugin pages at upstream's `/<name>/` as well as `/plugins/<name>/`, so a

@@ -613,11 +613,16 @@ take one value between them.
 
 Not yet read:
 
-- **`occluder`, `resetmat`.** Read and dropped -- not yet implemented rather
-  than deliberately declined. Each is counted as it is dropped and named in
-  the server log and in the map's own `-srvmsg` lines, so a map says which of
-  them it asked for. `occluder` feeds upstream's visibility culler, which bzo
-  has no equivalent of.
+- **`resetmat`.** Read and dropped -- not yet implemented rather than
+  deliberately declined. Counted as it is dropped and named in the server
+  log and in the map's own `-srvmsg` lines, so a map says it asked for it.
+- **`occluder`.** Read and dropped, deliberately and silently. Upstream's
+  client uses an occluder face only to skip drawing what is fully hidden
+  behind it, which never changes the picture for an opaque face; bzo draws
+  everything and lets the depth buffer hide it. BZFlag clients on a bzo
+  server still get it in the world they are sent. A map that marks a
+  see-through face as an occluder, and looks wrong on bzo because of it, is
+  worth an issue.
 - **`shader`/`addshader`/`noshaders`.** Read and dropped, deliberately.
   `BzMaterial` parses and stores a material's shader list and nothing
   anywhere upstream ever reads it back -- `getShader`/`getShaderCount` have

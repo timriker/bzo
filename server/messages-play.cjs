@@ -117,6 +117,8 @@ let reportToListServer;
 let requestPause;
 let resetTeamFlags;
 let resolveJoinName;
+let screenCallsign;
+let screenMotto;
 let resolveViewMapChoice;
 let noteMapUse;
 let restoreConnectTime;
@@ -210,6 +212,8 @@ function useServer(deps, live) {
     requestPause,
     resetTeamFlags,
     resolveJoinName,
+    screenCallsign,
+    screenMotto,
     resolveViewMapChoice,
     noteMapUse,
     restoreConnectTime,
@@ -974,7 +978,9 @@ function handleJoinGame(player, ws, message) {
     }
   }
   supersedeEarlierConnection(player, message.page);
-  let joinName = resolveJoinName(player, message.name);
+  // A callsign the bad-word filter catches is replaced unless it is
+  // registered (screenCallsign).
+  let joinName = screenCallsign(player, resolveJoinName(player, message.name));
   const requestedTankModel = typeof message.tankModel === 'string'
     ? normalizeTankModelId(message.tankModel)
     : 'bzflag';
@@ -1041,7 +1047,7 @@ function handleJoinGame(player, ws, message) {
   // Bounded here rather than trusted: it reaches every other player's
   // scoreboard, and a proxied one carries it to a target that has its
   // own `MOTTO_LEN` to respect.
-  player.motto = sanitizeMotto(message.motto);
+  player.motto = screenMotto(player, sanitizeMotto(message.motto));
   // A rejoin while flying keeps the pilot on the scoreboard, and the
   // motto it brought is the one to give back on landing -- unless it is
   // a rejoin as an observer, who has no tank to fly: the pilot lands,
