@@ -622,7 +622,8 @@ can carry both.
 
 `docs/i18n-plan.md` is the plan for the interface and help in the player's
 language (issue #44), and `docs/chat-translation-plan.md` for translating
-player chat.
+player chat. `docs/chat-filter-plan.md` is the plan for bzfs's bad-word
+filters on chat and callsigns.
 
 `docs/plugins.md` documents server plugins in JavaScript (issue #195), and
 `docs/plugins-plan.md` what is left of them.
