@@ -6,6 +6,26 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.6] - 2026-12-22
+
+### Added
+- A chat filter, as bzfs's `-filterChat` and `-filterCallsigns`: swearing
+  in chat is masked, in any language, and callsigns and mottos are screened
+  at join. Real words pass, so "hello", "computer" and "Bassman" are not
+  caught. A registered callsign is kept; a guest's is replaced. `/filter`
+  lets other callsigns through, and `server.log` keeps what was typed. On
+  in `example-server.json`. See `docs/chat-filter.md`.
+
+### Changed
+- After a restart the main port, and with it the list server, opens before
+  the hosted games are built, rather than after every map is parsed.
+
+### Fixed
+- A map's options block may put several options on one line, as bzfs reads
+  it: flags, shot limits, jumping, ricochet and team setup on such a line
+  were lost. Churchyard R2 had 12 of its 80 flags.
+- A `link`'s `name` and a material's `occluder` no longer log as ignored.
+
 ## [1.5.5] - 2026-12-21
 
 ### Added
