@@ -399,6 +399,8 @@ for (const left of shadedHues) {
   assert.deepEqual(options.requiredFlagCounts, { V: 4, QT: 2 });
   assert.equal(options.jumping, true);
   assert.equal(parseBZWTeamMode(['options', '-j -c', 'end']).enabled, true);
+  // `Options`/`END` as upstream reads them, case aside.
+  assert.equal(parseBZWServerOptions(['Options', '-j', 'END']).jumping, true);
 }
 
 console.log('team mode tests passed');

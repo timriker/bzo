@@ -205,11 +205,14 @@ function optionsBlockLines(lines) {
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
+    // Upstream matches the block's first word whatever its case
+    // (parseWorldOptions, strncasecmp): `Options` and `END` count.
+    const word = (line.split(/\s+/)[0] || '').toLowerCase();
     if (!inOptions) {
-      if (line === 'options') inOptions = true;
+      if (word === 'options') inOptions = true;
       continue;
     }
-    if (line === 'end') {
+    if (word === 'end') {
       inOptions = false;
       continue;
     }
