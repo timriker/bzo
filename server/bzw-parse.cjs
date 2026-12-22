@@ -19,7 +19,7 @@ const { ZONE_VARS } = require('../public/js/zone-vars.mjs');
 // Everything here is built in upstream's own frame, the one a `.bzw` is
 // written in: +Z up, +Y north, x east, an angle counter-clockwise about +Z.
 const crypto = require('crypto');
-const { parseBZWTeamMode, getTeamFromColorIndex } = require('./teams.cjs');
+const { parseBZWTeamMode, getTeamFromColorIndex, optionsBlockLines } = require('./teams.cjs');
 const { splitBzwMetadata } = require('./bzw-metadata.cjs');
 const { localImageUrl } = require('./local-images.cjs');
 const {
@@ -1481,7 +1481,6 @@ function buildSphereMesh(sphere) {
 const TEAM_MODE_OPTIONS = new Set(['-c', '-offa', '-rabbit', '-autoTeam', '-mp']);
 
 function parseBZWServerOptions(lines) {
-  let inOptions = false;
   // Every other field is left absent unless the map names it. `forbiddenFlags`
   // is the exception because `-f` may appear any number of times, and an empty
   // list says the same thing as no list.
@@ -1497,17 +1496,7 @@ function parseBZWServerOptions(lines) {
   const setVars = new Map();
   const evalSet = (name) => evalBzdb(setVars, name);
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    if (!inOptions) {
-      if (line === 'options') inOptions = true;
-      continue;
-    }
-    if (line === 'end') {
-      inOptions = false;
-      continue;
-    }
+  for (const line of optionsBlockLines(lines)) {
     const [rawOption, value, rawSetValue] = line.split(/\s+/);
     // `-setforced` is upstream's `-set` without the check that something
     // defined the name first (CmdLineOptions.cxx:1210), which is how a map

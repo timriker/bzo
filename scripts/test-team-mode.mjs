@@ -17,7 +17,9 @@ const {
   selectPlayerTeam,
   getPlayerTeamColor,
   PLAYER_TEAM_COLORS,
+  splitOptionsLine,
 } = require('../server/teams.cjs');
+const { parseBZWServerOptions } = require('../server/bzw-parse.cjs');
 const { getInitialPlayerColor, TEAM_SHADE_HUE_SPREAD } = require('../public/js/player-colors.mjs');
 
 assert.deepEqual(normalizeServerTeamMode(false), {
@@ -381,6 +383,22 @@ for (const left of shadedHues) {
   assert.equal(parseBZWTeamMode(['options', '-mp 500', 'end']).maxRealPlayers, 200);
   assert.equal(parseBZWTeamMode(['options', '-mp 0', 'end']).maxRealPlayers, 1);
   assert.equal(parseBZWTeamMode(['options', '-mp 8,8,8,8,8,5', 'end']).maxRealPlayers, undefined);
+}
+
+// An options block is one argument list upstream (parseWorldOptions), so a
+// line may hold several options; a `-set` value and a text option's words
+// stay with their option.
+{
+  assert.deepEqual(splitOptionsLine('+f V{4} +f QT{4}'), ['+f V{4}', '+f QT{4}']);
+  assert.deepEqual(splitOptionsLine('-j +r -ms 3'), ['-j', '+r', '-ms 3']);
+  assert.deepEqual(splitOptionsLine('-set _x -1'), ['-set _x -1']);
+  assert.deepEqual(splitOptionsLine('-set _ambientLight "0.1 0.2 0.3"'), ['-set _ambientLight "0.1 0.2 0.3"']);
+  assert.deepEqual(splitOptionsLine('-j -srvmsg hi -there'), ['-j', '-srvmsg hi -there']);
+  assert.deepEqual(splitOptionsLine('-srvmsg "  /\\_/\\   art"'), ['-srvmsg "  /\\_/\\   art"']);
+  const options = parseBZWServerOptions(['options', '+f V{4} +f QT{2}', '-j -c', 'end']);
+  assert.deepEqual(options.requiredFlagCounts, { V: 4, QT: 2 });
+  assert.equal(options.jumping, true);
+  assert.equal(parseBZWTeamMode(['options', '-j -c', 'end']).enabled, true);
 }
 
 console.log('team mode tests passed');

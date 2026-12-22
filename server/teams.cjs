@@ -163,25 +163,67 @@ function normalizeServerTeamMode(value, defaultLimit = Number.MAX_SAFE_INTEGER) 
 // ask for.
 const MAX_REAL_PLAYERS_CAP = 200;
 
-function parseBZWTeamMode(lines) {
-  let inOptions = false;
-  let touched = false;
-  let hasExplicitMode = false;
-  const override = {};
+// Options that take the rest of their line as free text, which may itself
+// hold a word starting with `-`.
+const TEXT_OPTIONS = new Set(['-srvmsg', '-admsg', '-public', '-publicaddr', '-world', '-motd']);
 
+// One line of a map's `options` block, as the options on it. Upstream reads
+// the whole block as a single argument list (CmdLineOptions.cxx:521
+// parseWorldOptions), so `+f V{4} +f QT{4}` on one line is two options. A
+// new option starts at each word that begins with `-` or `+` and a letter;
+// a value such as `-1` does not, nor does a `-set` value. A text option
+// keeps the rest of its line.
+function splitOptionsLine(line) {
+  const words = [...line.matchAll(/\S+/g)];
+  const out = [];
+  let current = null;
+  for (const match of words) {
+    const word = match[0];
+    // `-set <name> <value>`: the value may be negative, or quoted.
+    const setNeedsMore = current && (current[0] === '-set' || current[0] === '-setforced') && current.length < 3;
+    if (current && (setNeedsMore || !/^[-+][A-Za-z]/.test(word))) {
+      current.push(word);
+      continue;
+    }
+    if (current) out.push(current.join(' '));
+    // The rest of the line exactly as written: a message's own spacing is
+    // part of it.
+    if (TEXT_OPTIONS.has(word)) {
+      out.push(line.slice(match.index));
+      return out;
+    }
+    current = [word];
+  }
+  if (current) out.push(current.join(' '));
+  return out;
+}
+
+// The lines inside every `options` block, one option per entry.
+function optionsBlockLines(lines) {
+  const out = [];
+  let inOptions = false;
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
-    if (!inOptions && line === 'options') {
-      inOptions = true;
+    if (!inOptions) {
+      if (line === 'options') inOptions = true;
       continue;
     }
-    if (!inOptions) continue;
     if (line === 'end') {
       inOptions = false;
       continue;
     }
+    out.push(...splitOptionsLine(line));
+  }
+  return out;
+}
 
+function parseBZWTeamMode(lines) {
+  let touched = false;
+  let hasExplicitMode = false;
+  const override = {};
+
+  for (const line of optionsBlockLines(lines)) {
     const [option, value] = line.split(/\s+/, 2);
     if (option === '-c') {
       override.enabled = true;
@@ -647,6 +689,8 @@ function getPlayerTeamColor(team) {
 }
 
 module.exports = {
+  splitOptionsLine,
+  optionsBlockLines,
   PLAYER_TEAM_COLORS,
   PLAYER_TEAM,
   PLAYER_TEAMS,
