@@ -100,6 +100,13 @@ const BOOL_LABELS = {
   gc: 'guestChat', guestChat: 'guestChat',
   // Excluded from bzo list by server owner.
   x: 'excluded', excluded: 'excluded',
+  // A player's own.
+  rb: 'robot', robot: 'robot',
+  ap: 'autopilot', autopilot: 'autopilot',
+  obs: 'observer', observer: 'observer',
+  rg: 'registered', registered: 'registered',
+  adm: 'admin', admin: 'admin',
+  pa: 'paused', paused: 'paused',
 };
 
 const RANGE_LABELS = {
@@ -142,6 +149,11 @@ const RANGE_LABELS = {
   vw: 'views', views: 'views',
   sv: 'servers', servers: 'servers',
   y: 'year', year: 'year',
+  // A player's own numbers.
+  sc: 'score', score: 'score',
+  w: 'wins', wins: 'wins',
+  l: 'losses', losses: 'losses',
+  on: 'minutes', minutes: 'minutes',
 };
 
 const PATTERN_LABELS = {
@@ -167,6 +179,11 @@ const PATTERN_LABELS = {
   li: 'license', license: 'license',
   so: 'source', source: 'source',
   no: 'note', note: 'note',
+  // A player's own fields. `addr` is the callsign and `desc` the server.
+  callsign: 'addr', server: 'desc',
+  te: 'team', team: 'team',
+  pf: 'platform', platform: 'platform',
+  st: 'status', status: 'status',
 };
 
 // A glob is `*` for any run and `?` for any one character; a pattern with
@@ -292,6 +309,10 @@ function rangeValue(entry, key) {
     case 'views': return entry.vw;
     case 'servers': return entry.sv;
     case 'year': return entry.dt ? Number(entry.dt.slice(0, 4)) : undefined;
+    case 'score': return entry.sc;
+    case 'wins': return entry.w;
+    case 'losses': return entry.l;
+    case 'minutes': return entry.on ?? undefined;
     default: break;
   }
 
@@ -351,6 +372,12 @@ function boolValue(entry, key) {
     case 'guestWatch': return knownBool(entry.gw);
     case 'guests': return knownBool(entry.gs);
     case 'guestChat': return knownBool(entry.gc);
+    case 'robot': return entry.rb === 1;
+    case 'autopilot': return entry.ap === 1;
+    case 'observer': return entry.obs === 1;
+    case 'registered': return entry.rg === 1;
+    case 'admin': return entry.adm === 1;
+    case 'paused': return entry.pa === 1;
     default: return false;
   }
 }
@@ -371,6 +398,9 @@ function checkSet(set, entry) {
   if (set.patterns.owner && !set.patterns.owner.test(entry.ow || '')) return false;
   if (set.patterns.version && !set.patterns.version.test(entry.ve || '')) return false;
   if (set.patterns.ip && !set.patterns.ip.test(entry.ip || '')) return false;
+  if (set.patterns.team && !set.patterns.team.test(entry.te || '')) return false;
+  if (set.patterns.platform && !set.patterns.platform.test(entry.pf || '')) return false;
+  if (set.patterns.status && !set.patterns.status.test(entry.sm || '')) return false;
   if (set.patterns.variable
     && !(entry.v || []).some((line) => set.patterns.variable.test(line))) {
     return false;
@@ -473,7 +503,6 @@ window.attachList = function attachList(listId, filterId, hashKey, defaultSort =
   // Queried on every use rather than captured once: a sort reorders these, and
   // the arrow keys have to walk them in the order they are shown in.
   const rows = () => Array.from(wrap.querySelectorAll('.srow'));
-  if (!rows().length) return;
   const entryFor = (row) => entries[Number(row.dataset.i)] || {};
 
   // Nothing selected -- a filter that matches nothing -- hides every pane
@@ -647,6 +676,8 @@ window.attachList('serverList', 'serverFilter', 'bzflag', '-p', true);
 window.attachList('bzoServerList', 'bzoServerFilter', 'bzo', '-p', true);
 // The maps list is the same shell as a server list, so it is the same code.
 window.attachList('mapList', 'mapFilter', 'maps', 'n');
+// The players list, highest score first.
+window.attachList('playerList', 'playerFilter', 'players', '-sc');
 // And so is the replays list, for the same reason.
 window.attachList('replayList', 'replayFilter', 'replays');
 

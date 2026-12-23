@@ -74,6 +74,9 @@ operator configures for servers they run.
 
 - **A connection that never joins.** Most visits only ask your world's hash
   (`MsgWantWHash`), on a socket that never enters the game. Nobody sees it.
+  While anyone is on your server, it also asks who is on, every 15
+  minutes: `/settings/` if you have it, else `MsgQueryPlayers` on the same
+  kind of socket. That is what `/list`'s Players shows.
 - **`GET /settings/` on your game port.** A server that answers it with the
   settings plugin's JSON is never joined (see above). One that never has
   is asked again a month later.
@@ -121,6 +124,7 @@ its operator set `viewOtherServers`; bz.rikers.org does.
 | What | When |
 |---|---|
 | world hash check | once a day; hourly for a world bzfs generates, which usually changes on restart; sooner when your list entry changes |
+| who is on | every 15 minutes while your list entry counts anyone |
 | world fetch | only when the hash changed, or bzo has no picture of the world |
 | `bzo-list` join, for variables and guest access | never with the settings plugin; otherwise only with nobody but robots on your server; a month after the last, a week after one that got nothing, or when a world from a file changes; 20 minutes later while somebody is on |
 | any of the above, failing | retried after 6 hours, doubling each time, up to a week |
@@ -190,7 +194,9 @@ bzo refuses the same requests by URL, for anyone. It stops the daily hash
 check and world fetches, and once a month joins once to ask whether your
 server still excludes bzo. A lifted ban is found at that join, so your
 server stays excluded for up to a month after you lift it, and is back on the
-ordinary schedule from then. A server that stops blocking bzo's address is
+ordinary schedule from then. It also asks your `/settings/` once a day, with
+no join: a server that answers it is no longer excluded, since nothing bzo
+reads then needs a join. A server that stops blocking bzo's address is
 back at the next list refresh, within minutes.
 
 Technical detail: [network.md](network.md) "Talking to a real bzfs" for the

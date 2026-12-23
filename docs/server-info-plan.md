@@ -202,9 +202,10 @@ today:
    configuration ([bzflag-2.6-plan.md](bzflag-2.6-plan.md)).
 10. **server-check.md** recommends the plugin -- built: no `bzo-list`
     join on a server that answers.
-11. **`players` in `/settings/`**, in bzo's plugin and the C++ one in
-    BZFlag-Dev/bzflag#412, for `/list`'s rosters
-    ([list-server-plan.md](list-server-plan.md) "Rosters on `/list`").
+11. **`players` in `/settings/`**, for `/list`'s rosters
+    ([list-server-plan.md](list-server-plan.md) "Rosters on `/list`"):
+    built in bzo's plugin, with `bz_getPlayerMotto` and `bz_isPlayerPaused`
+    in its plugin API; the C++ one in BZFlag-Dev/bzflag#412 to follow.
 
 ## Open
 

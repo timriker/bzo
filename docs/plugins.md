@@ -392,9 +392,9 @@ lists. And upgrade, which tells a BZFlag client older than `minVersion`
 (2.4.32) that the map draws what it cannot, and where to see it -- a newer
 BZFlag, or the server on the web -- after it joins and every `interval`
 minutes, on the `maps` listed or every map. And settings, the server's
-build, BZDB variables, `EVERYONE` and `VERIFIED` permissions and, where
-those may list them, its plugins, as JSON at `/settings/`: what a list or a
-tool would otherwise join to learn
+build, BZDB variables, `EVERYONE` and `VERIFIED` permissions, where those
+may list them its plugins, and who is on, as JSON at `/settings/`: what a
+list or a tool would otherwise join or send `qp` to learn
 ([server-info-plan.md](server-info-plan.md)). Each is off until
 `server.json` names it, settings excepted, which is on until `server.json`
 sets it `false`; when on, each does what its upstream does by default.

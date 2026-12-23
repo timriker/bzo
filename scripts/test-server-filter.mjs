@@ -240,4 +240,26 @@ assert.equal(matches('/pl)rabbit', grouped), false);
 assert.equal(matches('/pl)fast', server()), false, 'a server whose plugins are unknown matches no plugin');
 assert.equal(errorsFor('/ev]talk,vf]poll,pl]map').length, 0);
 
+// The players list: a player's own names.
+{
+  const player = {
+    a: 'Tim', d: 'bz.rikers.org:5204 mini-hix', de: 'hello', ve: 'bzo-1.5.6', te: 'red', pf: 'desktop', sm: '+',
+    sc: 3, w: 5, l: 2, on: 75, rb: 0, ap: 0, obs: 0, rg: 1, adm: 0, pa: 0,
+  };
+  const robot = { ...player, a: 'Ace1', pf: '', sm: '', rb: 1, rg: 0, sc: -1, on: null, de: '' };
+  assert.equal(matches('tim', player), true, 'plain text finds a callsign');
+  assert.equal(matches('hello', player), true, 'and a motto');
+  assert.equal(matches('/-rb', player), true);
+  assert.equal(matches('/-rb', robot), false);
+  assert.equal(matches('/+rg,on>60', player), true);
+  assert.equal(matches('/on>60', robot), false, 'no join time matches no bound');
+  assert.equal(matches('/sc>0', player), true);
+  assert.equal(matches('/pf)bzflag', player), false);
+  assert.equal(matches('/platform)desktop,te)red', player), true);
+  assert.equal(matches('/st)+', player), true);
+  assert.equal(matches('/st)+', robot), false);
+  assert.equal(matches('/server)*5204*', player), true);
+  assert.equal(errorsFor('/+rb,+ap,+obs,+rg,+adm,+pa,sc>0,w>0,l>0,on>0,te)red,pf)vr,st)@,callsign)x').length, 0);
+}
+
 console.log('server list filter tests passed');

@@ -92,12 +92,12 @@ time a person turns autopilot on or off (for live counts), as `score` when a
 score changes, at most once a minute, and once more as a
 REMOVE-equivalent on `SIGTERM`/ `SIGINT`. Each game carries `roster`, one
 entry per joined player: callsign, team, kind (human, robot or autopilot),
-client (the scoreboard's `T` letter), version, motto, wins, losses, team
-kills, BZID for a verified player, registered, admin, paused and `joinedAt`.
+client (the scoreboard's `T` letter), platform, version, motto, wins,
+losses, team kills, BZID for a verified player, verified, registered, admin,
+paused and `joinedAt`.
 The list server bounds it (`sanitizeRoster`, `server/list-counts.cjs`) and
 serves it on each row of `/api/list-server/list`; `null` is an instance
-too old to send one. `/list` does not show it yet
-([list-server-plan.md](list-server-plan.md) "Rosters on `/list`").
+too old to send one. `/list` shows it under **Players**.
 Payload: `key`, `reason`,
 title/description, player and max counts, `version`, the shot
 limit and game style (`maxShots`, `style` -- `GAME_CONFIG.SHOT_MAX_ACTIVE`,
@@ -252,10 +252,11 @@ successful validation with nothing new to report.
 
 ## `/list`
 
-One page, top to bottom: a nav line of jump links (bzo, bzflag, maps, keys),
-then this instance's own login state; the bzo servers table (read from the
-designated instance's public read endpoint, `GET /api/list-server/list`,
-`server.js:2164`); the public bzfs list; local maps; and, at the bottom,
+One page, top to bottom: a nav line of jump links (bzo, bzflag, players,
+maps, replays, keys), then this instance's own login state; the bzo servers
+table (read from the designated instance's public read endpoint,
+`GET /api/list-server/list`); the public bzfs list; the players; local maps
+and replays; and, at the bottom,
 this instance's key admin -- the key table first, the register-a-key form
 after it, since the table is what an operator came for and registering a
 new key is the occasional case.
@@ -314,6 +315,57 @@ rather than for good. A picture is deleted once nothing has used it for a
 day, counted only while every listed server has a current hash
 (`purgeUnreferencedOverviews`), and the day is kept across restarts in
 `cache/overviews-unused.json`.
+
+### Players
+
+Who is on the bzo rows above, from each row's `roster` (see **Reporting**):
+one line per player, highest score first, with three marks, then score, how
+long they have been on, callsign, team, server (`host:port`) and motto.
+
+- **`P`**, platform: `d` desktop, `m` mobile, `v` VR, `b` BZFlag; blank for
+  a server's own bot.
+- **`B`**, bot: `s` a server's own, `r` a robot client, `a` autopilot;
+  blank for a person.
+- **`@`**, upstream's scoreboard status (`ScoreboardRenderer.cxx`): `@`
+  admin, `+` verified, `-` a callsign registered on bzflag.org whose player
+  has not logged in. Registered is the list server's answer at join, as
+  bzfs asks it of every callsign: `CHECKTOKENS` with the player's token, or
+  a dummy one for a player with none, since an empty token gets no answer;
+  `TOKBAD` is registered, `UNK` is not.
+
+The pane has the rest -- kind, platform, version, status, team kills and the
+server's description -- with the callsign linked to the player's forum
+profile by BZID where the server verified one, and Join goes to their
+server. Robots and observers are listed; the filter narrows, with names of
+its own (`+rb` robot, `+ap` autopilot, `+obs` observer, `+rg` registered,
+`+adm` admin, `+pa` paused; `sc` score, `w` wins, `l` losses, `on` minutes;
+`te)` team, `pf)` platform, `st)` status, and `a)` and `d)` for callsign
+and server), in its own `?` panel.
+
+A server a bzo instance proxies is in it too, under the name the public
+list carries (the other names it is proxied as point there, `rosterAt`),
+with Join going through that proxy. The proxy reports who is on from what
+knows most: a session of its own on the target, which sees every player's
+`-`, `+` and `@` and autopilot, and marks its own browsers' platform; else
+the target's `/settings/`; else `qp`, all on platform `b`. A session's
+roster takes version, join time and BZID from the target's `/settings/` at
+its last check. The proxy asks the target again when one of its browsers
+comes or goes, and reports a change at most once a minute.
+`queryServerStatus` asks `qp` on the same connection as the world hash, so
+the roster costs no dial of its own.
+
+Every other bzfs server is asked by the list server itself
+(`server/bzfs-rosters.cjs`), every 15 minutes and only while its BZFlag list
+entry counts someone, one server every 15 seconds: by its `/settings/`
+where it has the page, else by `qp` on a connection that never enters.
+Not asked: a bzo game (its report says), a proxied target (its proxy's
+report says, once that proxy is new enough to send one), a server left out
+or excluding bzo. bzfs gives no `-`,
+so a callsign it does not mark verified gets `-` where the list server
+holds a BZID for it (`cache/known-bzids.json`: every verified player a
+roster names, every key owner); with none held it stays blank. The roster
+rides on the server's relayed row, so every bzo server's `/list` shows it,
+and Join launches a BZFlag client, as the row's Launch does.
 
 ## One list, not two
 

@@ -120,12 +120,14 @@ let resolveJoinName;
 let screenCallsign;
 let screenMotto;
 let greetWithMap;
+let noteCallsignRegistration;
 let resolveViewMapChoice;
 let noteMapUse;
 let restoreConnectTime;
 let restoreScore;
 let retireTeamFlags;
 let sanitizeMotto;
+let autopilotMotto;
 let scheduleBotReconcile;
 let searchFlag;
 let sendMoveToBzflagClients;
@@ -216,12 +218,14 @@ function useServer(deps, live) {
     screenCallsign,
     screenMotto,
     greetWithMap,
+    noteCallsignRegistration,
     resolveViewMapChoice,
     noteMapUse,
     restoreConnectTime,
     restoreScore,
     retireTeamFlags,
     sanitizeMotto,
+    autopilotMotto,
     scheduleBotReconcile,
     searchFlag,
     sendMoveToBzflagClients,
@@ -1063,7 +1067,7 @@ function handleJoinGame(player, ws, message) {
     broadcastAll({ type: 'autopilot', playerId: player.id, on: false, pilot: previousName });
   } else if (player.autopilot) {
     player.savedMotto = player.motto;
-    player.motto = player.autopilotName;
+    player.motto = autopilotMotto(player.autopilotName, player.savedMotto);
   }
   player.tankModel = isAllowedTankModel(requestedTankModel)
     ? requestedTankModel
@@ -1186,7 +1190,10 @@ function handleJoinGame(player, ws, message) {
   broadcastPlayerRecord('playerJoined', player);
   // The map's greeting and credit, on arriving rather than on every change
   // of team or tank.
-  if (previousTeam === null) greetWithMap(player);
+  if (previousTeam === null) {
+    greetWithMap(player);
+    noteCallsignRegistration(player);
+  }
   pluginEvent('bz_ePlayerJoinEvent', () => ({
     playerID: Number(player.id), record: pluginRecord(player), reason: '',
   }));

@@ -271,7 +271,9 @@ const {
   teamChannel,
 } = require('./server/player-ids.cjs');
 const bzfsProxy = require('./server/bzfs-proxy.cjs');
-const { sanitizeMotto, resolveProxyRequest, handleProxyConnection } = bzfsProxy;
+const {
+  sanitizeMotto, autopilotMotto, resolveProxyRequest, handleProxyConnection,
+} = bzfsProxy;
 const messagesVoice = require('./server/messages-voice.cjs');
 const messagesChat = require('./server/messages-chat.cjs');
 const messagesPlay = require('./server/messages-play.cjs');
@@ -312,6 +314,7 @@ const {
 const mapOverview = require('./server/map-overview.cjs');
 const { createBzfsWorldTracker } = require('./server/bzfs-worlds.cjs');
 const { fetchServerSettings } = require('./server/server-settings.cjs');
+const { qpRoster, createKnownBzids, createBzfsRosterPoller } = require('./server/bzfs-rosters.cjs');
 const { createMapStats } = require('./server/map-stats.cjs');
 const { createMapIndex } = require('./server/map-index.cjs');
 const {
@@ -1209,6 +1212,31 @@ async function checkGlobalToken(callsign, token, groups = []) {
   });
   const body = await response.text();
   return { url, status: response.status, body };
+}
+
+// A token no login ever has, for asking whether a callsign is registered at
+// all: the list server answers `TOKBAD` for a registered one and `UNK` for
+// one that is not, and nothing for an empty token, which bzfs can send only
+// inside its ADD.
+const REGISTRATION_PROBE_TOKEN = 'none';
+
+// Whether a callsign is registered on bzflag.org, for a player who has not
+// logged in: upstream's scoreboard `-` (ScoreboardRenderer.cxx). Asked once
+// per join; a failed ask leaves the player as they were.
+async function noteCallsignRegistration(player) {
+  if (player.verified || player.bot || player.native) return;
+  let registered;
+  try {
+    const { body } = await checkGlobalToken(player.name, REGISTRATION_PROBE_TOKEN);
+    registered = parseGlobalTokenReply(body).lines.some((line) => line.startsWith('TOKBAD: '));
+  } catch (error) {
+    log(`"${player.name}" registration check failed: ${error.message}`);
+    return;
+  }
+  if (game.players.get(player.id) !== player || !player.joined) return;
+  if (registered === (player.registered === true)) return;
+  player.registered = registered;
+  reportRosterSoon();
 }
 
 // The reply is newline separated and each line names itself, exactly as
@@ -3151,6 +3179,215 @@ function renderReplayList(listId, filterId, replays, t) {
     + `</div>`;
 }
 
+// Who is on every server bzo hears a roster from (docs/list-server-plan.md,
+// "Rosters on `/list`"): one row per player, with the server they are on.
+// `rosters` is `[{ server, url, roster }]`.
+// A player's three marks: what they play on (`P`), whether a program is
+// driving (`B`), and upstream's scoreboard status (`@`,
+// ScoreboardRenderer.cxx: `@` admin, `+` verified, `-` registered and not
+// verified, else nothing).
+const PLAYER_PLATFORM_WORDS = Object.freeze({
+  b: 'bzflag', v: 'vr', m: 'mobile', d: 'desktop',
+});
+function playerBotMark(player) {
+  if (player.client === 's') return 's';
+  if (player.kind === 'robot') return 'r';
+  if (player.kind === 'autopilot') return 'a';
+  return '';
+}
+function playerStatusMark(player) {
+  if (player.admin) return '@';
+  if (player.verified) return '+';
+  if (player.registered) return '-';
+  return '';
+}
+function listPlayers(rosters) {
+  return rosters.flatMap(({
+    server, title, url, roster,
+  }) => (Array.isArray(roster) ? roster : [])
+    .map((player) => ({
+      ...player, server, title, url,
+    })));
+}
+
+// Empty, it is still the table -- filter, help and header over no rows --
+// so the section reads the same with nobody on.
+function renderPlayerList(listId, filterId, unsorted, t, now = Date.now()) {
+  // Highest score first, the order the Score header starts out marked as.
+  const players = [...unsorted].sort((a, b) => ((b.wins - b.losses) - (a.wins - a.losses))
+    || a.callsign.localeCompare(b.callsign));
+  const minutesOn = (player) => (Number.isFinite(player.joinedAt)
+    ? Math.max(0, Math.floor((now - player.joinedAt) / 60000)) : null);
+  // The column's own short form: `0m`, `45m`, `2h 5m`, `3d 4h`.
+  const onText = (player) => {
+    const minutes = minutesOn(player);
+    if (minutes === null) return '';
+    if (minutes < 60) return t('{minutes}m', { minutes });
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return t('{hours}h {minutes}m', { hours, minutes: minutes % 60 });
+    return t('{days}d {hours}h', { days: Math.floor(hours / 24), hours: hours % 24 });
+  };
+  const data = players.map((player) => ({
+    a: player.callsign,
+    d: `${player.server} ${player.title}`,
+    de: player.motto || '',
+    ve: player.version || '',
+    te: player.team || '',
+    pf: PLAYER_PLATFORM_WORDS[player.platform] || '',
+    pk: player.platform || '',
+    bk: playerBotMark(player),
+    sm: playerStatusMark(player),
+    n: player.callsign.toLowerCase(),
+    sv: String(player.server || '').toLowerCase(),
+    mo: String(player.motto || '').toLowerCase(),
+    sc: player.wins - player.losses,
+    w: player.wins,
+    l: player.losses,
+    on: minutesOn(player),
+    rb: player.kind === 'robot' ? 1 : 0,
+    ap: player.kind === 'autopilot' ? 1 : 0,
+    obs: player.team === 'observer' ? 1 : 0,
+    rg: player.registered ? 1 : 0,
+    adm: player.admin ? 1 : 0,
+    pa: player.paused ? 1 : 0,
+  }));
+  const rows = players.map((player, index) => {
+    const entry = data[index];
+    return `<li>`
+      + `<a class="srow${index === 0 ? ' selected' : ''}" href="${escapeHtml(player.url)}"`
+      + ` data-pane="player-pane-${index}" data-i="${index}">`
+      + `<span class="mark" title="${escapeHtml(entry.pf)}">${escapeHtml(entry.pk)}</span>`
+      + `<span class="mark">${escapeHtml(entry.bk)}</span>`
+      + `<span class="mark">${escapeHtml(entry.sm)}</span>`
+      + `<span class="num col-sc">${entry.sc}</span>`
+      + `<span class="num col-on">${escapeHtml(onText(player))}</span>`
+      + `<span class="addr col-player">${escapeHtml(player.callsign)}</span>`
+      + `<span class="col-team">${escapeHtml(player.team || '')}</span>`
+      + `<span class="col-server">${escapeHtml(player.server)}</span>`
+      + `<span class="desc dim">${escapeHtml(player.motto || '')}</span>`
+      + `</a></li>`;
+  }).join('\n');
+  const playerLabel = t('Player');
+  const teamLabel = t('Team');
+  const onLabel = t('On');
+  const serverLabel = t('Server');
+  const head = `<div class="shead">`
+    + `<button class="mark" data-field="pk" data-text title="${escapeHtml(t('Platform: d desktop, m mobile, v VR, b BZFlag'))}">P</button>`
+    + `<button class="mark" data-field="bk" data-text title="${escapeHtml(t("Bot: s the server's own, r a robot client, a autopilot"))}">B</button>`
+    + `<button class="mark" data-field="sm" data-text title="${escapeHtml(t('Status: @ admin, + verified, - registered and not logged in'))}">@</button>`
+    + `<button class="num col-sc" data-field="sc" title="${escapeHtml(t('Wins less losses'))}">${escapeHtml(t('Score'))}</button>`
+    + `<button class="num col-on" data-field="on" title="${escapeHtml(t('How long they have been on'))}">${escapeHtml(onLabel)}</button>`
+    + `<button class="name col-player" data-field="n" data-text>${escapeHtml(playerLabel)}</button>`
+    + `<button class="name col-team" data-field="te" data-text>${escapeHtml(teamLabel)}</button>`
+    + `<button class="name col-server" data-field="sv" data-text>${escapeHtml(serverLabel)}</button>`
+    + `<button class="name" data-field="mo" data-text>${escapeHtml(t('Motto'))}</button>`
+    + `</div>`;
+  const widths = `--col-player:${listColumnWidth(playerLabel, players.map((player) => player.callsign))};`
+    + `--col-team:${listColumnWidth(teamLabel, players.map((player) => player.team || ''))};`
+    + `--col-server:${listColumnWidth(serverLabel, players.map((player) => player.server))};`
+    + `--col-sc:${listColumnWidth(t('Score'), data.map((entry) => entry.sc))};`
+    + `--col-on:${listColumnWidth(onLabel, players.map(onText))}`;
+  return `<div class="listWrap" id="${escapeHtml(listId)}" style="${widths}">`
+    + `<div class="panes">${players
+      .map((player, index) => renderPlayerReadout(player, index, index !== 0, t, now)).join('\n')}</div>`
+    + `<div class="listBar">`
+    + listFilterInput(filterId, t)
+    + `<button type="button" data-help="${escapeHtml(listId)}-help"`
+    + ` title="${escapeHtml(t('Filter syntax'))}">?</button>`
+    + players.map((player, index) => `<div class="rowActions" id="player-pane-${index}-actions"`
+      + `${index !== 0 ? ' hidden' : ''}>`
+      + `<a class="action" href="${escapeHtml(player.url)}">${escapeHtml(t('Join'))}</a>`
+      + `</div>`).join('')
+    + `</div>`
+    + `<p class="filterError" id="${escapeHtml(filterId)}Error" hidden></p>`
+    + renderPlayerFilterHelp(listId, t)
+    + head
+    + `<ul class="srows">\n${rows || `<li class="muted">${escapeHtml(t('Nobody is on.'))}</li>`}\n</ul>`
+    + `<script type="application/json" id="${escapeHtml(listId)}-data">`
+    + `${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+    + `</div>`;
+}
+
+// One player: what they are, on what, since when, with a link to their forum
+// profile where they are registered.
+function renderPlayerReadout(player, index, hidden, t, now) {
+  const name = player.bzid
+    ? describeOwner(player.callsign, player.bzid) : escapeHtml(player.callsign);
+  const kinds = { human: t('human'), robot: t('robot'), autopilot: t('autopilot') };
+  const status = [player.verified ? t('verified') : (player.registered && t('registered')),
+    player.admin && t('admin'), player.paused && t('paused')]
+    .filter(Boolean).join(', ');
+  return `<div class="pane" id="player-pane-${index}"${hidden ? ' hidden' : ''}>`
+    + `<div class="paneMain"><div class="paneBody">`
+    + `<p class="paneTitle">${name}</p>`
+    + `<div class="paneCols">`
+    + `<div class="paneCol">`
+    + paneRow(t('Team'), player.team || '')
+    + paneRow(t('Kind'), kinds[player.kind] || '')
+    + paneRow(t('Platform'), PLAYER_PLATFORM_WORDS[player.platform] || '')
+    + paneRow(t('Version'), player.version || '')
+    + paneRow(t('Status'), status)
+    + `</div>`
+    + `<div class="paneCol">`
+    + paneRow(t('Score'), `${player.wins - player.losses} (${player.wins}-${player.losses})`)
+    + paneRow(t('Team kills'), player.teamKills)
+    + paneRow(t('On'), Number.isFinite(player.joinedAt) ? formatUptime(player.joinedAt, t, now) : '')
+    + paneRow(t('Motto'), player.motto || '')
+    + paneRawRow(t('Server'), `<a href="${escapeHtml(player.url)}">${escapeHtml(player.server)}</a>`
+      + (player.title ? `<br>${escapeHtml(player.title)}` : ''))
+    + `</div>`
+    + `</div></div>`
+    + `</div></div>`;
+}
+
+// The filter language over the players list, with the names a player has.
+function renderPlayerFilterHelp(listId, t) {
+  const code = (text) => `<code>${text}</code>`;
+  const group = (title, rows) => `<p class="helpGroup">${title}</p>`
+    + rows.map(([names, what]) => `<div class="helpRow">`
+      + `<span><code>${names}</code></span><span>${what}</span></div>`).join('');
+  return `<div class="filterHelp" id="${escapeHtml(listId)}-help" hidden>`
+    + `<p>${l10n.html(t('Plain text is a glob over the callsign, server, motto and version -- {examples} -- and a word with no {star} or {query} in it is wrapped in both, so it matches anywhere.'), {
+      examples: `${code('tim')}, ${code('*bot*')}`, star: code('*'), query: code('?'),
+    })}`
+    + ` ${l10n.html(t('A leading {slash} starts filters instead: comma-separated, combined with {and}.'), {
+      slash: code('/'), and: `<em>${escapeHtml(t('and'))}</em>`,
+    })}`
+    + ` ${l10n.html(t('A second {slash} starts another set, and a player matching either set is shown.'), { slash: code('/') })}</p>`
+    + group(l10n.html(t('Booleans -- {on} for on, {off} for off'), { on: code('+name'), off: code('-name') }), [
+      ['rb robot', escapeHtml(t('A robot or a bot'))],
+      ['ap autopilot', escapeHtml(t('A person whose autopilot is flying'))],
+      ['obs observer', escapeHtml(t('Watching, not playing'))],
+      ['rg registered', escapeHtml(t('A callsign registered on bzflag.org, logged in or not'))],
+      ['adm admin', escapeHtml(t('An admin on that server'))],
+      ['pa paused', escapeHtml(t('Paused'))],
+    ])
+    + group(l10n.html(t('Numbers -- a name, then {operators}, then a number'), {
+      operators: ['&lt;', '&lt;=', '&gt;', '&gt;=', '='].map(code).join(' '),
+    }), [
+      ['sc score', escapeHtml(t('Wins less losses'))],
+      ['w wins', escapeHtml(t('Wins'))],
+      ['l losses', escapeHtml(t('Losses'))],
+      ['on minutes', escapeHtml(t('Minutes on'))],
+    ])
+    + group(l10n.html(t('Patterns -- a name, then {glob} for a glob or {regex} for a regular expression'), {
+      glob: code(')'), regex: code(']'),
+    }), [
+      ['a callsign', escapeHtml(t('The callsign'))],
+      ['d server', escapeHtml(t('The server, by address or description'))],
+      ['te team', escapeHtml(t('The team'))],
+      ['pf platform', escapeHtml(t('desktop, mobile, vr or bzflag'))],
+      ['st status', escapeHtml(t('@ for an admin, + for verified, - for registered and not logged in'))],
+      ['ve version', escapeHtml(t("The client's version"))],
+    ])
+    + group(escapeHtml(t('Examples')), [
+      ['/-rb', escapeHtml(t('People only'))],
+      ['/pf)bzflag', escapeHtml(t('On a BZFlag client'))],
+      ['/+rg,on&gt;60', escapeHtml(t('Registered, on for over an hour'))],
+    ])
+    + `</div>`;
+}
+
 // The local map file a replay row's map name is, where it is one: the View
 // map action goes there. A server's `host:port` is not a file.
 function replayLocalMapFile(mapName) {
@@ -3986,10 +4223,31 @@ function renderListTables({
     bzoTable: renderServerList('bzoServerList', 'bzoServerFilter', bzoEntries, t),
     bzfsHeading: listHeadingCount(bzfsEntries, t),
     bzfsTable: renderServerList('serverList', 'serverFilter', bzfsEntries, t),
+    ...playersTables(bzoServers, t, servers),
     ...mapsTables(localMaps, t, locale, ownerBzid),
   };
   listTablesCache.set(cacheKey, { at: Date.now(), tables });
   return tables;
+}
+
+// The Players section's heading and table, from every bzo row's roster.
+function playersTables(bzoServers, t, bzfsServers = []) {
+  const players = listPlayers(bzoServers.flatMap((row) => [{
+    server: String(row.url || '').replace(/^[a-z]+:\/\//i, ''), title: row.title || '', url: row.url, roster: row.roster,
+  }, ...(Array.isArray(row.proxies) ? row.proxies : []).map((proxy) => ({
+    // A proxied server is reached through the instance carrying it.
+    server: proxy.target, title: proxy.title || '', url: `${row.url}/?proxy=${encodeURIComponent(proxyUrlKey(proxy.target))}`, roster: proxy.roster,
+  }))]).concat(bzfsServers.map((server) => ({
+    // A bzfs server, as the list server relays it, or as this one asked.
+    server: `${server.host}:${server.port}`,
+    title: server.title || '',
+    url: `bzflag://${server.host}:${server.port}`,
+    roster: server.roster ?? (IS_DESIGNATED_LIST_SERVER ? bzfsRosters.rosterFor(server.host, server.port) : null),
+  }))));
+  return {
+    playersHeading: players.length,
+    playersTable: renderPlayerList('playerList', 'playerFilter', players, t),
+  };
 }
 
 // The strings `public/js/list-page.js` writes itself, by the msgids it looks
@@ -4028,7 +4286,7 @@ function renderListPage({
     : `${LIST_SERVER_URL}/list#keys`;
   // bzo and bzflag are names; the rest are words.
   const navBlock = `<p class="nav">`
-    + `<a href="#bzo">bzo</a> | <a href="#bzflag">bzflag</a> | ${link('#maps', t('maps'))} | ${link('#replays', t('replays'))}`
+    + `<a href="#bzo">bzo</a> | <a href="#bzflag">bzflag</a> | ${link('#players', t('players'))} | ${link('#maps', t('maps'))} | ${link('#replays', t('replays'))}`
     + ` | ${link(keysHref, t('keys'))}${admin ? ` | ${link('#bans', t('bans'))}` : ''} | ${link('/help', t('help'))}`
     + ` | ${identityBlock}</p>`;
 
@@ -4208,6 +4466,11 @@ ${discoveryHead}
   @media (max-width: 48rem) { .listWrap .col-sz, .listWrap .col-fs, .listWrap .col-au, .listWrap .col-sv { display: none; } }
   @media (max-width: 36rem) { .listWrap .col-obj, .listWrap .col-vw { display: none; } }
   .col-len { width: 6ch; }
+  .col-sc { width: var(--col-sc, 5ch); }
+  .col-on { width: var(--col-on, 6ch); }
+  .col-player { width: var(--col-player, 12ch); overflow: hidden; text-overflow: ellipsis; }
+  .col-team { flex: none; width: var(--col-team, 8ch); }
+  .col-server { flex: none; width: var(--col-server, 20ch); }
   .col-pl { width: var(--col-pl, 7ch); }
   .srow .dim { color: #999; }
   .srow .mark, .srow .opt, .shead .mark, .shead .opt {
@@ -4316,6 +4579,10 @@ ${cacheAgeSeconds > LIST_SERVER_QUIET_SECONDS
 ${escapeHtml(t('Pick a row to read it; its link views that map, and does not enter that game.'))}</p>
 ${flash}
 ${tables.bzfsTable}
+
+<h1 id="players">${escapeHtml(t('Players - {count}', { count: tables.playersHeading }))}<span id="playerList-count"></span></h1>
+<p class="muted">${escapeHtml(t('Online players.'))}</p>
+${tables.playersTable}
 
 <h1 id="maps">${escapeHtml(t('Local maps - {count}', { count: tables.mapsHeading }))}<span id="mapList-count"></span></h1>
 <p class="muted">${l10n.html(t("Already in this server's {directory} -- pick a row to read it; its link views that map."), {
@@ -5190,6 +5457,58 @@ function isExcludedServer(host, port) {
     return text === name || text === `${name}:${port}`;
   });
 }
+
+// Callsign to BZID wherever bzo has seen a pair, for a bzfs player's `-`
+// (server/bzfs-rosters.cjs): every verified player a roster names, every key
+// owner, every BZID ban.
+const knownBzids = createKnownBzids({ statePath: path.join(CACHE_DIR, 'known-bzids.json'), log });
+function noteRosterBzids(status) {
+  const rosters = [status?.roster, ...(status?.games || []).map((game) => game.roster),
+    ...(status?.proxies || []).map((proxy) => proxy.roster)];
+  for (const roster of rosters) {
+    for (const player of Array.isArray(roster) ? roster : []) {
+      if (player.verified && player.bzid) knownBzids.note(player.callsign, player.bzid);
+    }
+  }
+}
+
+// Who is on each bzfs server the public list shows anyone on, from the list
+// server only. A server bzo already hears a roster from -- one of its games,
+// a proxied target -- is not asked, nor one that is left out or excludes bzo.
+let reportedAddresses = { at: 0, addresses: new Set() };
+function rosterReportedAddresses() {
+  if (Date.now() - reportedAddresses.at < 10000) return reportedAddresses.addresses;
+  const addresses = new Set();
+  for (const row of listPublicListServerRows()) {
+    try {
+      const url = new URL(row.url);
+      addresses.add(`${url.hostname}:${url.port || (url.protocol === 'https:' ? 443 : 80)}`.toLowerCase());
+    } catch { /* a row without a usable URL names no address */ }
+    // A proxied target is its proxy's to report, as a bzo game is its own
+    // instance's: a proxy too old to send a roster shows none until it is
+    // upgraded, rather than this server dialling what it carries.
+    for (const proxy of row.proxies || []) addresses.add(String(proxy.target).toLowerCase());
+  }
+  reportedAddresses = { at: Date.now(), addresses };
+  return addresses;
+}
+const bzfsRosters = createBzfsRosterPoller({
+  servers: () => remoteServerListCache.servers || [],
+  skip: (host, port) => isExcludedServer(host, port)
+    || bzfsWorlds.blocksBzo(bzfsWorlds.recordFor(host, port))
+    // A bzo game on the BZFlag list, which its own report covers.
+    || /^bzo-/.test(bzfsWorlds.recordFor(host, port)?.serverVersion || '')
+    || rosterReportedAddresses().has(`${host}:${port}`.toLowerCase()),
+  fetchSettings: (host, port) => fetchServerSettings(host, port, { userAgent: BZO_USER_AGENT }),
+  queryServerStatus: (host, port) => queryServerStatus(host, port),
+  // A server whose `/settings/` the world tracker found missing this month.
+  settingsKnown: (host, port) => {
+    const record = bzfsWorlds.recordFor(host, port);
+    return !(record?.settingsMissAt && !record.settingsAt);
+  },
+  knownBzids,
+  log,
+});
 
 // What `cache/overviews/` holds that nothing points at any more: a bzo
 // instance that has changed map leaves its old world's picture behind, and
@@ -6435,6 +6754,8 @@ const onHttpListening = () => {
   if (BZFS_WORLD_THUMBNAILS && IS_DESIGNATED_LIST_SERVER) {
     log('[WORLDS] keeping BZFlag world imports fresh for /list thumbnails');
     bzfsWorlds.start();
+    for (const record of listServerKeys.listAll()) knownBzids.note(record.callsign, record.bzid);
+    bzfsRosters.start();
   }
   serverReady.then(announceReadyServer);
 };
@@ -7484,6 +7805,9 @@ function listServerRow(record, live, url) {
           style: String(proxy.style || '').slice(0, 32),
           gameOptionsBits: Number(proxy.gameOptionsBits) || 0,
           ...sanitizeListServerReadout(proxy),
+          roster: sanitizeRoster(proxy.roster),
+          // Another name for the same server, whose roster is under that one.
+          rosterAt: typeof proxy.rosterAt === 'string' ? proxy.rosterAt.slice(0, 128) : undefined,
         }))
       : [],
   };
@@ -7536,7 +7860,9 @@ app.post('/api/list-server/report', listServerRateLimit, (req, res) => {
     res.json({ success: true });
     return;
   }
-  listServerKeys.report(record, sanitizeListServerStatus(req.body), Date.now(), reason);
+  const reported = sanitizeListServerStatus(req.body);
+  noteRosterBzids(reported);
+  listServerKeys.report(record, reported, Date.now(), reason);
   res.json({ success: true });
   // After the response, not before -- a reporting instance should not wait on
   // this any more than an ordinary ADD would.
@@ -7631,6 +7957,8 @@ function listServerBzfsRow(server) {
     // by every reader -- a reader holds no import of it and could not
     // measure any of this for itself.
     world,
+    // Who is on, where this server has asked (server/bzfs-rosters.cjs).
+    roster: bzfsRosters.rosterFor(server.host, server.port),
   };
 }
 
@@ -9203,7 +9531,7 @@ function startMatch() {
     // A BZFlag client asks for itself, with MsgAlive.
     if (!isObserverTeam(candidate.team) && !candidate.alive && !candidate.spawnsOnAsk) bringBack(candidate);
   });
-  reportScoresSoon();
+  reportRosterSoon();
   game.matchClock.paused = false;
   game.matchClock.gameOver = false;
   broadcastTeamScores();
@@ -15321,7 +15649,13 @@ async function refreshProxyStatuses() {
   await Promise.all(targets.map(async (target) => {
     try {
       const status = await queryServerStatus(target.host, target.port);
-      proxyStatuses.set(target.key, { ...status, reachable: true, error: null, at: Date.now() });
+      // Its own word on who is on, where it has the settings plugin: more
+      // than `qp` says (`fetchServerSettings`).
+      const settings = await fetchServerSettings(target.host, target.port, { userAgent: BZO_USER_AGENT })
+        .catch(() => null);
+      proxyStatuses.set(target.key, {
+        ...status, settingsPlayers: settings?.players ?? null, reachable: true, error: null, at: Date.now(),
+      });
       // Not awaited: a download is no reason to hold the list report. One
       // target at a time, so a boot never parses every world at once, and a
       // second target running the same world finds the first's to share.
@@ -15372,15 +15706,64 @@ function getProxyDestinations() {
 // The list rows for this instance's targets. The title is the public BZFlag
 // list's word about a target that is on it; a target that is not listed shows
 // under its own configured name, which is all anybody has for it.
+// A live session's roster with what the target's `/settings/` adds of the
+// same players at its last check -- version, join time, BZID -- which no
+// session is told. Null with no session.
+function withSettingsPlayers(roster, settingsPlayers) {
+  if (!roster) return null;
+  const byCallsign = new Map((settingsPlayers || []).map((player) => [player.callsign, player]));
+  return roster.map((player) => {
+    const told = byCallsign.get(player.callsign);
+    if (!told) return player;
+    return {
+      ...player,
+      version: player.version || told.version,
+      joinedAt: player.joinedAt ?? told.joinedAt,
+      bzid: player.bzid || told.bzid,
+    };
+  });
+}
+
+// A browser came or went through a proxy: the targets are asked again, since
+// with no session left the roster is the target's own word, which the last
+// check had from before; then the list hears it.
+function proxyRosterChanged() {
+  refreshProxyStatuses().finally(reportRosterSoon);
+}
+
+
 function computeProxyRows() {
+  // One roster per server reached, however many names it is proxied under:
+  // the one the public list carries, else the first. The other names point
+  // to it (`rosterAt`), so no player is listed twice.
+  const rosterKeys = new Map();
+  for (const target of Object.values(PROXY_TARGETS)) {
+    const address = `${target.host}:${target.port}`;
+    const listed = findPublicServer(remoteServerListCache.servers, target.displayHost, target.displayPort);
+    if (!rosterKeys.has(address) || (listed && !rosterKeys.get(address).listed)) {
+      rosterKeys.set(address, { key: target.key, listed: Boolean(listed) });
+    }
+  }
   return Object.values(PROXY_TARGETS).map((target) => {
+    const rosterKey = rosterKeys.get(`${target.host}:${target.port}`).key;
     const status = proxyStatuses.get(target.key) || { reachable: false, error: 'not yet dialled' };
     const listed = findPublicServer(remoteServerListCache.servers, target.displayHost, target.displayPort);
     // Who is on autopilot there, from a session joined through this proxy,
     // or null with nobody connected to see.
-    const autopilot = bzfsProxy.proxyAutopilotCount(target.key);
+    // The sessions on this server, under every name it is proxied as, by
+    // the keys a session is filed under: `?proxy=`'s and `?watch=`'s.
+    const sessionKeys = Object.values(PROXY_TARGETS)
+      .filter((each) => each.host === target.host && each.port === target.port)
+      .flatMap((each) => [each.urlKey, each.key]);
+    const autopilot = bzfsProxy.proxyAutopilotCount(sessionKeys);
     return {
       target: target.key,
+      // Who is on: a session joined through this proxy sees most, then the
+      // target's `/settings/`, then its `qp` answer.
+      roster: rosterKey !== target.key ? null
+        : (withSettingsPlayers(bzfsProxy.proxyRoster(sessionKeys), status.settingsPlayers)
+          ?? status.settingsPlayers ?? qpRoster(status.roster)),
+      rosterAt: rosterKey !== target.key ? rosterKey : undefined,
       title: listed?.title || '',
       // Whether anyone may play there without a global login, which is what
       // puts a Play on its /list row.
@@ -15470,7 +15853,11 @@ function computeListServerStatus() {
     // Who is on (docs/list-server-plan.md, "Rosters on `/list`").
     roster: listRoster(game.players.values(), (player) => ({
       client: playerClientType(player),
-      version: player.native ? (player.clientVersion || '') : (player.bot ? '' : BZO_APP_VERSION),
+      // What it runs on, robot or not; a server's own bot runs on nothing.
+      platform: game.bots.has(player.id) ? '' : clientTypeOf({
+        native: player.native, xr: player.xr, headset: player.headset, mobile: player.mobile,
+      }),
+      version: player.clientVersion || '',
       admin: isAdmin(player),
     })),
   };
@@ -15565,6 +15952,7 @@ function reportToListServer(reason) {
     if (reason === 'shutdown') {
       listServerKeys.unreport(self);
     } else {
+      noteRosterBzids(payload);
       listServerKeys.report(self, payload, Date.now(), reason);
       listServerKeys.markChecked(self, true);
       self.alsoAt = PUBLIC_URLS.slice(1);
@@ -16112,7 +16500,7 @@ async function seatNativeClient(link, payload) {
   // 272-293). The token is spent here and never logged.
   let login = null;
   try {
-    const { status, body } = await checkGlobalToken(enter.callsign, enter.token, ADMIN_GROUPS);
+    const { status, body } = await checkGlobalToken(enter.callsign, enter.token || REGISTRATION_PROBE_TOKEN, ADMIN_GROUPS);
     const parsed = parseGlobalTokenReply(body);
     const bad = parsed.lines.some((line) => line.startsWith('TOKBAD: '));
     login = { ...parsed, registered: parsed.good || bad };
@@ -16358,6 +16746,7 @@ async function seatNativeClient(link, payload) {
   // operator turned `bzflagAutoSpawn` on.
   player.spawnsOnAsk = !BZFLAG_AUTO_SPAWN;
   player.nativeLink = link;
+  player.registered = login?.registered === true;
   // What a browser's session gives it at `acceptConnection`, from the token
   // instead of a cookie. A session record, as `/login` makes, because
   // `isAdmin` re-reads the session every time it is asked; nothing sends its
@@ -17580,7 +17969,7 @@ function setAutopilot(player, on, pilot) {
   if (on) {
     if (!player.autopilot) player.savedMotto = player.motto;
     player.autopilotName = sanitizeMotto(typeof pilot === 'string' && pilot ? pilot : 'Roger');
-    player.motto = player.autopilotName;
+    player.motto = autopilotMotto(player.autopilotName, player.savedMotto);
   } else {
     player.motto = player.savedMotto ?? '';
     player.savedMotto = null;
@@ -18763,15 +19152,17 @@ function addScore(player, delta) {
   player.wins += delta.wins;
   player.losses += delta.losses;
   player.tks += delta.tks;
-  if (delta.wins || delta.losses || delta.tks) reportScoresSoon();
+  if (delta.wins || delta.losses || delta.tks) reportRosterSoon();
 }
 
-// A score change reaches the list server at most once a minute: at once
-// after a quiet minute, else when the minute is up, with every change since.
+// A roster change that is not a join or part -- a score, a registration
+// learned after the join -- reaches the list server at most once a minute:
+// at once after a quiet minute, else when the minute is up, with every
+// change since.
 const SCORE_REPORT_GAP_MS = 60 * 1000;
 let lastScoreReportAt = 0;
 let scoreReportTimer = null;
-function reportScoresSoon() {
+function reportRosterSoon() {
   if (scoreReportTimer) return;
   const wait = Math.max(0, lastScoreReportAt + SCORE_REPORT_GAP_MS - Date.now());
   scoreReportTimer = setTimeout(() => {
@@ -19893,6 +20284,8 @@ bzfsProxy.useServer({
   vec3Point,
   VOICE_ON,
   matchServerLine: l10n.matchServerLine,
+  proxyRosterChanged,
+  reportRosterSoon,
   reportToListServer,
   voiceRtcConfigFor,
   worldBase,
@@ -20423,12 +20816,14 @@ messagesPlay.useServer({
   screenCallsign,
   screenMotto,
   greetWithMap,
+  noteCallsignRegistration,
   noteMapUse,
   resolveViewMapChoice,
   restoreConnectTime,
   restoreScore,
   retireTeamFlags,
   sanitizeMotto,
+  autopilotMotto,
   scheduleBotReconcile,
   searchFlag,
   sendMoveToBzflagClients,
@@ -21539,6 +21934,9 @@ const PLUGIN_API = Object.freeze({
     return target.id ? pluginRecord(game.players.get(target.id)) : null;
   },
   bz_getPlayerCallsign: (id) => game.players.get(String(id))?.name ?? null,
+  // bzfsAPI.h:1555-1561.
+  bz_getPlayerMotto: (id) => game.players.get(String(id))?.motto ?? null,
+  bz_isPlayerPaused: (id) => game.players.get(String(id))?.paused === true,
   bz_getPlayerTeam: (id) => {
     const player = game.players.get(String(id));
     return player ? bzTeam(player.team) : -1;

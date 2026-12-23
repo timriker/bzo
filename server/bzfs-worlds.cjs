@@ -107,6 +107,11 @@ function joinWants(record, status, now, fingerprint) {
 // not to ask again: the hour an imported world is reused for.
 const SETTINGS_FRESH_MS = 60 * 60 * 1000;
 
+// A server that excludes bzo is asked for `/settings/` this often: an
+// operator who adds the page has most likely lifted the exclusion, and the
+// page answering means nothing needs a join anyway.
+const SETTINGS_EXCLUDED_RECHECK_MS = 24 * 60 * 60 * 1000;
+
 // A server that did not answer `/settings/` is asked again after this long:
 // a plugin is installed rarely, and asking costs it one HTTP request.
 const SETTINGS_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
@@ -464,9 +469,13 @@ function createBzfsWorldTracker(deps) {
       // until its ban is a month old; then it is only asked whether the ban
       // still stands (`checkBan`).
       if (record?.guest?.banned === true) {
-        if (now - (record.guest.bannedAt || 0) < GUEST_RECHECK_MS) continue;
-        // A join waits its turn, so this one is not picked until it may go.
-        if (now - lastGuestVisitAt < GUEST_VISIT_GAP_MS || now - lastImportAt < IMPORT_GAP_MS) continue;
+        const settingsDue = Boolean(fetchSettings)
+          && now - (record.settingsTriedAt || record.guest.bannedAt || 0) >= SETTINGS_EXCLUDED_RECHECK_MS;
+        if (!settingsDue) {
+          if (now - (record.guest.bannedAt || 0) < GUEST_RECHECK_MS) continue;
+          // A join waits its turn, so this one is not picked until it may go.
+          if (now - lastGuestVisitAt < GUEST_VISIT_GAP_MS || now - lastImportAt < IMPORT_GAP_MS) continue;
+        }
         if (now - (record.guest.bannedAt || 0) > bestAge) {
           bestAge = now - (record.guest.bannedAt || 0);
           best = server;
@@ -493,6 +502,29 @@ function createBzfsWorldTracker(deps) {
   // `force` is an admin asking now (`recheckBan`), who waits on no gap.
   // Resolves to whether the ban is lifted, or null where it did not ask.
   async function checkBan(server, record, key, now, { force = false } = {}) {
+    // `/settings/` first, which needs no join: a server that answers it no
+    // longer excludes bzo (`fetchServerSettings`).
+    if (fetchSettings) {
+      const answer = await fetchSettings(server.host, server.port).catch(() => null);
+      if (answer) {
+        records.set(key, {
+          ...withSettings(record, answer, now),
+          settingsTriedAt: now,
+          checkedAt: now,
+          dueNow: true,
+        });
+        log(`[WORLDS] ${key} answers /settings/, no longer excluded`);
+        save({ now: true });
+        return true;
+      }
+      record = { ...record, settingsTriedAt: now };
+      records.set(key, record);
+      // The month a ban waits before a join asks about it is not up.
+      if (!force && now - (record.guest.bannedAt || 0) < GUEST_RECHECK_MS) {
+        save();
+        return null;
+      }
+    }
     if (!probeGuestAccess) return null;
     if (!force && (now - lastGuestVisitAt < GUEST_VISIT_GAP_MS || now - lastImportAt < IMPORT_GAP_MS)) return null;
     lastImportAt = now;

@@ -392,6 +392,38 @@ assert.equal(tracker.recordFor(server.host, server.port).guest.banned, false);
   assert.equal(t.recordFor(host.host, host.port).settingsMissAt, undefined, 'and it is asked again next time');
 }
 
+// A server that excludes bzo is asked for `/settings/` daily, with no join;
+// answering lifts the exclusion.
+{
+  const host = { host: 'excluder.example.org', port: 5154, title: 'x', info: {} };
+  const joins = [];
+  let page = false;
+  const t = createBzfsWorldTracker({
+    statePath: path.join(dir, 'excluder.json'),
+    queryServerStatus: async () => ({ worldHash: 'p'.padEnd(33, '3'), players: 0, observers: 0, full: false }),
+    importWorld: async () => { throw new Error('no import expected'); },
+    probeGuestAccess: async (h) => { joins.push(h); return { banned: true }; },
+    fetchSettings: async () => (page
+      ? { serverVersion: 'v', variables: [], guest: { watch: 'yes', chat: 'yes', spawn: 'yes', banned: false } }
+      : null),
+    hasPicture: () => true,
+    log: () => {},
+    logError: () => {},
+  });
+  t.observe([host]);
+  t.noteImport(host.host, host.port, 'p'.padEnd(33, '3'), null, []);
+  t.noteGuest(host.host, host.port, { watch: 'unknown', banned: true });
+  clock += 25 * 60 * 60 * 1000;
+  await t.tick();
+  assert.deepEqual(joins, [], 'no page, and the month is not up: no join');
+  assert.equal(t.recordFor(host.host, host.port).guest.banned, true);
+  page = true;
+  clock += 25 * 60 * 60 * 1000;
+  await t.tick();
+  assert.deepEqual(joins, [], 'still no join');
+  assert.equal(t.recordFor(host.host, host.port).guest.banned, false, 'the page lifted it');
+}
+
 Date.now = realNow;
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('guest check tests passed');

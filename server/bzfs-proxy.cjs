@@ -203,6 +203,14 @@ function sanitizeMotto(value) {
   return clean.trim().slice(0, MAX_MOTTO_LENGTH);
 }
 
+// The motto while a pilot flies: its name, then the player's own after a
+// dash, held to the same length as any motto -- `Ace - gone fishing`.
+function autopilotMotto(pilot, own) {
+  const name = sanitizeMotto(pilot);
+  const mine = sanitizeMotto(own);
+  return (mine ? `${name} - ${mine}` : name).slice(0, MAX_MOTTO_LENGTH);
+}
+
 // What a target's player list is told about this connection. Deliberately
 // *only* the attribution: a player's own motto is not forwarded, because this
 // field is one of the few ways a proxied connection announces itself at all
@@ -697,16 +705,55 @@ function untrackLiveSession(key, session) {
   if (set.size === 0) liveSessions.delete(key);
 }
 
-// How many people on `key` are on autopilot, the way a bzo game counts its
-// own (observers and robots aside), or null when no session is there to ask.
-function proxyAutopilotCount(key) {
-  const session = liveSessions.get(key)?.values().next().value;
+// How many people on the server behind `keys` are on autopilot, the way a
+// bzo game counts its own (observers and robots aside), or null when no
+// session is there to ask.
+function proxyAutopilotCount(keys) {
+  const session = [].concat(keys).flatMap((key) => [...(liveSessions.get(key) || [])])[0];
   if (!session) return null;
   let count = 0;
   for (const player of session.state.players.values()) {
     if (player.autopilot && player.team !== BZFS_OBSERVER_TEAM && player.type !== COMPUTER_PLAYER) count += 1;
   }
   return count;
+}
+
+// Who is on the server behind `keys` -- every name it is proxied under -- as a
+// list roster carries one (`sanitizeRoster`, server/list-counts.cjs), or null
+// with no session there to ask. Any session
+// sees the whole server, `-`, `+` and `@` included (MsgPlayerInfo), and each
+// of this server's own says what its browser plays on; everyone else on a
+// bzfs is on a BZFlag client.
+function proxyRoster(keys) {
+  const sessions = [].concat(keys).flatMap((key) => [...(liveSessions.get(key) || [])]);
+  const session = sessions[0];
+  if (!session) return null;
+  const ours = new Map();
+  for (const each of sessions) {
+    if (Number.isInteger(each.playerId) && each.bzoClient) ours.set(each.playerId, each.bzoClient);
+  }
+  return [...session.state.players.values()].map((player) => {
+    const robot = player.type === COMPUTER_PLAYER;
+    const own = ours.get(player.id);
+    return {
+      callsign: player.callsign,
+      team: getTeamFromColorIndex(player.team) || '',
+      kind: robot ? 'robot' : (player.autopilot ? 'autopilot' : 'human'),
+      client: '',
+      platform: own ? clientTypeOf({ ...own, bot: false }) : (robot ? '' : 'b'),
+      version: own ? PROXY_CLIENT_VERSION || '' : '',
+      motto: player.motto || '',
+      wins: player.wins,
+      losses: player.losses,
+      teamKills: player.tks,
+      bzid: '',
+      verified: player.verified === true,
+      registered: player.registered === true || player.verified === true,
+      admin: player.admin === true,
+      paused: session.state.motion.get(player.id)?.paused === true,
+      joinedAt: null,
+    };
+  });
 }
 
 function proxyShot(shot, ricochetAll) {
@@ -1088,6 +1135,7 @@ async function handleProxyConnection(ws, req, request) {
     log(`[PROXY] ${key}: viewer "${viewer.callsign}" gone`);
     if (session) {
       untrackLiveSession(key, session);
+      server.proxyRosterChanged?.();
       session.close();
     }
   });
@@ -1188,6 +1236,7 @@ async function handleProxyConnection(ws, req, request) {
     // ever send to again.
     session.on('close', (err) => {
       untrackLiveSession(key, session);
+      server.proxyRosterChanged?.();
       log(`[PROXY] ${key}: target hung up${err ? `: ${err.message}` : ''}`);
       // A kick, a ban or the target shutting down, which the wire does not
       // tell apart (MsgSuperKill). Upstream's client stays off after any of
@@ -1197,13 +1246,22 @@ async function handleProxyConnection(ws, req, request) {
       ws.close();
     });
 
+    // What this browser plays on, for the target's roster (`proxyRoster`).
+    session.bzoClient = ownClient;
     const state = await session.connect();
     if (ws.readyState !== ws.OPEN) {
       session.close();
       return;
     }
     // A replay's roster is the recording's, not anyone on a live server.
-    if (!room) trackLiveSession(key, session);
+    if (!room) {
+      trackLiveSession(key, session);
+      // Who is on the target, for the list: this browser now, and anyone
+      // the session sees come or go.
+      server.proxyRosterChanged?.();
+      session.on('player', () => server.reportRosterSoon?.());
+      session.on('playerLeft', () => server.reportRosterSoon?.());
+    }
     log(`[PROXY] ${key}: joined as id ${session.playerId},`
       + ` ${state.players.size} players, ${state.flags.filter(Boolean).length} flags,`
       + ` world ${mapEntry.fileName}`);
@@ -2220,8 +2278,10 @@ async function handleProxyConnection(ws, req, request) {
 module.exports = {
   useServer,
   proxyAutopilotCount,
+  proxyRoster,
   PROXY_MAX_UPDATE_INTERVAL,
   sanitizeMotto,
+  autopilotMotto,
   proxyMotto,
   resolveProxyRequest,
   authoriseProxyRequest,

@@ -55,18 +55,12 @@ the `/settings/` plugin ([server-info-plan.md](server-info-plan.md)).
 
 Who is on now, on every server, with what bzo knows about each.
 
-- **bzfs rows**: `qp` on its own connection every 15 minutes, only for a
-  server whose BZFlag list entry counts someone. A server that answers
-  `/settings/` with players ([server-info-plan.md](server-info-plan.md)
-  step 11) is read from that instead, and not sent `qp`. The client is
-  `bzflag`; a version only where `/settings/` gives one.
+- **bzfs rows**: built ([list-server.md](list-server.md) "Players").
 - **bzo rows**: no polling. The instance's report carries its roster, and
   is sent on join, part and autopilot as now, plus a `score` report when a
   score changed, at most once a minute.
-- **Proxied rows** (bz.rikers.org:4154): from the proxying bzo, never `qp`
-  from the list server. On its 15-minute target dial it also sends `qp` to
-  the target, marks the players it carries with their own client, and
-  reports the rest as `bzflag`.
+- **Proxied rows** (bz.rikers.org:4154): built
+  ([list-server.md](list-server.md) "Players").
 
 Each player, where known:
 
@@ -80,20 +74,24 @@ Each player, where known:
   letter; a bzfs server's players are `bzflag`.
 - **version**: the client's own. A bzo browser runs its server's build.
 - **score**: wins, losses, team kills.
-- **status**: registered, admin (not for HIDEADMIN), paused.
+- **status**: upstream's `@` admin (not for HIDEADMIN), `+` verified, `-`
+  registered and not logged in; paused. A bzo row reports all three
+  ([list-server.md](list-server.md) "Players"). A bzfs row's `qp` says none
+  of them, and `/settings/` only `+` and `@`: a callsign it does not mark
+  verified gets `-` when the list server already holds a BZID for that
+  callsign, from any player it has seen verified, a `/settings/` answer,
+  a key owner or a map author, since a BZID is global. A callsign it holds
+  none for stays blank: no lookup is made for it.
 - **on for**: from the server's join time where it reports one (bzo, the
   settings plugin); else from when the list server first saw the player,
   marked as such and reset by a list server restart.
 
 On `/list`:
 
-- **A Players section** beside bzo, BZFlag, maps and replays: every
-  player on every row, with the server they are on, filtered and sorted
-  as the other lists are, the hash link included.
-- **The pane** of a server row lists its players, and keeps the team score
-  beside the counts.
-- **A callsign term** in the filter language, so a search for a player
-  finds the servers they are on.
+- **The Players section** is built ([list-server.md](list-server.md)
+  "Players"), for bzo, proxied and bzfs rows. A server's players are
+  found by filtering it on the server; the server lists carry no roster of
+  their own, which on a server full of bots would be a long one.
 
 **Cross-server presence is a new kind of data**, and the plan should say so
 before collecting it. "Who is online and where" means the list server
@@ -265,9 +263,7 @@ cache is redrawn once, in the background, as the map trickle does now.
 
 ## Order of work
 
-1. **Rosters**, current only: the roster in bzo's report and `score`
-   reports, the proxy's, `qp` for bzfs rows, then the Players section,
-   the pane and a callsign search; `players` in `/settings/` beside it.
+1. **Rosters**, current only: built.
 2. **Presence and history**, behind the database decision, which availability-
    over-a-window is the test for.
 3. **A BZFlag list server**, above, once the GETTOKEN question is decided.

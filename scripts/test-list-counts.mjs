@@ -62,36 +62,53 @@ const slot = (team) => BZFLAG_MP_TEAM_ORDER.indexOf(team);
     { joined: true, name: 'Tim', team: 'red', motto: 'hi', wins: 3, losses: 1, tks: 0,
       verified: true, bzid: '42', connectDate: joinedAt },
     { joined: true, name: 'Ace1', team: 'blue', bot: true },
-    { joined: true, name: 'Pilot', team: 'green', autopilot: true, bzid: '7', paused: true },
+    { joined: true, name: 'Pilot', team: 'green', autopilot: true, bzid: '7', paused: true, registered: true },
     { joined: false, name: 'Leaving' },
-  ], (player) => ({ client: player.bot ? 's' : 'd', version: 'bzo-1', admin: player.name === 'Tim' }));
+  ], (player) => ({
+    client: player.bot ? 's' : 'd', platform: player.bot ? '' : 'd', version: 'bzo-1', admin: player.name === 'Tim',
+  }));
   assert.deepEqual(roster.map((each) => each.callsign), ['Tim', 'Ace1', 'Pilot']);
   assert.deepEqual(roster.map((each) => each.kind), ['human', 'robot', 'autopilot']);
   assert.equal(roster[0].bzid, '42');
   assert.equal(roster[0].joinedAt, joinedAt.getTime());
   assert.equal(roster[0].admin, true);
   assert.equal(roster[2].bzid, '', 'a BZID only for a verified player');
+  assert.equal(roster[0].verified, true);
+  assert.equal(roster[0].registered, true, 'a verified player is registered');
   assert.equal(roster[2].paused, true);
+  assert.equal(roster[2].registered, true, 'registered and not logged in');
+  assert.equal(roster[2].verified, false);
   assert.equal(roster[1].joinedAt, null);
+  assert.equal(roster[0].platform, 'd');
+  assert.equal(roster[1].platform, '', 'a server bot runs on nothing');
 }
 
 // A reported roster is bounded, and anything else is dropped.
 {
   assert.equal(sanitizeRoster(undefined), null, 'an older instance says nothing');
   const [entry] = sanitizeRoster([{
-    callsign: 'x'.repeat(100), kind: 'boss', client: 'z', bzid: '<b>', wins: -4, losses: 1.5,
+    callsign: 'x'.repeat(100), kind: 'boss', client: 'z', platform: 's', bzid: '<b>', wins: -4, losses: 1.5,
     motto: 'm'.repeat(500), joinedAt: 'soon', admin: 'yes',
   }, { callsign: '' }, null]);
   assert.equal(entry.callsign.length, 32);
   assert.equal(entry.motto.length, 128);
   assert.equal(entry.kind, 'human');
   assert.equal(entry.client, '');
+  assert.equal(entry.platform, '');
   assert.equal(entry.bzid, '');
   assert.equal(entry.wins, 0);
   assert.equal(entry.losses, 0);
   assert.equal(entry.joinedAt, null);
   assert.equal(entry.admin, false);
   assert.equal(sanitizeRoster(new Array(300).fill({ callsign: 'a' })).length, 256);
+}
+
+// The motto a roster shows while a pilot flies: its name, then the player's.
+{
+  const { autopilotMotto } = require('../server/bzfs-proxy.cjs');
+  assert.equal(autopilotMotto('Ace', 'gone fishing'), 'Ace - gone fishing');
+  assert.equal(autopilotMotto('Ace', ''), 'Ace');
+  assert.equal(autopilotMotto('Ace', 'x'.repeat(60)).length, 40, 'held to a motto\'s length');
 }
 
 console.log('list count tests passed');

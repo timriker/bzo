@@ -54,7 +54,8 @@ function bzflagTeamCounts(players, teamOrder, { withBots = false } = {}) {
 // Who is on a game, for its list row (docs/list-server-plan.md, "Rosters on
 // `/list`"): one entry per joined player, robots and observers included.
 // `describe(player)` gives what this module cannot know: `client` (the
-// scoreboard's `T` letter), `version`, `admin`.
+// scoreboard's `T` letter), `platform` (`d`, `m`, `v` or `b`, blank for a
+// server's own bot), `version`, `admin`.
 function listRoster(players, describe) {
   const roster = [];
   for (const player of players) {
@@ -65,13 +66,17 @@ function listRoster(players, describe) {
       team: String(player.team || ''),
       kind: player.bot ? 'robot' : (player.autopilot ? 'autopilot' : 'human'),
       client: told.client || '',
+      platform: told.platform || '',
       version: told.version || '',
       motto: String(player.motto || ''),
       wins: player.wins || 0,
       losses: player.losses || 0,
       teamKills: player.tks || 0,
       bzid: player.verified === true && player.bzid ? String(player.bzid) : '',
-      registered: player.verified === true,
+      // Logged in, and so registered; or registered, as the list server
+      // says of the callsign, and not logged in (upstream's `-`).
+      verified: player.verified === true,
+      registered: player.verified === true || player.registered === true,
       admin: told.admin === true,
       paused: player.paused === true,
       joinedAt: player.connectDate instanceof Date ? player.connectDate.getTime() : null,
@@ -85,6 +90,7 @@ function listRoster(players, describe) {
 const ROSTER_MAX = 256;
 const ROSTER_KINDS = new Set(['human', 'robot', 'autopilot']);
 const ROSTER_CLIENTS = new Set(['s', 'r', 'b', 'v', 'm', 'd']);
+const ROSTER_PLATFORMS = new Set(['b', 'v', 'm', 'd']);
 function sanitizeRoster(roster) {
   if (!Array.isArray(roster)) return null;
   const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
@@ -95,13 +101,15 @@ function sanitizeRoster(roster) {
       team: text(entry.team, 16),
       kind: ROSTER_KINDS.has(entry.kind) ? entry.kind : 'human',
       client: ROSTER_CLIENTS.has(entry.client) ? entry.client : '',
+      platform: ROSTER_PLATFORMS.has(entry.platform) ? entry.platform : '',
       version: text(entry.version, 60),
       motto: text(entry.motto, 128),
       wins: count(entry.wins),
       losses: count(entry.losses),
       teamKills: count(entry.teamKills),
       bzid: /^\d{1,10}$/.test(entry.bzid) ? entry.bzid : '',
-      registered: entry.registered === true,
+      verified: entry.verified === true,
+      registered: entry.registered === true || entry.verified === true,
       admin: entry.admin === true,
       paused: entry.paused === true,
       joinedAt: Number.isFinite(entry.joinedAt) && entry.joinedAt > 0 ? Math.floor(entry.joinedAt) : null,

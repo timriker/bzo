@@ -1255,7 +1255,7 @@ msgstr ""
 msgid "Chat"
 msgstr "Pokalbis"
 
-#: public/js/client.js:50
+#: public/js/client.js:50 server.js:3273 server.js:3336
 msgid "Server"
 msgstr "Serveris"
 
@@ -1583,7 +1583,7 @@ msgstr ""
 "Operatorius: prisijunk su bzflag.org visuotiniu šaukiniu, kuriam serveris "
 "suteikia administratoriaus teises"
 
-#: public/js/client.js:4433 server.js:2985 server.js:3287 server.js:3844
+#: public/js/client.js:4433 server.js:3013 server.js:3524 server.js:4081
 msgid "Practice"
 msgstr ""
 
@@ -1657,7 +1657,7 @@ msgstr "Autopilotas {pilot}: {intent}"
 msgid "AutoPilot {pilot}"
 msgstr "Autopilotas {pilot}"
 
-#: public/js/client.js:6935 server.js:13668
+#: public/js/client.js:6935 server.js:14001
 msgid "You do not have permission to speak on the admin channel."
 msgstr "Neturi teisės rašyti administratorių kanale."
 
@@ -1943,8 +1943,8 @@ msgstr ""
 msgid "master list not loaded"
 msgstr ""
 
-#: public/js/client.js:10907 server.js:2142 server.js:4586 server.js:7689
-#: server.js:7780
+#: public/js/client.js:10907 server.js:2170 server.js:4853 server.js:8021
+#: server.js:8112
 msgid "never"
 msgstr "niekada"
 
@@ -1952,7 +1952,7 @@ msgstr "niekada"
 msgid "{reason} (by {who})"
 msgstr ""
 
-#: public/js/client.js:10923 public/js/client.js:10924 server.js:7700
+#: public/js/client.js:10923 public/js/client.js:10924 server.js:8032
 msgid "Remove"
 msgstr ""
 
@@ -2020,15 +2020,15 @@ msgstr "{count} teleportas"
 msgid "{count} teleporters"
 msgstr "teleportų: {count}"
 
-#: public/js/client.js:11103 server.js:3254
+#: public/js/client.js:11103 server.js:3491
 msgid "water"
 msgstr "vanduo"
 
-#: public/js/client.js:11104 server.js:3254
+#: public/js/client.js:11104 server.js:3491
 msgid "weather"
 msgstr "orai"
 
-#: public/js/client.js:11105 server.js:3254
+#: public/js/client.js:11105 server.js:3491
 msgid "custom ground"
 msgstr "savas pagrindas"
 
@@ -2040,7 +2040,7 @@ msgstr "Peržiūrėti {map}"
 msgid "{server} did not answer"
 msgstr "{server} neatsakė"
 
-#: public/js/client.js:11257 server.js:3140 server.js:3835 server.js:3887
+#: public/js/client.js:11257 server.js:3168 server.js:4072 server.js:4124
 msgid "Watch"
 msgstr "Stebėti"
 
@@ -2048,7 +2048,7 @@ msgstr "Stebėti"
 msgid "Watch the live game on {server}"
 msgstr "Stebėti tiesioginį žaidimą serveryje {server}"
 
-#: public/js/client.js:11276 public/js/client.js:11284 server.js:3845
+#: public/js/client.js:11276 public/js/client.js:11284 server.js:4082
 msgid "Re-import"
 msgstr "Importuoti iš naujo"
 
@@ -2109,7 +2109,7 @@ msgstr ""
 msgid "Applies the staged changes"
 msgstr "Pritaiko paruoštus pakeitimus"
 
-#: public/js/client.js:12400
+#: public/js/client.js:12400 server.js:3363
 msgid "Paused"
 msgstr "Pauzė"
 
@@ -2141,7 +2141,7 @@ msgstr "Nusitaikyta į {player}"
 msgid "Clear ({count})"
 msgstr "Išvalyti ({count})"
 
-#: public/js/client.js:13849 public/js/list-page.js:688
+#: public/js/client.js:13849 public/js/list-page.js:719
 msgid "Clear"
 msgstr "Išvalyti"
 
@@ -2226,7 +2226,7 @@ msgstr "Fantomų zonoje"
 msgid "Unzoned"
 msgstr "Ne fantomų zonoje"
 
-#: public/js/client.js:15421 server.js:10239
+#: public/js/client.js:15421 server.js:10572
 msgid "Shots need a flag here: pick one up on the course."
 msgstr ""
 
@@ -2418,19 +2418,19 @@ msgstr "Derinimo režimas: ĮJUNGTAS"
 msgid "Debug Mode: OFF"
 msgstr "Derinimo režimas: IŠJUNGTAS"
 
-#: public/js/hud.js:835 server.js:2633
+#: public/js/hud.js:835 server.js:2661
 msgid "Red"
 msgstr "Raudona"
 
-#: public/js/hud.js:836 server.js:2633
+#: public/js/hud.js:836 server.js:2661
 msgid "Green"
 msgstr "Žalia"
 
-#: public/js/hud.js:837 server.js:2633
+#: public/js/hud.js:837 server.js:2661
 msgid "Blue"
 msgstr "Mėlyna"
 
-#: public/js/hud.js:838 server.js:2633
+#: public/js/hud.js:838 server.js:2661
 msgid "Purple"
 msgstr "Violetinė"
 
@@ -2462,7 +2462,7 @@ msgstr ""
 msgid "Spd"
 msgstr ""
 
-#: public/js/hud.js:1054 public/js/hud.js:1443
+#: public/js/hud.js:1054 public/js/hud.js:1443 server.js:3270
 msgid "Player"
 msgstr "Žaidėjas"
 
@@ -2486,7 +2486,7 @@ msgstr "VR akiniai"
 msgid "BZFlag client"
 msgstr "BZFlag klientas"
 
-#: public/js/hud.js:1073
+#: public/js/hud.js:1073 server.js:3316
 msgid "robot"
 msgstr "robotas"
 
@@ -2551,6 +2551,7 @@ msgid "Medium"
 msgstr "Vidutinis"
 
 #: public/js/input.js:1181 public/js/input.js:1183 public/js/input.js:1195
+#: server.js:3272 server.js:3334
 msgid "On"
 msgstr "Įjungta"
 
@@ -2711,7 +2712,7 @@ msgstr "nuo {min} iki {max}"
 msgid "Position"
 msgstr "Padėtis"
 
-#: public/js/inspect-panel.mjs:74 server.js:3227
+#: public/js/inspect-panel.mjs:74 server.js:3464
 msgid "Size"
 msgstr "Dydis"
 
@@ -2744,7 +2745,7 @@ msgid "{n} more lines"
 msgstr "dar eilučių: {n}"
 
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2461
+#: server.js:2489
 msgid "World"
 msgstr "Pasaulis"
 
@@ -2849,35 +2850,35 @@ msgstr "Jau įdiegta"
 msgid "Install from the browser menu"
 msgstr "Įdiek per naršyklės meniu"
 
-#: public/js/list-page.js:210
+#: public/js/list-page.js:227
 msgid "unknown boolean label, '{label}'"
 msgstr "nežinomas loginis pavadinimas: „{label}“"
 
-#: public/js/list-page.js:221
+#: public/js/list-page.js:238
 msgid "invalid filter, '{filter}'"
 msgstr "netinkamas filtras: „{filter}“"
 
-#: public/js/list-page.js:229
+#: public/js/list-page.js:246
 msgid "unknown pattern label, '{label}'"
 msgstr "nežinomas šablono pavadinimas: „{label}“"
 
-#: public/js/list-page.js:240
+#: public/js/list-page.js:257
 msgid "bad regex, {error}"
 msgstr "blogas reguliarusis reiškinys: {error}"
 
-#: public/js/list-page.js:247
+#: public/js/list-page.js:264
 msgid "unknown range label, '{label}'"
 msgstr "nežinomas intervalo pavadinimas: „{label}“"
 
-#: public/js/list-page.js:251
+#: public/js/list-page.js:268
 msgid "bad range value, '{value}'"
 msgstr "bloga intervalo reikšmė: „{value}“"
 
-#: public/js/list-page.js:616
+#: public/js/list-page.js:645
 msgid ", filtered {count}"
 msgstr ", atfiltruota: {count}"
 
-#: public/js/list-page.js:689
+#: public/js/list-page.js:720
 msgid "Clear filter"
 msgstr "Išvalyti filtrą"
 
@@ -2958,7 +2959,7 @@ msgstr "Medžioklė"
 msgid "Silence"
 msgstr ""
 
-#: public/js/settings.js:25 server.js:2775
+#: public/js/settings.js:25 server.js:2803
 msgid "Autopilot"
 msgstr "Autopilotas"
 
@@ -3095,446 +3096,631 @@ msgstr "Nepavyko pradėti mikrofono įrašymo."
 msgid "Could not enumerate microphone devices."
 msgstr "Nepavyko išvardyti mikrofonų."
 
-#: server.js:1125 server.js:1135
+#: server.js:1128 server.js:1138
 msgid "Error {code}"
 msgstr ""
 
-#: server.js:1136
+#: server.js:1139
 msgid "Practice on {server} is not available: {error}."
 msgstr ""
 
-#: server.js:1140
+#: server.js:1143
 msgid "Play on {server}"
 msgstr ""
 
-#: server.js:2136
+#: server.js:2164
 msgid "unreachable"
 msgstr ""
 
-#: server.js:2149 server.js:7727
+#: server.js:2177 server.js:8059
 msgid "Banned by"
 msgstr ""
 
-#: server.js:2159
+#: server.js:2187
 msgid "next list refresh"
 msgstr ""
 
-#: server.js:2160 server.js:3226
+#: server.js:2188 server.js:3463
 msgid "Now"
 msgstr "Dabar"
 
-#: server.js:2361
+#: server.js:2389
 msgid "Map hash"
 msgstr "Žemėlapio maiša"
 
-#: server.js:2409 server.js:2422
+#: server.js:2437 server.js:2450
 msgid "read by bzo"
 msgstr "bzo skaito"
 
-#: server.js:2409 server.js:2422
+#: server.js:2437 server.js:2450
 msgid "ignored by bzo"
 msgstr "bzo nepaiso"
 
-#: server.js:2424
+#: server.js:2452
 msgid "{read}/{total} set"
 msgstr "nustatyta {read}/{total}"
 
-#: server.js:2457 server.js:3282 server.js:3960
+#: server.js:2485 server.js:3328 server.js:3519 server.js:4197
 msgid "Version"
 msgstr "Versija"
 
-#: server.js:2458
+#: server.js:2486
 msgid "BZFlag hash"
 msgstr "BZFlag maiša"
 
-#: server.js:2461
+#: server.js:2489
 msgid "temporary"
 msgstr "laikina"
 
-#: server.js:2464
+#: server.js:2492
 msgid "Variables"
 msgstr "Kintamieji"
 
-#: server.js:2467
+#: server.js:2495
 msgid "Everyone"
 msgstr ""
 
-#: server.js:2468
+#: server.js:2496
 msgid "Verified"
 msgstr ""
 
-#: server.js:2469
+#: server.js:2497
 msgid "Plugins"
 msgstr ""
 
-#: server.js:2470
+#: server.js:2498
 msgid "sent/inflated"
 msgstr "išsiųsta/išskleista"
 
-#: server.js:2514 server.js:2543
+#: server.js:2542 server.js:2571
 msgid "Classic Capture-the-Flag"
 msgstr "Klasikinis vėliavos užgrobimas"
 
-#: server.js:2515 server.js:2546
+#: server.js:2543 server.js:2574
 msgid "Rabbit Chase"
 msgstr "Triušio gaudynės"
 
-#: server.js:2516
+#: server.js:2544
 msgid "Open (Teamless) Free-For-All"
 msgstr "Atviras (be komandų) visi prieš visus"
 
-#: server.js:2517
+#: server.js:2545
 msgid "Free-style"
 msgstr "Laisvas stilius"
 
-#: server.js:2540
+#: server.js:2568
 msgid "Replay server"
 msgstr "Įrašų serveris"
 
-#: server.js:2548
+#: server.js:2576
 msgid "Free-for-all"
 msgstr "Visi prieš visus"
 
-#: server.js:2583
+#: server.js:2611
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr ""
 "Pasaulio maiša: eilutes su tuo pačiu pasauliu rikiuoja greta, be maišos – "
 "gale"
 
-#: server.js:2605
+#: server.js:2633
 msgid "just started"
 msgstr "ką tik paleistas"
 
-#: server.js:2606
+#: server.js:2634 server.js:3225
 msgid "{minutes}m"
 msgstr "{minutes} min"
 
-#: server.js:2608
+#: server.js:2636 server.js:3227
 msgid "{hours}h {minutes}m"
 msgstr "{hours} val. {minutes} min"
 
-#: server.js:2609
+#: server.js:2637 server.js:3228
 msgid "{days}d {hours}h"
 msgstr "{days} d. {hours} val."
 
-#: server.js:2633 server.js:3225 server.js:3578
+#: server.js:2661 server.js:3462 server.js:3815
 msgid "Observers"
 msgstr "Stebėtojai"
 
-#: server.js:2652 server.js:3230
+#: server.js:2680 server.js:3467
 msgid "none"
 msgstr "nėra"
 
-#: server.js:2657
+#: server.js:2685
 msgid "{servers} with {players} player"
 msgstr "serverių: {servers}, žaidėjų: {players}"
 
-#: server.js:2658
+#: server.js:2686
 msgid "{servers} with {players} players"
 msgstr "serverių: {servers}, žaidėjų: {players}"
 
-#: server.js:2659
+#: server.js:2687
 msgid ", {bots} bot"
 msgstr ", botų: {bots}"
 
-#: server.js:2659
+#: server.js:2687
 msgid ", {bots} bots"
 msgstr ", botų: {bots}"
 
-#: server.js:2668
+#: server.js:2696
 msgid ", {excluded} excluded"
 msgstr ""
 
-#: server.js:2678
+#: server.js:2706
 msgid ", {waiting} without overview"
 msgstr ", be apžvalgos: {waiting}"
 
-#: server.js:2704
+#: server.js:2732
 msgid "Super Flags"
 msgstr "Supervėliavos"
 
-#: server.js:2705
+#: server.js:2733
 msgid "Antidote Flags"
 msgstr "Priešnuodžio vėliavos"
 
-#: server.js:2709
+#: server.js:2737
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "Bloga vėliava nukrenta po {secs} s"
 
-#: server.js:2710
+#: server.js:2738
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "Bloga vėliava nukrenta po {secs} s"
 
-#: server.js:2714
+#: server.js:2742
 msgid "{wins} Win Drops Bad Flag"
 msgstr "Pergalių blogai vėliavai numesti: {wins}"
 
-#: server.js:2714
+#: server.js:2742
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "Pergalių blogai vėliavai numesti: {wins}"
 
-#: server.js:2716
+#: server.js:2744
 msgid "No Teamkills"
 msgstr "Be savųjų žudymo"
 
-#: server.js:2719
+#: server.js:2747
 msgid "Handicap"
 msgstr "Handikapas"
 
-#: server.js:2720
+#: server.js:2748
 msgid "Inertia"
 msgstr "Inercija"
 
-#: server.js:2723
+#: server.js:2751
 msgid "No Bots"
 msgstr "Be botų"
 
-#: server.js:2727
+#: server.js:2755
 msgid "Guests Watch"
 msgstr "Svečiai stebi"
 
-#: server.js:2728
+#: server.js:2756
 msgid "No Guests"
 msgstr "Be svečių"
 
-#: server.js:2729
+#: server.js:2757
 msgid "Guests Play"
 msgstr "Svečiai žaidžia"
 
-#: server.js:2730
+#: server.js:2758
 msgid "Registered Only"
 msgstr "Tik registruoti"
 
-#: server.js:2731
+#: server.js:2759
 msgid "Guests Chat"
 msgstr "Svečiai kalbasi"
 
-#: server.js:2732
+#: server.js:2760
 msgid "Guests Muted"
 msgstr "Svečiai nutildyti"
 
-#: server.js:2736
+#: server.js:2764
 msgid "Time limit"
 msgstr "Laiko limitas"
 
-#: server.js:2737
+#: server.js:2765
 msgid "Max team score"
 msgstr "Didž. komandos taškai"
 
-#: server.js:2738
+#: server.js:2766
 msgid "Max player score"
 msgstr "Didž. žaidėjo taškai"
 
-#: server.js:2746
+#: server.js:2774
 msgid "{shots} Shot"
 msgstr "Šūvių: {shots}"
 
-#: server.js:2747
+#: server.js:2775
 msgid "{shots} Shots"
 msgstr "Šūvių: {shots}"
 
-#: server.js:2776
+#: server.js:2804
 msgid "Bots"
 msgstr "Botai"
 
-#: server.js:2859 server.js:3098 server.js:3465
+#: server.js:2887 server.js:3126 server.js:3702
 msgid "None."
 msgstr "Nėra."
 
-#: server.js:2920
+#: server.js:2948
 msgid "hashing…"
 msgstr "skaičiuojama maiša…"
 
-#: server.js:2944
+#: server.js:2972
 msgid "Obj"
 msgstr "Obj."
 
-#: server.js:2951 server.js:3423
+#: server.js:2979 server.js:3660
 msgid "Obstacles in the world"
 msgstr "Kliūtys pasaulyje"
 
-#: server.js:2952 server.js:3424
+#: server.js:2980 server.js:3661
 msgid "Mesh faces in the world"
 msgstr "Tinklų paviršiai pasaulyje"
 
-#: server.js:2955 server.js:3428
+#: server.js:2983 server.js:3665
 msgid "Times viewed, one a day for each visitor"
 msgstr ""
 
-#: server.js:2956 server.js:3429
+#: server.js:2984 server.js:3666
 msgid "Servers on the BZFlag list seen running this map"
 msgstr ""
 
-#: server.js:2958
+#: server.js:2986
 msgid "When the map was made, or ≤ the year an archive held it"
 msgstr ""
 
-#: server.js:2959 server.js:3436
+#: server.js:2987 server.js:3673
 msgid "Map authors"
 msgstr ""
 
-#: server.js:2960 server.js:3434
+#: server.js:2988 server.js:3671
 msgid "Map file name"
 msgstr "Žemėlapio failo pavadinimas"
 
-#: server.js:2960 server.js:3128 server.js:3592
+#: server.js:2988 server.js:3156 server.js:3829
 msgid "Name"
 msgstr "Pavadinimas"
 
-#: server.js:2961
+#: server.js:2989
 msgid "Game style the map sets"
 msgstr "Žaidimo stilius, kurį nustato žemėlapis"
 
-#: server.js:2978 server.js:3605
+#: server.js:3006 server.js:3296 server.js:3842
 msgid "Filter syntax"
 msgstr "Filtro sintaksė"
 
-#: server.js:2982 server.js:3143 server.js:3775
+#: server.js:3010 server.js:3171 server.js:4012
 msgid "View map"
 msgstr "Peržiūrėti žemėlapį"
 
-#: server.js:2986
+#: server.js:3014
 msgid "Still hashing"
 msgstr "Maiša dar skaičiuojama"
 
-#: server.js:3078
+#: server.js:3106
 msgid "Overview of {name}"
 msgstr "Apžvalga: {name}"
 
-#: server.js:3110
+#: server.js:3138
 msgid "unreadable: {error}"
 msgstr "neperskaitoma: {error}"
 
-#: server.js:3111
+#: server.js:3139
 msgid " -- {viewers} watching"
 msgstr " – žiūri: {viewers}"
 
-#: server.js:3124
+#: server.js:3152
 msgid "When it was recorded (UTC)"
 msgstr "Kada įrašyta (UTC)"
 
-#: server.js:3125
+#: server.js:3153
 msgid "How long it runs"
 msgstr "Kiek trunka"
 
-#: server.js:3126
+#: server.js:3154
 msgid "Players in it, observers not counted"
 msgstr "Žaidėjai jame, stebėtojai neskaičiuojami"
 
-#: server.js:3128
+#: server.js:3156
 msgid "Replay file name"
 msgstr "Įrašo failo pavadinimas"
 
-#: server.js:3129
+#: server.js:3157
 msgid "The map it was played on"
 msgstr "Žemėlapis, kuriame žaista"
 
-#: server.js:3141
+#: server.js:3169
 msgid "Unreadable"
 msgstr "Neperskaitoma"
 
-#: server.js:3208
+#: server.js:3275
+msgid "Platform: d desktop, m mobile, v VR, b BZFlag"
+msgstr ""
+
+#: server.js:3276
+msgid "Bot: s the server's own, r a robot client, a autopilot"
+msgstr ""
+
+#: server.js:3277
+msgid "Status: @ admin, + verified, - registered and not logged in"
+msgstr ""
+
+#: server.js:3278 server.js:3368
+msgid "Wins less losses"
+msgstr ""
+
+#: server.js:3279
+msgid "How long they have been on"
+msgstr ""
+
+#: server.js:3283 server.js:3335
+msgid "Motto"
+msgstr ""
+
+#: server.js:3299
+msgid "Join"
+msgstr ""
+
+#: server.js:3305
+msgid "Nobody is on."
+msgstr ""
+
+#: server.js:3316
+msgid "human"
+msgstr ""
+
+#: server.js:3316
+msgid "autopilot"
+msgstr ""
+
+#: server.js:3317
+msgid "verified"
+msgstr ""
+
+#: server.js:3317
+msgid "registered"
+msgstr ""
+
+#: server.js:3318
+msgid "admin"
+msgstr ""
+
+#: server.js:3318
+msgid "paused"
+msgstr ""
+
+#: server.js:3326
+msgid "Kind"
+msgstr ""
+
+#: server.js:3327
+msgid "Platform"
+msgstr ""
+
+#: server.js:3329 server.js:8135
+msgid "Status"
+msgstr "Būsena"
+
+#: server.js:3333
+msgid "Team kills"
+msgstr ""
+
+#: server.js:3350
+msgid ""
+"Plain text is a glob over the callsign, server, motto and version -- "
+"{examples} -- and a word with no {star} or {query} in it is wrapped in both, "
+"so it matches anywhere."
+msgstr ""
+
+#: server.js:3353 server.js:3559 server.js:3652
+msgid ""
+"A leading {slash} starts filters instead: comma-separated, combined with "
+"{and}."
+msgstr ""
+"Pradinis {slash} vietoj to pradeda filtrus: atskirtus kableliais, sujungtus "
+"per {and}."
+
+#: server.js:3354 server.js:3560 server.js:3653
+msgid "and"
+msgstr "ir"
+
+#: server.js:3356
+msgid ""
+"A second {slash} starts another set, and a player matching either set is "
+"shown."
+msgstr ""
+
+#: server.js:3357 server.js:3564
+msgid "Booleans -- {on} for on, {off} for off"
+msgstr "Loginiai – {on} įjungta, {off} išjungta"
+
+#: server.js:3358
+msgid "A robot or a bot"
+msgstr ""
+
+#: server.js:3359
+msgid "A person whose autopilot is flying"
+msgstr ""
+
+#: server.js:3360
+msgid "Watching, not playing"
+msgstr ""
+
+#: server.js:3361
+msgid "A callsign registered on bzflag.org, logged in or not"
+msgstr ""
+
+#: server.js:3362
+msgid "An admin on that server"
+msgstr ""
+
+#: server.js:3365 server.js:3587 server.js:3656
+msgid "Numbers -- a name, then {operators}, then a number"
+msgstr "Skaičiai – pavadinimas, tada {operators}, tada skaičius"
+
+#: server.js:3369
+msgid "Wins"
+msgstr ""
+
+#: server.js:3370
+msgid "Losses"
+msgstr ""
+
+#: server.js:3371
+msgid "Minutes on"
+msgstr ""
+
+#: server.js:3373 server.js:3606 server.js:3668
+msgid ""
+"Patterns -- a name, then {glob} for a glob or {regex} for a regular "
+"expression"
+msgstr ""
+"Šablonai – pavadinimas, tada {glob} glob šablonui arba {regex} reguliariajam "
+"reiškiniui"
+
+#: server.js:3376
+msgid "The callsign"
+msgstr ""
+
+#: server.js:3377
+msgid "The server, by address or description"
+msgstr ""
+
+#: server.js:3378
+msgid "The team"
+msgstr ""
+
+#: server.js:3379
+msgid "desktop, mobile, vr or bzflag"
+msgstr ""
+
+#: server.js:3380
+msgid "@ for an admin, + for verified, - for registered and not logged in"
+msgstr ""
+
+#: server.js:3381
+msgid "The client's version"
+msgstr ""
+
+#: server.js:3383 server.js:3624 server.js:3687
+msgid "Examples"
+msgstr "Pavyzdžiai"
+
+#: server.js:3384
+msgid "People only"
+msgstr ""
+
+#: server.js:3385
+msgid "On a BZFlag client"
+msgstr ""
+
+#: server.js:3386
+msgid "Registered, on for over an hour"
+msgstr ""
+
+#: server.js:3445
 msgid "{viewers} watching, at {time}"
 msgstr "žiūri: {viewers}, laikas {time}"
 
-#: server.js:3223
+#: server.js:3460
 msgid "Recorded by"
 msgstr "Įrašė"
 
-#: server.js:3228
+#: server.js:3465
 msgid "Error"
 msgstr "Klaida"
 
-#: server.js:3266
+#: server.js:3503
 msgid "Boxes"
 msgstr "Dėžės"
 
-#: server.js:3267
+#: server.js:3504
 msgid "Pyramids"
 msgstr "Piramidės"
 
-#: server.js:3268
+#: server.js:3505
 msgid "Meshes"
 msgstr "Tinklai"
 
-#: server.js:3269
+#: server.js:3506
 msgid "Bases"
 msgstr "Bazės"
 
-#: server.js:3270
+#: server.js:3507
 msgid "Teleporters"
 msgstr "Teleportai"
 
-#: server.js:3279 server.js:3958
+#: server.js:3516 server.js:4195
 msgid "Created"
 msgstr ""
 
-#: server.js:3280
+#: server.js:3517
 msgid "Archived"
 msgstr ""
 
-#: server.js:3281
+#: server.js:3518
 msgid "Posted"
 msgstr ""
 
-#: server.js:3283 server.js:3959
+#: server.js:3520 server.js:4196
 msgid "License"
 msgstr ""
 
-#: server.js:3284 server.js:3593
+#: server.js:3521 server.js:3830
 msgid "Description"
 msgstr ""
 
-#: server.js:3285
+#: server.js:3522
 msgid "Note"
 msgstr ""
 
-#: server.js:3288
+#: server.js:3525
 msgid "Played here"
 msgstr ""
 
-#: server.js:3289
+#: server.js:3526
 msgid "{time} by {players}"
 msgstr ""
 
-#: server.js:3295
+#: server.js:3532
 msgid "World size"
 msgstr "Pasaulio dydis"
 
-#: server.js:3296
+#: server.js:3533
 msgid "Has"
 msgstr "Turi"
 
-#: server.js:3297
+#: server.js:3534
 msgid "Missing images"
 msgstr ""
 
-#: server.js:3298
+#: server.js:3535
 msgid "Hashed"
 msgstr "Maiša apskaičiuota"
 
-#: server.js:3298
+#: server.js:3535
 msgid "generated at boot"
 msgstr "sugeneruota paleidžiant"
 
-#: server.js:3298
+#: server.js:3535
 msgid "yes"
 msgstr "taip"
 
-#: server.js:3298
+#: server.js:3535
 msgid "not yet"
 msgstr "dar ne"
 
 # review: Maiša is doubtful for a file hash; maišos reikšmė or santrauka?
-#: server.js:3299
+#: server.js:3536
 msgid "Hash"
 msgstr "Maiša"
 
-#: server.js:3300
+#: server.js:3537
 msgid "Modified"
 msgstr "Pakeista"
 
-#: server.js:3319
+#: server.js:3556
 msgid ""
 "Plain text is a glob over the address, description, version, hash and owner "
 "-- {examples} -- and a word with no {star} or {query} in it is wrapped in "
@@ -3544,19 +3730,7 @@ msgstr ""
 "savininkui – {examples} – o žodis be {star} ar {query} apgaubiamas abiem, "
 "todėl atitinka bet kur."
 
-#: server.js:3322 server.js:3415
-msgid ""
-"A leading {slash} starts filters instead: comma-separated, combined with "
-"{and}."
-msgstr ""
-"Pradinis {slash} vietoj to pradeda filtrus: atskirtus kableliais, sujungtus "
-"per {and}."
-
-#: server.js:3323 server.js:3416
-msgid "and"
-msgstr "ir"
-
-#: server.js:3325
+#: server.js:3562
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
@@ -3564,83 +3738,79 @@ msgstr ""
 "Antras {slash} pradeda kitą rinkinį, ir rodomas serveris, atitinkantis bet "
 "kurį rinkinį."
 
-#: server.js:3326 server.js:3449
+#: server.js:3563 server.js:3686
 msgid "{hash} begins a comment."
 msgstr "{hash} pradeda komentarą."
 
-#: server.js:3327
-msgid "Booleans -- {on} for on, {off} for off"
-msgstr "Loginiai – {on} įjungta, {off} išjungta"
-
-#: server.js:3328
+#: server.js:3565
 msgid "Free-for-all with teams"
 msgstr "Visi prieš visus su komandomis"
 
-#: server.js:3329
+#: server.js:3566
 msgid "Open free-for-all, no teams"
 msgstr "Atviras visi prieš visus, be komandų"
 
-#: server.js:3330
+#: server.js:3567
 msgid "Capture-the-flag"
 msgstr "Vėliavos užgrobimas"
 
-#: server.js:3331
+#: server.js:3568
 msgid "Rabbit chase"
 msgstr "Triušio gaudynės"
 
-#: server.js:3332
+#: server.js:3569
 msgid "Tanks can jump unaided"
 msgstr "Tankai gali šokti patys"
 
-#: server.js:3333
+#: server.js:3570
 msgid "Shots ricochet"
 msgstr "Šūviai atšoka"
 
-#: server.js:3334
+#: server.js:3571
 msgid "Score affects tank performance"
 msgstr "Taškai veikia tanko galimybes"
 
-#: server.js:3335
+#: server.js:3572
 msgid "Tanks have inertia"
 msgstr "Tankai turi inerciją"
 
-#: server.js:3336
+#: server.js:3573
 msgid "Antidote flags are spawned"
 msgstr "Atsiranda priešnuodžio vėliavos"
 
-#: server.js:3337
+#: server.js:3574
 msgid "A replay server"
 msgstr "Įrašų serveris"
 
-#: server.js:3338
+#: server.js:3575
 msgid "The pane has a map overview"
 msgstr "Skydelyje yra žemėlapio apžvalga"
 
-#: server.js:3339
+#: server.js:3576
 msgid "A generated world, which usually changes on restart"
 msgstr "Sugeneruotas pasaulis, kuris paprastai keičiasi paleidus iš naujo"
 
-#: server.js:3340
+#: server.js:3577
 msgid "Autopilot and robots allowed"
 msgstr "Autopilotas ir robotai leidžiami"
 
-#: server.js:3341
+#: server.js:3578
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "Žaidėjai be bzflag.org prisijungimo gali jungtis stebėti"
 
-#: server.js:3342
+#: server.js:3579
 msgid "Players with no bzflag.org login may spawn"
 msgstr "Žaidėjai be bzflag.org prisijungimo gali atsirasti žaidime"
 
-#: server.js:3343
+#: server.js:3580
 msgid "Players with no bzflag.org login may chat"
 msgstr "Žaidėjai be bzflag.org prisijungimo gali kalbėtis"
 
-#: server.js:3344
+#: server.js:3581
 msgid "Excluded from bzo list by server owner"
 msgstr ""
 
-#: server.js:3346
+#: server.js:3583
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3648,124 +3818,112 @@ msgstr ""
 "Filtrams {bots}, {guestWatch}, {guests} ir {guestChat} serveris, apie kurį "
 "bzo dar nieko nesužinojo, neatitinka nei {plus}, nei {minus}."
 
-#: server.js:3350 server.js:3419
-msgid "Numbers -- a name, then {operators}, then a number"
-msgstr "Skaičiai – pavadinimas, tada {operators}, tada skaičius"
-
-#: server.js:3353
+#: server.js:3590
 msgid "Active shots a tank may have"
 msgstr "Aktyvūs šūviai, kuriuos gali turėti tankas"
 
-#: server.js:3354
+#: server.js:3591
 msgid "Players at the controls now, observers excluded"
 msgstr ""
 
-#: server.js:3355
+#: server.js:3592
 msgid "Bots now"
 msgstr "Botai dabar"
 
-#: server.js:3356
+#: server.js:3593
 msgid "People on autopilot now"
 msgstr ""
 
-#: server.js:3357
+#: server.js:3594
 msgid "Playing slots still free"
 msgstr "Dar laisvos žaidėjų vietos"
 
-#: server.js:3358
+#: server.js:3595
 msgid "Colour teams the server offers"
 msgstr "Spalvų komandos, kurias siūlo serveris"
 
-#: server.js:3359
+#: server.js:3596
 msgid "Time limit, in seconds"
 msgstr "Laiko limitas sekundėmis"
 
-#: server.js:3360
+#: server.js:3597
 msgid "The server's own player ceiling"
 msgstr "Paties serverio žaidėjų riba"
 
-#: server.js:3361
+#: server.js:3598
 msgid "Team score that ends the game"
 msgstr "Komandos taškai, kuriais baigiasi žaidimas"
 
-#: server.js:3362
+#: server.js:3599
 msgid "Player score that ends the game"
 msgstr "Žaidėjo taškai, kuriais baigiasi žaidimas"
 
-#: server.js:3363
+#: server.js:3600
 msgid "Kills that shed a bad flag"
 msgstr "Nužudymai, po kurių nukrenta bloga vėliava"
 
-#: server.js:3364
+#: server.js:3601
 msgid "Tenths of a second to shed a bad flag"
 msgstr "Sekundės dešimtosios, kol nukrenta bloga vėliava"
 
-#: server.js:3365
+#: server.js:3602
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr ""
 "Žaidėjai komandose: vienišiai, raudona, žalia, mėlyna, violetinė, stebėtojai"
 
-#: server.js:3366
+#: server.js:3603
 msgid "That team's maximum"
 msgstr "Tos komandos maksimumas"
 
-#: server.js:3367
+#: server.js:3604
 msgid "That team's free slots"
 msgstr "Tos komandos laisvos vietos"
 
-#: server.js:3369 server.js:3431
-msgid ""
-"Patterns -- a name, then {glob} for a glob or {regex} for a regular "
-"expression"
-msgstr ""
-"Šablonai – pavadinimas, tada {glob} glob šablonui arba {regex} reguliariajam "
-"reiškiniui"
-
-#: server.js:3372
+#: server.js:3609
 msgid "The address, host and port"
 msgstr "Adresas, mazgas ir prievadas"
 
-#: server.js:3373
+#: server.js:3610
 msgid "The description"
 msgstr "Aprašymas"
 
-#: server.js:3374
+#: server.js:3611
 msgid "Either one"
 msgstr "Bet kuris iš jų"
 
-#: server.js:3375 server.js:3445
+#: server.js:3612 server.js:3682
 msgid "The world hash the pane shows"
 msgstr "Pasaulio maiša, kurią rodo skydelis"
 
-#: server.js:3376
+#: server.js:3613
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "Serverio versija: {bzo} arba paties bzfs versija"
 
-#: server.js:3377
+#: server.js:3614
 msgid "The bzflag.org account that registered it"
 msgstr "bzflag.org paskyra, kuri jį užregistravo"
 
-#: server.js:3378
+#: server.js:3615
 msgid "The IP address the list server has for it"
 msgstr "IP adresas, kurį jam turi sąrašo serveris"
 
-#: server.js:3379
+#: server.js:3616
 msgid "Any one world variable it sets, as {pair}"
 msgstr "Bet kuris jo nustatomas pasaulio kintamasis, kaip {pair}"
 
-#: server.js:3380
+#: server.js:3617
 msgid "Any one permission its Everyone group has, such as talk or spawn"
 msgstr ""
 
-#: server.js:3381
+#: server.js:3618
 msgid "Any one permission its Verified group adds, such as poll or vote"
 msgstr ""
 
-#: server.js:3382
+#: server.js:3619
 msgid "Any one plugin it runs, where it lets players list them"
 msgstr ""
 
-#: server.js:3384 server.js:3447
+#: server.js:3621 server.js:3684
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
@@ -3773,144 +3931,140 @@ msgstr ""
 "Šablono pavadinimas didžiąja raide skiria raidžių dydį: {lower} jo neskiria, "
 "{upper} skiria."
 
-#: server.js:3387 server.js:3450
-msgid "Examples"
-msgstr "Pavyzdžiai"
-
-#: server.js:3388
+#: server.js:3625
 msgid "Two or three shots, and somebody playing"
 msgstr "Du ar trys šūviai ir kas nors žaidžia"
 
-#: server.js:3389
+#: server.js:3626
 msgid "Capture-the-flag between exactly two teams"
 msgstr "Vėliavos užgrobimas tarp lygiai dviejų komandų"
 
-#: server.js:3390
+#: server.js:3627
 msgid "Leagues, by description"
 msgstr "Lygos, pagal aprašymą"
 
-#: server.js:3391
+#: server.js:3628
 msgid "bzo servers only"
 msgstr "Tik bzo serveriai"
 
-#: server.js:3392
+#: server.js:3629
 msgid "No version known yet"
 msgstr "Versija dar nežinoma"
 
-#: server.js:3393
+#: server.js:3630
 msgid "Somebody is watching"
 msgstr "Kas nors stebi"
 
-#: server.js:3394
+#: server.js:3631
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "Triušio gaudynės, rikošetas, trys šūviai"
 
-#: server.js:3395
+#: server.js:3632
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "Vėliavos užgrobimas arba triušio gaudynės"
 
-#: server.js:3396
+#: server.js:3633
 msgid "No map overview yet"
 msgstr "Dar nėra žemėlapio apžvalgos"
 
-#: server.js:3397
+#: server.js:3634
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr ""
 "Apskritai nurodo {variable}, įjungtą ar išjungtą; {off} reiškia išjungta"
 
-#: server.js:3412
+#: server.js:3649
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
 "in it is wrapped in both, so it matches anywhere."
 msgstr ""
 
-#: server.js:3418
+#: server.js:3655
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
 msgstr ""
 
-#: server.js:3422
+#: server.js:3659
 msgid "The year it was made, or an archive held it"
 msgstr ""
 
-#: server.js:3426
+#: server.js:3663
 msgid "File size in bytes, as this server has it"
 msgstr ""
 
-#: server.js:3427
+#: server.js:3664
 msgid "Texture images that are not there"
 msgstr ""
 
-#: server.js:3435
+#: server.js:3672
 msgid "The title"
 msgstr ""
 
-#: server.js:3437
+#: server.js:3674
 msgid "The game style, or the description"
 msgstr ""
 
-#: server.js:3438
+#: server.js:3675
 msgid "The version"
 msgstr ""
 
-#: server.js:3439
+#: server.js:3676
 msgid "When it was made"
 msgstr ""
 
-#: server.js:3440
+#: server.js:3677
 msgid "When an archive held it"
 msgstr ""
 
-#: server.js:3441
+#: server.js:3678
 msgid "When it was posted to its forum thread"
 msgstr ""
 
-#: server.js:3442
+#: server.js:3679
 msgid "Its licence"
 msgstr ""
 
-#: server.js:3443
+#: server.js:3680
 msgid "Where it was published, or downloaded from"
 msgstr ""
 
-#: server.js:3444
+#: server.js:3681
 msgid "What was changed from the file as found"
 msgstr ""
 
-#: server.js:3451
+#: server.js:3688
 msgid "Maps by one author"
 msgstr ""
 
-#: server.js:3452
+#: server.js:3689
 msgid "Made before 2005"
 msgstr ""
 
-#: server.js:3453
+#: server.js:3690
 msgid "Capture-the-flag maps a server runs"
 msgstr ""
 
-#: server.js:3454
+#: server.js:3691
 msgid "Published on the BZFlag forums"
 msgstr ""
 
-#: server.js:3455
+#: server.js:3692
 msgid "Any licence stated"
 msgstr ""
 
-#: server.js:3456
+#: server.js:3693
 msgid "Many mesh faces or many obstacles"
 msgstr ""
 
-#: server.js:3579
+#: server.js:3816
 msgid "On autopilot, blank where unknown"
 msgstr ""
 
-#: server.js:3580
+#: server.js:3817
 msgid "Bots, blank where unknown"
 msgstr "Botai, tuščia, kai nežinoma"
 
-#: server.js:3582
+#: server.js:3819
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
@@ -3918,147 +4072,151 @@ msgstr ""
 "Žaidimo tipas: geltona – visi prieš visus, raudona – vėliavos užgrobimas, "
 "balta – triušio gaudynės, žydra – įrašas"
 
-#: server.js:3584
+#: server.js:3821
 msgid "Superflags"
 msgstr "Supervėliavos"
 
-#: server.js:3587
+#: server.js:3824
 msgid "This server already holds an import of that map"
 msgstr "Šis serveris jau turi šio žemėlapio importą"
 
-#: server.js:3592
+#: server.js:3829
 msgid "Sort by address"
 msgstr ""
 
-#: server.js:3593
+#: server.js:3830
 msgid "Sort by description"
 msgstr ""
 
-#: server.js:3736
+#: server.js:3973
 msgid "Server excluded."
 msgstr ""
 
-#: server.js:3740
+#: server.js:3977
 msgid "Server excluded. Contact {owner}."
 msgstr ""
 
-#: server.js:3775 server.js:3833 server.js:3900
+#: server.js:4012 server.js:4070 server.js:4137
 msgid "Launch"
 msgstr "Paleisti"
 
-#: server.js:3810 server.js:3944 server.js:3964 server.js:7801
+#: server.js:4047 server.js:4181 server.js:4201 server.js:8133
 msgid "Owner"
 msgstr "Savininkas"
 
-#: server.js:3813
+#: server.js:4050
 msgid "Next check"
 msgstr ""
 
-#: server.js:3815
+#: server.js:4052
 msgid "Imported"
 msgstr "Importuota"
 
-#: server.js:3832 server.js:3845
+#: server.js:4069 server.js:4082
 msgid "Import"
 msgstr "Importuoti"
 
-#: server.js:3839 server.js:3897 server/discovery.cjs:265
+#: server.js:4076 server.js:4134 server/discovery.cjs:265
 msgid "Play"
 msgstr "Žaisti"
 
-#: server.js:3887
+#: server.js:4124
 msgid "Enter game"
 msgstr "Įeiti į žaidimą"
 
-#: server.js:3899
+#: server.js:4136
 msgid "Login and Play"
 msgstr "Prisijungti ir žaisti"
 
-#: server.js:3943
+#: server.js:4180
 msgid "BZFlag server"
 msgstr "BZFlag serveris"
 
-#: server.js:3945
+#: server.js:4182
 msgid "Carried by"
 msgstr "Per"
 
-#: server.js:3963
+#: server.js:4200
 msgid "Up"
 msgstr "Veikia"
 
-#: server.js:3965
+#: server.js:4202
 msgid "Voice chat"
 msgstr "Balso pokalbis"
 
-#: server.js:3965
+#: server.js:4202
 msgid "configured"
 msgstr "sukonfigūruotas"
 
-#: server.js:3967
+#: server.js:4204
 msgid "Also at"
 msgstr "Taip pat"
 
-#: server.js:4016
+#: server.js:4274
 msgid "(admin)"
 msgstr "(admin)"
 
-#: server.js:4017
+#: server.js:4275
 msgid "Log out"
 msgstr "Atsijungti"
 
-#: server.js:4019
+#: server.js:4277
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "Prisijunk su bzflag.org paskyra, kad užregistruotum serverį"
 
-#: server.js:4020
+#: server.js:4278
 msgid "Log in with your bzflag.org account"
 msgstr "Prisijunk su bzflag.org paskyra"
 
-#: server.js:4031
+#: server.js:4289
+msgid "players"
+msgstr ""
+
+#: server.js:4289
 msgid "maps"
 msgstr "žemėlapiai"
 
-#: server.js:4031
+#: server.js:4289
 msgid "replays"
 msgstr "įrašai"
 
-#: server.js:4032
+#: server.js:4290
 msgid "keys"
 msgstr "raktai"
 
-#: server.js:4032
+#: server.js:4290
 msgid "bans"
 msgstr ""
 
-#: server.js:4032
+#: server.js:4290
 msgid "help"
 msgstr "pagalba"
 
-#: server.js:4036
+#: server.js:4294
 msgid "This server isn't open to your account; the list is shown signed out."
 msgstr ""
 
-#: server.js:4038
+#: server.js:4296
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "Importuota: {file} – jis yra vietinių žemėlapių lentelėje žemiau."
 
-#: server.js:4040
+#: server.js:4298
 msgid "Import failed: {error}"
 msgstr "Importuoti nepavyko: {error}"
 
-#: server.js:4044
+#: server.js:4302
 msgid "{server} still excludes bzo."
 msgstr ""
 
-#: server.js:4054
+#: server.js:4312
 msgid "bzo servers"
 msgstr "bzo serveriai"
 
-#: server.js:4304
+#: server.js:4567
 msgid "Public bzo servers - {count}"
 msgstr "Vieši bzo serveriai – {count}"
 
-#: server.js:4305
+#: server.js:4568
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -4066,38 +4224,46 @@ msgstr ""
 "Iš paskirtojo bzo sąrašo serverio, {server} – pasirink eilutę, kad ją "
 "perskaitytum; Enter arba paties skydelio nuoroda įveda į žaidimą."
 
-#: server.js:4306
+#: server.js:4569
 msgid "disabled on this instance"
 msgstr "šiame egzemplioriuje išjungta"
 
-#: server.js:4310
+#: server.js:4573
 msgid "Public BZFlag servers - {count}"
 msgstr "Vieši BZFlag serveriai – {count}"
 
-#: server.js:4311
+#: server.js:4574
 msgid "From the public list server (my.bzflag.org), cached {age} -- {refresh}."
 msgstr ""
 
-#: server.js:4312
+#: server.js:4575
 msgid "refresh"
 msgstr "atnaujinti"
 
-#: server.js:4315
+#: server.js:4578
 msgid "my.bzflag.org is not answering; this is the last list it gave."
 msgstr ""
 
-#: server.js:4316
+#: server.js:4579
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr ""
 "Pasirink eilutę, kad ją perskaitytum; jos nuoroda rodo tą žemėlapį, bet į "
 "žaidimą neįveda."
 
-#: server.js:4320
+#: server.js:4583
+msgid "Players - {count}"
+msgstr ""
+
+#: server.js:4584
+msgid "Online players."
+msgstr ""
+
+#: server.js:4587
 msgid "Local maps - {count}"
 msgstr "Vietiniai žemėlapiai – {count}"
 
-#: server.js:4321
+#: server.js:4588
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
@@ -4105,11 +4271,11 @@ msgstr ""
 "Jau yra šio serverio kataloge {directory} – pasirink eilutę, kad ją "
 "perskaitytum; jos nuoroda rodo tą žemėlapį."
 
-#: server.js:4326
+#: server.js:4593
 msgid "Local replays - {count}"
 msgstr "Vietiniai įrašai – {count}"
 
-#: server.js:4327
+#: server.js:4594
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4117,7 +4283,7 @@ msgstr ""
 "bzfs įrašai šio serverio kataloge {directory} – pasirink eilutę, kad ją "
 "perskaitytum; Stebėti paleidžia jį visiems, kas žiūri tą įrašą."
 
-#: server.js:4344
+#: server.js:4611
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4125,7 +4291,7 @@ msgstr ""
 "bzo {version} (versija {build}): BZFlag naršyklėje, kompiuteryje, telefone "
 "ir šalme, ir šis serverių, kuriuose galima žaisti, sąrašas."
 
-#: server.js:4347
+#: server.js:4614
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
@@ -4133,7 +4299,7 @@ msgstr ""
 "Copyright (C) 2025-2026 Tim Riker. Laisva programinė įranga pagal {license}; "
 "išeities kodas: {source}."
 
-#: server.js:4351
+#: server.js:4618
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
@@ -4141,75 +4307,75 @@ msgstr ""
 "Valdote BZFlag serverį? {page} paaiškina, kada bzo jį lanko ir kaip "
 "paprašyti to nedaryti."
 
-#: server.js:4352
+#: server.js:4619
 msgid "bzo on your BZFlag server"
 msgstr "bzo jūsų BZFlag serveryje"
 
-#: server.js:4388 server.js:7324
+#: server.js:4655 server.js:7647
 msgid "This server isn't open to you."
 msgstr ""
 
-#: server.js:4421
+#: server.js:4688
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr "Nepavyko pasiekti BZFlag sąrašo serverio. Netrukus bandyk dar kartą."
 
-#: server.js:7701
+#: server.js:8033
 msgid "blank keeps the end; forever, 1W2D3H, or minutes"
 msgstr ""
 
-#: server.js:7706
+#: server.js:8038
 msgid "master list"
 msgstr ""
 
-#: server.js:7713
+#: server.js:8045
 msgid "keep end"
 msgstr ""
 
-#: server.js:7719
+#: server.js:8051
 msgid "address or range, 1.2.3.*"
 msgstr ""
 
-#: server.js:7720 server.js:7726
+#: server.js:8052 server.js:8058
 msgid "Callsign"
 msgstr ""
 
-#: server.js:7721
+#: server.js:8053
 msgid "forever, 1W2D3H, or minutes"
 msgstr ""
 
-#: server.js:7727
+#: server.js:8059
 msgid "Added"
 msgstr ""
 
-#: server.js:7735
+#: server.js:8067
 msgid "Bans"
 msgstr ""
 
-#: server.js:7737
+#: server.js:8069
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only. Every "
 "bzo server that lists here follows this server's own."
 msgstr ""
 
-#: server.js:7738
+#: server.js:8070
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only, marked "
 "with where each came from. This server's own apply here alone."
 msgstr ""
 
-#: server.js:7740
+#: server.js:8072
 msgid "Addresses - {count}"
 msgstr ""
 
-#: server.js:7746
+#: server.js:8078
 msgid "BZIDs - {count}"
 msgstr ""
 
-#: server.js:7758
+#: server.js:8090
 msgid "List server key"
 msgstr "Sąrašo serverio raktas"
 
-#: server.js:7760
+#: server.js:8092
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
@@ -4217,15 +4383,15 @@ msgstr ""
 "Šis egzempliorius nėra paskirtasis bzo sąrašo serveris. Šio serverio raktą "
 "tvarkyk čia: {link}."
 
-#: server.js:7763
+#: server.js:8095
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr "Sąrašo serveris šiame egzemplioriuje išjungtas ({setting} tuščias)."
 
-#: server.js:7770
+#: server.js:8102
 msgid "Generate key"
 msgstr "Sukurti raktą"
 
-#: server.js:7772
+#: server.js:8104
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
@@ -4233,7 +4399,7 @@ msgstr ""
 "Įvesk paties serverio {setting} – tą patį adresą, kuriuo jis jau atsako į "
 "admin-whitelist patikras."
 
-#: server.js:7775
+#: server.js:8107
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
@@ -4241,35 +4407,35 @@ msgstr ""
 "Sąrašo serveris skambina šiuo adresu atgal, kad patikrintų pranešimą; jis "
 "niekada nepasitiki adresu, kurį pranešimas nurodo pats."
 
-#: server.js:7777
+#: server.js:8109
 msgid "Log in above to register a server and generate a key."
 msgstr "Prisijunk viršuje, kad galėtum užregistruoti serverį ir sukurti raktą."
 
-#: server.js:7781
+#: server.js:8113
 msgid "stale"
 msgstr "pasenęs"
 
-#: server.js:7782
+#: server.js:8114
 msgid "{players}/{max} players"
 msgstr "žaidėjai: {players}/{max}"
 
-#: server.js:7783
+#: server.js:8115
 msgid "never reported"
 msgstr "niekada nepranešė"
 
-#: server.js:7784
+#: server.js:8116
 msgid "Revoke"
 msgstr "Atšaukti"
 
-#: server.js:7785
+#: server.js:8117
 msgid "Failed"
 msgstr "Nepavyko"
 
-#: server.js:7786
+#: server.js:8118
 msgid "Key for {url}: {key}"
 msgstr "Raktas adresui {url}: {key}"
 
-#: server.js:7787
+#: server.js:8119
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
@@ -4277,15 +4443,15 @@ msgstr ""
 "Įklijuok jį to serverio skydelyje Operatorius – bet kada jį rasi ir "
 "lentelėje aukščiau."
 
-#: server.js:7789
+#: server.js:8121
 msgid "All registered keys"
 msgstr "Visi registruoti raktai"
 
-#: server.js:7789
+#: server.js:8121
 msgid "Your keys"
 msgstr "Tavo raktai"
 
-#: server.js:7790
+#: server.js:8122
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4294,591 +4460,587 @@ msgstr ""
 "visi kiti bzo egzemplioriai, todėl jų pačių puslapyje {list} matoma {table} "
 "aukščiau."
 
-#: server.js:7793
+#: server.js:8125
 msgid "bzo servers table"
 msgstr "bzo serverių lentelė"
 
-#: server.js:7795
+#: server.js:8127
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "{bzfs} serverio raktas yra kitas, iš {link}."
 
-#: server.js:7801
+#: server.js:8133
 msgid "Key"
 msgstr "Raktas"
 
-#: server.js:7802
+#: server.js:8134
 msgid "Requested"
 msgstr "Paprašyta"
 
-#: server.js:7802
+#: server.js:8134
 msgid "Last checked"
 msgstr "Paskutinį kartą tikrinta"
 
-#: server.js:7803
-msgid "Status"
-msgstr "Būsena"
-
-#: server.js:9213
+#: server.js:9546
 msgid "Match duration is {duration}"
 msgstr "Mačo trukmė: {duration}"
 
-#: server.js:9223
+#: server.js:9556
 msgid "Match started"
 msgstr "Mačas prasidėjo"
 
-#: server.js:9459 server/messages-play.cjs:1199
+#: server.js:9792 server/messages-play.cjs:1206
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "Žaisti galėsi pradėti tik po {seconds} s."
 
-#: server.js:9663
+#: server.js:9996
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "Tavo taškai bus išsaugoti, kol esi stebėtojo režime."
 
-#: server.js:9668
+#: server.js:10001
 msgid "Your score has been restored."
 msgstr "Tavo taškai atkurti."
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:10270
+#: server.js:10603
 msgid "{player}, the /me command requires an argument"
 msgstr "{player}, komandai /me reikia argumento"
 
-#: server.js:10328
+#: server.js:10661
 msgid "Commands (use /<command>? for one of them):"
 msgstr "Komandos (vienos aprašui naudok /<command>?):"
 
-#: server.js:10370
+#: server.js:10703
 msgid "A CPU profile is already running"
 msgstr ""
 
-#: server.js:10415
+#: server.js:10748
 msgid "Recording started"
 msgstr "Įrašymas pradėtas"
 
-#: server.js:10423 server.js:10480 server/messages-operator.cjs:337
+#: server.js:10756 server.js:10813 server/messages-operator.cjs:337
 msgid "Could not open for writing: {name} ({error})"
 msgstr "Nepavyko atidaryti rašymui: {name} ({error})"
 
-#: server.js:10427
+#: server.js:10760
 msgid "Recording stopped"
 msgstr "Įrašymas sustabdytas"
 
-#: server.js:10435
+#: server.js:10768
 msgid "Record size set to {mbytes}"
 msgstr "Įrašo dydis nustatytas: {mbytes}"
 
-#: server.js:10443
+#: server.js:10776
 msgid "Record rate set to {seconds}"
 msgstr "Įrašo dažnis nustatytas: {seconds}"
 
-#: server.js:10447
+#: server.js:10780
 msgid "Not Recording"
 msgstr "Neįrašoma"
 
-#: server.js:10451
+#: server.js:10784
 msgid "Filename:  {name}"
 msgstr "   Failas:  {name}"
 
-#: server.js:10452
+#: server.js:10785
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "Išsaugota:  {bytes} baitų / {packets} paketų / {seconds} sekundžių"
 
-#: server.js:10458
+#: server.js:10791
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr " Buferyje:  {bytes} baitų / {packets} paketų / {seconds} sekundžių"
 
-#: server.js:10472 server/messages-operator.cjs:328
+#: server.js:10805 server/messages-operator.cjs:328
 msgid "No buffer to save"
 msgstr "Nėra buferio, kurį būtų galima išsaugoti"
 
-#: server.js:10477 server/messages-operator.cjs:333
+#: server.js:10810 server/messages-operator.cjs:333
 msgid "Record buffer saved to: {name}"
 msgstr "Įrašo buferis išsaugotas: {name}"
 
-#: server.js:10491
+#: server.js:10824
 msgid "Recording to file: {name}"
 msgstr "Įrašoma į failą: {name}"
 
-#: server.js:10514 server.js:11907
+#: server.js:10847 server.js:12240
 msgid "BZFS Version: {version}"
 msgstr "BZFS versija: {version}"
 
-#: server.js:10552 server.js:12110
+#: server.js:10885 server.js:12443
 msgid "Nobody is here"
 msgstr "Čia nieko nėra"
 
-#: server.js:10559
+#: server.js:10892
 msgid "server: {stats}"
 msgstr "serveris: {stats}"
 
-#: server.js:10601
+#: server.js:10934
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "Naudojimas: /setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:10608
+#: server.js:10941
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "Naudojimas: /setteam <#slot|PlayerName> <team> -- viena iš: {teams}"
 
-#: server.js:10614
+#: server.js:10947
 msgid "\"{player}\" is not on a team to move from"
 msgstr "„{player}“ nėra jokioje komandoje, iš kurios būtų galima perkelti"
 
-#: server.js:10618
+#: server.js:10951
 msgid "\"{player}\" is already {team}"
 msgstr "„{player}“ jau yra komandoje: {team}"
 
-#: server.js:10624
+#: server.js:10957
 msgid "\"{player}\" moved to {team}"
 msgstr "„{player}“ perkeltas į komandą: {team}"
 
-#: server.js:10625
+#: server.js:10958
 msgid "@{player} moved you to {team}"
 msgstr "@{player} perkėlė tave į komandą: {team}"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:10639
+#: server.js:10972
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
 msgstr ""
 
-#: server.js:10650
+#: server.js:10983
 msgid "\"{player}\" is now drawn as {model}"
 msgstr ""
 
-#: server.js:10679
+#: server.js:11012
 msgid "Moved to {position} facing {bearing}"
 msgstr "Perkelta į {position}, kryptis {bearing}"
 
-#: server.js:10682
+#: server.js:11015
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "„{player}“ perkeltas į {position}, kryptis {bearing}"
 
-#: server.js:10683
+#: server.js:11016
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player} perkėlė tave į {position}, kryptis {bearing}"
 
-#: server.js:10696
+#: server.js:11029
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "Naudojimas: /msg \"šaukinys\" žinutė"
 
-#: server.js:10743
+#: server.js:11076
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "Naudojimas: /kill <#slot|PlayerName> [reason]"
 
-#: server.js:10748
+#: server.js:11081
 msgid "An observer has no tank to kill"
 msgstr "Stebėtojas neturi tanko, kurį būtų galima sunaikinti"
 
-#: server.js:10752
+#: server.js:11085
 msgid "\"{player}\" is already dead"
 msgstr "„{player}“ jau žuvęs"
 
-#: server.js:10759
+#: server.js:11092
 msgid "\"{player}\" killed"
 msgstr "„{player}“ nužudytas"
 
-#: server.js:10760
+#: server.js:11093
 msgid "You were killed by an operator: {reason}"
 msgstr "Tave nužudė operatorius: {reason}"
 
-#: server.js:10761
+#: server.js:11094
 msgid "You were killed by an operator"
 msgstr "Tave nužudė operatorius"
 
-#: server.js:10934 server.js:11043
+#: server.js:11267 server.js:11376
 msgid "You were banned from this server"
 msgstr "Tau uždrausta jungtis prie šio serverio"
 
-#: server.js:10935 server.js:11044 server.js:11067
+#: server.js:11268 server.js:11377 server.js:11400
 msgid "Reason given: {reason}"
 msgstr "Nurodyta priežastis: {reason}"
 
-#: server.js:10936 server.js:11045
+#: server.js:11269 server.js:11378
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{admin} užblokavo žaidėją {player}, priežastis: {reason}"
 
-#: server.js:10976 server.js:11109 server.js:11253
+#: server.js:11309 server.js:11442 server.js:11586
 msgid "Error: invalid ban duration"
 msgstr "Klaida: netinkama draudimo trukmė"
 
-#: server.js:10982 server.js:11131
+#: server.js:11315 server.js:11464
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "Netinkamas adresas arba neteisingas žaidėjas / vieta: {target}"
 
-#: server.js:10986 server.js:11135
+#: server.js:11319 server.js:11468
 msgid "Pattern added to the IP banlist"
 msgstr "Šablonas įtrauktas į IP draudimų sąrašą"
 
-#: server.js:10997 server.js:11146
+#: server.js:11330 server.js:11479
 msgid "Removed IP pattern from the ban list"
 msgstr "IP šablonas pašalintas iš draudimų sąrašo"
 
-#: server.js:10999 server.js:11148 server.js:11273
+#: server.js:11332 server.js:11481 server.js:11606
 msgid "No pattern removed"
 msgstr "Joks šablonas nepašalintas"
 
-#: server.js:11011 server.js:11181
+#: server.js:11344 server.js:11514
 msgid "The master ban list is disabled on this server."
 msgstr ""
 
-#: server.js:11014
+#: server.js:11347
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
 msgstr ""
 
-#: server.js:11018
+#: server.js:11351
 msgid "Master ban list loaded: {count} entries"
 msgstr ""
 
-#: server.js:11057
+#: server.js:11390
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "Sintaksė: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:11058 server.js:11087
+#: server.js:11391 server.js:11420
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\tAtmink, kad priežastis rodoma naudotojui."
 
-#: server.js:11061
+#: server.js:11394
 msgid "player \"{player}\" not found"
 msgstr "žaidėjas „{player}“ nerastas"
 
-#: server.js:11066
+#: server.js:11399
 msgid "You were kicked off the server"
 msgstr "Tave išmetė iš serverio"
 
-#: server.js:11068
+#: server.js:11401
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{admin} išmetė žaidėją {player}, priežastis: {reason}"
 
-#: server.js:11082
+#: server.js:11415
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "Sintaksė: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> "
 "<reason>"
 
-#: server.js:11083
+#: server.js:11416
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr ""
 "\t<duration> gali būti 'short' arba 'default' – numatytoji draudimo trukmė "
 
-#: server.js:11084
+#: server.js:11417
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\tarba 'forever' ar 'max' – neribotas draudimas "
 
-#: server.js:11085
+#: server.js:11418
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\tarba laikas formatu <weeks>W<days>D<hours>H<minutes>M "
 
-#: server.js:11086
+#: server.js:11419
 msgid "\tor just a number of minutes "
 msgstr "\tarba tiesiog minučių skaičius "
 
-#: server.js:11110 server.js:11254
+#: server.js:11443 server.js:11587
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "Trukmės pavyzdžiai:  30m 1h  1d  1w  ir derinant: 1w2d4h 1w2d1m"
 
-#: server.js:11119 server.js:11684
+#: server.js:11452 server.js:12017
 msgid "{player} has no trusted address to ban"
 msgstr "{player} neturi patikimo adreso, kurį būtų galima užblokuoti"
 
-#: server.js:11125 server.js:11263
+#: server.js:11458 server.js:11596
 msgid "Pattern added to the BZID banlist"
 msgstr "Šablonas įtrauktas į BZID draudimų sąrašą"
 
-#: server.js:11163
+#: server.js:11496
 msgid "Syntax: /checkip <ip>"
 msgstr "Sintaksė: /checkip <ip>"
 
-#: server.js:11168
+#: server.js:11501
 msgid "{address} is not banned."
 msgstr "{address} neužblokuotas."
 
-#: server.js:11171
+#: server.js:11504
 msgid "{address} is banned:"
 msgstr "{address} užblokuotas:"
 
-#: server.js:11188
+#: server.js:11521
 msgid "The master ban list has been flushed."
 msgstr ""
 
-#: server.js:11193
+#: server.js:11526
 msgid "There are no master bans loaded."
 msgstr ""
 
-#: server.js:11197
+#: server.js:11530
 msgid "There are {count} bans, only displaying the first 20"
 msgstr ""
 
-#: server.js:11201
+#: server.js:11534
 msgid "-"
 msgstr ""
 
-#: server.js:11206
+#: server.js:11539
 msgid "Unknown masterban command [{command}]"
 msgstr ""
 
-#: server.js:11207
+#: server.js:11540
 msgid "Usage: /masterban list|reload|flush"
 msgstr ""
 
-#: server.js:11215
+#: server.js:11548
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "Sintaksė: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:11216
+#: server.js:11549
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  Atmink, kad priežastis rodoma naudotojui."
 
-#: server.js:11227
+#: server.js:11560
 msgid "Error: invalid id pattern"
 msgstr "Klaida: netinkamas ID šablonas"
 
-#: server.js:11235
+#: server.js:11568
 msgid "could not find player ({player})"
 msgstr "žaidėjas nerastas ({player})"
 
-#: server.js:11240
+#: server.js:11573
 msgid "no BZID for player ({player})"
 msgstr "žaidėjas neturi BZID ({player})"
 
-#: server.js:11271
+#: server.js:11604
 msgid "Removed id from the ban list"
 msgstr "ID pašalintas iš draudimų sąrašo"
 
-#: server.js:11363 server.js:11377
+#: server.js:11696 server.js:11710
 msgid "Group List:"
 msgstr ""
 
-#: server.js:11364
+#: server.js:11697
 msgid "{group}"
 msgstr ""
 
-#: server.js:11374
+#: server.js:11707
 msgid "Group {group} does not exist."
 msgstr ""
 
-#: server.js:11380
+#: server.js:11713
 msgid "{group}:   "
 msgstr ""
 
-#: server.js:11382
+#: server.js:11715
 msgid "  Allows"
 msgstr ""
 
-#: server.js:11384
+#: server.js:11717
 msgid "     {perm}"
 msgstr ""
 
-#: server.js:11404
+#: server.js:11737
 msgid "No permission!"
 msgstr ""
 
-#: server.js:11409
+#: server.js:11742
 msgid "Could not find player: {name}"
 msgstr ""
 
-#: server.js:11413
+#: server.js:11746
 msgid "You are not identified"
 msgstr ""
 
-#: server.js:11426
+#: server.js:11759
 msgid "Permissions for: {callsign}"
 msgstr ""
 
-#: server.js:11431
+#: server.js:11764
 msgid "{perm}"
 msgstr ""
 
-#: server.js:11443
+#: server.js:11776
 msgid "Global Groups (only extras) for {name}: {groups}"
 msgstr ""
 
-#: server.js:11445
+#: server.js:11778
 msgid "Local groups for {name}: {groups}"
 msgstr ""
 
-#: server.js:11487
+#: server.js:11820
 msgid "Usage: /poll vote yes|no"
 msgstr "Naudojimas: /poll vote yes|no"
 
-#: server.js:11488
+#: server.js:11821
 msgid "    or /poll ban playername"
 msgstr "    arba /poll ban playername"
 
-#: server.js:11489
+#: server.js:11822
 msgid "    or /poll kick playername"
 msgstr "    arba /poll kick playername"
 
-#: server.js:11490
+#: server.js:11823
 msgid "    or /poll kill playername"
 msgstr "    arba /poll kill playername"
 
-#: server.js:11491
+#: server.js:11824
 msgid "    or /poll set variable value"
 msgstr "    arba /poll set variable value"
 
-#: server.js:11492
+#: server.js:11825
 msgid "    or /poll flagreset"
 msgstr "    arba /poll flagreset"
 
-#: server.js:11493
+#: server.js:11826
 msgid "    or /poll bots 0-{limit}"
 msgstr ""
 
-#: server.js:11495
+#: server.js:11828
 msgid "    or /poll {action} {parameters}"
 msgstr ""
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:11504
+#: server.js:11837
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player}, šiuo metu neturi teisės vykdyti /vote"
 
-#: server.js:11508 server.js:11555 server.js:11582
+#: server.js:11841 server.js:11888 server.js:11915
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr "KLAIDA: balsavimo arbitras dingo (taip neturėtų nutikti niekada)"
 
-#: server.js:11512
+#: server.js:11845
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "Šiuo metu nevyksta joks balsavimas. Nėra dėl ko balsuoti"
 
-#: server.js:11517
+#: server.js:11850
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player}, nebalsavai nei už, nei prieš"
 
-#: server.js:11518
+#: server.js:11851
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player}, nenurodei atsakymo"
 
-#: server.js:11519
+#: server.js:11852
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "Naudojimas: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:11533
+#: server.js:11866
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player}, tavo balsas už „{action}“ užregistruotas"
 
-#: server.js:11534
+#: server.js:11867
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player}, tavo balsas prieš „{action}“ užregistruotas"
 
-#: server.js:11536
+#: server.js:11869
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player}, balsavime „{action} {target}“ jau balsavai"
 
-#: server.js:11540
+#: server.js:11873
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player}, balsuojant „{action} {target}“ įvyko klaida"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:11551
+#: server.js:11884
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player}, šiuo metu neturi teisės vykdyti /veto"
 
-#: server.js:11559
+#: server.js:11892
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player}, šiuo metu nėra aktyvaus balsavimo, kurį būtų galima vetuoti"
 
-#: server.js:11562
+#: server.js:11895
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player}, atšaukei balsavimą „{action} {target}“"
 
-#: server.js:11568
+#: server.js:11901
 msgid "The poll was cancelled by {player}"
 msgstr "Balsavimą atšaukė {player}"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:11578
+#: server.js:11911
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player}, šiuo metu neturi teisės vykdyti /poll"
 
-#: server.js:11598
+#: server.js:11931
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "Šiuo metu vyksta balsavimas „{action} {target}“"
 
-#: server.js:11601
+#: server.js:11934
 msgid "Unable to start a new poll until the current one is over"
 msgstr "Naujo balsavimo pradėti negalima, kol nesibaigė dabartinis"
 
-#: server.js:11609
+#: server.js:11942
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
 msgstr ""
 "Naujo balsavimo pradėti negalima. Žaidžia per mažai registruotų žaidėjų."
 
-#: server.js:11613
+#: server.js:11946
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr "Reikia kitų žaidėjų: bent {required}, yra: {others}."
 
-#: server.js:11614
+#: server.js:11947
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr "Reikia kitų žaidėjų: bent {required}, yra: {others}."
 
-#: server.js:11616
+#: server.js:11949
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr "Reikia kitų žaidėjų: bent {required}, yra: {others}."
 
-#: server.js:11618
+#: server.js:11951
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
 msgstr "Reikia kitų žaidėjų: bent {required}, yra: {others}."
 
-#: server.js:11630 server.js:21211
+#: server.js:11963 server.js:21635
 msgid "Usage: /bots <0-{limit}|on|off>"
 msgstr ""
 
-#: server.js:11642 server.js:11712
+#: server.js:11975 server.js:12045
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "{player}, balsavimo „{action}“ dabar pradėti negali"
 
-#: server.js:11649
+#: server.js:11982
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll: neteisinga sintaksė, reikia argumento."
 
-#: server.js:11655
+#: server.js:11988
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player}, balsavimui [{action}] nenurodytas taikinys"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:11657
+#: server.js:11990
 msgid "Usage: /poll {action} target"
 msgstr "Naudojimas: /poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:11662
+#: server.js:11995
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player}, šiame serveryje negalima /poll {action}"
 
-#: server.js:11670
+#: server.js:12003
 msgid "The player specified for a {action} vote is not here"
 msgstr "Balsavimui „{action}“ nurodyto žaidėjo čia nėra"
 
-#: server.js:11674
+#: server.js:12007
 msgid "You can't kill an observer!"
 msgstr "Stebėtojo nužudyti negalima!"
 
-#: server.js:11680
+#: server.js:12013
 msgid "{player} is protected from being polled against."
 msgstr "{player} apsaugotas nuo balsavimų prieš jį."
 
-#: server.js:11724
+#: server.js:12057
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player} pradėjo balsavimą „{action} {target}“"
 
-#: server.js:11734
+#: server.js:12067
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
@@ -4886,7 +5048,7 @@ msgstr ""
 "Žaidėjų yra: {available}, balsavimui priimti trūksta balsų už: {needed} "
 "({percentage} %)"
 
-#: server.js:11735
+#: server.js:12068
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4894,7 +5056,7 @@ msgstr ""
 "Žaidėjų yra: {available}, balsavimui priimti trūksta balsų už: {needed} "
 "({percentage} %)"
 
-#: server.js:11738
+#: server.js:12071
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
@@ -4902,7 +5064,7 @@ msgstr ""
 "Žaidėjų yra: {available}, balsavimui priimti trūksta balsų už: {needed} "
 "({percentage} %)"
 
-#: server.js:11739
+#: server.js:12072
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -4910,511 +5072,511 @@ msgstr ""
 "Žaidėjų yra: {available}, balsavimui priimti trūksta balsų už: {needed} "
 "({percentage} %)"
 
-#: server.js:11744
+#: server.js:12077
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "Dėl nežinomos priežasties nepavyko automatiškai atiduoti tavo balso"
 
-#: server.js:11772
+#: server.js:12105
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr ""
 "Tau laikinai uždrausta jungtis, nes pakankamai žaidėjų balsavo už tavo "
 "pašalinimą"
 
-#: server.js:11778
+#: server.js:12111
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "Tave išmetė, nes pakankamai žaidėjų balsavo už tavo pašalinimą"
 
-#: server.js:11784
+#: server.js:12117
 msgid "You have been killed due to sufficient votes"
 msgstr "Tave nužudė balsavimo sprendimu"
 
-#: server.js:11810
+#: server.js:12143
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
 msgstr ""
 "Prasidėjo balsavimas „{action} {target}“. Žaidėjai turi {seconds} s balsuoti."
 
-#: server.js:11818
+#: server.js:12151
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "Iki balsavimo „{action} {target}“ pabaigos liko {seconds} s."
 
-#: server.js:11826
+#: server.js:12159
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "Surinkta pakankamai balsų, „{action} {target}“ įvyks anksčiau."
 
-#: server.js:11827
+#: server.js:12160
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr ""
 "Surinkta pakankamai balsų, visos nenaudojamos vėliavos bus atstatytos "
 "anksčiau."
 
-#: server.js:11843
+#: server.js:12176
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "Balsavimo rezultatai: už {yes}, prieš {no}, susilaikė {abstain}"
 
-#: server.js:11851
+#: server.js:12184
 msgid "The poll to {action} {target} was not successful"
 msgstr "Balsavimas „{action} {target}“ nepavyko"
 
-#: server.js:11860
+#: server.js:12193
 msgid ""
 "The poll is now closed and was successful.  The {target} change is scheduled."
 msgstr ""
 
-#: server.js:11861
+#: server.js:12194
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
 msgstr ""
 "Balsavimas baigtas sėkmingai. {target}: bus laikinai uždrausta jungtis."
 
-#: server.js:11862
+#: server.js:12195
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "Balsavimas baigtas sėkmingai. {target}: bus išmestas."
 
-#: server.js:11863
+#: server.js:12196
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "Balsavimas baigtas sėkmingai. {target}: bus nužudytas."
 
-#: server.js:11866
+#: server.js:12199
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
 msgstr "Balsavimas baigtas sėkmingai. Laukia „{action}“: {target}."
 
-#: server.js:11873
+#: server.js:12206
 msgid "The {target} change is made."
 msgstr ""
 
-#: server.js:11875
+#: server.js:12208
 msgid "{target} has been kicked."
 msgstr "{target}: išmestas."
 
-#: server.js:11876
+#: server.js:12209
 msgid "{target} has been killed."
 msgstr "{target}: nužudytas."
 
-#: server.js:11878
+#: server.js:12211
 msgid "{target} has been {action}"
 msgstr "Atlikta „{action}“: {target}"
 
-#: server.js:11895
+#: server.js:12228
 msgid "{player} ver: {version}"
 msgstr ""
 
-#: server.js:11901
+#: server.js:12234
 msgid "Player not found."
 msgstr "Žaidėjas nerastas."
 
-#: server.js:11932
+#: server.js:12265
 msgid "Countdown cancelled by {player}."
 msgstr "Atgalinį skaičiavimą atšaukė {player}."
 
-#: server.js:11932
+#: server.js:12265
 msgid "Countdown cancelled"
 msgstr "Atgalinis skaičiavimas atšauktas"
 
-#: server.js:11958
+#: server.js:12291
 msgid "No match is running to pause"
 msgstr "Nevyksta joks mačas, kurį būtų galima pristabdyti"
 
-#: server.js:11966
+#: server.js:12299
 msgid "No paused match to resume"
 msgstr "Nėra pristabdyto mačo, kurį būtų galima tęsti"
 
-#: server.js:11973
+#: server.js:12306
 msgid "There is no running countdown to cancel"
 msgstr "Nevyksta joks atgalinis skaičiavimas, kurį būtų galima atšaukti"
 
-#: server.js:11981
+#: server.js:12314
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "Naudojimas: /countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:11986
+#: server.js:12319
 msgid "There is a countdown already in progress"
 msgstr "Atgalinis skaičiavimas jau vyksta"
 
-#: server.js:11990
+#: server.js:12323
 msgid "A game is already in progress"
 msgstr "Žaidimas jau vyksta"
 
-#: server.js:11994 server.js:11997
+#: server.js:12327 server.js:12330
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "Atgalinis skaičiavimas nustatytas: {seconds} vietoj {asked}"
 
-#: server.js:12006
+#: server.js:12339
 msgid "Countdown started by {player}."
 msgstr "Atgalinį skaičiavimą pradėjo {player}."
 
-#: server.js:12007
+#: server.js:12340
 msgid "Match begins in about {duration}"
 msgstr "Mačas prasidės maždaug po {duration}"
 
-#: server.js:12015
+#: server.js:12348
 msgid "The match has started!...Good Luck Teams!"
 msgstr "Mačas prasidėjo!...Sėkmės, komandos!"
 
-#: server.js:12019
+#: server.js:12352
 msgid "Start your engines!......"
 msgstr "Užveskite variklius!......"
 
-#: server.js:12021
+#: server.js:12354
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:12033
+#: server.js:12366
 msgid "No match is running"
 msgstr "Nevyksta joks mačas"
 
-#: server.js:12045
+#: server.js:12378
 msgid "Usage: /say <message>"
 msgstr "Naudojimas: /say <message>"
 
-#: server.js:12061
+#: server.js:12394
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "Naudojimas: /mute <#slot|PlayerName>"
 
-#: server.js:12067
+#: server.js:12400
 msgid "\"{player}\" is now muted"
 msgstr "„{player}“ dabar nutildytas"
 
-#: server.js:12068
+#: server.js:12401
 msgid "You have been muted by an operator"
 msgstr "Tave nutildė operatorius"
 
-#: server.js:12077
+#: server.js:12410
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "Naudojimas: /unmute <#slot|PlayerName>"
 
-#: server.js:12083
+#: server.js:12416
 msgid "\"{player}\" is no longer muted"
 msgstr "„{player}“ nebetildomas"
 
-#: server.js:12084
+#: server.js:12417
 msgid "You are no longer muted"
 msgstr "Tu nebetildomas"
 
-#: server.js:12092
+#: server.js:12425
 msgid "Nobody is muted"
 msgstr "Niekas nenutildytas"
 
-#: server.js:12206
+#: server.js:12539
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "Naudojimas: /flag drop [#slot|PlayerName]"
 
-#: server.js:12213
+#: server.js:12546
 msgid "You are not carrying a flag"
 msgstr "Tu neneši vėliavos"
 
-#: server.js:12214
+#: server.js:12547
 msgid "\"{player}\" is not carrying a flag"
 msgstr "„{player}“ neneša vėliavos"
 
-#: server.js:12223
+#: server.js:12556
 msgid "Dropped {flag} from \"{player}\""
 msgstr "„{player}“: vėliava {flag} numesta"
 
-#: server.js:12224
+#: server.js:12557
 msgid "Your {flag} flag was dropped"
 msgstr "Tavo vėliava {flag} numesta"
 
-#: server.js:12238
+#: server.js:12571
 msgid "{count} flags sent up"
 msgstr "Vėliavų pakelta į orą: {count}"
 
-#: server.js:12248
+#: server.js:12581
 msgid "{count} flags reset"
 msgstr "Vėliavų atstatyta: {count}"
 
-#: server.js:12253
+#: server.js:12586
 msgid "No flags are in the world"
 msgstr "Pasaulyje nėra vėliavų"
 
-#: server.js:12271
+#: server.js:12604
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "Naudojimas: /flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:12278
+#: server.js:12611
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take: žaidėjas ({player}) neturi vėliavos"
 
-#: server.js:12287
+#: server.js:12620
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin} atėmė vėliavą {flag}/{slot} iš žaidėjo {player}"
 
-#: server.js:12299
+#: server.js:12632
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "Naudojimas: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:12316
+#: server.js:12649
 msgid "flag {flag} is not in this world"
 msgstr "vėliavos {flag} šiame pasaulyje nėra"
 
-#: server.js:12323 server.js:12375
+#: server.js:12656 server.js:12708
 msgid "you may need to use the force"
 msgstr "gali tekti naudoti force"
 
-#: server.js:12330
+#: server.js:12663
 msgid "flag {flag} is an empty slot"
 msgstr "vėliava {flag} – tuščia vieta"
 
-#: server.js:12336
+#: server.js:12669
 msgid "bad flag type"
 msgstr "netinkamas vėliavos tipas"
 
-#: server.js:12372
+#: server.js:12705
 msgid "flag type not found"
 msgstr "vėliavos tipas nerastas"
 
-#: server.js:12381
+#: server.js:12714
 msgid "An observer has no tank to carry a flag"
 msgstr "Stebėtojas neturi tanko, kuris neštų vėliavą"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:12388
+#: server.js:12721
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give: žaidėjas ({player}) negyvas"
 
-#: server.js:12415
+#: server.js:12748
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin} davė vėliavą {flag}/{slot} žaidėjui {player}"
 
-#: server.js:12442
+#: server.js:12775
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "Naudojimas: /mv [player] <x,y> [facing]"
 
-#: server.js:12457
+#: server.js:12790
 msgid "An observer has no tank to move"
 msgstr "Stebėtojas neturi tanko, kurį būtų galima perkelti"
 
-#: server.js:12500
+#: server.js:12833
 msgid "Nowhere to stand at {x},{y}"
 msgstr "Taške {x},{y} nėra kur stovėti"
 
-#: server.js:12567
+#: server.js:12900
 msgid "Checking another player's position requires operator status"
 msgstr "Kito žaidėjo padėtį gali tikrinti tik operatorius"
 
-#: server.js:12573
+#: server.js:12906
 msgid "Usage: /pos [player]"
 msgstr "Naudojimas: /pos [player]"
 
-#: server.js:12579
+#: server.js:12912
 msgid "An observer has no tank position"
 msgstr "Stebėtojas neturi tanko padėties"
 
-#: server.js:12587
+#: server.js:12920
 msgid "You are at {position} facing {bearing}"
 msgstr "Esi {position}, kryptis {bearing}"
 
-#: server.js:12588
+#: server.js:12921
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "„{player}“ yra {position}, kryptis {bearing}"
 
-#: server.js:13074
+#: server.js:13407
 msgid "All shots now ricochet"
 msgstr "Dabar visi šūviai atšoka"
 
-#: server.js:13074
+#: server.js:13407
 msgid "Shots no longer ricochet"
 msgstr "Šūviai nebeatšoka"
 
-#: server.js:13257
+#: server.js:13590
 msgid "usage: set <name> [<value>]"
 msgstr "naudojimas: set <name> [<value>]"
 
-#: server.js:13258
+#: server.js:13591
 msgid "bzo's own: {variables}"
 msgstr "bzo nuosavi: {variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13278
+#: server.js:13611
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set nepavyko, priežastis: kintamojo {name} nėra"
 
-#: server.js:13279 server.js:13313
+#: server.js:13612 server.js:13646
 msgid "variable {name} does not exist"
 msgstr "kintamojo {name} nėra"
 
-#: server.js:13283
+#: server.js:13616
 msgid "{name} is {value}"
 msgstr "{name} = {value}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13288
+#: server.js:13621
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set nepavyko, priežastis: kintamojo {name} keisti negalima"
 
-#: server.js:13294
+#: server.js:13627
 msgid "{name} set"
 msgstr "{name} nustatytas"
 
-#: server.js:13295
+#: server.js:13628
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "Kintamojo keitimo pranešimas, {player}: set {name} {value}"
 
-#: server.js:13305
+#: server.js:13638
 msgid "usage: reset <name>"
 msgstr "naudojimas: reset <name>"
 
-#: server.js:13316
+#: server.js:13649
 msgid "variable {name} is not writeable"
 msgstr "kintamojo {name} keisti negalima"
 
-#: server.js:13322
+#: server.js:13655
 msgid "all variables reset"
 msgstr "visi kintamieji atstatyti"
 
-#: server.js:13323
+#: server.js:13656
 msgid "{name} reset"
 msgstr "{name} atstatytas"
 
-#: server.js:13327
+#: server.js:13660
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "Kintamojo atstatymo pranešimas, {player}: reset {name}"
 
-#: server.js:13355
+#: server.js:13688
 msgid "No command starting with {prefix}"
 msgstr "Nėra komandos, prasidedančios {prefix}"
 
-#: server.js:13369
+#: server.js:13702
 msgid "The {command} command is only for players in the game"
 msgstr ""
 
-#: server.js:13375 server.js:13398
+#: server.js:13708 server.js:13731
 msgid "You do not have permission to run the {command} command"
 msgstr "Neturi teisės vykdyti komandos {command}"
 
-#: server.js:13474
+#: server.js:13807
 msgid ""
 "The callsign {name} is not allowed here, so yours is {assigned}. Sign in to "
 "play under a registered callsign."
 msgstr ""
 
-#: server.js:13485
+#: server.js:13818
 msgid "Your motto was not allowed here and has been cleared."
 msgstr ""
 
-#: server.js:13522
+#: server.js:13855
 msgid "No callsigns are allowed past the filter"
 msgstr ""
 
-#: server.js:13527
+#: server.js:13860
 msgid "Usage: /filter [allow|remove <callsign>]"
 msgstr ""
 
-#: server.js:13533
+#: server.js:13866
 msgid "{name} is allowed past the filter"
 msgstr ""
 
-#: server.js:13537
+#: server.js:13870
 msgid "{name} was not allowed past the filter"
 msgstr ""
 
-#: server.js:13543
+#: server.js:13876
 msgid "{name} is no longer allowed past the filter"
 msgstr ""
 
-#: server.js:13594
+#: server.js:13927
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "Atsiprašome, tau neleidžiama kalbėti!"
 
-#: server.js:13849
+#: server.js:14182
 msgid "You signed in as {player} on another device."
 msgstr "Kitame įrenginyje prisijungei kaip {player}."
 
-#: server.js:13871
+#: server.js:14204
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr "{player} prisijungė šiuo vardu, todėl tavo vardas dabar {name}."
 
-#: server.js:16383
+#: server.js:16784
 msgid "Global login approved!"
 msgstr "Visuotinis prisijungimas patvirtintas!"
 
-#: server.js:16385
+#: server.js:16786
 msgid "Global login rejected, bad token."
 msgstr "Visuotinis prisijungimas atmestas, blogas žetonas."
 
-#: server.js:16387
+#: server.js:16788
 msgid "This callsign is not registered."
 msgstr "Šis šaukinys neregistruotas."
 
-#: server.js:16388
+#: server.js:16789
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "Užregistruoti jį gali https://forums.bzflag.org/"
 
-#: server.js:17076
+#: server.js:17477
 msgid "{count} shots left"
 msgstr "Liko šūvių: {count}"
 
-#: server.js:17077
+#: server.js:17478
 msgid "1 shot left"
 msgstr "Liko 1 šūvis"
 
-#: server.js:17562
+#: server.js:17963
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "Atsiprašome, šiame serveryje autopilotas neleidžiamas."
 
-#: server.js:19702
+#: server.js:20122
 msgid "Server restarting: {reason}"
 msgstr "Serveris paleidžiamas iš naujo: {reason}"
 
-#: server.js:21202
+#: server.js:21626
 msgid "There are no bots on this server."
 msgstr ""
 
-#: server.js:21206
+#: server.js:21630
 msgid ""
 "Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it."
 msgstr ""
 
-#: server.js:21215
+#: server.js:21639
 msgid "Bots already fill {count} places."
 msgstr ""
 
-#: server.js:21222
+#: server.js:21646
 msgid "{player} set bots to fill {count} places."
 msgstr ""
 
-#: server.js:21233
+#: server.js:21657
 msgid "The pilots have not loaded"
 msgstr "Pilotai neįkelti"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:21245
+#: server.js:21669
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "Naudojimas: /bot fill <0-{max}> [{pilots}]"
 
-#: server.js:21249
+#: server.js:21673
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "Piloto „{pilot}“ nėra; galimi: {pilots}"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:21271
+#: server.js:21695
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "Naudojimas: /bot add [{pilots}] [team] [count]"
 
-#: server.js:21292
+#: server.js:21716
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} pristabdė botus ir autopilotus"
 
-#: server.js:21293
+#: server.js:21717
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} atnaujino botus ir autopilotus"
 
-#: server.js:21305
+#: server.js:21729
 msgid "Usage: /bot remove <name|all>"
 msgstr "Naudojimas: /bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:21317
+#: server.js:21741
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5422,51 +5584,51 @@ msgstr ""
 "Naudojimas: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | "
 "remove <name|all> | pause | resume]"
 
-#: server.js:21344
+#: server.js:21768
 msgid "Server shutting down"
 msgstr "Serveris išjungiamas"
 
-#: server.js:21354
+#: server.js:21778
 msgid "Server restarting"
 msgstr "Serveris paleidžiamas iš naujo"
 
-#: server.js:21613
+#: server.js:22040
 msgid "You have been kicked from the server for: {reason}"
 msgstr ""
 
-#: server.js:21614
+#: server.js:22041
 msgid "{player} was kicked for:{reason}"
 msgstr ""
 
-#: server.js:21970
+#: server.js:22397
 msgid "No Plug-ins loaded."
 msgstr ""
 
-#: server.js:21973
+#: server.js:22400
 msgid "Plug-ins loaded:"
 msgstr ""
 
-#: server.js:21983
+#: server.js:22410
 msgid "Usage: /loadplugin plug-in"
 msgstr ""
 
-#: server.js:21991 server.js:22002
+#: server.js:22418 server.js:22429
 msgid "Plug-in load failed."
 msgstr ""
 
-#: server.js:21999
+#: server.js:22426
 msgid "Plug-in loaded."
 msgstr ""
 
-#: server.js:22011
+#: server.js:22438
 msgid "Usage: /unloadplugin plug-in"
 msgstr ""
 
-#: server.js:22017
+#: server.js:22444
 msgid "Plug-In {name} unloaded."
 msgstr ""
 
-#: server.js:22020
+#: server.js:22447
 msgid "Plug-in {name} is not loaded."
 msgstr ""
 
@@ -5624,23 +5786,23 @@ msgstr ""
 msgid "Imported {map} from {server} ({bytes} bytes). It is ready to View now."
 msgstr "Importuota: {map} iš {server} ({bytes} baitų). Galima peržiūrėti."
 
-#: server/messages-play.cjs:977
+#: server/messages-play.cjs:981
 msgid "bad request"
 msgstr ""
 
-#: server/messages-play.cjs:1238
+#: server/messages-play.cjs:1245
 msgid "Team is not available: {team}"
 msgstr "Komanda neprieinama: {team}"
 
-#: server/messages-play.cjs:1242
+#: server/messages-play.cjs:1249
 msgid "You stay {team}"
 msgstr "Lieki komandoje: {team}"
 
-#: server/messages-play.cjs:1251
+#: server/messages-play.cjs:1258
 msgid "Team is full: {team}"
 msgstr "Komanda pilna: {team}"
 
-#: server/messages-play.cjs:1256
+#: server/messages-play.cjs:1263
 msgid "You will join {team} when you next spawn"
 msgstr "Kitą kartą atsiradęs prisijungsi prie komandos: {team}"
 

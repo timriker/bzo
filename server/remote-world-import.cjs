@@ -1187,7 +1187,8 @@ function queryServerStatus(host, port, timeout = 8000) {
           if (code === 'sk' || code === 'rj') throw new Error(`server sent ${code} requesting world hash`);
         }
 
-        const humans = await countHumans(socket, readFrame);
+        const roster = await queryPlayers(socket, readFrame);
+        const humans = roster === null ? null : roster.filter((player) => !player.robot).length;
         const game = decodeQueryGame(queryGame);
         const settings = gameSettings.length >= 30 ? decodeGameSettings(gameSettings) : null;
         succeed({
@@ -1202,6 +1203,9 @@ function queryServerStatus(host, port, timeout = 8000) {
           // Players and observers who are people, robots left out: whether a
           // join would be seen. Null where the server did not say.
           humans,
+          // Each player, as `queryPlayers` reads them, or null where the
+          // server would not say.
+          roster,
           maxPlayers: game.maxPlayers,
           maxShots: settings ? settings.maxShots : game.maxShots,
           // `GAME_STYLES` by index either way: `MsgGameSettings` names the
@@ -1415,14 +1419,35 @@ function decodeGameSettings(buf) {
 // after it marks the end, since the count in its header includes players
 // still joining, which get no MsgAddPlayer. Null when the answer is not read.
 async function countHumans(socket, readFrame) {
+  const roster = await queryPlayers(socket, readFrame);
+  return roster === null ? null : roster.filter((player) => !player.robot).length;
+}
+
+// Who is on, from `MsgQueryPlayers` on a connection that has not entered
+// (`sendQueryPlayers`, bzfs.cxx:3147): one `MsgAddPlayer` each
+// (`GameKeeper::Player::packPlayerUpdate`), then the `MsgQueryGame` asked
+// after it to mark the end. `team` is bzfs's number (global.h:59). Null
+// where the server refused.
+async function queryPlayers(socket, readFrame) {
   sendFrame(socket, 'qp');
   sendFrame(socket, 'qg');
-  let humans = 0;
+  const roster = [];
   for (;;) {
     const { code, payload } = await readFrame();
-    if (code === 'qg') return humans;
+    if (code === 'qg') return roster;
     if (code === 'sk' || code === 'rj') return null;
-    if (code === 'ap' && payload.length >= 3 && payload.readUInt16BE(1) !== COMPUTER_PLAYER) humans += 1;
+    if (code !== 'ap' || payload.length < 11 + CALLSIGN_LEN) continue;
+    const text = (start, length) => payload.subarray(start, Math.min(payload.length, start + length))
+      .toString('latin1').replace(/\0.*$/s, '');
+    roster.push({
+      robot: payload.readUInt16BE(1) === COMPUTER_PLAYER,
+      team: payload.readUInt16BE(3),
+      wins: payload.readUInt16BE(5),
+      losses: payload.readUInt16BE(7),
+      teamKills: payload.readUInt16BE(9),
+      callsign: text(11, CALLSIGN_LEN),
+      motto: text(11 + CALLSIGN_LEN, MOTTO_LEN),
+    });
   }
 }
 
