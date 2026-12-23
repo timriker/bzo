@@ -6,6 +6,38 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-12-23
+
+### Added
+- Players on `/list`: everyone on every server, bzo and BZFlag alike, with
+  their platform (desktop, mobile, VR or BZFlag), whether a bot or autopilot
+  is driving, upstream's `@` `+` `-` status, score, time on, team, server
+  and motto, a pane with the rest, and a filter of its own. bzo servers
+  report their players; the list server asks BZFlag servers with anyone on
+  every 15 minutes, never by joining. See `docs/list-server.md`, "Players".
+- The settings plugin's `/settings/` lists who is on, in bzo and in the
+  C++ plugin for bzfs (BZFlag-Dev/bzflag#412).
+- Practice and Map Viewer say the map's credit, as a hosted game does:
+  `Map: mini:HIX by zaphod, 2009` and its licence.
+- `docs/server-check.md` recommends the settings plugin, and explains the
+  overview pictures.
+
+### Changed
+- `bzo-list` never joins a server that answers `/settings/`, nor one that
+  is restarting; a server that excludes bzo and answers `/settings/` is no
+  longer excluded.
+- A guest using a registered callsign shows as `-`, as on a bzfs
+  scoreboard.
+- An autopilot's motto keeps the player's own after its name:
+  `Ace - gone fishing`.
+- `filterChat` and `filterCallsigns` are `server.json`'s alone, as bzfs
+  refuses them in a world file.
+
+### Fixed
+- Practice no longer spawns tanks outside a map smaller than the default.
+- A map's `Options` ... `END` block is read whatever its case.
+- A proxied server's autopilot count was never found.
+
 ## [1.5.6] - 2026-12-22
 
 ### Added
