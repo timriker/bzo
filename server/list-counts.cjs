@@ -51,4 +51,61 @@ function bzflagTeamCounts(players, teamOrder, { withBots = false } = {}) {
   return counts;
 }
 
-module.exports = { listCounts, bzflagTeamCounts };
+// Who is on a game, for its list row (docs/list-server-plan.md, "Rosters on
+// `/list`"): one entry per joined player, robots and observers included.
+// `describe(player)` gives what this module cannot know: `client` (the
+// scoreboard's `T` letter), `version`, `admin`.
+function listRoster(players, describe) {
+  const roster = [];
+  for (const player of players) {
+    if (!player.joined) continue;
+    const told = describe(player) || {};
+    roster.push({
+      callsign: String(player.name || ''),
+      team: String(player.team || ''),
+      kind: player.bot ? 'robot' : (player.autopilot ? 'autopilot' : 'human'),
+      client: told.client || '',
+      version: told.version || '',
+      motto: String(player.motto || ''),
+      wins: player.wins || 0,
+      losses: player.losses || 0,
+      teamKills: player.tks || 0,
+      bzid: player.verified === true && player.bzid ? String(player.bzid) : '',
+      registered: player.verified === true,
+      admin: told.admin === true,
+      paused: player.paused === true,
+      joinedAt: player.connectDate instanceof Date ? player.connectDate.getTime() : null,
+    });
+  }
+  return roster;
+}
+
+// A roster as a report states it, bounded: it comes from another instance.
+// Null where the report has none, which is an instance too old to send one.
+const ROSTER_MAX = 256;
+const ROSTER_KINDS = new Set(['human', 'robot', 'autopilot']);
+const ROSTER_CLIENTS = new Set(['s', 'r', 'b', 'v', 'm', 'd']);
+function sanitizeRoster(roster) {
+  if (!Array.isArray(roster)) return null;
+  const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+  const count = (value) => (Number.isInteger(value) && value >= 0 ? Math.min(value, 65535) : 0);
+  return roster.slice(0, ROSTER_MAX).filter((entry) => entry && typeof entry.callsign === 'string' && entry.callsign)
+    .map((entry) => ({
+      callsign: text(entry.callsign, 32),
+      team: text(entry.team, 16),
+      kind: ROSTER_KINDS.has(entry.kind) ? entry.kind : 'human',
+      client: ROSTER_CLIENTS.has(entry.client) ? entry.client : '',
+      version: text(entry.version, 60),
+      motto: text(entry.motto, 128),
+      wins: count(entry.wins),
+      losses: count(entry.losses),
+      teamKills: count(entry.teamKills),
+      bzid: /^\d{1,10}$/.test(entry.bzid) ? entry.bzid : '',
+      registered: entry.registered === true,
+      admin: entry.admin === true,
+      paused: entry.paused === true,
+      joinedAt: Number.isFinite(entry.joinedAt) && entry.joinedAt > 0 ? Math.floor(entry.joinedAt) : null,
+    }));
+}
+
+module.exports = { listCounts, bzflagTeamCounts, listRoster, sanitizeRoster };

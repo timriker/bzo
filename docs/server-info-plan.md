@@ -87,9 +87,18 @@ with:
   HTTP plugins loaded) or, after the 2.5 s non-player timeout
   (`bzfs.cxx:6032`), `BZFS0221`. Either is a miss. Loading `fastmap` ends
   the 2.5 s wait and is worth recommending for its own sake.
-- **Later**, the same page could carry everything else the handshakes give
-  -- list text, owner, counts, players, scores, map hash and URL -- and
-  replace the other polling for bzo, bzstats and similar tools.
+- **`players`** (step 11): who is on, so a list needs no `qp` either.
+  Per player, from `bz_BasePlayerRecord` and its calls: `callsign`,
+  `team`, `type` (human or robot), `motto` (`bz_getPlayerMotto`), `wins`,
+  `losses`, `teamKills`, `version` (`clientVersion`, which `qp` lacks),
+  `bzid` for a verified player, `verified`, `admin` (not for a player
+  holding HIDEADMIN), `spawned`, `paused` (`bz_isPlayerPaused`), `idle`
+  (`bz_getIdleTime`), and `joined` from the plugin's own
+  `bz_ePlayerJoinEvent`, absent for a player on before it loaded. Never an
+  IP address. Autopilot has no API, so it stays bzo's.
+- **Later**, the rest the handshakes give -- list text, owner, counts,
+  map hash and URL -- to replace the other polling for bzstats and
+  similar tools.
 
 ## 3. Permissions on today's join (no change anywhere)
 
@@ -191,8 +200,11 @@ today:
    side; the tracker keeps variables from `ws`.
 9. **Upstream PRs** for both, asking for the plugin in 2.6's default
    configuration ([bzflag-2.6-plan.md](bzflag-2.6-plan.md)).
-10. **server-check.md** recommends the plugin and `fastmap`, and says what
-    bzo then stops doing.
+10. **server-check.md** recommends the plugin -- built: no `bzo-list`
+    join on a server that answers.
+11. **`players` in `/settings/`**, in bzo's plugin and the C++ one in
+    BZFlag-Dev/bzflag#412, for `/list`'s rosters
+    ([list-server-plan.md](list-server-plan.md) "Rosters on `/list`").
 
 ## Open
 
@@ -207,5 +219,10 @@ today:
   plugin; no answers yet.
 - **Guest access in the `ws` path.** Proposal 1 carries only variables; a
   further message for permissions and version is a separate change.
+- **The exclusion recheck.** The monthly join asking whether a server
+  still excludes bzo is the one join `/settings/` does not replace. The
+  plugin could say whether the asking address is banned
+  (`bz_getBanListSize`, `bz_getBanItem`), but that tells anyone whether
+  they are banned; perhaps a PR of its own.
 - **Which plugins refuse guests.** A short list the tracker trusts
   `plugins` against, or always probing when `plugins` is absent.

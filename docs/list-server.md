@@ -88,8 +88,17 @@ The reporting client (`reportToListServer`) posts JSON, not bzfs's
 form-encoded body -- both ends are bzo, so there's no reason to mimic a wire
 format that predates JSON everywhere. It fires on boot, every ~15 minutes
 after (`ListServerReAddTime`'s own cadence), on every join and part and every
-time a person turns autopilot on or off (for live counts), and once more as a
-REMOVE-equivalent on `SIGTERM`/ `SIGINT`. Payload: `key`, `reason`,
+time a person turns autopilot on or off (for live counts), as `score` when a
+score changes, at most once a minute, and once more as a
+REMOVE-equivalent on `SIGTERM`/ `SIGINT`. Each game carries `roster`, one
+entry per joined player: callsign, team, kind (human, robot or autopilot),
+client (the scoreboard's `T` letter), version, motto, wins, losses, team
+kills, BZID for a verified player, registered, admin, paused and `joinedAt`.
+The list server bounds it (`sanitizeRoster`, `server/list-counts.cjs`) and
+serves it on each row of `/api/list-server/list`; `null` is an instance
+too old to send one. `/list` does not show it yet
+([list-server-plan.md](list-server-plan.md) "Rosters on `/list`").
+Payload: `key`, `reason`,
 title/description, player and max counts, `version`, the shot
 limit and game style (`maxShots`, `style` -- `GAME_CONFIG.SHOT_MAX_ACTIVE`,
 `GAME_TYPE`), and the game-option bits (`computeLocalGameOptionsBits`) -- the

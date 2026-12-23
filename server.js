@@ -467,7 +467,7 @@ const {
 } = require('./server/bzflag-native.cjs');
 const { findLocalImage, localImageRefusal } = require('./server/local-images.cjs');
 const { MODEL_FILE_TYPES, localModelFile, textureRefusal, checkLocalModel } = require('./server/local-models.cjs');
-const { listCounts, bzflagTeamCounts } = require('./server/list-counts.cjs');
+const { listCounts, bzflagTeamCounts, listRoster, sanitizeRoster } = require('./server/list-counts.cjs');
 const { packWorldDatabase } = require('./server/bzflag-world.cjs');
 const {
   runMapBuild, runMapBuildSync, codeDigest, keyOf, pruneDir,
@@ -7034,6 +7034,7 @@ function sanitizeListServerStatus(body) {
       ? body.games.slice(0, MAX_REPORTED_GAMES).map(sanitizeReportedGame).filter(Boolean)
       : [],
     ...sanitizeListServerReadout(body),
+    roster: sanitizeRoster(body?.roster),
   };
 }
 
@@ -7463,6 +7464,8 @@ function listServerRow(record, live, url) {
     // uptime is the thing issue #106 said was worthless.
     upSince: record.upSince ?? null,
     ...sanitizeListServerReadout(live),
+    // Who is on, or null from an instance too old to say.
+    roster: live.roster ?? null,
     // One entry per server this instance proxies, each describing that
     // target's own game rather than this instance's (`docs/proxy.md`).
     // A target the proxy could not reach on its last dial is left out on
@@ -7489,7 +7492,7 @@ function listServerRow(record, live, url) {
 // The reasons a report may name. `join`/`part` only update the live counts
 // below; only `boot`/`periodic` also trigger the validation callback -- "an
 // active game should not cost an outbound HTTPS round trip per player."
-const LIST_SERVER_REPORT_REASONS = new Set(['boot', 'periodic', 'join', 'part', 'autopilot', 'shutdown']);
+const LIST_SERVER_REPORT_REASONS = new Set(['boot', 'periodic', 'join', 'part', 'autopilot', 'score', 'shutdown']);
 
 // How many proxied targets one instance's row may contribute. An operator
 // with more servers than this is not a case bzo has met; the cap is here so a
@@ -9200,6 +9203,7 @@ function startMatch() {
     // A BZFlag client asks for itself, with MsgAlive.
     if (!isObserverTeam(candidate.team) && !candidate.alive && !candidate.spawnsOnAsk) bringBack(candidate);
   });
+  reportScoresSoon();
   game.matchClock.paused = false;
   game.matchClock.gameOver = false;
   broadcastTeamScores();
@@ -15463,6 +15467,12 @@ function computeListServerStatus() {
     maxTime: game.GAME_CONFIG.TIME_LIMIT,
     maxTeamScore: game.GAME_CONFIG.MAX_TEAM_SCORE,
     maxPlayerScore: game.GAME_CONFIG.MAX_PLAYER_SCORE,
+    // Who is on (docs/list-server-plan.md, "Rosters on `/list`").
+    roster: listRoster(game.players.values(), (player) => ({
+      client: playerClientType(player),
+      version: player.native ? (player.clientVersion || '') : (player.bot ? '' : BZO_APP_VERSION),
+      admin: isAdmin(player),
+    })),
   };
 }
 
@@ -15502,7 +15512,8 @@ function reportToListServer(reason) {
   if (!serverIsReady && reason !== 'shutdown') return;
   // A game's own news (a join, a part) is that game's ADD; the rest is
   // every game's.
-  if (reason === 'shutdown' || bzoListing === 'ok') {
+  // A score is not news to BZFlag's list, which counts players only.
+  if (reason !== 'score' && (reason === 'shutdown' || bzoListing === 'ok')) {
     if (activeGame() && reason !== 'shutdown') publishToBzflagListServer(reason);
     else forEachGame(() => publishToBzflagListServer(reason));
   }
@@ -18752,6 +18763,23 @@ function addScore(player, delta) {
   player.wins += delta.wins;
   player.losses += delta.losses;
   player.tks += delta.tks;
+  if (delta.wins || delta.losses || delta.tks) reportScoresSoon();
+}
+
+// A score change reaches the list server at most once a minute: at once
+// after a quiet minute, else when the minute is up, with every change since.
+const SCORE_REPORT_GAP_MS = 60 * 1000;
+let lastScoreReportAt = 0;
+let scoreReportTimer = null;
+function reportScoresSoon() {
+  if (scoreReportTimer) return;
+  const wait = Math.max(0, lastScoreReportAt + SCORE_REPORT_GAP_MS - Date.now());
+  scoreReportTimer = setTimeout(() => {
+    scoreReportTimer = null;
+    lastScoreReportAt = Date.now();
+    reportToListServer('score');
+  }, wait);
+  scoreReportTimer.unref?.();
 }
 
 function killPlayer(victim, killer, reason, projectileId = null, shooterId = null, physicsDriver = null) {
