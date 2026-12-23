@@ -8,6 +8,24 @@ what it does, when, and how to be left out of its checks. A server that is
 left out, or that excludes bzo, is listed as excluded, with only its address,
 description and owner.
 
+## Run the settings plugin
+
+A server that answers `GET /settings/` on its game port with the settings
+plugin's JSON is never joined by `bzo-list`: no join, no part, nothing in
+chat. The JSON holds everything that join was for -- the build, the BZDB
+variables, the `EVERYONE` and `VERIFIED` permissions and the plugins they
+may list -- and `/list` shows and filters on it as before. While your server
+answers, bzo-list only asks the page and the world hash. If the page stops
+answering for a while, as in a restart, bzo-list waits for it rather than
+joining.
+
+- **bzfs:** build and load the settings plugin from
+  [BZFlag-Dev/bzflag#412](https://github.com/BZFlag-Dev/bzflag/pull/412).
+- **bzo:** it is on already. `"plugins": { "settings": false }` in
+  `server.json` is the only way to turn it off.
+
+Example: [bz.rikers.org/settings/](https://bz.rikers.org/settings/).
+
 ## What bzo reads
 
 Only what your server sends any BZFlag client that joins it: the binary world
@@ -30,7 +48,18 @@ need to draw and play, and bzo never offers the `.bzw` for download.
 | players and teams, shots, game style, superflags, jumping, ricochet, IP, owner | the public list server, my.bzflag.org | no |
 | world hash, title, limits | a query on a socket that never joins (`MsgQueryGame`, `MsgWantSettings`, `MsgWantWHash`) | yes, without joining |
 | the world itself | `MsgGetWorld`, or your cache URL | yes, without joining |
-| BZDB variables, version, what a guest may do | a short join, since bzfs sends these only to a player who has joined | yes, joins |
+| BZDB variables, version, what a guest may do | your `/settings/` page, or else a short join, since bzfs sends these only to a player who has joined | only without the settings plugin |
+
+## Overview images
+
+`/list` shows each server's world as a picture from above. The list server,
+bz.rikers.org, makes it: it downloads your world compressed, from your
+`fastmap` or `-cache` URL when you offer one, else over the game protocol
+(`MsgGetWorld`) without joining. It then draws a 256-pixel SVG overview from
+it, kept under your world hash at `/overviews/bzfs-<hash>.svg`. It downloads
+the world again only when the hash changes, and checks the hash once a day,
+or hourly for a world bzfs generates (see **How often**). A server that
+excludes bzo gets no picture.
 
 ## Only public servers
 
@@ -46,9 +75,10 @@ operator configures for servers they run.
 - **A connection that never joins.** Most visits only ask your world's hash
   (`MsgWantWHash`), on a socket that never enters the game. Nobody sees it.
 - **`GET /settings/` on your game port.** A server that answers it with the
-  settings plugin's JSON is never joined: what bzo-list joins for is in it.
-  One that does not is asked again a month later.
-- **`bzo-list` joining as an observer, then leaving.** It joins for a
+  settings plugin's JSON is never joined (see above). One that never has
+  is asked again a month later.
+- **`bzo-list` joining as an observer, then leaving**, only on a server
+  without the settings plugin. It joins for a
   moment to read your BZDB variables, which bzfs sends only to a player who
   has joined, and only while nobody, player or observer, is on your server.
   Robots don't count.
@@ -92,7 +122,7 @@ its operator set `viewOtherServers`; bz.rikers.org does.
 |---|---|
 | world hash check | once a day; hourly for a world bzfs generates, which usually changes on restart; sooner when your list entry changes |
 | world fetch | only when the hash changed, or bzo has no picture of the world |
-| `bzo-list` join, for variables and guest access | only with nobody but robots on your server; a month after the last, a week after one that got nothing, or when a world from a file changes; 20 minutes later while somebody is on |
+| `bzo-list` join, for variables and guest access | never with the settings plugin; otherwise only with nobody but robots on your server; a month after the last, a week after one that got nothing, or when a world from a file changes; 20 minutes later while somebody is on |
 | any of the above, failing | retried after 6 hours, doubling each time, up to a week |
 | a server that excludes bzo | one join a month, asking whether it still does |
 | a server that does not answer | nothing until a list refresh finds it answering |
