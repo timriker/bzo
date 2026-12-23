@@ -213,6 +213,26 @@ or NoDerivatives (ND) licence does not, nor does a map with no `license`, a
 licence bzo cannot read, or a statement such as "All rights reserved". Any
 other map keeps its name as it is now, linked to where it was published.
 
+## Vector overview pictures
+
+An overview picture (`server/map-overview.cjs`) is a 256-pixel grid written
+as merged rectangles, so an arc or a cylinder comes out as a staircase. It
+would draw a map's shapes as SVG shapes instead while that stays small: a
+box or base as a rotated `<rect>`, a pyramid or tetra by its footprint as a
+`<polygon>`, a cylinder, cone or sphere as an `<ellipse>`, an arc as a
+`<path>` with arc segments, each filled by the same elevation bands as now,
+in the same draw order.
+
+The size decides: a map whose vector picture would pass a byte budget is
+drawn on the grid as now. Meshes are what grow it, a face apiece, so a
+mesh-heavy map keeps the grid; one with a few meshes among primitives might
+draw the primitives as shapes and the meshes on the grid in the same
+picture. The budget is set from measured sizes over the cached worlds, near
+what the grid already costs, so `/list` loads no heavier.
+
+A new picture means a new file for every cached world, so the overview
+cache is redrawn once, in the background, as the map trickle does now.
+
 ## Order of work
 
 1. **Rosters**, current only: `qp` for bzfs rows, the report for bzo rows,
@@ -220,6 +240,7 @@ other map keeps its name as it is now, linked to where it was published.
 2. **Presence and history**, behind the database decision, which availability-
    over-a-window is the test for.
 3. **A BZFlag list server**, above, once the GETTOKEN question is decided.
+4. **Vector overview pictures**, any time: they need no decision first.
 
 Watch is built (above), ahead of this order rather than in it: it was wanted
 for testing, and it turned out to need no new policy -- only the map
