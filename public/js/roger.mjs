@@ -54,7 +54,7 @@ export const HARD_FLAGS = new Set(['US', 'MG', 'ID']);
 
 function createStats() {
   return {
-    modes: {}, shots: 0, jumps: 0, falls: 0, plans: 0, unreachable: 0, waits: 0, unsticks: 0, held: 0, kept: 0, safer: 0,
+    modes: {}, shots: 0, jumps: 0, falls: 0, plans: 0, unreachable: 0, waits: 0, unsticks: 0, retraces: 0, held: 0, kept: 0, safer: 0,
     switches: 0, pairs: {}, targets: {}, foes: {},
   };
 }

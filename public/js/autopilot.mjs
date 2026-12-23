@@ -316,12 +316,17 @@ export class Ace extends AceFighter {
     this.shedAirborne = false;
     this.shedBurrow = false;
     this.drift = null;
+    // Where he last unstuck and how many times running, the trail he drove
+    // in by, and the crumb he is backing out to (`unstick`).
+    this.lastUnstick = null;
+    this.crumbs = [];
+    this.retrace = null;
     this.dropDriveUntil = -Infinity;
     this.lastTrace = null;
     this.extraReport = (stats) => `, routes ${stats.plans} (${stats.unreachable} none`
       + `${stats.safer ? `, ${stats.safer} landing out of sight` : ''}`
       + `${stats.waits ? `, ${stats.waits} frames waiting` : ''}),`
-      + ` unsticks ${stats.unsticks}, held shots ${stats.held}, kept shots ${stats.kept}`
+      + ` unsticks ${stats.unsticks}${stats.retraces ? ` (${stats.retraces} retraced)` : ''}, held shots ${stats.held}, kept shots ${stats.kept}`
       + `${stats.banks ? `, bank shots ${stats.banks}` : ''}`;
     // The landing each airborne foe has been shot at for, as a clock time, and
     // how many shots it has had, so a jump costs the shots it takes to kill
@@ -343,6 +348,8 @@ export class Ace extends AceFighter {
     this.lastFiredAt = -Infinity;
     // When Ace last came out of a teleporter, and where he was last frame.
     this.lastTeleportAt = -Infinity;
+    // Where and which way he faced as he came out (`clearOfExit`).
+    this.teleportArrival = null;
     // The flag on the ground being fetched; the flag any mode is driving to
     // this frame, and the back-offs on the way to each, as a count and the
     // time of the last.
@@ -351,6 +358,8 @@ export class Ace extends AceFighter {
     this.flagStrikes = new Map();
     this.lastAt = null;
     this.teleportBackingOff = false;
+    // Backing out of a tight doorway to try it again (`driveThroughTightDoorway`).
+    this.teleportRetreat = false;
     // Flags let go of on purpose -- Oscillation Overthruster before a way up
     // -- and until when they are left where they fell.
     this.shedFlags = new Map();

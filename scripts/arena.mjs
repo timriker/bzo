@@ -28,6 +28,8 @@
 //   node scripts/arena.mjs --flags 30 --modes yes            # time spent on each mode
 //   node scripts/arena.mjs --flags 30 --shake 0              # bad flags kept until death
 //   node scripts/arena.mjs --flags 30 --still yes            # time standing still, by flag held
+//   node scripts/arena.mjs --map mini-hix.bzw --teleports yes # each teleporter's uses and stalls
+//   node scripts/arena.mjs --seed 5                          # the same game every run
 //
 // The world is what practice gets for the map from the running server
 // (`/api/practice/<map>`, `--server`, http://localhost:5154 by default): any
@@ -69,6 +71,17 @@ const scale = args.get('scale') === 'yes';
 const ctf = args.get('ctf') === 'yes';
 
 const server = args.get('server') || 'http://localhost:5154';
+// `--seed <n>`: the same game every run, for following one bot through it.
+if (args.has('seed')) {
+  let state = Number(args.get('seed')) >>> 0;
+  Math.random = () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // The practice answer for the map and its world, or null with no server.
 async function fetchPractice() {
@@ -132,6 +145,9 @@ const config = {
   FLAG_SHAKE_TIMEOUT: 100,
   SUPER_FLAG_POOL: FLAG_ABBREVIATIONS.filter((type) => !isTeamFlag(type)),
   ...mapConfig,
+  // The world's own size over the server's default that practiceConfig
+  // carries, as practice itself has it (offline-worker.mjs).
+  ...(Number.isFinite(file.mapSize) ? { MAP_SIZE: file.mapSize } : {}),
   ...(args.has('shots') ? { SHOT_MAX_ACTIVE: Number(args.get('shots')) } : {}),
   // `--shake <seconds>`: the shake timeout, 0 for none, a bad flag then kept
   // until death.
@@ -166,6 +182,14 @@ const modeTicks = Object.fromEntries(sides.map((side) => [side.key, new Map()]))
 // tank standing still on the ground, turning or not.
 const still = args.get('still') === 'yes';
 const stillTicks = new Map();
+// `--teleports yes`: each teleporter's uses, and the time tanks spent stuck
+// near one -- not in the air, within `NEAR_TELEPORTER` of it, and having
+// moved less than a tank length in the last `STUCK_SECONDS`.
+const teleports = args.get('teleports') === 'yes';
+const NEAR_TELEPORTER = 12;
+const STUCK_SECONDS = 3;
+const teleporterUse = new Map();
+const teleporterStuck = new Map();
 
 function play(game) {
   const score = Object.fromEntries(sides.map((side) => [side.key, { ...zero }]));
@@ -246,7 +270,42 @@ function play(game) {
   });
   // Where every tank was at each shot, for `--why`.
   const end = minutes * 60000;
+  const portals = shared.obstacles.filter((obs) => obs.kind === 'teleporter');
+  const nearestPortal = (p) => portals.reduce((best, obs) => {
+    const d = Math.hypot(p.x - obs.pos[0], p.y - obs.pos[1]) + Math.abs(p.z - obs.pos[2]);
+    return d < best.d ? { d, obs } : best;
+  }, { d: Infinity, obs: null });
+  const portalName = (obs) => obs.name || obs.pos.map((v) => v.toFixed(0)).join(',');
+  const trail = new Map();
   for (now = 0; now < end; now += TICK_SECONDS * 1000) {
+    if (teleports) {
+      for (const [id, bot] of arena.bots) {
+        const r = bot.record;
+        if (!r || r.alive === false || !Number.isFinite(r.x)) { trail.delete(id); continue; }
+        const p = { x: r.x, y: r.y, z: r.z, t: now };
+        const path = trail.get(id) || [];
+        const last = path[path.length - 1];
+        // A bot's move arrives only when it changes, so a jump is a teleport
+        // only beyond what it could have driven since the last one.
+        const since = last ? (now - (bot.movedAt ?? last.t)) / 1000 : 0;
+        if (last && (p.x !== last.x || p.y !== last.y || p.z !== last.z)) bot.movedAt = now;
+        if (last && Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) > 8 + 1.5 * config.TANK_SPEED * since) {
+          const from = nearestPortal(last).obs;
+          const key = from ? portalName(from) : '?';
+          teleporterUse.set(key, (teleporterUse.get(key) || 0) + 1);
+          path.length = 0;
+        }
+        path.push(p);
+        while (path.length && path[0].t < now - STUCK_SECONDS * 1000) path.shift();
+        const near = nearestPortal(p);
+        const moved = Math.hypot(p.x - path[0].x, p.y - path[0].y);
+        if (near.d < NEAR_TELEPORTER && Number(bot.motion?.air) !== 1 && now - path[0].t >= (STUCK_SECONDS - 0.2) * 1000 && moved < 6) {
+          const key = portalName(near.obs);
+          teleporterStuck.set(key, (teleporterStuck.get(key) || 0) + TICK_SECONDS);
+        }
+        trail.set(id, path);
+      }
+    }
     if (why) {
       for (const shot of arena.shots.values()) {
         if (shot.tanks) continue;
@@ -311,6 +370,12 @@ if (still) {
     const by = [...e.modes].sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([mode, n]) => `${mode} ${((100 * n) / e.all).toFixed(0)}%`);
     console.log(`  ${type}: ${by.join(', ')}`);
+  }
+}
+if (teleports) {
+  const names = new Set([...teleporterUse.keys(), ...teleporterStuck.keys()]);
+  for (const name of [...names].sort()) {
+    console.log(`teleporter ${name}: used ${teleporterUse.get(name) || 0}, stuck near it ${(teleporterStuck.get(name) || 0).toFixed(0)}s`);
   }
 }
 if (modes) {

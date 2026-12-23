@@ -14679,6 +14679,7 @@ function buildAutopilotView() {
       maxShots: normalizeShotSlotCount(gameConfig.SHOT_MAX_ACTIVE),
       tankHeight: TANK.height,
       tankLength: TANK.halfLength * 2,
+      tankWidth: TANK.width,
       tankAngVel: gameConfig.TANK_ROTATION_SPEED,
       tankSpeed: gameConfig.TANK_SPEED,
       shakeTimeout: shakeTimeoutSeconds(gameConfig.FLAG_SHAKE_TIMEOUT),

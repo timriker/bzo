@@ -498,7 +498,10 @@ export function buildNavGraph(world) {
       // own angle, the other way round half a turn off it.
       const inAngle = angle + (faceId % 2 === 0 ? 0 : Math.PI);
       const outAngle = angle + (faceId % 2 === 1 ? 0 : Math.PI);
-      return { x: obs.pos[0], y: obs.pos[1], z: obs.pos[2] || 0, nx, ny, half, inAngle, outAngle };
+      // Half the doorway between the frame's legs: the breadth, which
+      // includes the border, less one border (`Teleporter::isCrossing`).
+      const opening = obs.size[1] - (obs.border || 0);
+      return { x: obs.pos[0], y: obs.pos[1], z: obs.pos[2] || 0, nx, ny, half, opening, inAngle, outAngle };
     };
     // A node on the face's own level and in front of it: the nearest node
     // to a spot against a wall can be round the other side.
@@ -528,7 +531,10 @@ export function buildNavGraph(world) {
           jump: false,
           // `turn`: how far the crossing turns the tank, so a pilot can come
           // in at the heading that leaves it facing the way on.
-          teleport: { x: source.x, y: source.y, dx: -source.nx, dy: -source.ny, turn: dest.outAngle - source.inAngle },
+          teleport: {
+            x: source.x, y: source.y, dx: -source.nx, dy: -source.ny, turn: dest.outAngle - source.inAngle,
+            opening: source.opening,
+          },
         });
       }
     }

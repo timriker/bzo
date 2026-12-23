@@ -6,6 +6,19 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+### Changed
+- Ace takes a narrow teleporter -- mini:HIX's leave a tank 0.28 either side
+  -- along its centre line, slowing near it and backing out to try again
+  when off, rather than scraping the frame.
+- Out of a teleporter, Ace drives clear of the face before turning or
+  backing up, whatever he is doing, so a narrow frame no longer turns him
+  back through it into the corner behind.
+- An unstick that leaves Ace stuck in the same place retraces the way he
+  came in, then tries the other way, longer.
+- `scripts/arena.mjs` plays a map at its own size (mini:HIX's tanks spawned
+  outside its walls), and has `--teleports yes`, each teleporter's uses and
+  stalls, and `--seed`, the same game every run.
+
 ## [1.5.7] - 2026-12-23
 
 ### Added

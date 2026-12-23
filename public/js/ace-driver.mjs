@@ -30,6 +30,13 @@ const TELEPORT_ALIGN_RANGE = 3;
 const TELEPORT_THROUGH = 5;
 // How far off square to a face Ace will come in, to come out facing the way on.
 const TELEPORT_ENTRY_MAX = Math.PI / 4;
+// A doorway with less room either side of the tank than `TELEPORT_ALIGN` is
+// tight, and driven by `driveThroughTightDoorway`: its line followed this far
+// ahead, at no more than this speed near it, and no squarer than this asked
+// of the way in.
+const TELEPORT_TIGHT_LOOKAHEAD = 2.5;
+const TELEPORT_TIGHT_SPEED = 0.5;
+const TELEPORT_TIGHT_MIN_TURN = 0.05;
 // How far ahead on a raised leg's line Ace aims (`lineAim`), on a leg at
 // least `RAISED_LINE_MIN` long -- a walkway; a short leg between jumps is
 // left to its own aim.
@@ -61,6 +68,10 @@ const LOOP_MIN_ROOM = 3;
 // the spot rather than drive while more than `TELEPORT_SETTLE_TURN` off it.
 const TELEPORT_SETTLE_SECONDS = 3;
 const TELEPORT_SETTLE_TURN = 0.15;
+// Before that turn, the speed he drives straight out of the face at. A tank
+// comes out with its centre on the face, so a frame's legs are clear of the
+// circle it sweeps turning only once it has gone that circle's radius.
+const TELEPORT_CLEAR_SPEED = 0.3;
 const SHED_FORGET_SECONDS = 30;
 // A step a tank drives up without a jump: `_maxBumpHeight`'s default, and
 // what `stepUp` is until a view says the world's own.
@@ -112,6 +123,22 @@ const UNSTICK_SPEED = -0.5;
 const UNSTICK_TURN = 0.05;
 // Under this share of full speed, a tank is turning more than driving.
 const UNSTICK_TURNING_SPEED = 0.3;
+// An unstick that has not freed him: another within `UNSTICK_REPEAT_RADIUS`
+// of the last and `UNSTICK_REPEAT_SECONDS` after it. The first repeat
+// retraces his way in -- the breadcrumbs he dropped every `CRUMB_SPACING`,
+// the last `CRUMB_COUNT` of them -- back to one at least `RETRACE_DISTANCE`
+// off, for no more than `RETRACE_SECONDS`, with no drive forward after it: a
+// tank wedged between a teleporter's leg and a wall got in going forward and
+// gets out going back. A repeat after that turns the other way and backs off
+// for `UNSTICK_LONG_SECONDS`.
+const UNSTICK_REPEAT_RADIUS = 2.5;
+const UNSTICK_REPEAT_SECONDS = 6;
+const CRUMB_SPACING = 1;
+const CRUMB_COUNT = 16;
+const RETRACE_DISTANCE = 6;
+const RETRACE_SECONDS = 3;
+const RETRACE_REACHED = 1.5;
+const UNSTICK_LONG_SECONDS = 1.5;
 const UNSTICK_MOVE = 0.3;
 // Less than this share of the distance asked for is not getting anywhere,
 // however far it comes to: a tank grinding along a wall at full throttle
@@ -250,6 +277,9 @@ export class AceDriver extends Roger {
     const at = { x: view.self.x, y: view.self.y, z: view.self.z };
     if (this.lastAt && Math.hypot(at.x - this.lastAt.x, at.y - this.lastAt.y, at.z - this.lastAt.z) > TELEPORT_JUMP) {
       this.lastTeleportAt = view.now;
+      this.teleportRetreat = false;
+      // A respawn jumps too, but after a gap with no frames at all.
+      this.teleportArrival = this.frameSeconds < 0.5 ? { ...at, azimuth: view.self.azimuth } : null;
     }
     this.lastAt = at;
   }
@@ -548,6 +578,7 @@ export class AceDriver extends Roger {
     // Out of a teleporter onto a raised level -- a lift's landing, a walkway
     // a tank wide -- the tank faces wherever the face sent it. Turned to the
     // route on the spot first: turning while driving drifts it off the side.
+    // (Not before it is clear of the face: `leaveExit`.)
     if (raised && ctx.view.now - this.lastTeleportAt < TELEPORT_SETTLE_SECONDS
       && Math.abs(out.rotation) > TELEPORT_SETTLE_TURN) out.speed = 0;
     // The last node, where the route ends on what it was for: onto it, not
@@ -600,11 +631,18 @@ export class AceDriver extends Roger {
     // far side -- at the heading the crossing turns into that way on, so the
     // tank comes out already facing along a lift's walkway. Kept within
     // `TELEPORT_ENTRY_MAX` of square, which is still clean through the face.
+    // The room either side of the tank in the doorway decides how exact the
+    // way in must be: mini-hix's half-size teleporters leave 0.28.
+    const halfWidth = (view.world.tankWidth || 2.8) / 2;
+    const halfLength = (view.world.tankLength || 6) / 2;
+    const spare = Number.isFinite(face.opening) ? Math.max(0, face.opening - halfWidth) : Infinity;
+    const tight = spare < TELEPORT_ALIGN;
+    const entryMax = Math.min(TELEPORT_ENTRY_MAX, Math.atan2(spare, halfLength));
     const square = Math.atan2(face.dy, face.dx);
     let heading = square;
     if (exitHeading !== null && Number.isFinite(face.turn)) {
       const wanted = normalizeAngle(exitHeading - face.turn - square);
-      heading = square + Math.max(-TELEPORT_ENTRY_MAX, Math.min(TELEPORT_ENTRY_MAX, wanted));
+      heading = square + Math.max(-entryMax, Math.min(entryMax, wanted));
     }
     const way = { dx: Math.cos(heading), dy: Math.sin(heading) };
     const along = ((face.x - here.x) * way.dx) + ((face.y - here.y) * way.dy);
@@ -614,6 +652,7 @@ export class AceDriver extends Roger {
     if (view.now - this.lastTeleportAt < TELEPORT_REENTRY_SECONDS || along < TELEPORT_REENTRY_CLEAR) {
       if (view.now - this.lastTeleportAt < TELEPORT_REENTRY_SECONDS || this.teleportBackingOff) {
         this.teleportBackingOff = along < TELEPORT_REENTRY_CLEAR + 2;
+        this.teleportRetreat = false;
         const away = this.backOffPoint(ctx, here, face);
         if (!away) {
           // Floor on no side: stand and let the block run down.
@@ -629,6 +668,10 @@ export class AceDriver extends Roger {
     }
     this.teleportBackingOff = false;
     const lateral = ((here.x - face.x) * way.dy) - ((here.y - face.y) * way.dx);
+    if (tight) {
+      this.driveThroughTightDoorway(ctx, here, face, way, heading, along, lateral, spare, entryMax, halfLength);
+      return;
+    }
     const aim = Math.abs(lateral) > TELEPORT_ALIGN && along > TELEPORT_ALIGN_RANGE
       ? { x: face.x - (way.dx * Math.max(TELEPORT_ALIGN_RANGE, along - TELEPORT_ALIGN_RANGE)),
         y: face.y - (way.dy * Math.max(TELEPORT_ALIGN_RANGE, along - TELEPORT_ALIGN_RANGE)) }
@@ -636,6 +679,81 @@ export class AceDriver extends Roger {
     const bearing = normalizeAngle(azimuthTo(me, aim) - me.azimuth);
     out.speed = Math.abs(bearing) > this.tuning.turnInPlace ? 0 : HALF_PI - Math.abs(bearing);
     out.rotation = this.steer(ctx, bearing);
+  }
+
+  // A doorway with little room either side of the tank: its centre line
+  // followed `TELEPORT_TIGHT_LOOKAHEAD` (and as far again as he is off it)
+  // ahead of where he is, which closes the gap before the face; slower
+  // within `lineUp` of it. Still outside the room as his front reaches the
+  // frame, he backs straight out, turning square, to `lineUp` and tries again.
+  // Near the face with his back to it -- just come out of it, with the way
+  // on back through it -- he drives straight away instead: backing up would
+  // carry him through the face while it will not take him again, into
+  // whatever is behind it, and turning there swings him into the frame.
+  driveThroughTightDoorway(ctx, here, face, way, heading, along, lateral, spare, entryMax, halfLength) {
+    const { me, out } = ctx;
+    const lineUp = TELEPORT_ALIGN_RANGE + (4 * halfLength);
+    const offSquare = normalizeAngle(me.azimuth - heading);
+    if (along < halfLength + 1
+      && (Math.abs(lateral) > spare || Math.abs(offSquare) > Math.max(entryMax, TELEPORT_TIGHT_MIN_TURN) * 2)) {
+      this.teleportRetreat = true;
+    }
+    if (this.teleportRetreat && along < lineUp) {
+      const facing = Math.abs(offSquare) < HALF_PI;
+      out.speed = facing ? -TELEPORT_TIGHT_SPEED : TELEPORT_TIGHT_SPEED;
+      out.rotation = facing ? this.steer(ctx, -offSquare) : 0;
+      return;
+    }
+    this.teleportRetreat = false;
+    const ahead = TELEPORT_TIGHT_LOOKAHEAD + Math.abs(lateral);
+    const at = Math.max(-TELEPORT_THROUGH, along - ahead);
+    const aim = { x: face.x - (way.dx * at), y: face.y - (way.dy * at) };
+    const bearing = normalizeAngle(azimuthTo(me, aim) - me.azimuth);
+    out.speed = Math.abs(bearing) > this.tuning.turnInPlace ? 0 : HALF_PI - Math.abs(bearing);
+    if (along < lineUp) out.speed = Math.min(out.speed, TELEPORT_TIGHT_SPEED);
+    out.rotation = this.steer(ctx, bearing);
+  }
+
+  // Just out of a teleporter, whatever he chose to do: a tank comes out with
+  // its centre on the face, and a narrow frame's legs are inside the circle
+  // it sweeps turning. A turn there stalls, and backing off it goes back
+  // through the face, which will not take him again yet, into whatever is
+  // behind it. So until he is clear of the face (`clearOfExit`), any turn or
+  // reverse asked for is driven straight out instead.
+  leaveExit(ctx) {
+    const { out } = ctx;
+    if (!this.teleportArrival || ctx.me.inAir) return false;
+    if (Math.abs(out.rotation) <= TELEPORT_SETTLE_TURN && out.speed >= 0) return false;
+    if (this.clearOfExit(ctx, pointOf(ctx.me)) !== false) return false;
+    out.speed = TELEPORT_CLEAR_SPEED;
+    out.rotation = 0;
+    return true;
+  }
+
+  // Whether Ace has come far enough straight out of the face he arrived
+  // through to turn: false while he has not and there is floor ahead for it.
+  clearOfExit(ctx, here) {
+    const arrival = this.teleportArrival;
+    if (!arrival) return true;
+    // Somewhere else altogether -- off the level, or round to one side -- is
+    // done with that face, however long it took.
+    if (Math.abs(here.z - arrival.z) > this.stepUp
+      || Math.hypot(here.x - arrival.x, here.y - arrival.y) > Math.hypot(ctx.view.world.tankLength || 6, ctx.view.world.tankWidth || 2.8)) {
+      this.teleportArrival = null;
+      return true;
+    }
+    const ux = Math.cos(arrival.azimuth);
+    const uy = Math.sin(arrival.azimuth);
+    const clear = Math.hypot(ctx.view.world.tankLength || 6, ctx.view.world.tankWidth || 2.8) / 2;
+    const gone = ((here.x - arrival.x) * ux) + ((here.y - arrival.y) * uy);
+    if (gone >= clear) {
+      this.teleportArrival = null;
+      return true;
+    }
+    const point = { x: arrival.x + (ux * clear), y: arrival.y + (uy * clear) };
+    const hit = ctx.view.firstHit({ ...point, z: here.z + 1 }, { ...point, z: here.z - 1 });
+    const floor = hit ? hit.z : 0;
+    return Math.abs(floor - here.z) > this.stepUp;
   }
 
   // Somewhere to back off a teleporter's face to, on the floor Ace stands
@@ -672,6 +790,7 @@ export class AceDriver extends Roger {
   // `checkProgress` has measured that he is stuck, in whatever he was doing.
   stuckOnWall(ctx) {
     const { view, out } = ctx;
+    if (this.retrace) return this.driveRetrace(ctx);
     if (view.now >= this.unstickUntil + UNSTICK_DRIVE_SECONDS) return false;
     out.speed = view.now < this.unstickUntil ? UNSTICK_SPEED : 1;
     out.rotation = this.unstickTurn;
@@ -685,6 +804,9 @@ export class AceDriver extends Roger {
   // a chase into a wall is caught as surely as a route that cuts a corner.
   checkProgress(ctx) {
     const { view, me, out } = ctx;
+    this.dropCrumb(me);
+    if (this.leaveExit(ctx)) return;
+    if (this.retrace) return;
     if (view.now < this.unstickUntil + UNSTICK_DRIVE_SECONDS) return;
     const top = me.topSpeed ?? view.world.tankSpeed;
     if (this.checkStall(ctx, top)) return;
@@ -732,23 +854,85 @@ export class AceDriver extends Roger {
 
   unstick(ctx) {
     const { view, me, out } = ctx;
+    const last = this.lastUnstick;
+    const repeat = last && view.now - last.t < UNSTICK_REPEAT_SECONDS
+      && Math.hypot(me.x - last.x, me.y - last.y) < UNSTICK_REPEAT_RADIUS ? last.repeats + 1 : 0;
+    this.lastUnstick = { t: view.now, x: me.x, y: me.y, repeats: repeat };
+    this.progress = null;
+    this.drift = null;
+    this.stats.unsticks++;
+    this.strikeGoalFlag(view.now, me);
+    out.intent.mode = 'unstick';
+    if (repeat === 1 && this.startRetrace(ctx)) {
+      this.driveRetrace(ctx);
+      return;
+    }
     // Back off turning: the way it was trying to turn, where a wall refused
     // the turn, and otherwise toward the more open side, as Roger chooses.
-    if (Math.abs(out.rotation) > 0.2) {
+    // Once that and a retrace have both failed here, the other way, longer.
+    if (repeat >= 1 && this.unstickTurn) {
+      this.unstickTurn = -this.unstickTurn;
+    } else if (Math.abs(out.rotation) > 0.2) {
       this.unstickTurn = Math.sign(out.rotation);
     } else {
       const left = this.openDistance(ctx, me, me.azimuth + (Math.PI / 4));
       const right = this.openDistance(ctx, me, me.azimuth - (Math.PI / 4));
       this.unstickTurn = left > right ? 1 : -1;
     }
-    this.unstickUntil = view.now + UNSTICK_BACKOFF_SECONDS;
-    this.progress = null;
-    this.drift = null;
-    this.stats.unsticks++;
-    this.strikeGoalFlag(view.now, me);
+    this.unstickUntil = view.now + (repeat >= 1 ? UNSTICK_LONG_SECONDS : UNSTICK_BACKOFF_SECONDS);
     out.speed = UNSTICK_SPEED;
     out.rotation = this.unstickTurn;
+  }
+
+  // A breadcrumb every `CRUMB_SPACING` driven on one level; a jump to another
+  // level, a teleport or a respawn starts the trail again.
+  dropCrumb(me) {
+    if (me.inAir) return;
+    const crumbs = this.crumbs;
+    const last = crumbs[crumbs.length - 1];
+    if (last && (Math.abs(me.z - last.z) > this.stepUp || Math.hypot(me.x - last.x, me.y - last.y) > TELEPORT_JUMP)) {
+      crumbs.length = 0;
+    } else if (last && Math.hypot(me.x - last.x, me.y - last.y) < CRUMB_SPACING) {
+      return;
+    }
+    crumbs.push({ x: me.x, y: me.y, z: me.z });
+    if (crumbs.length > CRUMB_COUNT) crumbs.shift();
+  }
+
+  // Back along the trail to the newest crumb `RETRACE_DISTANCE` off; false
+  // where the trail is too short to have one.
+  startRetrace(ctx) {
+    const { view, me } = ctx;
+    const crumbs = this.crumbs;
+    for (let i = crumbs.length - 1; i >= 0; i--) {
+      if (Math.hypot(crumbs[i].x - me.x, crumbs[i].y - me.y) >= RETRACE_DISTANCE) {
+        this.retrace = { x: crumbs[i].x, y: crumbs[i].y, until: view.now + RETRACE_SECONDS };
+        crumbs.length = i + 1;
+        this.stats.retraces++;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Onto the retrace's crumb the shorter way: tail first where it is behind
+  // him, as it is when he drove in, nose first where it is ahead.
+  driveRetrace(ctx) {
+    const { view, me, out } = ctx;
+    const target = this.retrace;
+    if (view.now >= target.until || Math.hypot(target.x - me.x, target.y - me.y) < RETRACE_REACHED || me.inAir) {
+      this.retrace = null;
+      this.progress = null;
+      this.drift = null;
+      return false;
+    }
+    const bearing = normalizeAngle(azimuthTo(me, target) - me.azimuth);
+    const behind = Math.abs(bearing) > HALF_PI && me.flag !== 'FO';
+    const off = behind ? normalizeAngle(bearing - Math.PI) : bearing;
+    out.speed = (behind ? -1 : 0.5) * Math.min(1, Math.max(0.2, HALF_PI - Math.abs(off)));
+    out.rotation = this.steer(ctx, off);
     out.intent.mode = 'unstick';
+    return true;
   }
 
   // A back-off on the way to a flag counts against it; enough of them close

@@ -596,6 +596,7 @@ export function createBotGame({
         maxShots: maxShots(),
         tankHeight: TANK.height,
         tankLength: TANK.halfLength * 2,
+        tankWidth: TANK.width,
         tankAngVel: config.TANK_ROTATION_SPEED,
         tankSpeed: config.TANK_SPEED,
         shakeTimeout: shakeTimeoutSeconds(config.FLAG_SHAKE_TIMEOUT),

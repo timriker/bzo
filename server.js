@@ -21146,6 +21146,7 @@ function botSharedView(now) {
       maxShots: normalizeShotSlotCount(game.GAME_CONFIG.SHOT_MAX_ACTIVE),
       tankHeight: TANK.height,
       tankLength: TANK.halfLength * 2,
+      tankWidth: TANK.width,
       tankAngVel: game.GAME_CONFIG.TANK_ROTATION_SPEED,
       tankSpeed: game.GAME_CONFIG.TANK_SPEED,
       shakeTimeout: shakeTimeoutSeconds(game.FLAG_SHAKE_TIMEOUT),
