@@ -6,6 +6,35 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-25
+
+### Added
+- Room owners: a player signed in when they open a room is admin in it, by
+  BZID. They get the Operator panel without the server's rows, the match
+  timer, map and settings within the room limits, the in-room operator
+  commands, and `/room restart`. Home shows a room's creator.
+- Kept rooms: a room an admin sets to `/room idle never` never closes, and
+  `/room idle <time>` keeps one for longer than the default. `/room adopt
+  <game|all>` makes `server.json` games kept rooms, so they are added and
+  removed without a restart. See `docs/rooms.md`.
+- Page errors on devices with no console (phones, headsets) are logged in
+  `server.log` as `[CLIENT]`.
+
+### Changed
+- A room a player opens is named by its port, as a bzfs is; `/room <map>
+  [tokens]` joins an open room still playing those options.
+- A room's settings are its own, never `server.json`, and a change that
+  needs a new game restarts that room alone on its port, its players
+  re-seated. Room logs are named by port, and open, restart and close also
+  go to `server.log`.
+- `rooms.json` is written on every change to the rooms, so they outlive a
+  crash.
+
+### Fixed
+- A phone or tablet with Observer as its saved team loaded no world.
+- bzo games on the BZFlag list showed no picture, or were marked as
+  excluding bzo, from stale checks of their ports.
+
 ## [1.6.0] - 2026-12-25
 
 ### Added
