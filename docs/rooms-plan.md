@@ -85,10 +85,10 @@ Two kinds of room fall outside it:
 - **Standing rooms** from `server.json` take only a base name there
   (`hix`, `night-race`) and never close. Their options are the server's and
   do not change, so the lists carry the base name alone; the Home and Rooms
-  screens show the options beside it. `server.json`'s `games` become these, so there is one
-  kind of game. One of them is `default`: the room a server runs for
-  whatever map is being worked on, whose map and options change with the
-  server's config rather than with its id. bz.rikers.org runs `empty`, the
+  screens show the options beside it. `server.json`'s `games` become these,
+  so there is one kind of game. One of them is `default`: the room a server
+  runs for whatever map is being worked on, whose map and options change
+  with the server's config rather than with its id. bz.rikers.org runs `empty`, the
   main game and where a page with no room waits, and `bzo`, both with no
   bots, then hix, mini-hix, hix_ad and Night Race.
 

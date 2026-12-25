@@ -35,8 +35,9 @@ rest is [ui-plan.md](ui-plan.md).
   - **The room** Play goes to, with its map's overview picture. It opens the
     Rooms panel: every room open here and every server this one proxies, as
     tiles of their pictures, each under its name with its address (a proxied
-    server, its listed title), mode and players out of the most it takes. **Create a room** lists every map, searchable;
-    more load as the list scrolls. Choosing one shows its options: mode,
+    server, its listed title), mode and players out of the most it takes.
+    **Create a room** lists every map, searchable; more load as the list
+    scrolls. Choosing one shows its options: mode,
     teams, superflags, jumping, ricochet, team kills, shots, time limit,
     score to win and bots, each a stepper that starts at the map's own
     setting, with the room's name ([rooms.md](rooms.md#ids)) shown as it
@@ -69,7 +70,8 @@ countdown, then paused in its room.
 Settings (⚙) lists its rows under headings -- Controls, View, Play,
 Graphics, Server and Debug, with Install and VR Mode above them -- and leaves
 out Player Options, Help, Audio and Fullscreen, which are Home's own
-buttons. A heading whose rows are all hidden goes with them. The XR menu and a gamepad keep the whole list, in its own order
+buttons. A heading whose rows are all hidden goes with them. The XR menu
+and a gamepad keep the whole list, in its own order
 (`public/js/settings.js`).
 
 Settings, Help, Audio, Operator and the server list (View) wear the same
