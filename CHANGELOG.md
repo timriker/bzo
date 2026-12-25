@@ -6,6 +6,32 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-25
+
+### Added
+- Abrams, T-34/85 and AMX-10 RC tank models, plus Grin, a smiling character
+  with eyes behind a bandana mask. Armour takes the selected skin while
+  facial details, cloth and other fittings keep their own colours.
+- Turret and barrel motion in Home and in play. Each model carries its own
+  flag mount: upright at top centre on BZFlag, angled from a turret shoulder
+  on the other tanks. Home shows a waving flag in the selected team's colour.
+- Optional server-wide bot and player limits through `rooms.maxBotsTotal`
+  and `rooms.maxPlayersTotal`. A room's Bot Fill control stops at its limit.
+
+### Changed
+- Home's tank turns on a stationary platform, with treads moving to match.
+- Retired Modern, Simple, Wheeled 6, the separate BZFlag high/medium/low and
+  notracks variants, and the BZShip models from the picker.
+- Tank OBJs must include `flagMount` and `flagDirection` points, including
+  server-supplied models. See `docs/tank-model-format.md` for the contract.
+
+### Fixed
+- BZFourTank's tread orientation, side faces and wheel animation. Its body
+  now takes skins while fittings retain their colours, and its upper shell
+  moves with the turret.
+- Turret and barrel geometry stays out of first-person sight lines for
+  players and observers riding a tank. XR keeps both as heading references.
+
 ## [1.6.1] - 2026-12-25
 
 ### Added
