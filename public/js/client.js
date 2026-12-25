@@ -1006,6 +1006,10 @@ const RABBIT_ALERT_SECONDS = 10;
 // what decides it. Everything behind the Operator panel is refused there as
 // well, so this only decides what is worth offering.
 let amAdmin = false;
+// The owner of the room this player is in: admin there alone, so the panel
+// offers that room's match and settings but nothing of the server's. The
+// server's answer, as `amAdmin` is (`isRoomOwner` in `server.js`).
+let amRoomAdmin = false;
 // Authenticated with a bzflag.org global callsign. Read off the server's own
 // player state, never decided here: this is the client being told an answer,
 // as `amAdmin` is. See docs/login-plan.md.
@@ -4197,7 +4201,7 @@ function composeVocabulary() {
   return {
     [WORD_KIND.COMMAND]: [
       ...LOCAL_COMMANDS.keys(),
-      ...serverCommands.filter((command) => amAdmin || !command.operator)
+      ...serverCommands.filter((command) => amAdmin || !command.operator || (amRoomAdmin && command.roomOwner))
         .map((command) => command.name),
     ],
     [WORD_KIND.CALLSIGN]: callsigns,
@@ -4514,13 +4518,15 @@ function applyAdminUi() {
   const practice = isPracticeGame();
   const operatorBtn = document.getElementById('operatorBtn');
   if (operatorBtn) {
-    operatorBtn.disabled = !amAdmin && !practice;
+    operatorBtn.disabled = !amAdmin && !amRoomAdmin && !practice;
     operatorBtn.title = practice ? t('Practice settings (O)')
-      : amAdmin
+      : amAdmin || amRoomAdmin
         ? t('Show Operator Panel (O)')
         : t('Operator: sign in with a bzflag.org global callsign that the server grants admin to');
   }
   document.getElementById('operatorOverlay')?.classList.toggle('practiceMode', practice);
+  // A room's owner runs the room, not the server: the server's rows go.
+  document.getElementById('operatorOverlay')?.classList.toggle('roomAdminMode', !practice && !amAdmin && amRoomAdmin);
   const operatorPanelTitle = document.getElementById('operatorPanelTitle');
   if (operatorPanelTitle && practice) operatorPanelTitle.textContent = t('Practice');
   applyLoginUi();
@@ -4972,7 +4978,8 @@ function homeDestinationSub(destination) {
     const count = Number.isInteger(room.maxPlayers) && room.maxPlayers > 0
       ? `${room.players || 0}/${room.maxPlayers}`
       : (room.players > 0 ? t('{players} playing', { players: room.players }) : '');
-    return [room.address, style ? t(style) : '', count].filter(Boolean).join(' · ');
+    const creator = room.creator ? t('by {callsign}', { callsign: room.creator }) : '';
+    return [room.address, style ? t(style) : '', count, creator].filter(Boolean).join(' · ');
   }
   if (destination.startsWith('practice:')) {
     return t('Practice against bots · {level}', { level: t(destination.slice('practice:'.length)) });
@@ -10307,6 +10314,7 @@ function receiveInit(message) {
   // (issue #75).
   amVerified = !!message.player.verified;
   amAdmin = !!message.player.admin;
+  amRoomAdmin = !!message.player.roomAdmin;
   // What this server answers, for the chat entry's Tab. A proxied session
   // sends none, because the commands there are the target's.
   serverCommands = message.commands;
@@ -10461,6 +10469,7 @@ function receivePlayerJoined(message) {
       && !autoViewCamTarget && !autoViewMapTarget;
     if (roamViewDefaulted) applyDefaultRoamView();
     amAdmin = message.player.admin === true;
+    amRoomAdmin = message.player.roomAdmin === true;
     amVerified = message.player.verified === true;
     myGlobalCallsign = amVerified ? message.player.name : null;
     applyAdminUi();
@@ -10666,6 +10675,7 @@ function receivePlayerUpdated(message) {
       if (message.player.team !== undefined) {
         playerTeam = normalizePlayerTeam(message.player.team);
         amAdmin = message.player.admin === true;
+        amRoomAdmin = message.player.roomAdmin === true;
         amVerified = message.player.verified === true;
         myGlobalCallsign = amVerified ? message.player.name : null;
         applyAdminUi();
@@ -13246,7 +13256,7 @@ function openOperatorPanel() {
   operatorStaged = getOperatorServerState();
   syncOperatorPanel();
   if (isPracticeGame()) loadPracticeMapList();
-  else sendToServer({ type: 'getBans' });
+  else if (amAdmin) sendToServer({ type: 'getBans' });
 }
 
 // Practice has no connection to this server to ask for its maps over, so the

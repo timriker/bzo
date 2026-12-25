@@ -17,8 +17,7 @@ it runs.
   all, rabbit, hunt), flags, jumping, ricochet, shots, bots, time limit.
 - An id and a name, both made from the map and options (below).
 - A BZFlag port from a pool, held while the room is open.
-- A host: the player who created it. Hosting gives nothing in the game;
-  admins stay the server's.
+- An owner: the player who created it, who runs it (see "Owned rooms").
 - Open or unlisted. An unlisted room is joined by its link and never
   reaches either list.
 
@@ -92,9 +91,32 @@ Two kinds of room fall outside it:
   main game and where a page with no room waits, and `bzo`, both with no
   bots, then hix, mini-hix, hix_ad and Night Race.
 
-A room's options are fixed for its life, so its id never goes stale. A map
-change or a vote applies to standing rooms only; anywhere else it would
-make it a different room.
+## Owned rooms
+
+A room is its port, as a bzfs is, and its creator runs it. The options
+name how it was created, not what it is now.
+
+- **The port is the room.** The link is `/r/<port>`, the page remembers the
+  port, and the log is `room-<port>.log`. The tokens become how a room is
+  created and what it is first titled, not what it is.
+- **The owner is the creator, by BZID.** A creator signed in when they
+  opened the room is admin in it, matched by BZID wherever they connect
+  from; the room's config records it (`creator`). A guest's room has no
+  owner: only the server's admins have rights in it. Admin in a room covers
+  the map, every game setting, the match timer, bots, and restarting the
+  room. Server-wide things stay the server's admins': bans, map upload, room
+  limits, plugins, other games. The server's admins keep everything, in
+  every room.
+- **A room's settings are the room's.** They live in its config and
+  `rooms.json`, never in `server.json`. That includes an admin applying
+  them from inside a room.
+- **A restart is the room's**, never the process's. The room closes and is
+  rebuilt on the same port from its new config. bzo clients wait and rejoin
+  that port as they do after a server restart. BZFlag clients lose the
+  connection and reconnect to the port, as they would to a restarted bzfs.
+- **Joining by options** (`/room mini-hix 4t`): an open listed room whose
+  current settings match, else a new one. Two rooms may then play the same
+  thing, since an owner may change theirs.
 
 ## Joining the remembered room
 
@@ -214,6 +236,19 @@ The limits live in `server.json`, and only an admin changes them:
 5. Limits and admin close. Built: [rooms.md](rooms.md).
 6. Restarts: the open rooms saved and reopened, clients waiting for their
    room, scores kept for a quick rejoin. Built.
+
+7. Room settings saved to the room, not `server.json`, and a restart
+   that rebuilds one room on its port with clients rejoining it. Built:
+   [rooms.md](rooms.md#a-rooms-settings).
+8. Owners: `creator` in the room's config, matched by BZID, and the
+   Operator panel and commands scoped to the owner's room. Built:
+   [rooms.md](rooms.md#owners).
+9. The port as the room's id: `/r/<port>`, the remembered port, joining by
+   options as "Owned rooms" says.
+10. Standing games as rooms: a `server.json` games entry is a room whose
+    `idleMinutes` is 0 (never), set and cleared by an admin
+    (`/room idle`, built), so there is one kind of game. An admin keeping
+    a player's room is the same flag.
 
 ## Open
 

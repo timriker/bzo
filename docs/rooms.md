@@ -37,17 +37,49 @@ not open. A map alone is the standing room that plays it, if there is one
 (`/room hix_ad` is `hix-ad`). `/room` alone lists the rooms.
 
 An opened room has its own port from `rooms.ports`, its own row on BZFlag's
-list and its own log (`logs/room-<id>.log`). It closes `rooms.idleMinutes`
-after the last person leaves: off both lists, its port and bots gone.
+list and its own log, named by port (`logs/room-<port>.log`). Its config
+records who opened it: name, address, and BZID and registered callsign when
+signed in. Home shows that callsign on the room's tile. Opening, restarting
+and closing are logged in `server.log` and in the room's log. It closes
+`rooms.idleMinutes` after the last person leaves: off both lists, its port
+and bots gone.
 
 An admin closes any room a player opened with `/room close <room>`; anyone
-in it moves to the main room first.
+in it moves to the main room first. In a room, `/room idle` says how long
+it stays open with nobody in it, and an admin sets that for the room with
+`/room idle <minutes|12h|30d|never|default>`. It is the room's
+`idleMinutes`, 0 for never; a restart keeps it, and counts a kept room's
+idle time across the restart.
+
+## Owners
+
+A player signed in when they open a room is admin in it, matched by BZID
+wherever they connect from (`creator.bzid` in its config). A room opened by
+a guest has no owner, and only the server's admins have rights in it.
+
+An owner has the Operator panel for the room, less the server's rows
+(plugins, uploads, recordings, the list key, bans), and its match timer,
+map and settings within `rooms.maxBots` and `rooms.maxPlayers`. Of the
+operator commands, an owner runs `/countdown`, `/gameover`, `/set`,
+`/reset`, `/setteam`, `/setmodel`, `/kill`, `/kick`, `/say`, `/mute`,
+`/unmute`, `/mutelist`, `/flag` and `/mv` in the room, and `/room restart`
+rebuilds it. An owner cannot kick, kill or mute a server admin.
+
+## A room's settings
+
+The Operator panel in a room changes that room's config, never
+`server.json`. A setting changed drops the token it replaces, so the
+panel's value wins over the map's. A live setting applies at once; any
+other, the map included, restarts the room alone: it is rebuilt from its
+config on the same port, its bzo players seated in the new game on the
+sockets they have, and BZFlag clients disconnected to reconnect to the
+port, as after a bzfs restart.
 
 ## Restarts
 
 A restart keeps the rooms players opened. On the way down the server writes
-them to `rooms.json` beside `server.json`, with their ports, and every
-game's scores to its own file (`scores.json` for the main game,
+them to `rooms.json` beside `server.json`, with their ports and configs,
+and every game's scores to its own file (`scores.json` for the main game,
 `scores-<log name>.json` for the rest). On start it reopens each room on its
 old port, with the idle timer running, and a player who rejoins soon gets
 their score back. A page whose room it remembers reconnects into it, on the

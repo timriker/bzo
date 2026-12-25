@@ -432,6 +432,8 @@ function listRooms() {
     // Where a BZFlag client, or anyone told, joins it: the listed `host:port`,
     // else this server's port.
     address: game.bzflagPublicAddr || `:${each.port ?? PORT}`,
+    // A room's creator, by their registered callsign when signed in.
+    creator: each.roomEntry?.creator?.callsign || '',
   })));
 }
 // A timer of the game it is started in: each run is that game's work, logged
@@ -562,16 +564,17 @@ const loopWatchdog = require('./server/loop-watchdog.cjs').startLoopWatchdog({
 
 // A line logged as a game's work goes to that game's own file, and to the
 // console tagged with its name; everything else to server.log. A game's file
-// is cleared the first time it is written, as server.log is at startup.
+// is cleared the first time this process writes it, as server.log is at
+// startup; a room rebuilt on its port goes on in the same file.
 const gameLogPaths = new Map();
 function logTarget() {
   const working = activeGame();
   if (!working?.logName) return { file: logPath, tag: '' };
-  let file = gameLogPaths.get(working);
+  let file = gameLogPaths.get(working.logName);
   if (!file) {
     file = path.join(LOG_DIR, `${working.logName}.log`);
     fs.writeFileSync(file, '');
-    gameLogPaths.set(working, file);
+    gameLogPaths.set(working.logName, file);
   }
   return { file, tag: `[${working.logName}] ` };
 }
@@ -10087,7 +10090,7 @@ function saveScore(player) {
 // `server.json` and the same world as the one that saved them.
 const SCORES_PATH = path.join(path.dirname(configPath), 'scores.json');
 // Each game's own: the main game's is `scores.json`, every other game's is
-// named by its log (`scores-hix.json`, `scores-room-mini-hix_4t.json`).
+// named by its log (`scores-hix.json`, `scores-room-5299.json`).
 function scoresPath() {
   const current = currentGame();
   return current === mainGame ? SCORES_PATH
@@ -10515,6 +10518,8 @@ class Player {
       // `isAdmin` -- and so a client greying out a button is reading an answer
       // rather than keeping a second copy of the question.
       admin: isAdmin(this),
+      // Owner of the room it is in, and so admin there alone.
+      roomAdmin: isRoomOwner(this),
       // Authenticated with a bzflag.org global callsign. Upstream carries this
       // as one of three booleans in `MsgPlayerInfo` -- registered, verified,
       // admin -- which the client turns into the `-`, `+` and `@` it draws
@@ -10713,6 +10718,30 @@ function isAdmin(player) {
 // what stands in for that until bzo has a login.
 //
 // Returns true when the caller should stop.
+// The creator of the room this player is in, signed in as the BZID that
+// opened it: admin in that room alone (docs/rooms-plan.md, "Owned rooms"). A
+// room opened by a guest has no owner.
+function isRoomOwner(player) {
+  const own = player?.game;
+  const bzid = own?.room ? own.roomEntry?.creator?.bzid : '';
+  return Boolean(bzid && player.joined && player.verified === true && player.bzid === bzid);
+}
+
+// The commands a room's owner runs there: the match, its settings and the
+// players in it. The rest -- bans, plugins, recordings, the server's files --
+// stay the server's admins'.
+const ROOM_OWNER_COMMANDS = new Set([
+  '/countdown', '/gameover', '/set', '/reset', '/setteam', '/setmodel', '/kill', '/kick', '/say',
+  '/mute', '/unmute', '/mutelist', '/flag', '/mv',
+]);
+
+// `refuseNonOperator` for what a room's owner may do in it as well: its
+// match, map and settings.
+function refuseNonRoomOperator(ws, player, what) {
+  if (isRoomOwner(player)) return false;
+  return refuseNonOperator(ws, player, what);
+}
+
 function refuseNonOperator(ws, player, what) {
   if (isAdmin(player)) return false;
   log(`[OPERATOR] "${player.name}" refused ${what}: not an admin`);
@@ -11283,6 +11312,7 @@ defineCommand('/kill', COMMAND_TIER.OPERATOR,
       replyToPlayer(player, 'An observer has no tank to kill');
       return;
     }
+    if (refusedAgainstAdmin(player, victim)) return;
     if (!victim.alive) {
       replyToPlayer(player, '"{player}" is already dead', { player: victim.name });
       return;
@@ -11598,6 +11628,7 @@ defineCommand('/kick', COMMAND_TIER.OPERATOR,
       return;
     }
     const victim = game.players.get(target.id);
+    if (refusedAgainstAdmin(player, victim)) return;
     replyToPlayer(victim, 'You were kicked off the server');
     replyToPlayer(victim, 'Reason given: {reason}', { reason: target.rest });
     announceToAdmins(null, localized('{player} kicked by {admin}, reason: {reason}', {
@@ -12597,6 +12628,7 @@ defineCommand('/mute', COMMAND_TIER.OPERATOR,
       return;
     }
     const victim = game.players.get(target.id);
+    if (refusedAgainstAdmin(player, victim)) return;
     victim.muted = true;
     log(`[CMD] "${player.name}" muted "${victim.name}"`);
     replyToPlayer(player, '"{player}" is now muted', { player: victim.name });
@@ -13393,6 +13425,36 @@ function writeOperatorConfigFields(config, next) {
   }
 }
 
+// The room tokens (`roomOptions`) each panel setting stands for. A token wins
+// over the map's own options when the room is built, so a setting changed
+// since drops the token it replaces.
+const ROOM_OPTIONS_OF_SETTING = Object.freeze({
+  shotMaxActive: ['shots'],
+  ricochet: ['ricochet'],
+  jumping: ['jumping'],
+  timeLimit: ['minutes'],
+  maxPlayerScore: ['goal'],
+  maxTeamScore: ['goal'],
+  teams: ['type', 'teams'],
+  rabbit: ['type'],
+});
+
+// `writeOperatorConfigFields` for a room's config: its map is `map`, and a
+// setting changed drops the token it replaces.
+function writeRoomConfigFields(entry, next) {
+  writeOperatorConfigFields(entry, next);
+  if (next.mapFile !== undefined) {
+    entry.map = next.mapFile;
+    delete entry.mapFile;
+  }
+  const options = { ...entry.roomOptions };
+  for (const key of Object.keys(next)) {
+    for (const option of ROOM_OPTIONS_OF_SETTING[key] ?? []) delete options[option];
+    if (key === 'teams' || OPERATOR_TEAM_LIMIT_KEYS[key]) delete entry.roomTeams;
+  }
+  entry.roomOptions = options;
+}
+
 // The settings an operator may change while the server runs, in the one place
 // they are changed. Validated, written back to `server.json`, applied to the
 // live config, and broadcast -- in that order, and as one transaction, so a
@@ -13570,15 +13632,25 @@ function applyServerConfigChanges(requested, byWhom) {
     next[key] = value;
   }
 
-  try {
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    const section = gameConfigSection(config);
-    writeOperatorConfigFields(section, next);
-    writeServerConfig(config);
-    serverConfig.plugins = section.plugins ?? config.plugins;
-  } catch (error) {
-    logError(`Failed to update config at ${configPath}:`, error);
-    return { error: 'Failed to update config' };
+  // A room's settings are the room's own config, never `server.json`
+  // (docs/rooms-plan.md, "Owned rooms"), within the server's room limits.
+  const room = currentGame().room ? currentGame() : null;
+  if (room && next.botFill > ROOMS.maxBots) return { error: `A room has at most ${ROOMS.maxBots} bots` };
+  if (room && next.maxPlayers > ROOMS.maxPlayers) return { error: `A room has at most ${ROOMS.maxPlayers} players` };
+  if (room) {
+    writeRoomConfigFields(room.roomEntry, next);
+    serverConfig.plugins = { ...baseServerConfig.plugins, ...room.roomEntry.plugins };
+  } else {
+    try {
+      const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      const section = gameConfigSection(config);
+      writeOperatorConfigFields(section, next);
+      writeServerConfig(config);
+      serverConfig.plugins = section.plugins ?? config.plugins;
+    } catch (error) {
+      logError(`Failed to update config at ${configPath}:`, error);
+      return { error: 'Failed to update config' };
+    }
   }
 
   const changed = [];
@@ -13707,7 +13779,8 @@ function applyServerConfigChanges(requested, byWhom) {
   if (newGame.length > 0) {
     changed.push(...newGame);
     log(`Config changed by ${byWhom}: ${changed.join(', ')}; starting a new game`);
-    requestServerRestart(`${byWhom} changed ${changed.join(', ')}`);
+    if (room) setImmediate(() => restartRoom(room, `${byWhom} changed ${changed.join(', ')}`));
+    else requestServerRestart(`${byWhom} changed ${changed.join(', ')}`);
     return { changed, restarted: true };
   }
 
@@ -13864,8 +13937,17 @@ defineCommand('/reset', COMMAND_TIER.OPERATOR,
     });
   });
 
+// A room's owner is admin in the room, never over the server's admins: true,
+// with the reason told, when `player` is not an admin and `victim` is.
+function refusedAgainstAdmin(player, victim) {
+  if (!victim || isAdmin(player) || !isAdmin(victim)) return false;
+  replyToPlayer(player, '"{player}" is a server admin', { player: victim.name });
+  return true;
+}
+
 function canRunCommand(player, command) {
-  return command.tier === COMMAND_TIER.OPEN || isAdmin(player);
+  return command.tier === COMMAND_TIER.OPEN || isAdmin(player)
+    || (ROOM_OWNER_COMMANDS.has(command.name) && isRoomOwner(player));
 }
 
 // parseServerCommand (commands.cxx:3880), which is the whole of bzo's step 1: a
@@ -20565,7 +20647,14 @@ wss.on('connection', (ws, req) => {
   // game is the port's.
   const query = typeof req.url === 'string' && req.url.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
   const asked = new URLSearchParams(query).get('room');
-  const room = gameForRoom(asked) ?? (asked ? ensureRoom(asked, null).game : null);
+  // Whoever a room this opens is opened by: the address, and the signed-in
+  // account, its owner (docs/rooms-plan.md, "Owned rooms").
+  const session = asked ? sessions.get(parseCookies(req.headers.cookie)[SESSION_COOKIE_NAME] || null) : null;
+  const opener = asked ? {
+    clientIP: trustedClientAddress(req.socket.remoteAddress, req.headers, forwardedForPolicy, forwardedProxyPeer) || '',
+    ...(session?.bzid ? { verified: true, bzid: session.bzid, globalCallsign: session.callsign, name: session.callsign } : {}),
+  } : null;
+  const room = gameForRoom(asked) ?? (asked ? ensureRoom(asked, opener).game : null);
   withGame(room ?? gameOfSocket(req.socket), () => acceptConnection(ws, req));
 });
 
@@ -21131,6 +21220,8 @@ messagesOperator.useServer({
   prepareMapForView,
   recordingName,
   refuseNonOperator,
+  refuseNonRoomOperator,
+  inRoom: () => Boolean(currentGame().room),
   holdImportedWorld,
   replayRooms,
   replaySummaries,
@@ -22609,6 +22700,7 @@ function clientCommandList() {
   return [...allServerCommands().values()].map((command) => ({
     name: command.name,
     operator: command.tier === COMMAND_TIER.OPERATOR,
+    roomOwner: ROOM_OWNER_COMMANDS.has(command.name),
   }));
 }
 
@@ -22909,8 +23001,8 @@ function freeRoomPort() {
 }
 
 // The open room `text` names, or a new one made from it. `creator` is the
-// player asking, for the per-address limit. Returns `{ game }` or `{ error }`,
-// the error a reply for the player.
+// player asking, for the per-address limit and the room's owner. Returns
+// `{ game }` or `{ error }`, the error a reply for the player.
 function ensureRoom(text, creator, { port: wantedPort } = {}) {
   const spec = parseRoomSpec(text);
   if (!spec) return { error: 'Usage: /room <map> [tokens], e.g. /room mini-hix 4t -j' };
@@ -22925,44 +23017,68 @@ function ensureRoom(text, creator, { port: wantedPort } = {}) {
   if (ROOMS.max === 0) return { error: 'This server has no rooms to make' };
   if (openRooms().length >= ROOMS.max) return { error: 'All {max} rooms are open', args: { max: ROOMS.max } };
   const address = creator?.clientIP || '';
-  if (address && openRooms().filter((each) => each.room.creatorIP === address).length >= ROOMS.perAddress) {
+  if (address && openRooms().filter((each) => each.roomEntry.creator?.ip === address).length >= ROOMS.perAddress) {
     return { error: 'You have opened as many rooms as one address may' };
   }
   if (!MAP_REGISTRY.has(mapFile)) return { error: 'No map named {map} here', args: { map: spec.map } };
-  // The port it had before a restart, when that is still free.
-  const preferred = wantedPort ?? savedRoomPorts.get(id);
-  const port = preferred && !allGames.some((each) => (each.port ?? PORT) === preferred) ? preferred : freeRoomPort();
-  if (!port) return { error: 'No free port for another room' };
-  savedRoomPorts.delete(id);
   const { bots, ...rest } = roomConfig(spec.options);
   const fill = Math.min(ROOMS.maxBots, bots?.fill ?? Math.floor(Number(baseServerConfig.bots?.fill) || 0));
   const configuredMax = Math.floor(Number(baseServerConfig.maxPlayers)) || ROOMS.maxPlayers;
-  const entry = {
+  return openRoom(id, {
     ...rest,
     map: mapFile,
-    port,
     title: id,
     roomOptions: spec.options,
     maxPlayers: Math.min(configuredMax, ROOMS.maxPlayers),
     bots: { fill },
     ...(spec.options.teams ? { roomTeams: spec.options.teams } : {}),
-  };
-  let created;
-  try {
-    created = createGame(id, entry, `room-${id.replace(/[^\w-]+/g, '_')}`);
-  } catch (error) {
-    logError(`[ROOMS] "${id}" could not be built:`, error);
-    return { error: 'That room could not be built' };
-  }
-  created.room = { createdAt: Date.now(), creatorIP: address, lastHumanAt: Date.now() };
-  log(`[ROOMS] opened "${id}" on port ${port}${creator?.name ? ` for "${creator.name}"` : ''}`);
+    // Who opened it: the owner when signed in (docs/rooms-plan.md, "Owned
+    // rooms"), and the address for the per-address limit.
+    creator: {
+      bzid: creator?.verified ? creator.bzid || '' : '',
+      callsign: creator?.verified ? creator.globalCallsign || '' : '',
+      name: creator?.name || '',
+      ip: address,
+    },
+  }, wantedPort);
+}
+
+// Builds room `id` from its config (`entry`, a `server.json` games entry with
+// the room's own keys), on `wantedPort` or the port it had before a restart
+// when that is still free.
+function openRoom(id, entry, wantedPort) {
+  const preferred = wantedPort ?? savedRoomPorts.get(id);
+  const port = preferred && !allGames.some((each) => (each.port ?? PORT) === preferred) ? preferred : freeRoomPort();
+  if (!port) return { error: 'No free port for another room' };
+  savedRoomPorts.delete(id);
+  entry.port = port;
+  const created = buildRoom(id, entry);
+  if (!created) return { error: 'That room could not be built' };
+  const { creator = {} } = entry;
+  const by = [creator.callsign ? `"${creator.callsign}" bzid ${creator.bzid}` : creator.name && `"${creator.name}"`,
+    creator.ip || 'unknown address'].filter(Boolean).join(', ');
+  logRoom(created, `opened "${id}" on port ${entry.port} by ${by}`);
   reportToListServer('room');
   return { game: created };
 }
 
+// The `Game` for a room's config, or null when it cannot be built. Logged by
+// port: a room's id holds spaces and option tokens.
+function buildRoom(id, entry, createdAt = Date.now()) {
+  try {
+    const created = createGame(id, entry, `room-${entry.port}`);
+    created.roomEntry = entry;
+    created.room = { createdAt, lastHumanAt: Date.now() };
+    return created;
+  } catch (error) {
+    logError(`[ROOMS] "${id}" could not be built:`, error);
+    return null;
+  }
+}
+
 // The rooms open when the server last stopped (`saveRoomsForRestart`): their
-// ids and ports, read once at start. A room reopens on its old port, whether
-// the restart reopens it or a returning page asks for it first.
+// ids, ports and configs, read once at start. A room reopens on its old port,
+// whether the restart reopens it or a returning page asks for it first.
 const ROOMS_PATH = path.join(path.dirname(configPath), 'rooms.json');
 const savedRooms = (() => {
   try {
@@ -22975,7 +23091,9 @@ const savedRooms = (() => {
 const savedRoomPorts = new Map(savedRooms.map((room) => [room.id, Number(room.port) || 0]));
 
 function saveRoomsForRestart() {
-  const rooms = openRooms().map((room) => ({ id: room.name, port: room.port, creatorIP: room.room.creatorIP }));
+  const rooms = openRooms().map((room) => ({
+    id: room.name, port: room.port, entry: room.roomEntry, lastHumanAt: room.room.lastHumanAt,
+  }));
   try {
     if (rooms.length === 0) fs.rmSync(ROOMS_PATH, { force: true });
     else fs.writeFileSync(ROOMS_PATH, JSON.stringify(rooms));
@@ -22985,23 +23103,34 @@ function saveRoomsForRestart() {
 }
 
 // At start, once the standing games are built: the rooms open at the last
-// stop, on their old ports, with the idle timer running so one nobody comes
-// back to closes as it would have.
+// stop, on their old ports and with the settings they had then, with the idle
+// timer running so one nobody comes back to closes as it would have.
 function restoreSavedRooms() {
   fs.rmSync(ROOMS_PATH, { force: true });
   for (const saved of savedRooms) {
     if (gameForRoom(saved.id)) continue;
-    const found = ensureRoom(saved.id, { clientIP: saved.creatorIP || '', name: '' }, { port: Number(saved.port) || undefined });
-    if (found.error) log(`[ROOMS] "${saved.id}" not reopened: ${found.error}`);
-    else log(`[ROOMS] reopened "${saved.id}" on port ${found.game.port}`);
+    const found = saved.entry && typeof saved.entry === 'object'
+      ? openRoom(saved.id, saved.entry, Number(saved.port) || undefined)
+      : ensureRoom(saved.id, null, { port: Number(saved.port) || undefined });
+    if (found.error) outsideGames(() => log(`[ROOMS] "${saved.id}" not reopened: ${found.error}`));
+    // A room an admin kept for longer counts its idle time across the
+    // restart; one on the default starts it again, for players to return.
+    else if (Number.isInteger(saved.entry?.idleMinutes) && Number.isFinite(saved.lastHumanAt)) {
+      found.game.room.lastHumanAt = saved.lastHumanAt;
+    }
   }
 }
 
-// Takes a room down: off both lists, its port closed, its bots and plugins
-// gone, its timers stopped (`gameInterval`) and out of `allGames`.
-function closeRoom(room, why) {
+// A room's opening, restarts and closing, in server.log and in its own log.
+function logRoom(room, text) {
+  outsideGames(() => log(`[ROOMS] ${text}`));
+  withGame(room, () => log(`[ROOMS] ${text}`));
+}
+
+// A room's game stopped: its port closed, its bots and plugins gone, its
+// timers stopped (`gameInterval`) and out of `allGames`.
+function stopRoomGame(room) {
   withGame(room, () => {
-    log(`[ROOMS] closed "${room.name}": ${why}`);
     publishToBzflagListServer('shutdown');
     for (const bot of [...game.bots.values()]) removeBot(bot);
     stopBotWorker();
@@ -23013,18 +23142,76 @@ function closeRoom(room, why) {
   room.closed = true;
   const index = allGames.indexOf(room);
   if (index >= 0) allGames.splice(index, 1);
+}
+
+// Takes a room down: off both lists, and its game stopped.
+function closeRoom(room, why) {
+  logRoom(room, `closed "${room.name}" on port ${room.port}: ${why}`);
+  stopRoomGame(room);
   reportToListServer('room');
 }
 
-// Once a minute: a room nobody has been in -- bots do not count -- for
-// `rooms.idleMinutes` closes.
+// A room's settings applied that only a new game can apply: the room rebuilt
+// from its config on the same port, as a restarted bzfs would be. Its bzo
+// players are seated in the new game on the sockets they have; BZFlag
+// clients lose the connection and reconnect to the port, as to a bzfs.
+function restartRoom(room, why) {
+  const sockets = [];
+  withGame(room, () => {
+    for (const player of [...game.players.values()]) {
+      if (game.bots.has(player.id) || !player.ws) continue;
+      if (player.ws.sendMessage) {
+        player.ws.close();
+        continue;
+      }
+      unseatPlayer(player);
+      sockets.push(player.ws);
+    }
+  });
+  stopRoomGame(room);
+  logRoom(room, `restarting "${room.name}" on port ${room.port}: ${why}`);
+  const rebuilt = buildRoom(room.name, room.roomEntry, room.room.createdAt);
+  if (!rebuilt) {
+    for (const ws of sockets) ws.close();
+    reportToListServer('room');
+    return;
+  }
+  for (const ws of sockets) {
+    if (ws.readyState === 1) withGame(rebuilt, () => seatPlayer(ws, ws.bzoRequest), 'joinRoom');
+  }
+  reportToListServer('room');
+}
+
+// How long a room stays open with nobody in it: its own `idleMinutes`, which
+// only an admin sets and 0 keeps it open for good, else `rooms.idleMinutes`.
+function roomIdleMs(room) {
+  const own = room.roomEntry?.idleMinutes;
+  if (own === 0) return Infinity;
+  return Number.isInteger(own) && own > 0 ? own * 60 * 1000 : ROOMS.idleMs;
+}
+
+// "30 days", "12 hours" or "5 minutes", for a room's idle time.
+function describeIdle(ms) {
+  const minutes = Math.round(ms / 60000);
+  const [count, unit] = minutes % 1440 === 0 ? [minutes / 1440, 'day']
+    : minutes % 60 === 0 ? [minutes / 60, 'hour'] : [minutes, 'minute'];
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
+function replyIdle(player, room) {
+  if (roomIdleMs(room) === Infinity) replyToPlayer(player, 'This room stays open with nobody in it');
+  else replyToPlayer(player, 'This room closes after {time} with nobody in it', { time: describeIdle(roomIdleMs(room)) });
+}
+
+// Once a minute: a room nobody has been in -- bots do not count -- for its
+// idle time closes.
 setInterval(() => {
   const now = Date.now();
   for (const room of openRooms()) {
     const someone = [...room.players.values()].some((player) => !room.bots.has(player.id));
     if (someone) room.room.lastHumanAt = now;
-    else if (now - room.room.lastHumanAt >= ROOMS.idleMs) {
-      closeRoom(room, `nobody for ${Math.round(ROOMS.idleMs / 60000)} minutes`);
+    else if (now - room.room.lastHumanAt >= roomIdleMs(room)) {
+      closeRoom(room, `nobody for ${describeIdle(roomIdleMs(room))}`);
     }
   }
 }, 60 * 1000).unref?.();
@@ -23033,11 +23220,61 @@ setInterval(() => {
 // not open yet.
 defineCommand('/room', COMMAND_TIER.OPEN,
   '<map> [ctf|ffa|open|rabbit] [2t-4t] [+f|-f] [+j|-j] [+r|-r] [+tk|-tk] [s1-9] [t<minutes>] [g<score>] [b<bots>]'
-    + ' - go to that room, opening it if need be; /room close <room> (admin) closes one',
+    + ' - go to that room, opening it if need be; /room close <room> (admin) closes one;'
+    + ' /room restart (owner or admin) restarts this room;'
+    + ' /room idle <minutes|12h|30d|never|default> (admin) sets how long this room stays open with nobody in it',
   (player, args) => {
     const text = String(args || '').trim();
     if (!text) {
       replyToPlayer(player, 'Rooms: {rooms}', { rooms: listRooms().map((room) => room.id).join(', ') });
+      return;
+    }
+    // `/room restart`: the room rebuilt from its config, by its owner or an
+    // admin.
+    if (/^restart$/i.test(text)) {
+      const room = player.game?.room ? player.game : null;
+      if (!room) {
+        replyToPlayer(player, 'Only a room a player opened restarts on its own');
+        return;
+      }
+      if (!isAdmin(player) && !isRoomOwner(player)) {
+        replyToPlayer(player, 'Only the room\'s owner or an admin may restart it');
+        return;
+      }
+      setImmediate(() => restartRoom(room, `restarted by "${player.name}"`));
+      return;
+    }
+    // `/room idle <time>`, an admin's: how long the room they are in stays
+    // open with nobody in it. `never` keeps it for good; `default` goes back
+    // to `rooms.idleMinutes`.
+    const idle = /^idle(?:\s+(\S+))?$/i.exec(text);
+    if (idle) {
+      const room = player.game?.room ? player.game : null;
+      if (!room) {
+        replyToPlayer(player, 'Only a room a player opened has an idle time');
+        return;
+      }
+      if (!idle[1]) {
+        replyIdle(player, room);
+        return;
+      }
+      if (!isAdmin(player)) {
+        replyToPlayer(player, 'Only an admin may change how long a room stays open');
+        return;
+      }
+      const word = idle[1].toLowerCase();
+      const amount = /^(\d{1,6})([mhd]?)$/.exec(word);
+      const minutes = word === 'never' ? 0 : word === 'default' ? undefined
+        : amount ? Number(amount[1]) * { '': 1, m: 1, h: 60, d: 1440 }[amount[2]] : NaN;
+      if (Number.isNaN(minutes) || minutes > 366 * 1440 || (minutes !== undefined && minutes < 0)) {
+        replyToPlayer(player, 'Usage: /room idle <minutes|12h|30d|never|default>');
+        return;
+      }
+      if (minutes === undefined) delete room.roomEntry.idleMinutes;
+      else room.roomEntry.idleMinutes = minutes;
+      const kept = roomIdleMs(room) === Infinity ? 'stays open' : `closes after ${describeIdle(roomIdleMs(room))} idle`;
+      logRoom(room, `"${room.name}" on port ${room.port} ${kept}, set by "${player.name}"`);
+      replyIdle(player, room);
       return;
     }
     // `/room close <id>`, an admin's: everyone in it moves to the main room

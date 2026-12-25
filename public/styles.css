@@ -3791,6 +3791,12 @@ body.mouse-confined #mouseCursor {
   display: none;
 }
 
+/* A room's owner (docs/rooms.md): the room's own rows, none of the
+   server's -- plugins, uploads, recordings, the list key and bans. */
+#operatorOverlay.roomAdminMode [data-server-admin] {
+  display: none;
+}
+
 /* The other dialogs in Home's light palette (docs/ui-plan.md, step 5):
    Settings, Help, Audio, Operator and the server list (View). A cream card
    over the dimmed world, white rounded rows and fields, round icon close

@@ -100,28 +100,28 @@
         <hr class="operatorDivider">
         <!-- One toggle row per plugin the server has, bundled or installed
              (docs/plugins.md), built from the list it sends admins. -->
-        <div id="operatorPlugins"></div>
+        <div id="operatorPlugins" data-server-admin></div>
         <!-- Shown where `pluginUpload` in server.json allows it. -->
-        <div class="operatorRow" id="uploadPluginRow" hidden>
+        <div class="operatorRow" id="uploadPluginRow" data-server-admin hidden>
           <label for="uploadPlugin" data-i18n>Upload Plugin:</label>
           <input type="file" id="uploadPlugin" accept=".cjs">
           <button id="uploadPluginBtn" class="btn" data-i18n>Upload</button>
           <div class="operatorPluginNote" data-i18n>A plugin runs as the server, with all its rights.</div>
         </div>
-        <hr class="operatorDivider">
-        <div class="operatorRow">
+        <hr class="operatorDivider" data-server-admin>
+        <div class="operatorRow" data-server-admin>
           <label for="uploadMap" data-i18n>Upload Map:</label>
           <input type="file" id="uploadMap" accept=".bzw,.txt">
           <button id="uploadBtn" class="btn" data-i18n>Upload</button>
         </div>
-        <div class="operatorRow">
+        <div class="operatorRow" data-server-admin>
           <label for="uploadReplay" data-i18n>Upload Replay:</label>
           <input type="file" id="uploadReplay" accept=".rec">
           <button id="uploadReplayBtn" class="btn" data-i18n>Upload</button>
         </div>
         <!-- `/record save` from the panel: the buffer bzo keeps from boot, or
              its last N seconds, to replays/<name>.rec. -->
-        <div class="operatorRow">
+        <div class="operatorRow" data-server-admin>
           <label for="saveRecordingName" data-i18n>Save Recording:</label>
           <input type="text" id="saveRecordingName" dir="auto" placeholder="name" data-i18n-placeholder maxlength="100">
           <input type="number" id="saveRecordingSeconds" placeholder="all" data-i18n-placeholder min="1" step="1">
@@ -130,7 +130,7 @@
         <!-- Only what this panel uploaded: never a bundled map or replay, the
              map being played, or a replay being watched (server.js,
              `deleteUpload`). -->
-        <div class="operatorRow">
+        <div class="operatorRow" data-server-admin>
           <label for="deleteUploadSelect" data-i18n>Delete Upload:</label>
           <select id="deleteUploadSelect"></select>
           <button id="deleteUploadBtn" class="btn" data-i18n>Delete</button>
@@ -210,7 +210,7 @@
              This row only ever appears for an operator: `init.listServer` is
              admin-only, and this row's container starts hidden until that
              field shows up. docs/list-server-plan.md. -->
-        <div id="listServerRow" class="operatorRow" hidden>
+        <div id="listServerRow" class="operatorRow" data-server-admin hidden>
           <label for="listServerKeyInput" data-i18n>List Server Key:</label>
           <input type="password" id="listServerKeyInput" placeholder="paste key from /list-server" data-i18n-placeholder>
           <button id="listServerKeySetBtn" class="btn" type="button" data-i18n>Set</button>
@@ -219,22 +219,22 @@
         <!-- Immediate, not staged, as /ban and /unban are: this server's own
              address bans, which it can add and remove, and the master ban
              list's, which it can only reload (docs/ban-plan.md). -->
-        <hr class="operatorDivider">
-        <div class="operatorRow">
+        <hr class="operatorDivider" data-server-admin>
+        <div class="operatorRow" data-server-admin>
           <label data-i18n>Bans:</label>
           <span id="banMasterStatus" class="operatorBanNote"></span>
           <button id="banMasterReloadBtn" class="btn" type="button" data-i18n>Reload Master List</button>
         </div>
-        <div class="operatorRow operatorBanAdd">
+        <div class="operatorRow operatorBanAdd" data-server-admin>
           <input type="text" id="banMaskInput" placeholder="IPv4 or IPv6 address or CIDR" data-i18n-placeholder maxlength="64">
           <input type="text" id="banDurationInput" placeholder="default" data-i18n-placeholder maxlength="20">
           <input type="text" id="banReasonInput" dir="auto" placeholder="Reason" data-i18n-placeholder maxlength="200">
           <button id="banAddBtn" class="btn" type="button" data-i18n>Ban</button>
         </div>
-        <div class="operatorRow">
+        <div class="operatorRow" data-server-admin>
           <input type="text" id="banFilterInput" placeholder="Filter…" data-i18n-placeholder>
         </div>
-        <div class="operatorBanScroll">
+        <div class="operatorBanScroll" data-server-admin>
           <table id="banTable" class="viewTable">
             <thead><tr>
               <th data-i18n>Address</th><th data-i18n>Ends</th><th data-i18n>Reason</th><th></th>

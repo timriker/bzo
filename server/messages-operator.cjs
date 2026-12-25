@@ -45,6 +45,8 @@ let performRemoteMapImport;
 let prepareMapForView;
 let recordingName;
 let refuseNonOperator;
+let refuseNonRoomOperator;
+let inRoom;
 let holdImportedWorld;
 let replayRooms;
 let replaySummaries;
@@ -96,6 +98,8 @@ function useServer(deps, live) {
     prepareMapForView,
     recordingName,
     refuseNonOperator,
+    refuseNonRoomOperator,
+    inRoom,
     holdImportedWorld,
     replayRooms,
     replaySummaries,
@@ -122,7 +126,7 @@ function handleGetMaps(player, ws) {
 }
 
 function handleSetMap(player, ws, message) {
-  if (refuseNonOperator(ws, player, 'setMap')) return;
+  if (refuseNonRoomOperator(ws, player, 'setMap')) return;
   // Admin: set map
   const mapFile = typeof message.mapFile === 'string' ? message.mapFile.trim() : '';
   const safeMapFile = path.basename(mapFile);
@@ -136,6 +140,13 @@ function handleSetMap(player, ws, message) {
       ws.send(JSON.stringify({ error: 'Map file not found' }));
       return;
     }
+  }
+  // A room's map is the room's config, and changing it restarts the room
+  // alone.
+  if (inRoom()) {
+    const outcome = applyServerConfigChanges({ mapFile }, `operator "${player.name}"`);
+    ws.send(JSON.stringify(outcome.error ? { error: outcome.error } : { success: true }));
+    return;
   }
   try {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -157,7 +168,7 @@ function handleSetMap(player, ws, message) {
 // `/countdown`/`/gameover` reach the same four functions from the chat
 // entry; this is the panel's front end for them.
 function handleMatchControl(player, ws, message) {
-  if (refuseNonOperator(ws, player, 'matchControl')) return;
+  if (refuseNonRoomOperator(ws, player, 'matchControl')) return;
   const actions = {
     start: startMatch,
     pause: pauseMatch,
@@ -523,7 +534,7 @@ function handleImportMapForView(player, ws, message) {
 }
 
 function handleSetOperatorConfig(player, ws, message) {
-  if (refuseNonOperator(ws, player, 'setOperatorConfig')) return;
+  if (refuseNonRoomOperator(ws, player, 'setOperatorConfig')) return;
   const requested = {};
   for (const key of OPERATOR_CONFIG_KEYS) {
     if (Object.prototype.hasOwnProperty.call(message, key)) requested[key] = message[key];
@@ -540,6 +551,9 @@ function handleSetOperatorConfig(player, ws, message) {
     ws.send(JSON.stringify({ error: 'No supported operator setting provided' }));
     return;
   }
+  // Plugins run as the server: a room's owner sets everything but them.
+  if (Object.keys(requested).some((key) => /^(plugin|pluginOption|bzdb):/.test(key))
+    && refuseNonOperator(ws, player, 'plugin settings')) return;
   const outcome = applyServerConfigChanges(requested, `operator "${player.name}"`);
   if (outcome.error) {
     ws.send(JSON.stringify({ error: outcome.error }));
