@@ -109,6 +109,7 @@ import {
   activateXRSettingsMenuItem,
   closeSettingsDialog,
   openSettingsDialog,
+  toggleHelpPanel,
   isFullscreenActive,
   getXRSettingsMenuItems,
   dismissDialogFromOutsideClick,
@@ -137,6 +138,7 @@ import {
   chatTranslationSupported, downloadTranslator, englishCopy, translateLine,
 } from './chat-translate.mjs';
 import { initHelpPanel } from './help.js';
+import { roomId } from './room-tokens.mjs';
 
 setMenuSoundPlayer((name) => renderManager.playLocalSound(name));
 import { DestructCountdown, PauseState } from './pause.mjs';
@@ -431,7 +433,7 @@ import {
   readPracticeMapSettings, withPracticeMapSettings, writePracticeChoice, writePracticeMapSettings,
 } from './practice.mjs';
 import { applyWeatherVar } from './weather-vars.mjs';
-import { isStockTextureName } from './texture.js';
+import { createStockMaterialTexture, isStockTextureName, stockTexturePath } from './texture.js';
 import { normalizeAngle } from './motion.mjs';
 import {
   buildTeleporterIndex,
@@ -1008,6 +1010,9 @@ let amAdmin = false;
 // player state, never decided here: this is the client being told an answer,
 // as `amAdmin` is. See docs/login-plan.md.
 let amVerified = false;
+// Upstream's `-`: this player's callsign is registered at bzflag.org and they
+// have not logged in to it (the server's `registration` message).
+let amRegistered = false;
 let myGlobalCallsign = null;
 // The wall clock, read once a frame.
 //
@@ -1144,6 +1149,26 @@ function writeTabSetting(key, value) {
     /* ignore storage errors */
   }
 }
+// Another bzo server's Home sends a player here with what they chose there
+// (`#player=`, see `transferToServer`): a new origin has none of its storage.
+// Taken once, before anything reads the settings, and dropped from the
+// address so a reload or a shared link does not carry it.
+const TRANSFER_HASH_KEY = 'player';
+(function adoptTransferredPlayer() {
+  const match = new RegExp(`(?:^#|&)${TRANSFER_HASH_KEY}=([^&]*)`).exec(window.location.hash);
+  if (!match) return;
+  try {
+    const carried = JSON.parse(decodeURIComponent(match[1]));
+    if (typeof carried.name === 'string') writeTabSetting('playerName', carried.name.slice(0, 32));
+    if (typeof carried.team === 'string') writeTabSetting('playerTeam', carried.team.slice(0, 32));
+    for (const [field, key] of [['motto', 'playerMotto'], ['tank', 'tankModelId'], ['skin', 'tankSkinId']]) {
+      if (typeof carried[field] === 'string') localStorage.setItem(key, carried[field].slice(0, 128));
+    }
+  } catch {
+    /* a mangled hand-off is ignored */
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+})();
 // The team row's choice, kept like the name and the tank (issue #163): a
 // server restart reloads every client onto its new build, and an observer has
 // to come back an observer. What is kept is the choice -- Automatic stays
@@ -1361,6 +1386,7 @@ function syncPlayerTeamSelector() {
     teamSelector.setAttribute('aria-label', t('Team: {team}', { team: label }));
   }
   if (teamValue) teamValue.textContent = label;
+  syncHomeCards();
   // The preview tank wears the staged team's colour, so the row above changing
   // is the row below needing to be repainted. Every team change comes through
   // here, which is why the call belongs here rather than at each caller.
@@ -1463,6 +1489,12 @@ const DESTINATION_LOCAL = 'local';
 
 let availableProxies = [];
 let localDestinationTeams = [];
+// The rooms on this server (docs/rooms-plan.md): the one this socket is in,
+// and the others `room:<id>` moves it to without a reload (`joinRoom`).
+let currentRoomId = '';
+let availableRooms = [];
+// The room this page was last in, asked for on connect (`?room=`).
+const ROOM_STORAGE_KEY = 'room';
 // The map this instance's own game is on, without its extension: `hix`, not
 // `hix.bzw`. What names the local row in the destination selector.
 let localDestinationMap = '';
@@ -1502,7 +1534,9 @@ function currentDestination() {
 let selectedDestination = currentDestination();
 
 function getDestinationChoices() {
-  const choices = [DESTINATION_LOCAL, ...availableProxies.map((proxy) => `proxy:${proxy.key}`)];
+  const choices = [DESTINATION_LOCAL,
+    ...availableRooms.filter((room) => room.id !== currentRoomId).map((room) => `room:${room.id}`),
+    ...availableProxies.map((proxy) => `proxy:${proxy.key}`)];
   if (readOfflineWorld()) choices.push(...PRACTICE_LEVELS.map((level) => `practice:${level}`));
   // Watching is reached from the View dialog rather than chosen here, but a
   // page already on one has to be able to name where it is -- and to leave.
@@ -1510,6 +1544,22 @@ function getDestinationChoices() {
   const here = currentDestination();
   if (!choices.includes(here) && /^(watch|replay|practice):/.test(here)) choices.unshift(here);
   return choices;
+}
+
+function findRoomDestination(destination) {
+  if (!destination.startsWith('room:')) return null;
+  const id = destination.slice('room:'.length);
+  return availableRooms.find((room) => room.id === id) || null;
+}
+
+// The local game or another room on this server: everything a player sets
+// here reaches it, as it does the game they are in.
+function destinationIsLocalGame(destination) {
+  return destination === DESTINATION_LOCAL || destination.startsWith('room:');
+}
+
+function roomLabel(room) {
+  return room.players > 0 ? t('{room} ({players} playing)', { room: room.id, players: room.players }) : room.id;
 }
 
 function findProxyDestination(destination) {
@@ -1533,6 +1583,8 @@ function destinationLabel(destination) {
   if (destination.startsWith('practice:')) {
     return t('Practice offline, {level}', { level: t(destination.slice('practice:'.length)) });
   }
+  const room = findRoomDestination(destination);
+  if (room) return roomLabel(room);
   const proxy = findProxyDestination(destination);
   // `host:port`, not the title the public list carries. A title is a
   // description -- two servers may well share one, and "bzo compatibilty
@@ -1542,6 +1594,7 @@ function destinationLabel(destination) {
   // This instance has no `host:port` to show for itself -- it is the page you
   // are already on -- so its map is what distinguishes it from the targets
   // beside it.
+  if (currentRoomId) return t('room {room}', { room: currentRoomId });
   return localDestinationMap ? t('local {map}', { map: localDestinationMap }) : t('This server');
 }
 
@@ -1565,6 +1618,8 @@ function getDestinationTeams(destination) {
     return PLAYER_TEAMS.filter((team) => team === PLAYER_TEAM.OBSERVER || teams.includes(team));
   }
   if (destination === currentDestination()) return availablePlayerTeams;
+  const room = findRoomDestination(destination);
+  if (room) return PLAYER_TEAMS.filter((team) => (room.teams || []).includes(team));
   const proxy = findProxyDestination(destination);
   if (proxy) return PLAYER_TEAMS.filter((team) => proxy.teams.includes(team));
   return PLAYER_TEAMS.filter((team) => localDestinationTeams.includes(team));
@@ -1587,7 +1642,7 @@ function getDestinationTeams(destination) {
 // how a player arrives under their registered callsign with whatever it
 // carries on the target.
 function destinationNeedsLogin(destination, team) {
-  if (destination === DESTINATION_LOCAL) return false;
+  if (destinationIsLocalGame(destination)) return false;
   if (team === PLAYER_TEAM.OBSERVER) return false;
   // A watched server is played as an unregistered guest (`guestCallsign` in
   // server.js), which no login could help with.
@@ -1617,6 +1672,29 @@ function setAvailableProxies(proxies, localTeams, localMap) {
   syncDestinationSelector();
 }
 
+// The rooms `init` names, and which of them this socket is in, remembered so
+// the next connect asks for it again.
+function setAvailableRooms(room, rooms) {
+  currentRoomId = typeof room === 'string' ? room : '';
+  availableRooms = Array.isArray(rooms)
+    ? rooms.filter((each) => each && typeof each.id === 'string')
+    : [];
+  if (currentRoomId && !offlinePlay && currentDestination() === DESTINATION_LOCAL) {
+    localStorage.setItem(ROOM_STORAGE_KEY, currentRoomId);
+  }
+  syncDestinationSelector();
+}
+
+// Moves this socket to another room. The server answers with the room's own
+// `init`, which joins as a reconnect does. The UDP channel belongs to the
+// room being left, so it goes now and the new `init` offers another.
+function joinRoom(id) {
+  gameplayJoinConfirmed = false;
+  udpChannel.close();
+  localStorage.setItem(ROOM_STORAGE_KEY, id);
+  sendToServer({ type: 'joinRoom', room: id });
+}
+
 function syncDestinationSelector() {
   const row = document.getElementById('entryDestinationSelector');
   const value = document.getElementById('entryDestinationValue');
@@ -1627,13 +1705,19 @@ function syncDestinationSelector() {
   row.hidden = choices.length < 2;
   value.textContent = destinationLabel(selectedDestination);
   row.setAttribute('aria-label', t('Server: {server}', { server: value.textContent }));
+  syncHomeCards();
 }
 
 function selectRelativeDestination(direction) {
   const choices = getDestinationChoices();
   if (choices.length < 2) return;
   const at = choices.indexOf(selectedDestination);
-  const next = choices[((at < 0 ? 0 : at) + direction + choices.length) % choices.length];
+  setSelectedDestination(choices[((at < 0 ? 0 : at) + direction + choices.length) % choices.length]);
+}
+
+// Stages where Play goes: the Server row's step, or a choice in Home's Rooms
+// panel.
+function setSelectedDestination(next) {
   if (next === selectedDestination) return;
   selectedDestination = next;
   // The team offered has to follow, or the dialog would carry a team the new
@@ -1658,7 +1742,8 @@ function selectRelativeDestination(direction) {
 function destinationHref(destination, team) {
   if (destination === DESTINATION_LOCAL) return `${window.location.pathname}`;
   if (destination.startsWith('practice:')) {
-    return `${window.location.pathname}?practice=${encodeURIComponent(destination.slice('practice:'.length))}`;
+    const map = selectedPracticeMap ? `&map=${encodeURIComponent(selectedPracticeMap)}` : '';
+    return `${window.location.pathname}?practice=${encodeURIComponent(destination.slice('practice:'.length))}${map}`;
   }
   const proxy = findProxyDestination(destination);
   if (!proxy) return `${window.location.pathname}`;
@@ -1686,7 +1771,9 @@ function syncEntryActions() {
   // action answers it; a greyed button whose remedy is another row does not.
   const signsIn = destinationNeedsLogin(selectedDestination, team);
   ok.disabled = false;
-  ok.textContent = signsIn ? t('Sign in & Play') : t('OK');
+  // Play before the first join; once in, OK applies the changes, rejoining
+  // only where one needs it.
+  ok.textContent = signsIn ? t('Sign in & Play') : (gameplayJoinConfirmed ? t('OK') : t('Play'));
   ok.title = signsIn
     ? t('Playing here needs a bzflag.org global login. This signs you in, then joins on the team you picked.')
     : '';
@@ -1714,7 +1801,12 @@ function selectRelativePlayerTeam(direction) {
   const teamSelections = getDialogTeamSelections();
   const currentIndex = teamSelections.indexOf(selectedPlayerTeam);
   const nextIndex = (currentIndex + direction + teamSelections.length) % teamSelections.length;
-  selectedPlayerTeam = teamSelections[nextIndex];
+  setPlayerTeamChoice(teamSelections[nextIndex]);
+}
+
+// Stages a team: the row's step, or a chip on Home.
+function setPlayerTeamChoice(team) {
+  selectedPlayerTeam = team;
   storePlayerTeamChoice(selectedPlayerTeam);
   // After the selector, not before: `getSelectedPlayerTeam` reads the row's
   // own dataset, which `syncPlayerTeamSelector` is what writes.
@@ -2827,7 +2919,7 @@ function isProxiedPage() {
 // it, so a player's real choice is still theirs in this server's own game.
 // Whether the staged destination is somewhere this server only relays to.
 function stagedDestinationIsRemote() {
-  return selectedDestination !== DESTINATION_LOCAL;
+  return !destinationIsLocalGame(selectedDestination);
 }
 
 // The motto a proxied or watched target will actually be told, which is not
@@ -4775,6 +4867,575 @@ function getShotRadarColor(playerId, team = null) {
   return colorToCSS(color);
 }
 
+// Home's top bar (docs/ui-plan.md): sound, where a tap mutes the game and a
+// press held for half a second opens the audio settings, and full screen.
+const HOME_SOUND_HOLD_MS = 500;
+const GAME_VOLUME_BEFORE_MUTE_KEY = 'gameVolumeBeforeMute';
+
+function syncHomeSoundButton() {
+  const button = document.getElementById('homeSoundBtn');
+  if (!button) return;
+  const muted = getVolumeLevel('game') === 0;
+  button.textContent = muted ? '\u{1F507}' : '\u{1F50A}';
+  button.setAttribute('aria-pressed', muted ? 'true' : 'false');
+}
+
+function toggleGameSound() {
+  const level = getVolumeLevel('game');
+  if (level > 0) {
+    localStorage.setItem(GAME_VOLUME_BEFORE_MUTE_KEY, String(level));
+    setVolumeLevel('game', 0);
+  } else {
+    setVolumeLevel('game', Number(localStorage.getItem(GAME_VOLUME_BEFORE_MUTE_KEY)) || DEFAULT_VOLUME_LEVEL);
+  }
+  syncHomeSoundButton();
+}
+
+function attachHomeTopBar() {
+  const sound = document.getElementById('homeSoundBtn');
+  if (sound) {
+    let holdTimer = null;
+    let held = false;
+    sound.addEventListener('pointerdown', () => {
+      held = false;
+      holdTimer = setTimeout(() => {
+        held = true;
+        document.getElementById('audioBtn')?.click();
+      }, HOME_SOUND_HOLD_MS);
+    });
+    const cancelHold = () => clearTimeout(holdTimer);
+    sound.addEventListener('pointerup', cancelHold);
+    sound.addEventListener('pointerleave', cancelHold);
+    sound.addEventListener('pointercancel', cancelHold);
+    // A click is a tap, from a pointer or Enter, unless it ended a hold.
+    sound.addEventListener('click', () => {
+      if (held) held = false;
+      else toggleGameSound();
+    });
+    sound.addEventListener('contextmenu', (event) => event.preventDefault());
+    syncHomeSoundButton();
+  }
+  document.getElementById('homeFullscreenBtn')?.addEventListener('click', () => {
+    document.getElementById('fullscreenBtn')?.click();
+  });
+}
+
+// --- Home's cards and panels (docs/home.md) ---------------------------------
+
+// The room a destination names, for its picture: another room's, or this
+// socket's own for the local one.
+function homeRoomFor(destination) {
+  if (destination === DESTINATION_LOCAL) return availableRooms.find((room) => room.id === currentRoomId) || null;
+  return findRoomDestination(destination);
+}
+
+// A destination's picture: a room's map, a proxied server's world, or for
+// practice the map of the world saved to play offline.
+function homeDestinationOverview(destination) {
+  const room = homeRoomFor(destination);
+  if (room) return room.overview || '';
+  const proxy = findProxyDestination(destination);
+  if (proxy) return proxy.overview || '';
+  if (destination.startsWith('practice:')) {
+    const file = homePracticeMapFile(destination);
+    return (file && (readKeptPracticeMaps().find((entry) => entry.map === file)?.overview
+      || homeRoomMaps?.find((map) => map.file === file)?.overview)) || '';
+  }
+  return '';
+}
+
+// A room by its own name; anywhere else as the Server row names it.
+function homeDestinationName(destination) {
+  const map = homePracticeMapFile(destination);
+  if (map) return map.replace(/\.bzw$/i, '');
+  return homeRoomFor(destination)?.id || destinationLabel(destination);
+}
+
+// The map a practice destination plays: the one chosen, else the last world
+// played, which is what practice falls back to.
+function homePracticeMapFile(destination) {
+  if (!destination.startsWith('practice:') || isMapViewLink()) return '';
+  return selectedPracticeMap || readOfflineWorld()?.init?.currentMap || '';
+}
+
+// The list's game styles, short enough for a tile.
+const HOME_STYLE_NAMES = Object.freeze({
+  ClassicCTF: N_('CTF'), TeamFFA: N_('Team FFA'), OpenFFA: N_('FFA'), RabbitChase: N_('Rabbit'),
+});
+
+function homeDestinationSub(destination) {
+  const room = homeRoomFor(destination);
+  if (room) {
+    // Where to tell others to join, its mode and how full it is; a proxied
+    // server, its listed title in place of the address.
+    const style = HOME_STYLE_NAMES[room.style];
+    const count = Number.isInteger(room.maxPlayers) && room.maxPlayers > 0
+      ? `${room.players || 0}/${room.maxPlayers}`
+      : (room.players > 0 ? t('{players} playing', { players: room.players }) : '');
+    return [room.address, style ? t(style) : '', count].filter(Boolean).join(' · ');
+  }
+  if (destination.startsWith('practice:')) {
+    return t('Practice against bots · {level}', { level: t(destination.slice('practice:'.length)) });
+  }
+  const proxy = findProxyDestination(destination);
+  if (proxy) {
+    const style = HOME_STYLE_NAMES[proxy.style];
+    const count = proxy.maxPlayers > 0 ? `${proxy.players || 0}/${proxy.maxPlayers}` : '';
+    return [proxy.title, style ? t(style) : '', count].filter(Boolean).join(' · ');
+  }
+  return '';
+}
+
+// A team's colour for its dot: its own, a wheel of the colour teams for
+// Automatic.
+function homeTeamFill(team) {
+  if (team === PLAYER_TEAM.AUTOMATIC) {
+    return 'conic-gradient(#e53935 0 25%, #43a047 0 50%, #1e88e5 0 75%, #8e24aa 0)';
+  }
+  const colour = getPlayerTeamColor(team === PLAYER_TEAM.MAP_VIEWER ? PLAYER_TEAM.OBSERVER : team);
+  return colour === undefined ? '#ccc' : `#${new THREE.Color(colour).getHexString()}`;
+}
+
+// The two cards on Home: who the player is, and where Play goes.
+function syncHomeCards() {
+  const teamDot = document.getElementById('entryTeamDot');
+  if (teamDot) teamDot.style.background = homeTeamFill(selectedPlayerTeam);
+  const nameEl = document.getElementById('homePlayerName');
+  if (!nameEl) return;
+  const nameInput = document.getElementById('entryInput');
+  const mottoInput = document.getElementById('entryMottoInput');
+  nameEl.textContent = (nameInput && nameInput.value.trim()) || myPlayerName || '';
+  const motto = (mottoInput && mottoInput.value.trim()) || '';
+  const mottoEl = document.getElementById('homePlayerMotto');
+  if (mottoEl) mottoEl.textContent = motto;
+  const mark = document.getElementById('homePlayerMark');
+  if (mark) {
+    // As the scoreboard marks a player: @ admin, + signed in, - registered
+    // and not signed in; nothing for a guest.
+    mark.textContent = amVerified ? (amAdmin ? '@' : '+') : (amRegistered ? '-' : '');
+  }
+  const status = document.getElementById('homeSignInStatus');
+  if (status) {
+    status.textContent = amVerified
+      ? t('Signed in at bzflag.org as {callsign}.', { callsign: myGlobalCallsign || myPlayerName })
+      : amRegistered
+        ? t('This callsign is registered at bzflag.org. Sign in to play under it.')
+        : t('Playing as a guest. Sign in at bzflag.org to play under your registered callsign.');
+  }
+  syncSkinRowForModel();
+  const roomName = document.getElementById('homeRoomName');
+  if (roomName) roomName.textContent = homeDestinationName(selectedDestination);
+  const roomSub = document.getElementById('homeRoomSub');
+  if (roomSub) roomSub.textContent = homeDestinationSub(selectedDestination);
+  const image = document.getElementById('homeRoomImage');
+  const overview = homeDestinationOverview(selectedDestination);
+  if (image) {
+    image.hidden = !overview;
+    if (overview && image.getAttribute('src') !== overview) image.src = overview;
+  }
+}
+
+let homeOpenPanel = null;
+
+function openHomePanel(id) {
+  const panel = document.getElementById(id);
+  if (!panel) return;
+  if (homeOpenPanel && homeOpenPanel !== panel) closeHomePanel();
+  homeOpenPanel = panel;
+  panel.hidden = false;
+  const layout = document.querySelector('#entryDialog .entryLayout');
+  if (layout) layout.inert = true;
+  if (id === 'homeRoomsPanel') {
+    if (isOfflineHome()) void showHomeMapPicker('practice');
+    else showHomeRoomList();
+  }
+  // Not the name field: focusing it would raise a phone's keyboard.
+  panel.querySelector('.homePanelDone:not([hidden]), button')?.focus({ preventScroll: true });
+}
+
+function closeHomePanel() {
+  const panel = homeOpenPanel;
+  if (!panel) return;
+  homeOpenPanel = null;
+  panel.hidden = true;
+  const layout = document.querySelector('#entryDialog .entryLayout');
+  if (layout) layout.inert = false;
+  syncHomeCards();
+  const opener = panel.id === 'homePlayerPanel' ? 'homeNameChip' : 'homeRoomCard';
+  document.getElementById(opener)?.focus({ preventScroll: true });
+}
+
+function homeTile({ image, name, sub, selected, onChoose }) {
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.className = `homeRoomTile${selected ? ' selected' : ''}`;
+  const img = document.createElement('img');
+  img.loading = 'lazy';
+  img.alt = '';
+  if (image) img.src = image;
+  const title = document.createElement('span');
+  title.className = 'homeRoomTileName';
+  title.textContent = name;
+  const subtitle = document.createElement('span');
+  subtitle.className = 'homeRoomTileSub';
+  subtitle.textContent = sub || '';
+  tile.append(img, title, subtitle);
+  tile.addEventListener('click', onChoose);
+  return tile;
+}
+
+// The Rooms panel's first view: every place Play can go.
+function showHomeRoomList() {
+  homeRoomsView = 'list';
+  document.getElementById('homeMapPicker').hidden = true;
+  document.getElementById('homeServerList').hidden = true;
+  document.getElementById('homeRoomOptions').hidden = true;
+  document.getElementById('homeRoomsBack').hidden = true;
+  document.getElementById('homeRoomActions').hidden = false;
+  const list = document.getElementById('homeRoomList');
+  list.hidden = false;
+  document.getElementById('homeRoomsPanelTitle').textContent = t('Rooms');
+  // Practice's picture comes from the map list; fetched once, then drawn.
+  if (!homeRoomMaps) void loadHomeRoomMaps().then(() => {
+    if (!list.hidden && homeOpenPanel?.id === 'homeRoomsPanel') showHomeRoomList();
+  });
+  // Practice is the Practice button's; the list keeps only a practice game
+  // already being played, to name where the player is.
+  const choices = getDestinationChoices()
+    .filter((destination) => !destination.startsWith('practice:') || destination === currentDestination());
+  list.replaceChildren(...choices.map((destination) => homeTile({
+    image: homeDestinationOverview(destination),
+    name: homeDestinationName(destination),
+    sub: homeDestinationSub(destination),
+    selected: destination === selectedDestination,
+    onChoose: () => {
+      setSelectedDestination(destination);
+      closeHomePanel();
+    },
+  })));
+}
+
+let homeRoomMaps = null;
+
+// Create: every map a room can be opened on, searchable.
+// The map list, for Create (a room on the map, after its options) or for
+// Practice (offline against bots on it). Offline, Practice lists the maps this
+// page has kept, and is the whole Rooms panel.
+let homeMapPickerMode = 'create';
+async function showHomeMapPicker(mode = 'create') {
+  homeRoomsView = 'maps';
+  homeMapPickerMode = mode;
+  const offline = isOfflineHome();
+  document.getElementById('homeRoomList').hidden = true;
+  document.getElementById('homeRoomActions').hidden = true;
+  document.getElementById('homeRoomOptions').hidden = true;
+  document.getElementById('homeServerList').hidden = true;
+  document.getElementById('homeRoomsBack').hidden = offline;
+  document.getElementById('homeMapPicker').hidden = false;
+  document.getElementById('homeRoomsPanelTitle').textContent = mode === 'practice'
+    ? (offline ? t('Practice offline') : t('Practice')) : t('Create a room');
+  const search = document.getElementById('homeMapSearch');
+  if (!offline) await loadHomeRoomMaps();
+  renderHomeMapGrid(search.value);
+}
+
+// No server to reach: this tab fell back to playing on its own and has not
+// reached one since, so Home offers only what the page has kept. Kept for the
+// tab, so practice chosen offline still knows it is offline.
+const FELL_OFFLINE_KEY = 'bzoFellOffline';
+function noteFellOffline(fell) {
+  try {
+    if (fell) sessionStorage.setItem(FELL_OFFLINE_KEY, '1');
+    else sessionStorage.removeItem(FELL_OFFLINE_KEY);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+function isOfflineHome() {
+  if (!offlinePlay) return false;
+  if (navigator.onLine === false) return true;
+  try {
+    return sessionStorage.getItem(FELL_OFFLINE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// The maps Practice offers: offline, those kept; online, every map here.
+function homeMapSource() {
+  if (homeMapPickerMode === 'practice' && isOfflineHome()) {
+    return readKeptPracticeMaps().map((entry) => ({
+      file: entry.map, name: entry.map.replace(/\.bzw$/i, ''), overview: entry.overview,
+    }));
+  }
+  return homeRoomMaps || [];
+}
+
+// The map practice plays, chosen on Home or named by the page's `&map=`.
+let selectedPracticeMap = new URLSearchParams(window.location.search).get('map') || '';
+
+function choosePracticeMap(map) {
+  selectedPracticeMap = map.file;
+  setSelectedDestination(`practice:${readPracticeChoice().level}`);
+  closeHomePanel();
+}
+
+// Other servers: every other bzo server the list server knows
+// (`/api/bzo-servers`), a tile each.
+// Choosing one moves the page there, carrying the player's choices.
+async function showHomeServerList() {
+  homeRoomsView = 'servers';
+  document.getElementById('homeRoomList').hidden = true;
+  document.getElementById('homeRoomActions').hidden = true;
+  document.getElementById('homeRoomsBack').hidden = false;
+  document.getElementById('homeRoomsPanelTitle').textContent = t('Other servers');
+  const grid = document.getElementById('homeServerList');
+  grid.hidden = false;
+  grid.replaceChildren(homeServerListNote(t('Loading...')));
+  let servers = [];
+  try {
+    const response = await fetch('/api/bzo-servers', { cache: 'no-store' });
+    if (response.ok) servers = (await response.json()).servers || [];
+  } catch {
+    /* shown as none below */
+  }
+  if (grid.hidden) return;
+  grid.replaceChildren(...(servers.length ? servers.map((server) => homeTile({
+    image: server.overviewUrl || '',
+    name: server.title || new URL(server.url).host,
+    sub: `${new URL(server.url).host} · ${t('{players}/{max} playing', { players: server.players || 0, max: server.maxPlayers || 0 })}`,
+    selected: false,
+    onChoose: () => transferToServer(server.url),
+  })) : [homeServerListNote(t('No other bzo servers are listed.'))]));
+}
+
+function homeServerListNote(text) {
+  const note = document.createElement('p');
+  note.className = 'homeServerListNote';
+  note.textContent = text;
+  return note;
+}
+
+// Leaves for another bzo server. Its origin holds none of this one's storage,
+// so the name, motto, tank, skin and team ride along in the address's hash,
+// which never reaches a server log; the page there takes them and drops it.
+function transferToServer(url) {
+  const carried = {
+    name: document.getElementById('entryInput')?.value.trim() || myPlayerName || '',
+    motto: myPlayerMotto || '',
+    tank: selectedTankModelId,
+    skin: selectedTankSkinId || '',
+    team: selectedPlayerTeam || '',
+  };
+  const target = new URL(url);
+  target.hash = `${TRANSFER_HASH_KEY}=${encodeURIComponent(JSON.stringify(carried))}`;
+  window.location.assign(target.href);
+}
+
+// Every map a room can be opened on, with its picture (`/api/room-maps`).
+let homeRoomMapsLoading = null;
+function loadHomeRoomMaps() {
+  if (homeRoomMaps) return Promise.resolve(homeRoomMaps);
+  homeRoomMapsLoading ??= fetch('/api/room-maps')
+    .then((response) => (response.ok ? response.json() : { maps: [] }))
+    .then((payload) => payload.maps || [])
+    .catch(() => [])
+    .then((maps) => {
+      homeRoomMaps = maps;
+      return maps;
+    });
+  return homeRoomMapsLoading;
+}
+
+// The maps a search matches, laid out a page at a time: the next page joins
+// the grid as the last tiles scroll into view.
+const HOME_MAP_PAGE = 60;
+let homeMapMatches = [];
+let homeMapShown = 0;
+let homeMapObserver = null;
+
+function homeMapTile(map) {
+  return homeTile({
+    image: map.overview || '',
+    name: map.name,
+    sub: '',
+    selected: false,
+    onChoose: () => (homeMapPickerMode === 'practice' ? choosePracticeMap(map) : showHomeRoomOptions(map)),
+  });
+}
+
+// Which view the Rooms panel shows, for its back button: the list, Other
+// servers, Create's maps, or the options for the map chosen.
+let homeRoomsView = 'list';
+// The bots a room a player opens may hold (`rooms.maxBots`), from `init`.
+let roomMaxBots = 6;
+
+// Create's options, each a stepper whose first value leaves the map's own
+// setting alone; the rest become the room's tokens (room-tokens.mjs).
+const ON_OFF = [[true, N_('On')], [false, N_('Off')]];
+const minutesValues = [5, 10, 15, 20, 30, 45, 60];
+const goalValues = [3, 5, 10, 15, 20, 25, 50];
+function homeRoomOptionDefs() {
+  return [
+    { key: 'type', label: N_('Mode'), values: [['ctf', N_('Capture the flag')], ['ffa', N_('Team free for all')], ['open', N_('Free for all')], ['rabbit', N_('Rabbit chase')]] },
+    { key: 'teams', label: N_('Teams'), values: [2, 3, 4].map((n) => [n, String(n)]), shown: (options) => options.type !== 'open' && options.type !== 'rabbit' },
+    { key: 'superflags', label: N_('Superflags'), values: ON_OFF },
+    { key: 'jumping', label: N_('Jumping'), values: ON_OFF },
+    { key: 'ricochet', label: N_('Ricochet'), values: ON_OFF },
+    { key: 'teamKills', label: N_('Team kills'), values: ON_OFF, shown: (options) => options.type !== 'open' && options.type !== 'rabbit' },
+    { key: 'shots', label: N_('Shots'), values: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, String(n)]) },
+    { key: 'minutes', label: N_('Time limit'), values: minutesValues.map((n) => [n, t('{minutes} min', { minutes: n })]) },
+    { key: 'goal', label: N_('Score to win'), values: goalValues.map((n) => [n, String(n)]) },
+    { key: 'bots', label: N_('Bots'), values: Array.from({ length: roomMaxBots + 1 }, (_, n) => [n, String(n)]) },
+  ];
+}
+
+let homeRoomDraft = null;
+
+function showHomeRoomOptions(map) {
+  homeRoomsView = 'options';
+  homeRoomDraft = { map, options: {} };
+  document.getElementById('homeMapPicker').hidden = true;
+  document.getElementById('homeRoomOptions').hidden = false;
+  document.getElementById('homeRoomsPanelTitle').textContent = t('Create a room');
+  const image = document.getElementById('homeRoomOptionsImage');
+  image.hidden = !map.overview;
+  if (map.overview) image.src = map.overview;
+  const rows = document.getElementById('homeRoomOptionRows');
+  rows.replaceChildren(...homeRoomOptionDefs().map((def) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'entryTeamSelector';
+    row.dataset.menuKind = 'choice';
+    row.dataset.option = def.key;
+    const label = document.createElement('span');
+    label.className = 'entryTeamLabel';
+    label.textContent = `${t(def.label)}:`;
+    const value = document.createElement('span');
+    value.className = 'entryTeamValue';
+    row.append(label, value);
+    const step = (direction) => {
+      // -1 is the map's own setting, then each value in turn.
+      const index = def.values.findIndex(([v]) => v === homeRoomDraft.options[def.key]);
+      const count = def.values.length + 1;
+      const next = ((index + 1 + direction) % count + count) % count - 1;
+      if (next < 0) delete homeRoomDraft.options[def.key];
+      else homeRoomDraft.options[def.key] = def.values[next][0];
+      syncHomeRoomOptions();
+    };
+    row.addEventListener('click', (event) => step(getMenuClickDirection(event)));
+    row.addEventListener('menuadjust', (event) => {
+      step(Number(event.detail?.direction) < 0 ? -1 : 1);
+      event.preventDefault();
+    });
+    row.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+      event.preventDefault();
+    });
+    return row;
+  }));
+  syncHomeRoomOptions();
+  rows.querySelector('button')?.focus({ preventScroll: true });
+}
+
+function syncHomeRoomOptions() {
+  const { map, options } = homeRoomDraft;
+  const defs = homeRoomOptionDefs();
+  // An option a mode has no use for is dropped rather than kept hidden.
+  for (const def of defs) {
+    if (def.shown && !def.shown(options)) delete options[def.key];
+  }
+  for (const row of document.querySelectorAll('#homeRoomOptionRows [data-option]')) {
+    const def = defs.find((entry) => entry.key === row.dataset.option);
+    row.hidden = Boolean(def.shown && !def.shown(options));
+    const chosen = def.values.find(([v]) => v === options[def.key]);
+    row.dataset.default = String(!chosen);
+    row.querySelector('.entryTeamValue').textContent = chosen ? t(chosen[1]) : t("Map's own");
+  }
+  document.getElementById('homeRoomOptionsName').textContent = roomId({ map: map.name, options });
+}
+
+// Staged like any room: Play opens it, or joins it if it is open.
+function createHomeRoom() {
+  const { map, options } = homeRoomDraft;
+  const id = roomId({ map: map.name, options });
+  if (!availableRooms.some((room) => room.id === id)) {
+    availableRooms = [...availableRooms, { id, map: map.file, players: 0, teams: [], overview: map.overview }];
+  }
+  setSelectedDestination(`room:${id}`);
+  closeHomePanel();
+}
+
+function homeRoomsBack() {
+  if (homeRoomsView === 'options') void showHomeMapPicker('create');
+  else showHomeRoomList();
+}
+
+function renderHomeMapGrid(query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  homeMapMatches = homeMapSource().filter((map) => words.every((word) => map.name.toLowerCase().includes(word)));
+  homeMapShown = 0;
+  document.getElementById('homeMapGrid').replaceChildren();
+  showMoreHomeMaps();
+}
+
+function showMoreHomeMaps() {
+  const grid = document.getElementById('homeMapGrid');
+  const next = homeMapMatches.slice(homeMapShown, homeMapShown + HOME_MAP_PAGE);
+  if (next.length === 0) return;
+  homeMapShown += next.length;
+  grid.append(...next.map(homeMapTile));
+  // Watch the newest last tile; reaching it is the next page.
+  if (!homeMapObserver) {
+    homeMapObserver = new window.IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) showMoreHomeMaps();
+    }, { root: grid.closest('.homePanelCard'), rootMargin: '400px' });
+  }
+  homeMapObserver.disconnect();
+  if (homeMapShown < homeMapMatches.length) homeMapObserver.observe(grid.lastElementChild);
+}
+
+// The skin row stands for the staged tank: greyed for one that wears its own
+// paint, which no skin reaches.
+function syncSkinRowForModel() {
+  const row = document.getElementById('entrySkinSelector');
+  if (!row || !renderManager) return;
+  const ownPaint = renderManager.tankModelHasOwnTexture(getTankModelPathById(selectedTankModelId));
+  row.disabled = ownPaint || !destinationIsLocalGame(selectedDestination);
+  row.title = ownPaint ? t('This tank wears its own paint and takes no skin') : '';
+}
+
+function attachHomePanels() {
+  document.getElementById('homeNameChip')?.addEventListener('click', () => openHomePanel('homePlayerPanel'));
+  document.getElementById('homeRoomCard')?.addEventListener('click', () => openHomePanel('homeRoomsPanel'));
+  document.getElementById('homePlayerDone')?.addEventListener('click', closeHomePanel);
+  document.getElementById('homeRoomsClose')?.addEventListener('click', closeHomePanel);
+  document.getElementById('homeRoomsBack')?.addEventListener('click', homeRoomsBack);
+  document.getElementById('homeRoomCreateBtn')?.addEventListener('click', createHomeRoom);
+  document.getElementById('homeCreateRoomBtn')?.addEventListener('click', () => void showHomeMapPicker('create'));
+  document.getElementById('homeOtherServersBtn')?.addEventListener('click', () => void showHomeServerList());
+  document.getElementById('homePracticeBtn')?.addEventListener('click', () => void showHomeMapPicker('practice'));
+  document.getElementById('homeMapSearch')?.addEventListener('input', (event) => renderHomeMapGrid(event.target.value));
+  for (const id of ['entryInput', 'entryMottoInput']) {
+    document.getElementById(id)?.addEventListener('input', syncHomeCards);
+  }
+  // Escape closes the panel, not Home behind it: claimed before the menus'
+  // own handler sees it.
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !homeOpenPanel) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeHomePanel();
+  }, true);
+  // Clicking the dimmed world around the card closes it too.
+  for (const panel of document.querySelectorAll('.homePanel')) {
+    panel.addEventListener('click', (event) => {
+      if (event.target === panel) closeHomePanel();
+    });
+  }
+}
+
 // Input state
 
 // Entry Dialog
@@ -4801,6 +5462,8 @@ function openEntryDialog(name = '') {
   };
   setInputContext(INPUT_CONTEXT.ENTRY);
   entryDialog.style.display = 'block';
+  syncHomeSoundButton();
+  syncHomeCards();
   startTankPreviewAnimation();
   entryDialogFreeze = true;
   // Team is settled at join time, so changing it means rejoining -- which OK
@@ -4812,8 +5475,15 @@ function openEntryDialog(name = '') {
   // Staged like every other row: what is in the box is a draft until OK.
   syncMottoForDestination();
   syncEntryActions();
-  entryInput.focus();
-  entryDialogReturnCameraMode = cameraMode;
+  // Play, not the name: a focused text field raises a phone's keyboard over
+  // Home. The name is edited by choosing it, and Enter here is Play.
+  document.getElementById('entryOkButton')?.focus({ preventScroll: true });
+  // Home looks at the world from above; the player's own camera waits for its
+  // close. Saved once, so opening Home over Home keeps the player's.
+  if (!homeCameraOverridden) {
+    entryDialogReturnCameraMode = cameraMode;
+    homeCameraOverridden = true;
+  }
   cameraMode = 'overview';
 }
 
@@ -4841,10 +5511,14 @@ function closeEntryDialog({ revert = true } = {}) {
     loadTankPreviewModel(getTankModelPathById(selectedTankModelId));
   }
 
+  closeHomePanel();
   entryDialog.style.display = 'none';
   stopTankPreviewAnimation();
   entryDialogFreeze = false;
-  cameraMode = entryDialogReturnCameraMode === 'overview' ? 'first-person' : entryDialogReturnCameraMode;
+  if (homeCameraOverridden) {
+    cameraMode = entryDialogReturnCameraMode;
+    homeCameraOverridden = false;
+  }
   syncInputContextFromUi();
 
   // Cancel, [X] or Escape on the first dialog is OK with nothing changed: the
@@ -4874,6 +5548,14 @@ function applyEntrySelections() {
   // exactly what was asked for (`startGlobalLogin`).
   if (destinationNeedsLogin(selectedDestination, getJoinTeamFields().team)) {
     startGlobalLogin();
+    return;
+  }
+  // Another room is a message on this socket: its `init` arrives, and joins
+  // with the name saved above.
+  if (selectedDestination.startsWith('room:')) {
+    if (selectedTankModelId !== snapshot.tankModel) applySelectedTankModel(selectedTankModelId);
+    if (selectedTankSkinId !== snapshot.skin) applySelectedTankSkin(selectedTankSkinId);
+    joinRoom(selectedDestination.slice('room:'.length));
     return;
   }
   // Somewhere else is a navigation rather than a join: the name is saved
@@ -4908,7 +5590,6 @@ function resetEntrySelectionsToDefault() {
   // player's choice while signed in, and logging out is what restores it.
   if (entryInput && forcedEntryName() === null) {
     entryInput.value = '';
-    entryInput.focus();
   }
   // The player's own, and the Default button's to clear -- unlike the name,
   // nothing else ever sets it.
@@ -4987,6 +5668,20 @@ function requestMapImportForView(file, sequenceId, onSuccess, onFailure) {
 // Camera mode
 let cameraMode = 'first-person'; // 'first-person', 'third-person', or 'overview'
 let entryDialogReturnCameraMode = 'first-person';
+let homeCameraOverridden = false;
+
+// The camera the player plays with, which Settings shows and changes: while
+// Home or the XR player screen holds the view at Overview, the one they hand
+// back on closing.
+function gameCameraMode() {
+  if (xrPlayerScreenReturnCameraMode !== null) return xrPlayerScreenReturnCameraMode;
+  return homeCameraOverridden ? entryDialogReturnCameraMode : cameraMode;
+}
+function setGameCameraMode(mode) {
+  if (xrPlayerScreenReturnCameraMode !== null) xrPlayerScreenReturnCameraMode = mode;
+  else if (homeCameraOverridden) entryDialogReturnCameraMode = mode;
+  else cameraMode = mode;
+}
 // Mirrors entryDialogReturnCameraMode, for the XR menu's own "Join Game" /
 // "Player Options" screen (issue #68): it is the one place XR previews a team
 // or Map Viewer choice before confirming it, the same reason the flat dialog
@@ -5177,6 +5872,18 @@ let deathCameraActive = false;
 
 function isDeathCameraActive() {
   return deathCameraActive;
+}
+
+// Ends the death camera: a respawn, a server correction of a live tank, or a
+// join of the local player. A join matters on its own because a player who
+// dies and then rejoins as an observer never respawns, and the death camera
+// would otherwise keep the view over the old body while the radar roams.
+function endDeathCamera() {
+  deathCameraActive = false;
+  deathFollowTarget = null;
+  renderManager.deathFollowTarget = null;
+  renderManager.deathFollowAnchor = null;
+  updateDeathCameraHudVisibility();
 }
 
 // Computed width resolves the viewport units even while the box is hidden for
@@ -5433,17 +6140,26 @@ let serverDefaultTankModelId = DEFAULT_TANK_MODEL_ID;
 let selectedTankModelId = localStorage.getItem('tankModelId') || DEFAULT_TANK_MODEL_ID;
 let tankPreviewCard = null;
 let tankPreviewAnimating = false;
-// How much of the frame the tank fills. The margin is wider than a flat fit
-// needs because the camera is a perspective one looking slightly down: the half
-// of a turning tank that swings towards the camera is nearer than the point the
-// fit was measured at, so it is magnified past what the measurement predicts.
-// Fitting tightly leaves a tank that sits neatly at one angle and pushes out of
-// frame a quarter turn later.
-const TANK_PREVIEW_FILL = 0.7;
-// Where the preview camera aims, shared by the camera and the fit that measures
-// from it -- two copies of this number would silently misframe every model.
-// The preview stands in the game's axes, on +z, as a tank does in the world.
-const TANK_PREVIEW_LOOK_AT = new THREE.Vector3(0, 0, 0.8);
+// Home's world is in units of its own, the game's axes (z up). Every model is
+// scaled so a full turn of it spans this much -- its footprint's diagonal --
+// so the plaza around it is the same size whichever tank stands there.
+const HOME_TANK_TURNING_WIDTH = 4.4;
+// The turntable's radius, and the sphere the camera keeps inside the stage:
+// the turntable and the tank on it, with a little room.
+const HOME_PLATFORM_RADIUS = 2.1;
+// Small enough that the tank fills the stage: the barrel may reach past its
+// edges, which a drag turns back into view.
+const HOME_FRAME_RADIUS = 1.3;
+// The banner on the wall behind the plaza, at this width in the world before
+// `frameHomeCamera` scales the wall to the screen, and the wall's distance.
+const HOME_BANNER_WIDTH = 12;
+const HOME_WALL_Y = 2.7;
+// Where the camera aims, and the way it looks from there: from the south and
+// a little above, so the plaza recedes behind the tank.
+const TANK_PREVIEW_LOOK_AT = new THREE.Vector3(0, 0, 0.9);
+// Low enough that the sign stays behind the tank rather than climbing under
+// the top bar on a screen with room above the turntable.
+const HOME_CAMERA_DIRECTION = new THREE.Vector3(0, -7, 1.5).normalize();
 // Only reached before joining on a server with no team colour to borrow.
 const TANK_PREVIEW_FALLBACK_COLOR = 0x4caf50;
 // The pose a tank is first seen in. A model faces +x unrotated and the camera
@@ -5451,10 +6167,16 @@ const TANK_PREVIEW_FALLBACK_COLOR = 0x4caf50;
 // camera is the left: a side-on profile, and the silhouette that tells two
 // hulls apart.
 const TANK_PREVIEW_START_ROTATION = Math.PI;
-// The turntable's spin, in radians of yaw per frame.
-const TANK_PREVIEW_SPIN_PER_FRAME = 0.015;
+// The turntable's spin: one slow turn every 24 seconds, by the clock rather
+// than per frame, so a 120 Hz screen turns it no faster than a 60 Hz one.
+const TANK_PREVIEW_SPIN_PER_SECOND = (Math.PI * 2) / 24;
 // The longest step the treads will take from one preview frame to the next.
 const TANK_PREVIEW_MAX_STEP = 0.1;
+// Radians of yaw per pixel of a drag across the stage.
+const TANK_PREVIEW_DRAG_PER_PIXEL = 0.012;
+let tankPreviewDragging = false;
+// Yaw a drag has added since the last frame, which the treads run at.
+let tankPreviewDragTurn = 0;
 let tankPreviewLastFrameAt = 0;
 let tankPreviewRafId = null;
 
@@ -5731,30 +6453,16 @@ function measureTankModel(tank) {
 }
 
 function fitTankPreviewToView() {
-  const { camera, modelInner: tank, modelMeasure: measure } = tankPreviewCard;
+  const { modelInner: tank, modelMeasure: measure } = tankPreviewCard;
   if (!tank || !measure) return;
   const { size, center, minZ } = measure;
   if (!(size.x > 0) || !(size.z > 0)) return;
-
-  const distance = camera.position.distanceTo(TANK_PREVIEW_LOOK_AT);
-  const visibleHeight = 2 * Math.tan((camera.fov * Math.PI) / 360) * distance;
-  const visibleWidth = visibleHeight * camera.aspect;
-
-  // The tank turns while it is previewed, so the width it needs is its widest
-  // horizontal reach -- the diagonal of its footprint -- not whichever of x and
-  // y happens to face the camera at this instant. Otherwise it fits at one angle
-  // and clips a quarter turn later.
-  const turningWidth = Math.hypot(size.x, size.y);
-  const scale = Math.min(
-    (visibleWidth * TANK_PREVIEW_FILL) / turningWidth,
-    (visibleHeight * TANK_PREVIEW_FILL) / size.z,
-  );
-
+  // The diagonal, because the tank turns: its widest reach, not whichever
+  // side faces the camera now.
+  const scale = HOME_TANK_TURNING_WIDTH / Math.hypot(size.x, size.y);
   tank.scale.setScalar(scale);
-  // Centred on the two axes it turns around, and standing on the floor rather
-  // than centred vertically, which is how a tank is seen everywhere else.
+  // Centred on the two axes it turns around, and standing on the turntable.
   tank.position.set(-center.x * scale, -center.y * scale, -minZ * scale);
-  return scale * Math.max(size.x, size.y);
 }
 
 // The canvas is sized by CSS and the drawing buffer has to follow it, or the
@@ -5773,15 +6481,68 @@ function resizeTankPreview() {
   if (width < 1 || height < 1) return;
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-  // The fit was measured against the old frustum, so it has to be measured
-  // again -- a wider frame is room the tank should be using.
-  if (tankPreviewCard.modelInner) {
-    const footprint = fitTankPreviewToView();
-    if (tankPreviewCard.floor && footprint) tankPreviewCard.floor.scale.setScalar(footprint * 0.62);
-  }
+  frameHomeCamera(width, height);
   if (!tankPreviewAnimating) renderer.render(tankPreviewCard.scene, camera);
+}
+
+// The canvas is the whole screen; the stage is the part of the layout the
+// turntable should appear in. The camera draws the screen as if it were
+// centred on the stage (`setViewOffset`) and stands back as far as it takes
+// for the turntable to fit the stage's own width and height.
+function frameHomeCamera(width, height) {
+  const { camera } = tankPreviewCard;
+  const stage = document.getElementById('tankSelector')?.getBoundingClientRect();
+  const canvasRect = tankPreviewCard.renderer.domElement.getBoundingClientRect();
+  // The model's name and the arrows sit at the foot of the stage.
+  const labelRoom = 56;
+  const stageWidth = stage && stage.width > 1 ? stage.width : width;
+  // A screen held upright gives the banner the top of the stage, the whole
+  // width across, and frames the tank in what is left under it.
+  // On a short phone the banner gives up some of that, at most two fifths of
+  // the stage, and the tank stands in front of its foot.
+  const stageRoom = stage && stage.height > labelRoom + 1 ? stage.height - labelRoom : height;
+  const bannerRoom = width < height ? Math.min((stageWidth * 0.96) / 4 + 12, stageRoom * 0.4) : 0;
+  const stageTop = (stage && stage.height > 1 ? stage.top - canvasRect.top : 0) + bannerRoom;
+  const stageHeight = Math.max(80, (stage && stage.height > labelRoom + 1 ? stage.height - labelRoom : height) - bannerRoom);
+  const centreX = stage && stage.width > 1 ? stage.left - canvasRect.left + stage.width / 2 : width / 2;
+  const centreY = stageTop + stageHeight / 2;
+  camera.aspect = width / height;
+  camera.setViewOffset(width, height, width / 2 - centreX, height / 2 - centreY, width, height);
+  const tanHalfV = Math.tan((camera.fov * Math.PI) / 360);
+  // Upright, the width decides how big the tank is; the tank may stand in
+  // front of the banner's foot rather than shrink to the room under it.
+  const halfV = Math.atan(tanHalfV * (stageHeight / height) * (bannerRoom > 0 ? 1.8 : 1));
+  const halfH = Math.atan(tanHalfV * camera.aspect * (stageWidth / width));
+  const distance = HOME_FRAME_RADIUS / Math.sin(Math.max(0.05, Math.min(halfV, halfH)));
+  camera.position.copy(TANK_PREVIEW_LOOK_AT).addScaledVector(HOME_CAMERA_DIRECTION, distance);
+  camera.lookAt(TANK_PREVIEW_LOOK_AT);
+  camera.far = distance + 120;
+  camera.updateProjectionMatrix();
+  // The banner spans the stage: the whole width of a phone held upright, the
+  // stage's column on a wide screen.
+  const { wall } = tankPreviewCard;
+  if (wall) {
+    const depth = HOME_WALL_Y - camera.position.y;
+    const visibleWidth = 2 * tanHalfV * camera.aspect * depth * (stageWidth / width);
+    const scale = (visibleWidth * 0.96) / HOME_BANNER_WIDTH;
+    wall.scale.setScalar(scale);
+    // And just under the top bar: the height on the wall the screen point
+    // there looks at, which the banner's centre is moved to.
+    const bar = document.querySelector('#entryDialog .homeTopBar')?.getBoundingClientRect();
+    const barBottom = bar ? bar.bottom - canvasRect.top : 0;
+    const bannerPixels = (stageWidth * 0.96) / 4;
+    const targetY = barBottom + 8 + bannerPixels / 2;
+    camera.updateMatrixWorld();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((centreX / width) * 2 - 1, 1 - (targetY / height) * 2), camera);
+    const along = (HOME_WALL_Y - ray.ray.origin.y) / ray.ray.direction.y;
+    if (Number.isFinite(along) && along > 0) {
+      const targetZ = ray.ray.origin.z + ray.ray.direction.z * along;
+      // Never so low that the floor in front hides the banner's foot.
+      const lowest = 0.3 - scale * (tankPreviewCard.bannerCentreZ - HOME_BANNER_WIDTH / 8);
+      wall.position.z = Math.max(lowest, targetZ - scale * tankPreviewCard.bannerCentreZ);
+    }
+  }
 }
 
 // Rebuilds the preview in the colour `getPreviewTankColor` now returns. The
@@ -5789,6 +6550,7 @@ function resizeTankPreview() {
 // rebuild rather than a material tweak -- and it costs nothing when the dialog
 // has never been opened, because there is no preview to rebuild.
 function refreshTankPreviewColor() {
+  syncTankPreviewRimColor();
   if (!tankPreviewCard || !tankPreviewCard.requestedModelPath) return;
   loadTankPreviewModel(tankPreviewCard.requestedModelPath);
 }
@@ -5805,6 +6567,9 @@ function loadTankPreviewModel(modelPath) {
     // worse than drawing nothing.
     if (!tankPreviewCard || tankPreviewCard.requestedModelPath !== modelPath) return;
 
+    // The turntable keeps turning through a change of tank, skin or colour:
+    // the new tank stands where the old one faced.
+    const facing = tankPreviewCard.modelRoot?.rotation.z ?? TANK_PREVIEW_START_ROTATION;
     if (tankPreviewCard.modelRoot) {
       scene.remove(tankPreviewCard.modelRoot);
       renderManager.disposeTank(tankPreviewCard.modelInner);
@@ -5825,14 +6590,14 @@ function loadTankPreviewModel(modelPath) {
     const root = new THREE.Group();
     root.add(tank);
     tankPreviewCard.modelInner = tank;
-    const footprint = fitTankPreviewToView();
-    root.rotation.z = TANK_PREVIEW_START_ROTATION;
+    fitTankPreviewToView();
+    syncSkinRowForModel();
+    tank.traverse((part) => {
+      if (part.isMesh) part.castShadow = true;
+    });
+    root.rotation.z = facing;
     scene.add(root);
     tankPreviewCard.modelRoot = root;
-    // The floor is a shadow under this tank, so it is sized from this tank.
-    if (tankPreviewCard.floor && footprint) {
-      tankPreviewCard.floor.scale.setScalar(footprint * 0.62);
-    }
   }).catch((error) => {
     console.warn('Failed to build tank preview:', error);
   });
@@ -5893,12 +6658,16 @@ function animateTankPreviews() {
   tankPreviewLastFrameAt = now;
 
   if (tankPreviewCard) {
+    const turn = tankPreviewDragging ? tankPreviewDragTurn : TANK_PREVIEW_SPIN_PER_SECOND * deltaTime;
+    tankPreviewDragTurn = 0;
     if (tankPreviewCard.modelRoot) {
-      tankPreviewCard.modelRoot.rotation.z += TANK_PREVIEW_SPIN_PER_FRAME;
+      if (!tankPreviewDragging) tankPreviewCard.modelRoot.rotation.z += turn;
+      // The tank stands on the turntable, so the two turn together.
+      tankPreviewCard.floor.rotation.z = tankPreviewCard.modelRoot.rotation.z;
     }
     // The preview tank is not driving anywhere, it is turning on the spot, so
     // its treads run the way a tank spinning in place runs them: one forward,
-    // one back, at the speed the turntable is actually going. The renderer's
+    // one back, at the speed the turntable is actually going, by hand or not. The renderer's
     // own tread update does the work rather than the textures being scrolled
     // here, which keeps one account of how fast a tread runs and turns a
     // wheeled model's wheels for free.
@@ -5906,8 +6675,7 @@ function animateTankPreviews() {
     if (previewTank && deltaTime > 0 && renderManager) {
       const tankRotationSpeed = gameConfig ? gameConfig.TANK_ROTATION_SPEED : 2;
       previewTank.userData.forwardSpeed = 0;
-      previewTank.userData.rotationSpeed = TANK_PREVIEW_SPIN_PER_FRAME
-        / (tankRotationSpeed * deltaTime);
+      previewTank.userData.rotationSpeed = turn / (tankRotationSpeed * deltaTime);
       renderManager.updateTreads([previewTank], deltaTime, gameConfig);
     }
     tankPreviewCard.renderer.render(tankPreviewCard.scene, tankPreviewCard.camera);
@@ -5930,6 +6698,273 @@ function stopTankPreviewAnimation() {
   }
 }
 
+// The turntable the preview tank stands on: a concrete disc on a darker
+// skirt, ringed in brushed metal of the team's colour, its grain showing it
+// turn; the sun casts the tank's shadow on it. Unit radius, scaled to whichever tank is standing on it, since the
+// models differ in footprint. In the game's axes: z up, the top face at z = 0.
+function buildTankPreviewPlatform() {
+  const platform = new THREE.Group();
+  const upright = (mesh) => { mesh.rotation.x = Math.PI / 2; return mesh; };
+
+  const top = upright(new THREE.Mesh(
+    new THREE.CylinderGeometry(1, 1.03, 0.08, 64),
+    new THREE.MeshLambertMaterial({ color: 0xffffff, map: homeImageTexture(HOME_PAD_TEXTURE, 1, 1) }),
+  ));
+  top.position.z = -0.04;
+  platform.add(top);
+
+  const skirt = upright(new THREE.Mesh(
+    new THREE.CylinderGeometry(1.05, 1.1, 0.1, 64),
+    new THREE.MeshLambertMaterial({ color: 0x8fb39a }),
+  ));
+  skirt.position.z = -0.13;
+  platform.add(skirt);
+
+  // Brushed metal, tinted the team's colour (`syncTankPreviewRimColor`).
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.02, 0.05, 12, 96),
+    new THREE.MeshLambertMaterial({ color: TANK_PREVIEW_FALLBACK_COLOR, map: homeImageTexture(HOME_RIM_TEXTURE, 12, 1) }),
+  );
+  rim.position.z = -0.02;
+  platform.add(rim);
+
+
+  return { platform, rim };
+}
+
+// The rim wears the colour the tank is previewed in.
+function syncTankPreviewRimColor() {
+  if (!tankPreviewCard?.rim) return;
+  const colour = getPreviewTankColor();
+  tankPreviewCard.rim.material.color.set(colour);
+  // A little of the colour as its own light, so the metal's grain does not
+  // darken it past telling which team it is.
+  tankPreviewCard.rim.material.emissive.set(colour).multiplyScalar(0.35);
+}
+
+// Dragging the stage turns the turntable by hand; letting go hands it back to
+// the slow spin.
+function attachTankPreviewDrag(canvas) {
+  let lastX = null;
+  canvas.addEventListener('pointerdown', (event) => {
+    lastX = event.clientX;
+    tankPreviewDragging = true;
+    canvas.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (lastX === null || !tankPreviewCard?.modelRoot) return;
+    const turn = (event.clientX - lastX) * TANK_PREVIEW_DRAG_PER_PIXEL;
+    lastX = event.clientX;
+    tankPreviewCard.modelRoot.rotation.z += turn;
+    tankPreviewDragTurn += turn;
+  });
+  const release = () => {
+    lastX = null;
+    tankPreviewDragging = false;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+}
+
+// A canvas texture: `draw(ctx, width, height)` paints it once.
+function homeCanvasTexture(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d'), width, height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// The stone hix is paved and walled with, from images.bzflag.org, which
+// serves them to any origin.
+const HOME_FLOOR_TEXTURE = 'https://images.bzflag.org/pmatous/concrete-jigsaw-light.png';
+const HOME_WALL_TEXTURE = 'https://images.bzflag.org/pmatous/Slate_flooring_2_more_color.png';
+// The turntable's concrete and its rim's brushed metal, as Night Race has them.
+const HOME_PAD_TEXTURE = 'https://images.bzflag.org/mkazor/CGTextures_ConcreteBare55.png';
+const HOME_RIM_TEXTURE = 'https://images.bzflag.org/bz_legacy/trepan/tiles/brushed_metal3.png';
+
+// A repeating texture from `url`, its own copy so the repeat is Home's alone;
+// until it arrives, or if it never does, the flagstones painted here.
+function homeImageTexture(url, repeatX, repeatY) {
+  const texture = homeStoneTexture();
+  texture.repeat.set(repeatX, repeatY);
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(url, (loaded) => {
+    texture.image = loaded.image;
+    texture.needsUpdate = true;
+  });
+  return texture;
+}
+
+// Flagstones: rounded slabs in warm greys with dark joints, painted once and
+// repeated across the plaza.
+function homeStoneTexture() {
+  const texture = homeCanvasTexture(512, 512, (ctx, width, height) => {
+    ctx.fillStyle = '#8a8478';
+    ctx.fillRect(0, 0, width, height);
+    const rows = 6;
+    const rowHeight = height / rows;
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let row = 0; row < rows; row++) {
+      let x = row % 2 ? -rowHeight * 0.6 : 0;
+      while (x < width) {
+        const slab = rowHeight * (0.9 + random() * 0.9);
+        const shade = 196 + Math.floor(random() * 34);
+        ctx.fillStyle = `rgb(${shade}, ${shade - 6}, ${shade - 16})`;
+        ctx.beginPath();
+        ctx.roundRect(x + 3, row * rowHeight + 3, slab - 6, rowHeight - 6, 10);
+        ctx.fill();
+        x += slab;
+      }
+    }
+  });
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(5, 5);
+  return texture;
+}
+
+// Home's world (docs/home.md): a sky, grass, a round stone plaza with a low
+// rim, a wall behind it with bzo's title banner, lamp posts, crates and a few trees, and a
+// sun that casts the tank's shadow on the turntable and the stones.
+function buildHomeWorld(scene, card) {
+  const skyTexture = homeCanvasTexture(4, 256, (ctx, width, height) => {
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, '#6cc4f5');
+    gradient.addColorStop(0.62, '#cdeefc');
+    gradient.addColorStop(1, '#eaf7e2');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+  });
+  scene.background = skyTexture;
+  scene.fog = new THREE.Fog(0xdff3f0, 30, 90);
+
+  scene.add(new THREE.HemisphereLight(0xdcefff, 0x6e8f4a, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
+  sun.position.set(7, -5, 14);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -12;
+  sun.shadow.camera.right = 12;
+  sun.shadow.camera.top = 12;
+  sun.shadow.camera.bottom = -12;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 40;
+  sun.shadow.bias = -0.0005;
+  // Pushes the lookup off each surface along its normal, which is what stops
+  // the turntable's flat top shading itself in stripes.
+  sun.shadow.normalBias = 0.04;
+  scene.add(sun);
+
+  const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
+  const upright = (mesh) => {
+    mesh.rotation.x = Math.PI / 2;
+    return mesh;
+  };
+  const place = (mesh, x, y, z, { cast = true, receive = true } = {}) => {
+    mesh.position.set(x, y, z);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = receive;
+    scene.add(mesh);
+    return mesh;
+  };
+
+  // Grass to the horizon, and the plaza on it -- a little below the
+  // turntable's top, which stands at z = 0 with the tank on it, so the two
+  // faces never share a depth.
+  place(new THREE.Mesh(new THREE.PlaneGeometry(400, 400), lambert(0x86c45a)), 0, 0, -0.2, { cast: false });
+  const stones = new THREE.Mesh(new THREE.CircleGeometry(10, 96),
+    lambert(0xffffff, { map: homeImageTexture(HOME_FLOOR_TEXTURE, 6, 6) }));
+  place(stones, 0, 0, -0.14, { cast: false });
+  const kerb = upright(new THREE.Mesh(new THREE.CylinderGeometry(10.4, 10.6, 0.3, 96, 1, true), lambert(0xb8ae9c)));
+  place(kerb, 0, 0, -0.05);
+  place(new THREE.Mesh(new THREE.TorusGeometry(10.4, 0.18, 8, 120), lambert(0xd8cfbd)), 0, 0, 0.1);
+
+  // A stone wall across the back of the plaza, and on it the banner the race
+  // maps hang over their start: bzo's `title`, with the address and version
+  // stamped on it (`stampTitle`). One group, so `frameHomeCamera` can scale
+  // it to the screen about its foot.
+  const wall = new THREE.Group();
+  wall.position.set(0, HOME_WALL_Y, -0.14);
+  const wallWidth = HOME_BANNER_WIDTH * 1.5;
+  const bannerHeight = HOME_BANNER_WIDTH / 4;
+  const wallHeight = bannerHeight + 1.6;
+  const wallStone = homeImageTexture(HOME_WALL_TEXTURE, wallWidth / 4, (wallHeight + 30) / 4);
+  // Reaching well below the ground, so the wall still stands on it when
+  // `frameHomeCamera` lowers it to keep the banner under the top bar.
+  const wallDepth = 30;
+  const wallBody = new THREE.Mesh(new THREE.BoxGeometry(wallWidth, 0.8, wallHeight + wallDepth),
+    lambert(0xffffff, { map: wallStone }));
+  wallBody.position.set(0, 0.4, (wallHeight - wallDepth) / 2);
+  wallBody.castShadow = true;
+  wallBody.receiveShadow = true;
+  wall.add(wallBody);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(wallWidth + 0.3, 1.0, 0.25), lambert(0xd8cfbd));
+  cap.position.set(0, 0.4, wallHeight + 0.12);
+  cap.castShadow = true;
+  wall.add(cap);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(HOME_BANNER_WIDTH + 0.3, 0.1, bannerHeight + 0.3), lambert(0x30363c));
+  frame.position.set(0, -0.05, wallHeight / 2 + 0.1);
+  wall.add(frame);
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(HOME_BANNER_WIDTH, bannerHeight),
+    new THREE.MeshBasicMaterial({ map: createStockMaterialTexture('title') }));
+  banner.rotation.x = Math.PI / 2;
+  banner.position.set(0, -0.11, wallHeight / 2 + 0.1);
+  wall.add(banner);
+  scene.add(wall);
+  card.wall = wall;
+  card.bannerCentreZ = wallHeight / 2 + 0.1;
+
+  // Lamp posts around the rim, their globes lit.
+  for (const angle of [0.6, 2.54, 3.74, 5.68]) {
+    const x = Math.cos(angle) * 9.4;
+    const y = Math.sin(angle) * 9.4;
+    if (y > HOME_WALL_Y - 0.5) continue;
+    place(upright(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.6, 10), lambert(0x3d4650))), x, y, 1.3);
+    place(new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12),
+      new THREE.MeshLambertMaterial({ color: 0xfff3c4, emissive: 0xffe08a, emissiveIntensity: 0.8 })), x, y, 2.75,
+    { cast: false, receive: false });
+  }
+
+  // Crates, stacked a little untidily.
+  const crate = lambert(0xc08a4a);
+  const crateEdge = lambert(0x8a5a2a);
+  const crateAt = (x, y, z, size, turn) => {
+    const box = place(new THREE.Mesh(new THREE.BoxGeometry(size, size, size), crate), x, y, z + size / 2);
+    box.rotation.z = turn;
+    const band = place(new THREE.Mesh(new THREE.BoxGeometry(size * 1.02, size * 0.18, size * 1.02), crateEdge),
+      x, y, z + size / 2);
+    band.rotation.z = turn;
+  };
+  crateAt(4.6, 1.4, 0, 1.1, 0.3);
+  crateAt(5.7, 0.7, 0, 0.9, -0.2);
+  crateAt(4.9, 1.2, 1.1, 0.8, 0.6);
+  crateAt(-5.0, 1.0, 0, 1.0, -0.4);
+
+  // Trees past the rim: a trunk and two cones of leaves.
+  const trunk = lambert(0x6b4a2e);
+  const leaves = lambert(0x3f9a45);
+  const leavesLight = lambert(0x5cb85c);
+  for (const [x, y, size] of [[-13, 7, 1.2], [-15, 1, 1], [13.5, 8, 1.3], [16, 2, 1.1], [-9, 15, 1.4],
+    [9.5, 15.5, 1.2], [0, 19, 1.5], [-20, 12, 1.6], [21, 13, 1.5]]) {
+    place(upright(new THREE.Mesh(new THREE.CylinderGeometry(0.18 * size, 0.24 * size, 1.4 * size, 8), trunk)),
+      x, y, 0.7 * size);
+    place(upright(new THREE.Mesh(new THREE.ConeGeometry(1.3 * size, 2.4 * size, 10), leaves)), x, y, 2.4 * size);
+    place(upright(new THREE.Mesh(new THREE.ConeGeometry(0.95 * size, 1.9 * size, 10), leavesLight)),
+      x, y, 3.4 * size);
+  }
+
+}
+
 async function initTankSelector() {
   const canvas = document.getElementById('tankPreviewCanvas');
   if (!canvas) return;
@@ -5937,37 +6972,32 @@ async function initTankSelector() {
   const width = Math.max(120, Math.floor(canvas.clientWidth || 120));
   const height = Math.max(80, Math.floor(canvas.clientHeight || 80));
 
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.outputColorSpace = DISPLAY_OUTPUT_COLOR_SPACE;
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(width, height, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-  camera.position.set(0, -7.2, 2.4);
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 200);
   camera.up.set(0, 0, 1);
-  camera.lookAt(TANK_PREVIEW_LOOK_AT);
+  const world = {};
+  buildHomeWorld(scene, world);
 
-  const ambient = new THREE.AmbientLight(0xffffff, 0.4);
-  scene.add(ambient);
-  const keyLight = new THREE.DirectionalLight(0xffffff, 0.7);
-  keyLight.position.set(3, -4, 5);
-  scene.add(keyLight);
-
-  // Unit radius, scaled to whichever tank is standing on it: the models differ
-  // in footprint, and a disc sized for one of them reads as a puddle under
-  // another.
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 24),
-    new THREE.MeshBasicMaterial({ color: 0x123018, transparent: true, opacity: 0.35 }),
-  );
-  floor.position.z = -0.05;
+  const { platform: floor, rim } = buildTankPreviewPlatform();
+  floor.scale.setScalar(HOME_PLATFORM_RADIUS);
+  floor.traverse((part) => {
+    if (part.isMesh) part.receiveShadow = true;
+  });
   scene.add(floor);
 
   tankPreviewCard = {
-    renderer, scene, camera, floor,
+    renderer, scene, camera, floor, rim, wall: world.wall, bannerCentreZ: world.bannerCentreZ,
     modelRoot: null, modelInner: null, modelMeasure: null, requestedModelPath: null,
   };
+  syncTankPreviewRimColor();
+  attachTankPreviewDrag(canvas);
 
   // The dialog is hidden when this runs, so the size above is a fallback and
   // this is what corrects it -- a ResizeObserver fires on the transition out of
@@ -7085,10 +8115,13 @@ function handleGameplayKeydown(event) {
     //   in fullscreen  the browser leaves fullscreen. The game does nothing.
     //   mouse steering  turns off. Leaving needs a key that is not a drive
     //                   key, and the cursor may not be confined to reach one.
-    //   otherwise       Settings opens, and Escape again closes it.
+    //   otherwise       Player Options opens on the room the player is in,
+    //                   so Enter goes straight back; Escape again closes it.
+    //                   It pauses the tank as any menu does (`syncAutoPause`):
+    //                   the five-second countdown, then paused in the room.
     //
-    // Settings is therefore one press away from a plain client and three from a
-    // fullscreen mouse-steering one, in the order somebody would want them
+    // Player Options is therefore one press away from a plain client and three
+    // from a fullscreen mouse-steering one, in the order somebody would want them
     // undone. The fourth press always undoes the third, so pressing once too
     // often costs nothing -- which is what makes a ladder acceptable at all.
     // Browsers differ on whether the press that releases the lock reaches the
@@ -7108,7 +8141,7 @@ function handleGameplayKeydown(event) {
       toggleMouseMode(false);
       return true;
     }
-    openSettingsDialog();
+    openEntryDialog();
     return true;
   }
   return false;
@@ -7134,10 +8167,15 @@ initHudControls({
   onOperatorPanelHidden: () => discardOperatorPanel(),
   onViewPanelShown: () => openViewPanel(),
   isObserver: () => isObserver(),
+  // Which camera the Settings row is about: in a game, the one played with;
+  // on Home before joining, the one the team staged there will play with.
+  cameraShowsObserverViews: () => (gameplayJoinConfirmed
+    ? isObserver()
+    : isObserverTeam(selectedPlayerTeam) || selectedPlayerTeam === PLAYER_TEAM.MAP_VIEWER),
   cycleObserverView: (direction) => cycleRoamView(direction),
   getObserverViewLabel: () => getRoamLabel(),
-  getCameraMode: () => cameraMode,
-  setCameraMode: (mode) => { cameraMode = mode; },
+  getCameraMode: () => gameCameraMode(),
+  setCameraMode: (mode) => setGameCameraMode(mode),
   // The Hunt row, on every surface the Settings menu reaches: the flat panel,
   // a phone's touch zones, and the XR list, which mirrors these rows rather
   // than keeping a copy of its own.
@@ -8214,6 +9252,22 @@ function init() {
     const cancelEntry = () => closeEntryDialog();
     entryCancelButton.addEventListener('click', cancelEntry);
     closeEntryBtn.addEventListener('click', cancelEntry);
+    // Everything else the game offers, until Player Options grows menus of
+    // its own (docs/ui-plan.md). Over the dialog rather than in place of it:
+    // closing Settings comes back here, and nothing staged is lost or joined.
+    document.getElementById('entrySettingsBtn')?.addEventListener('click', () => openSettingsDialog());
+    // Help opens over Home too, from the ? and from the link at the foot,
+    // which goes to /help only when opened in a new tab.
+    const openHelp = (event) => {
+      event?.preventDefault();
+      if (document.getElementById('helpPanel')?.style.display !== 'block') toggleHelpPanel();
+    };
+    document.getElementById('entryHelpBtn')?.addEventListener('click', openHelp);
+    document.getElementById('entryHelpLink')?.addEventListener('click', (event) => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) openHelp(event);
+    });
+    attachHomeTopBar();
+    attachHomePanels();
 
     entryDefaultButton.addEventListener('click', () => {
       resetEntrySelectionsToDefault();
@@ -8414,16 +9468,156 @@ function saveOfflineWorld(init) {
   void keepOfflineMap(init.world.url).catch(() => {});
 }
 
-// The saved world's map, copied where an update will not drop it.
-async function keepOfflineMap(url) {
-  if (!url || !window.caches) return;
+// Files offline play needs, copied where an update will not drop them: the
+// last world played's map, and each kept practice map's map, overview and
+// textures. Whatever none of those names any more is let go.
+async function keepOfflineFiles(urls) {
+  if (!window.caches) return;
+  const href = (each) => new URL(each, window.location.href).href;
   const cache = await window.caches.open(OFFLINE_MAP_CACHE);
-  const kept = await cache.keys();
-  if (kept.some((request) => new URL(request.url).pathname === url)) return;
-  const response = await fetch(url);
-  if (!response.ok) return;
-  await Promise.all(kept.map((request) => cache.delete(request)));
-  await cache.put(url, response);
+  const held = new Set((await cache.keys()).map((request) => request.url));
+  for (const url of urls.filter(Boolean).map(href)) {
+    if (held.has(url)) continue;
+    try {
+      const response = await fetch(url, { mode: 'cors' });
+      if (response.ok) await cache.put(url, response);
+    } catch {
+      // A picture its host will not hand over is drawn as the plain default.
+    }
+  }
+  const wanted = new Set([readOfflineWorld()?.init?.world?.url, ...urls,
+    ...readKeptPracticeMaps().flatMap((entry) => [entry.worldUrl, entry.overview, ...(entry.textures || [])])]
+    .filter(Boolean).map(href));
+  await Promise.all((await cache.keys())
+    .filter((request) => !wanted.has(request.url))
+    .map((request) => cache.delete(request)));
+}
+
+async function keepOfflineMap(url) {
+  if (url) await keepOfflineFiles([url]);
+}
+
+// What every world draws whatever its map says: the obstacles' own faces,
+// the ground and the sky.
+const WORLD_DEFAULT_TEXTURES = Object.freeze(['wall', 'boxwall', 'roof', 'pyrwall', 'caution', 'telelink',
+  'std_ground', 'zone_ground', 'mountain1', 'mountain2', 'mountain3', 'mountain4', 'mountain5', 'clouds']
+  .map((name) => `/textures/${name}.png`).concat('/textures/base_top.png', '/textures/base_wall.png'));
+
+// Every picture a world file names: a URL as the browser would fetch it, or a
+// stock name as the file bzo serves for it.
+const WORLD_TEXTURE_KEYS = new Set(['wallTextureUrl', 'capTextureUrl', 'textureUrl', 'texture']);
+function worldTextureUrls(worldJson) {
+  const found = new Set();
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    for (const [key, value] of Object.entries(node)) {
+      if (typeof value === 'string' && WORLD_TEXTURE_KEYS.has(key)) {
+        if (/^https?:\/\//i.test(value)) found.add(value);
+        else if (value.startsWith('//')) found.add(`${window.location.protocol}${value}`);
+        else {
+          const stock = stockTexturePath(value);
+          if (stock) found.add(stock);
+        }
+      } else if (value && typeof value === 'object') {
+        visit(value);
+      }
+    }
+  };
+  visit(worldJson);
+  return [...found];
+}
+
+// A kept world's textures and the defaults, read from its world file (served
+// from the cache the load just filled).
+async function keptWorldTextures(world) {
+  try {
+    const response = await fetch(world.init.world.url);
+    if (!response.ok) return [...WORLD_DEFAULT_TEXTURES];
+    return [...new Set([...WORLD_DEFAULT_TEXTURES, ...worldTextureUrls(await response.json())])];
+  } catch {
+    return [...WORLD_DEFAULT_TEXTURES];
+  }
+}
+
+// The maps this page can practice on offline (docs/practice.md, "Offline"):
+// this server's standing rooms, kept in the background while online, and
+// each map played or practiced, newest first. Each entry names the map file,
+// its world file and its overview picture, all kept in OFFLINE_MAP_CACHE; the
+// world itself is `practiceWorld:<map>`.
+const KEPT_PRACTICE_MAPS_KEY = 'practiceMaps';
+const KEPT_PRACTICE_MAPS_MAX = 24;
+const KEPT_PRACTICE_REFRESH_MS = 24 * 60 * 60 * 1000;
+
+function readKeptPracticeMaps() {
+  try {
+    const list = JSON.parse(localStorage.getItem(KEPT_PRACTICE_MAPS_KEY));
+    return Array.isArray(list) ? list.filter((entry) => typeof entry?.map === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function noteKeptPracticeMap(map, world, overview, textures) {
+  const previous = readKeptPracticeMaps();
+  const before = previous.find((each) => each.map === map);
+  const entry = {
+    map,
+    worldUrl: world?.init?.world?.url || '',
+    overview: overview || before?.overview || '',
+    textures: textures || before?.textures || [],
+    at: Date.now(),
+  };
+  const list = [entry, ...previous.filter((each) => each.map !== map)];
+  // The oldest beyond the cap go, with their worlds.
+  for (const dropped of list.splice(KEPT_PRACTICE_MAPS_MAX)) {
+    try {
+      localStorage.removeItem(PRACTICE_WORLD_KEY + dropped.map);
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+  try {
+    localStorage.setItem(KEPT_PRACTICE_MAPS_KEY, JSON.stringify(list));
+  } catch {
+    /* a full store keeps the list it had */
+  }
+}
+
+// Keeps each map offline that is not kept already, or was kept more than a
+// day ago, one at a time and in the background.
+let keepingPracticeMaps = false;
+async function keepPracticeMaps(maps) {
+  if (keepingPracticeMaps || offlinePlay || IS_BOT_CLIENT || !window.caches) return;
+  keepingPracticeMaps = true;
+  try {
+    for (const { file, overview } of maps) {
+      if (!file || /^import-/.test(file)) continue;
+      const kept = readKeptPracticeMaps().find((entry) => entry.map === file);
+      const fresh = kept && Array.isArray(kept.textures) && Date.now() - kept.at < KEPT_PRACTICE_REFRESH_MS
+        && localStorage.getItem(PRACTICE_WORLD_KEY + file);
+      if (fresh) continue;
+      const world = await loadPracticeWorld(file, { keep: true });
+      if (!world) continue;
+      const textures = await keptWorldTextures(world);
+      noteKeptPracticeMap(file, world, overview, textures);
+      await keepOfflineFiles([world.init.world.url, overview, ...textures]).catch(() => {});
+    }
+  } finally {
+    keepingPracticeMaps = false;
+  }
+}
+
+// After an `init` from a server: its rooms' maps and the one being played,
+// kept a little later so the world on screen loads first.
+function scheduleKeepPracticeMaps() {
+  if (offlinePlay || IS_BOT_CLIENT) return;
+  const maps = availableRooms.map((room) => ({ file: room.map, overview: room.overview }));
+  if (currentMapFile) maps.unshift({ file: currentMapFile, overview: homeRoomFor(DESTINATION_LOCAL)?.overview });
+  window.setTimeout(() => void keepPracticeMaps(maps), 8000);
 }
 
 // Where the server just put this player: a spot it checked against the whole
@@ -8450,9 +9644,9 @@ function noteOfflineSpawn(player) {
 let practiceWorld = null;
 let practiceWorldAsked = false;
 const PRACTICE_WORLD_KEY = 'practiceWorld:';
-async function loadPracticeWorld(map) {
+async function loadPracticeWorld(map, { keep = false } = {}) {
   try {
-    const response = await fetch(`/api/practice/${encodeURIComponent(map)}`, { cache: 'no-store' });
+    const response = await fetch(`/api/practice/${encodeURIComponent(map)}${keep ? '?keep=1' : ''}`, { cache: 'no-store' });
     if (response.ok) {
       const world = await response.json();
       // The map's own settings, from the world this page loads to draw it
@@ -8467,6 +9661,13 @@ async function loadPracticeWorld(map) {
         localStorage.setItem(PRACTICE_WORLD_KEY + map, JSON.stringify({ ...world, format: KEPT_WORLD_FORMAT }));
       } catch {
         // Too full to keep it: it still plays this once.
+      }
+      // Practiced, so kept to practice on offline too.
+      if (!keep) {
+        void keptWorldTextures(world).then((textures) => {
+          noteKeptPracticeMap(map, world, undefined, textures);
+          return keepOfflineFiles([world.init.world.url, ...textures]);
+        }).catch(() => {});
       }
       return world;
     }
@@ -8507,7 +9708,28 @@ function practiceInit(init) {
 function shouldPlayOffline() {
   if (everConnected || offlinePlay) return false;
   if (navigator.onLine !== false && failedConnectAttempts < 3) return false;
-  return readOfflineWorld() !== null;
+  return readOfflineWorld() !== null || keptPracticeWorld() !== null;
+}
+
+// The newest kept practice map's world, set up to play: what an offline page
+// that never played a game drives behind Home.
+function keptPracticeWorld() {
+  for (const entry of readKeptPracticeMaps()) {
+    try {
+      const world = upgradeKeptWorld(JSON.parse(localStorage.getItem(PRACTICE_WORLD_KEY + entry.map)));
+      if (world?.init?.world) return { ...world, init: practiceInit(world.init) };
+    } catch {
+      /* the next one */
+    }
+  }
+  return null;
+}
+
+// `?room=` for the room this page was last in, so a reload or a reconnect
+// lands back in it (docs/rooms-plan.md).
+function roomQuery() {
+  const room = localStorage.getItem(ROOM_STORAGE_KEY);
+  return room ? `/?room=${encodeURIComponent(room)}` : '';
 }
 
 function connectToServer() {
@@ -8553,7 +9775,7 @@ function connectToServer() {
       ? `/?proxy=${encodeURIComponent(proxyTarget)}${proxyTeam ? `&team=${encodeURIComponent(proxyTeam)}` : ''}`
         + (proxyRequestedName ? `&callsign=${encodeURIComponent(proxyRequestedName)}` : '')
         + (IS_BOT_CLIENT ? '&bot' : '')
-      : '');
+      : roomQuery());
   const socketUrl = `${protocol}//${window.location.host}${query}`;
   // Practice is offline play asked for, at a level, rather than fallen into:
   // on the map `&map=` names (`/api/practice/<map>`, kept so it opens again
@@ -8576,7 +9798,8 @@ function connectToServer() {
       ? clampPracticeBots(params.get('bots')) : readPracticeChoice().bots;
     practiceBotCount = practicing && !isMapViewLink() ? practiceBots : 0;
     host.postMessage({
-      world: practicing ? { ...practiceSource, init: practiceInit(practiceSource.init) } : readOfflineWorld(),
+      world: practicing ? { ...practiceSource, init: practiceInit(practiceSource.init) }
+        : (readOfflineWorld() || keptPracticeWorld()),
       level: practicing ? currentDestination().slice('practice:'.length) : 'hard',
       // `&bots=N`, or this browser's last choice: how many Aces practice
       // against.
@@ -8595,7 +9818,10 @@ function connectToServer() {
 
   ws.onopen = () => {
     opened = true;
-    if (!offlinePlay) everConnected = true;
+    if (!offlinePlay) {
+      everConnected = true;
+      noteFellOffline(false);
+    }
     failedConnectAttempts = 0;
     botWatchSent = null;
     callVoiceManager('start');
@@ -8656,6 +9882,7 @@ function connectToServer() {
       failedConnectAttempts += 1;
       if (shouldPlayOffline()) {
         offlinePlay = true;
+        noteFellOffline(true);
         connectToServer();
         return;
       }
@@ -8899,6 +10126,10 @@ const SERVER_MESSAGE_HANDLERS = Object.freeze({
   gmUpdate: receiveGmUpdate,
   identifyResult: receiveIdentifyResult,
   lag: receiveLag,
+  registration: (message) => {
+    amRegistered = message.registered === true;
+    syncHomeCards();
+  },
   shotEnd: receiveShotEnd,
   killed: receiveKilled,
   alive: receiveAlive,
@@ -8933,6 +10164,9 @@ function receiveInit(message) {
   earlyShotEnds.clear();
   // A plugin's flag types: a proxied bzfs's, or this server's own.
   setCustomFlagTypes(message.customFlagTypes, { replace: true });
+  // Another room's `init` (`joinRoom`, or the server's `/room`): the channel
+  // was the old room's, so it goes and this one's offer opens a new one.
+  if (currentRoomId && message.room && message.room !== currentRoomId) udpChannel.close();
   if (!message.udpChannel && !message.webTransport) udpChannel.close();
   else if (!udpChannel.isOpen()) void udpChannel.start(message);
   const operatorPanelTitleEl = document.getElementById('operatorPanelTitle');
@@ -9004,6 +10238,9 @@ function receiveInit(message) {
   applyWorldGameplay(currentWorldData);
   setAvailablePlayerTeams(message.teamMode.teams);
   setAvailableProxies(message.proxies, message.localTeams, message.localMap);
+  setAvailableRooms(message.room, message.rooms);
+  if (Number.isInteger(message.roomMaxBots)) roomMaxBots = message.roomMaxBots;
+  scheduleKeepPracticeMaps();
   teamScores = message.teamScores || [];
   // bzfs.cxx:2437 sends MsgNewRabbit to a joining player for the same reason:
   // who the rabbit is is world state rather than an event. Set directly --
@@ -9180,6 +10417,7 @@ function receivePlayerJoined(message) {
   if (message.player.id === myPlayerId) {
     noteOfflineSpawn(message.player);
     gameplayJoinConfirmed = true;
+    endDeathCamera();
     syncBotWatch();
     // The moment this join is confirmed, not before -- whatever is
     // already applied (the live world on a fresh connection, or
@@ -9502,11 +10740,7 @@ function receivePositionCorrection(message) {
     localTeleportCooldownUntil = 0;
     suppressLocalTeleportFxUntil = 0;
     clearJumpPredictionDebug(myTank);
-    deathCameraActive = false;
-    deathFollowTarget = null;
-    renderManager.deathFollowTarget = null;
-    renderManager.deathFollowAnchor = null;
-    updateDeathCameraHudVisibility();
+    endDeathCamera();
   }
 }
 
@@ -10648,11 +11882,7 @@ function handlePlayerRespawn(message) {
     clearJumpPredictionDebug(tank);
     if (message.player.id === myPlayerId) {
       noteOfflineSpawn(message.player);
-      deathCameraActive = false;
-      deathFollowTarget = null;
-      renderManager.deathFollowTarget = null;
-      renderManager.deathFollowAnchor = null;
-      updateDeathCameraHudVisibility();
+      endDeathCamera();
       // `LocalPlayer::restart` (LocalPlayer.cxx:1052) deletes every shot the
       // tank had, so it comes back loaded. The server clears its own copy of
       // this on the same event; a jam does not survive the life it was charged
@@ -18270,7 +19500,7 @@ function syncXRPlayerScreenCameraOverride() {
     xrPlayerScreenReturnCameraMode = cameraMode;
     cameraMode = 'overview';
   } else if (!onPlayerScreen && xrPlayerScreenReturnCameraMode !== null) {
-    cameraMode = xrPlayerScreenReturnCameraMode === 'overview' ? 'first-person' : xrPlayerScreenReturnCameraMode;
+    cameraMode = xrPlayerScreenReturnCameraMode;
     xrPlayerScreenReturnCameraMode = null;
   }
 }
@@ -18333,6 +19563,11 @@ function getXRPlayerOptionsMenuItems() {
       value: keyboard ? myPlayerName : 'Desktop only',
       disabled: !keyboard,
     },
+    // Where Join goes: this room, another on this server, or a proxied one.
+    // Shown only when there is a choice, as the flat dialog's Server row is.
+    ...(getDestinationChoices().length > 1
+      ? [{ id: 'destinationXR', label: 'Server', value: destinationLabel(selectedDestination), adjustable: true }]
+      : []),
     { id: 'teamXR', label: 'Team', value: t(PLAYER_TEAM_LABELS[selectedPlayerTeam]), adjustable: true },
     {
       id: 'tankXR',
@@ -18341,14 +19576,14 @@ function getXRPlayerOptionsMenuItems() {
       adjustable: true,
       // Nothing on a proxied target can see this choice; see
       // `syncTankSelectorForDestination`.
-      disabled: selectedDestination !== DESTINATION_LOCAL,
+      disabled: !destinationIsLocalGame(selectedDestination),
     },
     {
       id: 'skinXR',
       label: 'Skin',
       value: getTankSkin(selectedTankSkinId).label,
       adjustable: true,
-      disabled: selectedDestination !== DESTINATION_LOCAL,
+      disabled: !destinationIsLocalGame(selectedDestination),
     },
     { id: 'rejoinXR', label: gameplayJoinConfirmed ? 'Apply & Rejoin' : 'Join', value: '' },
     { id: 'backXR', label: 'Back', value: '' },
@@ -18599,6 +19834,10 @@ function adjustXRSettingsMenuItem(item, direction) {
     setVolumeLevel(volumeChannel.id, stepVolumeLevel(getVolumeLevel(volumeChannel.id), direction));
     return true;
   }
+  if (item.id === 'destinationXR') {
+    selectRelativeDestination(direction);
+    return true;
+  }
   if (item.id === 'teamXR') {
     selectRelativePlayerTeam(direction);
     return true;
@@ -18700,6 +19939,16 @@ function applyXRJoinSelection() {
   // is already frozen.
   closeXRSettingsMenu();
   applySelectedTankModel(selectedTankModelId);
+  // Another room is a message on this socket; anywhere else a navigation, as
+  // the flat dialog's OK does.
+  if (selectedDestination.startsWith('room:')) {
+    joinRoom(selectedDestination.slice('room:'.length));
+    return;
+  }
+  if (selectedDestination !== currentDestination()) {
+    window.location.href = destinationHref(selectedDestination, getJoinTeamFields().team);
+    return;
+  }
   if (sendTeamChangeInPlace()) return;
   gameplayJoinConfirmed = false;
   if (mapViewerNavigated() || proxyTeamChangeNavigated(getJoinTeamFields().team)) return;
@@ -19393,6 +20642,9 @@ useRadarClient({ DEFAULT_MAP_SIZE, flags, getEffectiveTankColor, getFlagRadarSty
   get gameConfig() { return gameConfig; },
   get myPlayerId() { return myPlayerId; },
   get myTank() { return myTank; },
+  // North up until there is a tank of the player's own to turn with: before
+  // a join the tank is a placeholder facing azimuth 0, which is east.
+  get radarNorthUp() { return !gameplayJoinConfirmed; },
   get projectiles() { return projectiles; },
   get radarCanvas() { return radarCanvas; },
   get radarCtx() { return radarCtx; },

@@ -815,7 +815,8 @@ export function updateRadar() {
   const px = client.myTank.position.x;
   const py = client.myTank.position.y;
   const pz = client.myTank.position.z;
-  const azimuth = tankAzimuth(client.myTank);
+  // Heading up once playing; north up before a join (`radarNorthUp`).
+  const azimuth = client.radarNorthUp ? Math.PI / 2 : tankAzimuth(client.myTank);
   // One pair for the whole panel. The obstacle and mesh-face loops below run
   // over every obstacle in the map at four or more vertices each, and a sine
   // and a cosine per vertex is thousands of them for one value that does not

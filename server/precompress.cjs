@@ -355,10 +355,14 @@ function middleware({ cacheControl = () => {} } = {}) {
 }
 
 // The two trees the game serves, named the way a request names them.
+// The UI font's files, served at /vendor/nunito/ (server.js).
+const NUNITO_FILES_DIR = path.join(path.dirname(require.resolve('@fontsource-variable/nunito')), 'files');
+
 function assetRoots() {
   return [
     { root: path.join(__dirname, '..', 'public'), urlPrefix: '/' },
     { root: path.dirname(require.resolve('three')), urlPrefix: '/vendor/three/' },
+    { root: NUNITO_FILES_DIR, urlPrefix: '/vendor/nunito/' },
   ];
 }
 
@@ -379,6 +383,7 @@ async function buildAll({ cacheDir = path.join(__dirname, '..', 'cache', 'br'), 
 }
 
 module.exports = {
+  NUNITO_FILES_DIR,
   COMPRESSIBLE,
   VENDOR_SERVED,
   acceptsBrotli,

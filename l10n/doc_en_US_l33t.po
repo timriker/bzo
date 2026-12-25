@@ -36,6 +36,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"K3y5 4r3 n4m3d by wh3r3 7h3y 517 0n 4 US k3yb04rd, 4nd bzo r34d5 7h3m by "
+"p051710n, n07 by 73h l3773r pr1n73d 0n 7h3m. 0n 4n07h3r l4y0u7 4 k3y n4m3d "
+"h3r3 15 73h 0n3 1n 73h 54m3 pl4c3: `Z` 15 73h k3y l4b3ll3d W 0n 4 Fr3nch "
+"k3yb04rd 4nd Y 0n 4 G3rm4n 0n3."
 
 #: docs/help/controls.md
 msgid ""
@@ -117,37 +121,37 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — m3554g3 3v3ry0n3 (0r cl1ck 73h `Send` bu770n). 73h l1n3 70 7yp3 1n "
+"0p3n5 47 73h 70p 0f ch47, b351d3 73h d3571n4710n, 4nd 73h 74b5 573p 451d3 "
+"un71l 17 15 53n7; p1ck1ng 4 d3571n4710n 0p3n5 17 700"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — m3554g3 n3m3515 74rg37"
+msgstr "`M` — m3554g3 j00r 734m"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — m3554g3 n3m3515 74rg37"
+msgstr "`Z` — m3554g3 73h 4dm1n5, 1f j00 4r3 0n3"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — 7yp3 4 53rv3r c0mm4nd: ch47 0p3n5 h0ld1ng 73h `/`"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — 53nd ch47 (wh1l3 ch47 1npu7 15 f0cu53d, 0r cl1ck `Send` 4g41n)"
+"`Enter` — 53nd 73h l1n3 4nd cl053 17 (0r cl1ck `Send` 4g41n); `Esc` cl0535 "
+"17 un53n7"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — 5w17ch ch47 74b (`All` / `Chat` / `Server` / "
-"`Misc` / `Debug`)"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — 5w17ch ch47 74b (`All` / `Chat` / "
+"`Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -185,6 +189,11 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — 51l3nc3 4 pl4y3r: 4 cur50r 0p3n5 0n 73h 5c0r3b04rd, 0n n0 r0w 4nd "
+"h34d3d `*SILENCE*`. `Up` / `Down` p1ck 4 pl4y3r, `Enter` 51l3nc35 7h3m 0r "
+"l375 7h3m b4ck, 4nd `K` 0r `Esc` cl0535 17. 4 51l3nc3d pl4y3r'5 r0w 5h0w5 "
+"🔇, 4nd 7h31r ch47 4nd v01c3 570p r34ch1ng j00. `Settings -> Silence` d035 "
+"73h 54m3 w17h0u7 4 k3yb04rd, 4nd `/silence` 4nd `/unsilence` 74k3 4 c4ll51gn"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -208,6 +217,9 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"Ch47 1n 4n07h3r l4ngu4g3 4rr1v35 1n j00rz wh3r3 73h br0w53r c4n 7r4n5l473 17 "
+"0n 73h d3v1c3: `Show original` b351d3 4 7r4n5l473d l1n3 5h0w5 73h w0rd5 45 "
+"wr1773n, 4nd `Translate` f37ch35 4 l4ngu4g3 73h f1r57 71m3 17 15 n33d3d"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -216,17 +228,22 @@ msgstr "V13w 4nd p4n3l5"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — b4ck 0u7 0n3 573p: 3x17 ch47 1npu7, l34v3 full5cr33n, l34v3 m0u53 "
-"5733r1ng, 7h3n 0p3n 53771ng5. Pr3551ng 17 4g41n cl0535 53771ng5, 50 17 15 "
-"4lw4y5 54f3 70 pr355 0n3 m0r3 71m3"
+"5733r1ng, 7h3n g0 H0m3: j00r n4m3, 734m, 74nk 4nd r00m, w17h 53771ng5 b3h1nd "
+"175 ⚙. j00r 74nk p4u535 7h3r3 45 1n 4ny m3nu. Pr3551ng 17 4g41n cl0535 H0m3, "
+"50 17 15 4lw4y5 54f3 70 pr355 0n3 m0r3 71m3"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr "j00r n4m3, 70p l3f7, 4l50 g035 H0m3: 73h w4y 1n 0n 4 ph0n3"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — 70ggl3 m0u53 5733r1ng"
+msgstr "`Shift`+`M` — 70ggl3 m0u53 5733r1ng"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -251,60 +268,54 @@ msgstr ""
 "b4ck"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — 70ggl3 0p3r470r p4n3l"
+msgstr "`Shift`+`O` — 70ggl3 0p3r470r p4n3l"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — 5h0w 0r h1d3 wh47 73h fl4g j00 c4rry d035"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — 70ggl3 full5cr33n"
+msgstr "`Shift`+`F` — 70ggl3 full5cr33n"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — 70ggl3 d3bug HUD"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` 0r `?` — 5h0w/h1d3 h3lp p4n3l"
+msgstr "`Q` — 5h0w 0r h1d3 73h r4d4r"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — r3537 r4d4r z00m 70 73h d3f4ul7 m3d1um r4ng3 (h4lf 73h w0rld'5 r4d4r "
-"l1m17, wh1ch 15 73h w0rld 51z3 unl355 73h m4p 54y5 07h3rw153)"
+"`1` / `2` / `3` — r4d4r r4ng3: 5h0r7, M3d1um, L0ng (4 qu4r73r, h4lf 4nd 4ll "
+"0f 73h w0rld'5 r4d4r l1m17, wh1ch 15 73h w0rld 51z3 unl355 73h m4p 54y5 "
+"07h3rw153)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` 0r `Numpad -` — z00m r4d4r 1n (d3cr3453 r4ng3)"
+msgstr "`4` 0r `-` 0r `Numpad -` — z00m r4d4r 1n (d3cr3453 r4ng3)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` 0r `+` 0r `Numpad +` — z00m r4d4r 0u7 (1ncr3453 r4ng3)"
+msgstr "`5` 0r `=` 0r `+` 0r `Numpad +` — z00m r4d4r 0u7 (1ncr3453 r4ng3)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — r3537 r4d4r z00m 70 73h d3f4ul7 m3d1um r4ng3"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
 msgstr "`Settings -> Radar: ...` — cycl3 5h0r7/M3d1um/L0ng r4d4r pr35375"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — 70ggl3 73h v01c3 m1cr0ph0n3"
+msgstr "`V` — 70ggl3 73h v01c3 m1cr0ph0n3"
 
 #: docs/help/controls.md
 msgid ""
@@ -319,30 +330,28 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` 0r `?` — 5h0w/h1d3 h3lp p4n3l"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"`🎤` b351d3 73h g34r — 73h m1cr0ph0n3, 45 `B` 15: 4 gr33n b0rd3r m34n5 j00 "
-"4r3 7r4n5m1771ng 4nd 4 r3d 0n3 m34n5 j00 4r3 n07, 4nd 73h h0v3r 73x7 n4m35 "
-"73h ch4nn3l 17 w0uld 5p34k 0n"
+"`🎤` 70p l3f7 — 73h m1cr0ph0n3, 45 `V` 15: 4 gr33n b0rd3r m34n5 j00 4r3 "
+"7r4n5m1771ng 4nd 4 r3d 0n3 m34n5 j00 4r3 n07, 4nd 73h h0v3r 73x7 n4m35 73h "
+"ch4nn3l 17 w0uld 5p34k 0n"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"`▲` b351d3 73h g34r — h1d3 73h 5c0r3b04rd 4nd ch47, l34v1ng 73h n4m3 r0w 4nd "
-"73h ch47 74b5; `▼` br1ng5 7h3m b4ck. 7yp1ng 4 m3554g3 b0rr0w5 73h ch47 "
-"w1nd0w un71l j00 4r3 d0n3 w17h 17, 4nd `U` 0r `7` b0rr0w5 73h 5c0r3b04rd "
-"un71l 73h hun7 cur50r cl0535; 74pp1ng 4 ch47 74b 0p3n5 ch47 f0r g00d. 5m4ll "
-"5cr33n5 574r7 c0ll4p53d"
+"`▲` 47 73h 3nd 0f 73h n4m3 r0w — h1d3 73h 5c0r3b04rd 4nd ch47, l34v1ng 73h "
+"n4m3 r0w 4nd ch47'5 70p r0w -- `Send`, 73h d3571n4710n 4nd 73h 74b5; `▼` "
+"br1ng5 7h3m b4ck. 7yp1ng 4 m3554g3 b0rr0w5 73h ch47 w1nd0w un71l j00 4r3 "
+"d0n3 w17h 17, 4nd `U` 0r `7` b0rr0w5 73h 5c0r3b04rd un71l 73h hun7 cur50r "
+"cl0535; 74pp1ng 4 ch47 74b 0p3n5 ch47 f0r g00d. 5m4ll 5cr33n5 574r7 c0ll4p53d"
 
 #: docs/help/controls.md
 msgid ""
@@ -523,13 +532,12 @@ msgstr ""
 "5h0w5 7h47 m35h"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"Cl1ck 4 5c0r3b04rd r0w 70 w47ch 7h47 pl4y3r; cl1ck 73h m4rk3d r0w 4g41n 70 "
-"g0 b4ck 70 f0ll0w1ng 73h l34d3r"
+"Cl1ck 4 5c0r3b04rd r0w 70 w47ch 7h47 pl4y3r, 4l1v3 0r d34d; cl1ck 73h m4rk3d "
+"r0w 4g41n 70 g0 b4ck 70 f0ll0w1ng 73h l34d3r, wh0 15 73h 70p pl4y3r 4l1v3"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -547,27 +555,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "73h wh33l"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "73h wh33l 4c75 0n wh473v3r 15 und3r 73h p01n73r:"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "ch47: 5cr0ll5 17"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "73h r4d4r: z00m5 17, up 70 z00m 1n"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "73h 5c0r3b04rd, 73h d3bug HUD 4nd 4ny d14l0g: 5cr0ll5 17"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "73h g4m3 v13w: n07h1ng"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -632,7 +640,6 @@ msgstr ""
 "up 70 17 0v3r 71m3, 73h 54m3 45 17 d035 fr0m 73h k3y5."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -641,10 +648,12 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"73h b0x35 4r3 BZFlag'5 0wn 51z35, 5c4l3d 70 73h w1nd0w. BZFlag 4l50 h0ld5 "
-"73h cur50r 1n51d3 73h b0x; 4 br0w53r c4nn07 w17h0u7 74k1ng 73h p01n73r 0v3r, "
-"50 1n bzo 73h cur50r c4n l34v3 17 -- 73h 5733r1ng 51mply 574y5 47 full, 4nd "
-"73h c057 15 4 l0ng3r m0v3 b4ck 70 73h c3n7r3."
+"73h b0x35 4r3 BZFlag'5 0wn 51z35, 5c4l3d 70 73h w1nd0w. 45 1n BZFlag, 73h "
+"cur50r 15 h3ld 1n51d3 73h b0x: 73h f1r57 cl1ck 0n 73h b477l3f13ld 74k35 73h "
+"p01n73r 0v3r 4nd bzo dr4w5 73h cur50r 1753lf. 35c4p3 l375 17 g0, 4nd 50 d0 4 "
+"m3nu, dy1ng, p4u51ng 4nd 0b53rv1ng; 73h n3x7 cl1ck 74k35 17 b4ck. 4 br0w53r "
+"7h47 r3fu535 l34v35 73h cur50r fr33 -- 73h 5733r1ng 574y5 47 full p457 73h "
+"b0x, 4nd 73h c057 15 4 l0ng3r m0v3 b4ck 70 73h c3n7r3."
 
 #: docs/help/controls.md
 msgid ""
@@ -677,14 +686,14 @@ msgid "Combining inputs"
 msgstr "C0mb1n1ng 1npu75"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
 "3v3ry 1npu7 dr1v35 47 0nc3, 4nd n07h1ng 5w17ch35 b37w33n 7h3m 0n 175 0wn: "
-"`M` 4nd 73h 53771ng5 r0w5 4r3 73h 0nly 7h1ng5 7h47 ch4ng3 wh1ch 0n35 4r3 0n."
+"`Shift`+`M` 4nd 73h 53771ng5 r0w5 4r3 73h 0nly 7h1ng5 7h47 ch4ng3 wh1ch 0n35 "
+"4r3 0n."
 
 #: docs/help/controls.md
 msgid ""
@@ -768,6 +777,13 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**M3nu5 p4u53, unl355 73h 4u70p1l07 15 dr1v1ng.** 0p3n1ng 53771ng5, H3lp 0r "
+"4ny 07h3r m3nu 574r75 73h p4u53 c0un7d0wn, 4nd cl051ng 17 pu75 73h 74nk b4ck "
+"45 17 w45: 4 74nk j00 h4d p4u53d y0ur53lf 574y5 p4u53d. Un71l 73h c0un7d0wn "
+"3nd5 73h 74nk g035 0n m0v1ng, 4 c0nv3y0r 0r 7urn74bl3 c4rry1ng 17, 45 4ny "
+"p4u53'5 c0un7d0wn d035. W17h 73h 4u70p1l07 dr1v1ng, 4 m3nu d035 n07 p4u53: "
+"73h p1l07 g035 0n wh1l3 73h m3nu h45 73h k3y5, 4nd 7urn1ng 17 0ff fr0m 73h "
+"m3nu 574r75 73h p4u53 7h3n. 4 h1dd3n w1nd0w p4u535 317h3r w4y."
 
 #: docs/help/controls.md
 msgid ""
@@ -914,7 +930,6 @@ msgstr ""
 "d35k d035 n07 cr33p. 73h r1gh7 571ck 15 fr33."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -926,10 +941,11 @@ msgid ""
 msgstr ""
 "73h p4d rumbl35 wh3n j00 f1r3 4nd wh3n j00r 74nk d135, 45 BZFlag'5 d035: 4 "
 "5h0r7 buzz f0r 4 5h07, l0ng3r f0r 4 5h0ck w4v3, b07h m070r5 f0r 4 l453r, 4nd "
-"0n3 l0ng, 57r0ng 5h4k3 f0r 4 d347h. 17 rumbl35 0nly wh1l3 17 15 wh47 j00 4r3 "
-"pl4y1ng w17h -- 4 k3y 0r 4 cl1ck h4nd5 c0n7r0l b4ck 4nd k33p5 17 qu137 -- "
-"4nd n3v3r f0r 4n 0b53rv3r. **Rumbl3** 1n 53771ng5 7urn5 17 0ff. 73h br0w53r "
-"h45 70 5upp0r7 17; Chrome 4nd Edge d0."
+"0n3 l0ng, 57r0ng 5h4k3 f0r 4 d347h. bzo 4dd5 4 l1gh7 71ck 45 j00 jump 4nd 4 "
+"bump 45 j00 l4nd, h4rd3r 73h fur7h3r j00 f3ll. 17 rumbl35 0nly wh1l3 17 15 "
+"wh47 j00 4r3 pl4y1ng w17h -- 4 k3y 0r 4 cl1ck h4nd5 c0n7r0l b4ck 4nd k33p5 "
+"17 qu137 -- 4nd n3v3r f0r 4n 0b53rv3r. **Rumbl3** 1n 53771ng5 7urn5 17 0ff. "
+"73h br0w53r h45 70 5upp0r7 17; Chrome 4nd Edge d0."
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1106,9 +1122,8 @@ msgstr ""
 "pl4y3r5 w17h1n 34r5h07, **734m** 15 j00r 0wn 734m 4nywh3r3 0n 73h m4p"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — 70ggl3 73h m1cr0ph0n3"
+msgstr "`V` — 70ggl3 73h m1cr0ph0n3"
 
 #: docs/help/voice.md
 msgid ""
@@ -1124,11 +1139,11 @@ msgstr "4b0u7"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online 15 4 fr33 3D 74nk g4m3 1n 73h br0w53r 7h47 pl4y5 w17h "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online 15 4 3D 74nk g4m3 7h47 pl4y5 w17h [BZFlag](https://"
+"www.bzflag.org/)."
 
 #: docs/help/about.md
 msgid ""

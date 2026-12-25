@@ -26,9 +26,9 @@ const LICENSE_URL = 'https://www.gnu.org/licenses/agpl-3.0.html';
 const GAME_NAME = 'Battlezone Online';
 // The BZFlag community's Discord server.
 const DISCORD_INVITE_URL = 'https://discord.gg/6DHkggcXM9';
-const GAME_DESCRIPTION = N_('Battlezone Online (bzo) is a free, open-source 3D'
-  + ' multiplayer tank game that runs in the browser -- on a desktop, a phone'
-  + ' or a VR headset -- and plays with BZFlag clients and servers.');
+const GAME_DESCRIPTION = N_('Battlezone Online (bzo) is a 3D multiplayer tank'
+  + ' game, on a desktop, a phone or a VR headset, that plays with BZFlag'
+  + ' clients and servers.');
 
 // The pages offered, in the order a sitemap and llms.txt list them.
 const PAGES = [

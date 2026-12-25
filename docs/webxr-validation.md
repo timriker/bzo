@@ -25,9 +25,9 @@ or deployment configuration.
 
 ## Entry points
 
-- On an Android phone in Chrome, confirm that the VR button beside the settings
-  gear is absent and that Settings still lists VR Mode.
-- On a headset, confirm that the VR button beside the settings gear is present.
+- On an Android phone in Chrome, confirm that the VR button beside the
+  microphone is absent and that Settings still lists VR Mode.
+- On a headset, confirm that the VR button beside the microphone is present.
 - Install the app on a headset, join once so a name is saved, then launch it
   from its icon and confirm that it opens in VR without touching a button.
   `server.log` records the outcome as `Launch session: granted` or `refused`.

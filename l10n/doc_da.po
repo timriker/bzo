@@ -37,6 +37,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"Tasterne er navngivet efter, hvor de sidder på et amerikansk tastatur, og "
+"bzo læser dem efter placering, ikke efter bogstavet på dem. På et andet "
+"layout er en tast, der nævnes her, den på samme sted: `Z` er tasten mærket W "
+"på et fransk tastatur og Y på et tysk."
 
 #: docs/help/controls.md
 msgid ""
@@ -118,38 +122,37 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — send besked til alle (eller klik på knappen `Send`). Skrivelinjen "
+"åbner øverst i chatten ved siden af modtageren, og fanerne viger, indtil "
+"beskeden er sendt; at vælge en modtager åbner den også"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — send besked til din nemesis"
+msgstr "`M` — send besked til dit hold"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — send besked til din nemesis"
+msgstr "`Z` — send besked til admins, hvis du selv er en"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — skriv en serverkommando: chatten åbner med `/` allerede skrevet"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — send chatbesked (mens chatfeltet har fokus, eller klik på `Send` "
-"igen)"
+"`Enter` — send linjen og luk den (eller klik på `Send` igen); `Esc` lukker "
+"den uden at sende"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — skift chatfane (`All` / `Chat` / `Server` / "
-"`Misc` / `Debug`)"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — skift chatfane (`All` / `Chat` / "
+"`Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -187,6 +190,12 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — gør en spiller tavs: en markør åbner på resultattavlen, på ingen række "
+"og med overskriften `*SILENCE*`. `Up` / `Down` vælger en spiller, `Enter` "
+"gør vedkommende tavs eller lukker vedkommende ind igen, og `K` eller `Esc` "
+"lukker markøren. En tavs spillers række viser 🔇, og vedkommendes chat og "
+"stemme når ikke længere frem til dig. `Settings -> Silence` gør det samme "
+"uden tastatur, og `/silence` og `/unsilence` tager et kaldenavn"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -210,6 +219,10 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"Chat på et andet sprog kommer frem på dit, hvor browseren kan oversætte den "
+"på enheden: `Show original` ved siden af en oversat linje viser ordene, som "
+"de blev skrevet, og `Translate` henter et sprog første gang, der er brug for "
+"det"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -218,17 +231,25 @@ msgstr "Visning og paneler"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — gå et trin tilbage: forlad chatfeltet, forlad fuld skærm, slå "
-"musestyring fra og åbn derefter Indstillinger. Trykker du igen, lukkes "
-"Indstillinger, så det er altid sikkert at trykke én gang til"
+"musestyring fra og gå derefter til startskærmen: dit navn, hold, kampvogn og "
+"rum, med Indstillinger bag dens ⚙. Din kampvogn sættes på pause der som i "
+"enhver menu. Trykker du igen, lukkes startskærmen, så det er altid sikkert "
+"at trykke én gang til"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr ""
+"Dit navn øverst til venstre går også til startskærmen: vejen ind på en "
+"telefon"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — slå musestyring til/fra"
+msgstr "`Shift`+`M` — musestyring til/fra"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -253,52 +274,48 @@ msgstr ""
 "og tilbage"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — vis/skjul operatørpanelet"
+msgstr "`Shift`+`O` — vis/skjul operatørpanelet"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — vis eller skjul, hvad flaget, du bærer, gør"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — slå fuld skærm til/fra"
+msgstr "`Shift`+`F` — fuld skærm til/fra"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — vis/skjul fejlsøgnings-HUD"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` eller `?` — vis/skjul hjælpepanelet"
+msgstr "`Q` — vis eller skjul radaren"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — nulstil radarzoom til standardrækkevidden Middel (halvdelen af "
-"verdenens radargrænse, som er verdenens størrelse, medmindre kortet siger "
-"andet)"
+"`1` / `2` / `3` — radarrækkevidde: Kort, Middel, Lang (en fjerdedel, "
+"halvdelen og hele verdenens radargrænse, som er verdenens størrelse, "
+"medmindre kortet siger andet)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` eller `Numpad -` — zoom radaren ind (mindre rækkevidde)"
+msgstr "`4` eller `-` eller `Numpad -` — zoom radaren ind (mindre rækkevidde)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` eller `+` eller `Numpad +` — zoom radaren ud (større rækkevidde)"
+msgstr ""
+"`5` eller `=` eller `+` eller `Numpad +` — zoom radaren ud (større "
+"rækkevidde)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — nulstil radarzoom til standardrækkevidden Middel"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
@@ -306,9 +323,8 @@ msgstr ""
 "`Settings -> Radar: ...` — skift mellem radarindstillingerne Kort/Middel/Lang"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — slå stemmemikrofonen til/fra"
+msgstr "`V` — stemmemikrofon til/fra"
 
 #: docs/help/controls.md
 msgid ""
@@ -323,30 +339,29 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` eller `?` — vis/skjul hjælpepanelet"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"`🎤` ved siden af tandhjulet — mikrofonen, ligesom `B`: en grøn kant "
-"betyder, at du sender, og en rød, at du ikke gør, og svævteksten nævner den "
-"kanal, den ville tale på"
+"`🎤` øverst til venstre — mikrofonen, ligesom `V`: en grøn kant betyder, at "
+"du sender, og en rød, at du ikke gør, og svævteksten nævner den kanal, den "
+"ville tale på"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"`▲` ved siden af tandhjulet — skjul resultattavlen og chatten, så kun "
-"navnerækken og chatfanerne er tilbage; `▼` henter dem frem igen. Når du "
-"skriver en besked, låner du chatvinduet, til du er færdig, og `U` eller `7` "
-"låner resultattavlen, indtil jagtmarkøren lukker; et tryk på en chatfane "
-"åbner chatten for godt. Små skærme starter sammenklappet"
+"`▲` for enden af navnerækken — skjul resultattavlen og chatten, så "
+"navnerækken og chattens øverste række er tilbage -- `Send`, modtageren og "
+"fanerne; `▼` henter dem frem igen. Når du skriver en besked, låner du "
+"chatvinduet, til du er færdig, og `U` eller `7` låner resultattavlen, indtil "
+"jagtmarkøren lukker; et tryk på en chatfane åbner chatten for godt. Små "
+"skærme starter sammenklappet"
 
 #: docs/help/controls.md
 msgid ""
@@ -531,13 +546,13 @@ msgstr ""
 "pågældende mesh"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"Klik på en række på resultattavlen for at følge den spiller; klik på den "
-"markerede række igen for at gå tilbage til at følge føreren"
+"Klik på en række på resultattavlen for at følge den spiller, levende eller "
+"død; klik på den markerede række igen for at gå tilbage til at følge "
+"føreren, som er den øverste levende spiller"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -555,27 +570,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "Rullehjulet"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "Rullehjulet virker på det, der er under markøren:"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "chat: ruller i den"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "radaren: zoomer, op for at zoome ind"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "resultattavlen, fejlsøgnings-HUD'en og enhver dialog: ruller i den"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "spilvisningen: intet"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -640,7 +655,6 @@ msgstr ""
 "bringer kampvognen op på den over tid, ligesom fra tasterne."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -649,10 +663,12 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"Felterne har BZFlags egne størrelser, skaleret til vinduet. BZFlag holder "
-"også markøren inden for feltet; det kan en browser ikke uden at overtage "
-"markøren, så i bzo kan markøren forlade det -- styringen bliver blot på "
-"fuldt, og prisen er en længere vej tilbage til midten."
+"Felterne har BZFlags egne størrelser, skaleret til vinduet. Som i BZFlag "
+"holdes markøren inden for feltet: det første klik på slagmarken overtager "
+"markøren, og bzo tegner selv markøren. Escape slipper den, og det gør en "
+"menu, at dø, at holde pause og at observere også; det næste klik tager den "
+"tilbage. En browser, der nægter, lader markøren være fri -- styringen bliver "
+"på fuldt uden for feltet, og prisen er en længere vej tilbage til midten."
 
 #: docs/help/controls.md
 msgid ""
@@ -685,15 +701,14 @@ msgid "Combining inputs"
 msgstr "Kombinere input"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
-"Alle input styrer på én gang, og intet skifter mellem dem af sig selv: `M` "
-"og rækkerne i Indstillinger er det eneste, der ændrer, hvilke der er slået "
-"til."
+"Alle input styrer på én gang, og intet skifter mellem dem af sig selv: "
+"`Shift`+`M` og rækkerne i Indstillinger er det eneste, der ændrer, hvilke "
+"der er slået til."
 
 #: docs/help/controls.md
 msgid ""
@@ -777,6 +792,15 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**Menuer sætter på pause, medmindre autopiloten kører.** Åbner du "
+"Indstillinger, Hjælp eller en anden menu, starter nedtællingen til pause, og "
+"lukker du den, sættes kampvognen tilbage, som den var: en kampvogn, du selv "
+"havde sat på pause, forbliver på pause. Indtil nedtællingen slutter, bliver "
+"kampvognen ved med at bevæge sig, båret af et transportbånd eller en "
+"drejeskive, som ved enhver nedtælling til pause. Når autopiloten kører, "
+"sætter en menu ikke på pause: piloten fortsætter, mens menuen har tasterne, "
+"og slår du den fra i menuen, starter pausen så. Et skjult vindue sætter på "
+"pause under alle omstændigheder."
 
 #: docs/help/controls.md
 msgid ""
@@ -923,7 +947,6 @@ msgstr ""
 "ligger på bordet, ikke kryber. Den højre pind er fri."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -935,11 +958,12 @@ msgid ""
 msgstr ""
 "Pad'en vibrerer, når du skyder, og når din kampvogn dør, ligesom i BZFlag: "
 "en kort summen for et skud, længere for en chokbølge, begge motorer for en "
-"laser og én lang, kraftig rystelse for en død. Den vibrerer kun, mens det er "
-"den, du spiller med -- en tast eller et klik tager kontrollen tilbage og "
-"holder den stille -- og aldrig for en observatør. **Vibration** i "
-"Indstillinger slår det fra. Browseren skal understøtte det; det gør Chrome "
-"og Edge."
+"laser og én lang, kraftig rystelse for en død. bzo tilføjer et let tik, når "
+"du hopper, og et bump, når du lander, kraftigere jo længere du faldt. Den "
+"vibrerer kun, mens det er den, du spiller med -- en tast eller et klik tager "
+"kontrollen tilbage og holder den stille -- og aldrig for en observatør. "
+"**Vibration** i Indstillinger slår det fra. Browseren skal understøtte det; "
+"det gør Chrome og Edge."
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1119,9 +1143,8 @@ msgstr ""
 "kortet"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — slå mikrofonen til/fra"
+msgstr "`V` — mikrofon til/fra"
 
 #: docs/help/voice.md
 msgid ""
@@ -1137,11 +1160,11 @@ msgstr "Om"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online er et gratis 3D-kampvognsspil i browseren, der spiller "
-"sammen med [BZFlag](https://www.bzflag.org/)."
+"Battlezone Online er et 3D-kampvognsspil, der spiller sammen med [BZFlag]"
+"(https://www.bzflag.org/)."
 
 #: docs/help/about.md
 msgid ""

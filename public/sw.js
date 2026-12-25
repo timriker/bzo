@@ -26,8 +26,9 @@
 
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = `bzo-v${VERSION}`;
-// The map offline free drive needs, which the page keeps here itself
-// (`keepOfflineMap` in client.js). Not versioned and never dropped with the
+// The maps offline play needs, and their overview pictures, which the page
+// keeps here itself (`keepOfflineMap` in client.js): the last world played
+// and every map kept to practice on. Not versioned and never dropped with the
 // others: a map file is named for its own content hash, so no build can make
 // it stale, and dropping it would leave an updated app with nothing to drive
 // until it was played online again.
@@ -58,6 +59,10 @@ const PRECACHE = [
   '/vendor/three/addons/utils/CameraUtils.js',
   '/vendor/three/addons/loaders/OBJLoader.js',
   '/vendor/three/addons/objects/Reflector.js',
+  // The UI font's Latin files, which every page shows; other scripts join
+  // the cache on first use.
+  '/vendor/nunito/nunito-latin-wght-normal.woff2',
+  '/vendor/nunito/nunito-latin-ext-wght-normal.woff2',
   '/favicon.svg',
   '/favicon.ico',
   // What offline play draws besides the player's own tank: the models a bot
@@ -178,6 +183,15 @@ async function networkFirst(request) {
   } catch (err) {
     const cached = await matchThisVersion(request);
     if (cached) return cached;
+    // A page with a query (`/?practice=normal&map=...`) is the one page; its
+    // script reads the query, so offline any of them is the cached shell.
+    if (request.mode === 'navigate') {
+      const shell = await (await caches.open(CACHE)).match('/');
+      if (shell) return shell;
+    }
+    // An overview picture the page kept with a map to practice on offline.
+    const kept = await (await caches.open(OFFLINE_CACHE)).match(request);
+    if (kept) return kept;
     throw err;
   }
 }
@@ -204,6 +218,16 @@ async function cacheFirst(request) {
     cache.put(request, response.clone());
   }
   return response;
+}
+
+async function networkThenKept(request) {
+  try {
+    return await fetch(request);
+  } catch (err) {
+    const kept = await (await caches.open(OFFLINE_CACHE)).match(request.url);
+    if (kept) return kept;
+    throw err;
+  }
 }
 
 // Live server state: never cached, never intercepted. Plugin pages are the
@@ -234,7 +258,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !isCached(url.pathname)) return;
+  // Another host's picture (a map's texture on images.bzflag.org) goes to the
+  // network as ever; with none, the copy the page kept with a practice map.
+  if (url.origin !== self.location.origin) {
+    if (request.destination === 'image') event.respondWith(networkThenKept(request));
+    return;
+  }
+  if (!isCached(url.pathname)) return;
 
   if (ASSET_PATHS.test(url.pathname)) {
     event.respondWith(cacheFirst(request));

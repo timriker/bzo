@@ -311,12 +311,12 @@
       </div>
     </div>
   <div id="mainhud">
-    <!-- [Settings] [Mic] @name/flag [chevron]. The two things that act on the
-         client lead the row, the player's own name reads as the title it is,
-         and the control that puts the panel away sits at the far edge. -->
+    <!-- [Mic] @name/flag [chevron]. The microphone leads the row, the
+         player's own name reads as the title it is and goes Home when clicked
+         (as Escape does), and the control that puts the panel away sits at
+         the far edge. -->
     <div id="stats">
       <div class="hudButtons">
-        <button id="settingsBtn" title="Settings" data-i18n-title><span class="settingsIcon">&#9881;</span></button>
         <!-- Microphone: the border is the state, green transmitting and red
              not, which is what the voice panel out in the middle of the screen
              used to say at much greater cost. -->
@@ -325,7 +325,7 @@
       </div>
       <!-- `@` for an admin and `+` for a signed-in player, before the name and
            in cyan, exactly as a scoreboard row writes it. -->
-      <span id="playerLabel" class="playerLabel" title="Open Settings" data-i18n-title><span id="playerStatus" class="scoreboardStatus"></span><span id="playerName">Player</span><span id="playerFlag" class="scoreboardFlag"></span></span>
+      <span id="playerLabel" class="playerLabel" title="Home" data-i18n-title><span id="playerStatus" class="scoreboardStatus"></span><span id="playerName">Player</span><span id="playerFlag" class="scoreboardFlag"></span></span>
       <div class="hudButtons">
         <!-- Hides the roster below it and the chat folder at the foot of the
              screen together, leaving this row and the chat tabs behind. -->
@@ -495,62 +495,146 @@
   </div>
 
   <div id="entryDialog">
-    <h2>Battlezone Online <button id="closeEntryBtn" class="closeBtn" type="button" aria-label="Close" data-i18n-aria-label>&times;</button></h2>
-    <p id="entryAbout"><span data-i18n>A free 3D tank game in the browser that plays with BZFlag.</span>
-      <a href="/help" data-i18n>Help</a> · <a href="/list" data-i18n>Servers</a> · <a href="/source" data-i18n>Source</a></p>
-    <div id="serverInfo">
-      <span id="serverTitle"></span><br>
-      <span id="serverMotd"></span>
-    </div>
-    <input type="text" id="entryInput" dir="auto" maxlength="20" placeholder="Enter your name" data-i18n-placeholder>
-    <!-- Upstream's own name for it: a short line a player writes about
-         themselves, drawn beside their callsign on the scoreboard. It travels
-         to a proxied or watched server as the `motto` that field has always
-         been, alongside the attribution this instance adds. -->
-    <input type="text" id="entryMottoInput" dir="auto" maxlength="40" placeholder="Motto (optional)" data-i18n-placeholder>
-    <!-- Where this browser is pointed: this server's own game, or one of the
-         bzfs servers it proxies (`proxies` on `init`). Hidden when there is
-         only one destination, which is every instance that proxies nothing.
-         Choosing one is a page navigation rather than a message on the live
-         socket, because a proxied target is fixed before the socket opens --
-         see docs/proxy-plan.md, "How the selector behaves". -->
-    <button id="entryDestinationSelector" class="entryTeamSelector" type="button" data-menu-row="destination" data-menu-kind="choice" hidden>
-      <span class="entryTeamLabel" data-i18n>Server:</span>
-      <span id="entryDestinationValue" class="entryTeamValue">This server</span>
-    </button>
-    <button id="entryTeamSelector" class="entryTeamSelector" type="button" data-team="automatic" data-menu-row="team" data-menu-kind="choice">
-      <span class="entryTeamLabel" data-i18n>Team:</span>
-      <span id="entryTeamValue" class="entryTeamValue">Automatic</span>
-    </button>
-    <!-- A bzflag.org global callsign. An action rather than a choice: it leaves
-         the page for bzflag.org's own login form, which is what lets bzo check
-         an identity without ever seeing a password. The server decides what it
-         is worth; this row only reports what the server said. -->
-    <button id="entryLoginRow" class="entryTeamSelector" type="button" data-menu-row="login" data-menu-kind="action">
-      <span class="entryTeamLabel" data-i18n>Global login:</span>
-      <span id="entryLoginValue" class="entryTeamValue">Sign in</span>
-    </button>
-    <!-- 2.5's Skin row (JoinMenu.cxx:99): the pattern on the tank's body,
-         in the player's own colour. -->
-    <button id="entrySkinSelector" class="entryTeamSelector" type="button" data-menu-row="skin" data-menu-kind="choice">
-      <span class="entryTeamLabel" data-i18n>Skin:</span>
-      <span id="entrySkinValue" class="entryTeamValue">Standard</span>
-    </button>
-    <div id="tankSelector" data-menu-row="tank" data-menu-kind="choice">
-      <div id="tankSelectorTitle" data-i18n>Choose Tank</div>
-      <div id="tankSelectorCarousel">
-        <button id="tankPrevBtn" class="tankArrowBtn" type="button" aria-label="Previous tank" data-i18n-aria-label>◀</button>
-        <div class="tankOption" id="tankCurrentOption">
-          <canvas class="tankPreviewCanvas" id="tankPreviewCanvas"></canvas>
-          <span class="tankOptionLabel" id="tankOptionLabel">Default</span>
+    <!-- Home's world: the plaza, the turntable and the tank, drawn behind the
+         whole screen; the camera frames the turntable in the stage's place in
+         the layout (`resizeTankPreview`). -->
+    <canvas class="tankPreviewCanvas" id="tankPreviewCanvas"></canvas>
+    <!-- Home (docs/ui-plan.md): the whole screen. One grid -- styles.css puts
+         the tank stage beside the form on a wide screen and above it on a
+         narrow one -- in the order focus walks: form, tank, then Play. -->
+    <div class="entryLayout">
+      <div class="homeTopBar">
+        <!-- Who is playing, marked as the scoreboard marks them; it opens the
+             Player panel. -->
+        <div class="homeTopSide homeTopLeft">
+          <button id="homeNameChip" class="homeNameChip" type="button" aria-label="Edit player" title="Edit player" data-i18n-aria-label data-i18n-title>
+            <span class="homeNameText">
+              <span class="homeCardTitle"><span id="homePlayerMark" class="homePlayerMark"></span><span id="homePlayerName"></span></span>
+              <span id="homePlayerMotto" class="homeCardSub"></span>
+            </span>
+            <span class="homeNameEdit" aria-hidden="true">&#9998;</span>
+          </button>
         </div>
-        <button id="tankNextBtn" class="tankArrowBtn" type="button" aria-label="Next tank" data-i18n-aria-label>▶</button>
+        <h2>Battlezone Online</h2>
+        <div class="homeTopSide homeTopRight">
+          <button id="homeSoundBtn" class="homeIconBtn" type="button" aria-label="Sound" title="Sound: tap to mute, hold for audio settings" data-i18n-aria-label data-i18n-title>&#128266;</button>
+          <button id="homeFullscreenBtn" class="homeIconBtn" type="button" aria-label="Full screen" title="Full screen" data-i18n-aria-label data-i18n-title>&#x26F6;</button>
+          <button id="entryHelpBtn" class="homeIconBtn" type="button" aria-label="Help" title="Help" data-i18n-aria-label data-i18n-title>?</button>
+          <button id="entrySettingsBtn" class="homeIconBtn" type="button" aria-label="Settings" title="Settings" data-i18n-aria-label data-i18n-title>&#9881;</button>
+          <button id="closeEntryBtn" class="homeIconBtn closeBtn" type="button" aria-label="Close" title="Close" data-i18n-aria-label data-i18n-title>&times;</button>
+        </div>
+      </div>
+      <p id="entryAbout"><span data-i18n>3D tank game that plays with BZFlag.</span>
+        <a id="entryHelpLink" href="/help" data-i18n>Help</a> · <a href="/list" data-i18n>Servers</a> · <a href="/source" data-i18n>Source</a></p>
+      <div class="homeForm">
+        <!-- The server's message of the day, Home's place for announcing
+             changes; its title is the room card's. -->
+        <div id="serverInfo">
+          <span id="serverTitle" hidden></span>
+          <span id="serverMotd"></span>
+        </div>
+        <!-- The team, stepped with the arrows at its ends, in its colour. -->
+        <button id="entryTeamSelector" class="entryTeamSelector" type="button" data-team="automatic" data-menu-row="team" data-menu-kind="choice">
+          <span class="entryTeamLabel" data-i18n>Team:</span>
+          <span class="entryTeamValueWrap"><span id="entryTeamDot" class="homeTeamDot"></span><span id="entryTeamValue" class="entryTeamValue">Automatic</span></span>
+        </button>
+        <!-- 2.5's Skin row (JoinMenu.cxx:99): the pattern on the tank's body,
+             in the player's own colour. -->
+        <button id="entrySkinSelector" class="entryTeamSelector" type="button" data-menu-row="skin" data-menu-kind="choice">
+          <span class="entryTeamLabel" data-i18n>Skin:</span>
+          <span id="entrySkinValue" class="entryTeamValue">Standard</span>
+        </button>
+        <button id="homeRoomCard" class="homeCard" type="button">
+          <img id="homeRoomImage" class="homeCardImage" alt="">
+          <span class="homeCardText">
+            <span id="homeRoomName" class="homeCardTitle"></span>
+            <span id="homeRoomSub" class="homeCardSub"></span>
+          </span>
+          <span class="homeCardEdit" data-i18n>Change</span>
+        </button>
+      </div>
+      <div id="tankSelector" data-menu-row="tank" data-menu-kind="choice">
+        <div id="tankSelectorTitle" data-i18n>Choose Tank</div>
+        <div id="tankSelectorCarousel">
+          <button id="tankPrevBtn" class="tankArrowBtn" type="button" aria-label="Previous tank" data-i18n-aria-label>◀</button>
+          <div class="tankOption" id="tankCurrentOption">
+            <span class="tankOptionLabel" id="tankOptionLabel">Default</span>
+          </div>
+          <button id="tankNextBtn" class="tankArrowBtn" type="button" aria-label="Next tank" data-i18n-aria-label>▶</button>
+        </div>
+      </div>
+      <div class="entryDialogButtons">
+        <button id="entryOkButton" data-i18n>OK</button>
+        <button id="entryCancelButton" data-i18n>Cancel</button>
+        <button id="entryDefaultButton" data-i18n>Default</button>
       </div>
     </div>
-    <div class="entryDialogButtons">
-      <button id="entryOkButton" data-i18n>OK</button>
-      <button id="entryCancelButton" data-i18n>Cancel</button>
-      <button id="entryDefaultButton" data-i18n>Default</button>
+    <!-- The player's own panel: name, motto, team, sign-in and skin. -->
+    <div id="homePlayerPanel" class="homePanel" hidden>
+      <div class="homePanelCard" role="dialog" aria-labelledby="homePlayerPanelTitle">
+        <div class="homePanelHead">
+          <h3 id="homePlayerPanelTitle" data-i18n>Player</h3>
+        </div>
+          <input type="text" id="entryInput" dir="auto" maxlength="20" placeholder="Enter your name" data-i18n-placeholder>
+          <!-- Upstream's own name for it: a short line a player writes about
+               themselves, drawn beside their callsign on the scoreboard. It travels
+               to a proxied or watched server as the `motto` that field has always
+               been, alongside the attribution this instance adds. -->
+          <input type="text" id="entryMottoInput" dir="auto" maxlength="40" placeholder="Motto (optional)" data-i18n-placeholder>
+          <!-- Where this browser is pointed: this server's own game, or one of the
+               bzfs servers it proxies (`proxies` on `init`). Hidden when there is
+               only one destination, which is every instance that proxies nothing.
+               Choosing one is a page navigation rather than a message on the live
+               socket, because a proxied target is fixed before the socket opens --
+               see docs/proxy-plan.md, "How the selector behaves". -->
+          <button id="entryDestinationSelector" class="entryTeamSelector" type="button" data-menu-row="destination" data-menu-kind="choice" hidden>
+            <span class="entryTeamLabel" data-i18n>Server:</span>
+            <span id="entryDestinationValue" class="entryTeamValue">This server</span>
+          </button>
+        <p id="homeSignInStatus" class="homePanelText"></p>
+          <!-- A bzflag.org global callsign. An action rather than a choice: it leaves
+               the page for bzflag.org's own login form, which is what lets bzo check
+               an identity without ever seeing a password. The server decides what it
+               is worth; this row only reports what the server said. -->
+          <button id="entryLoginRow" class="entryTeamSelector" type="button" data-menu-row="login" data-menu-kind="action">
+            <span class="entryTeamLabel" data-i18n>Global login:</span>
+            <span id="entryLoginValue" class="entryTeamValue">Sign in</span>
+          </button>
+        <button id="homePlayerDone" class="homePanelDone" type="button" data-i18n>Done</button>
+      </div>
+    </div>
+    <!-- Where Play goes: the rooms open here and the servers this one
+         reaches, and Create, which lists every map to open a room on. -->
+    <div id="homeRoomsPanel" class="homePanel" hidden>
+      <div class="homePanelCard homePanelWide" role="dialog" aria-labelledby="homeRoomsPanelTitle">
+        <div class="homePanelHead">
+          <button id="homeRoomsBack" class="homeIconBtn" type="button" aria-label="Back" data-i18n-aria-label hidden>&#8249;</button>
+          <h3 id="homeRoomsPanelTitle" data-i18n>Rooms</h3>
+          <button id="homeRoomsClose" class="homeIconBtn" type="button" aria-label="Close" data-i18n-aria-label>&times;</button>
+        </div>
+        <div id="homeRoomList" class="homeRoomGrid"></div>
+        <div id="homeRoomActions" class="homeRoomActions">
+          <button id="homeCreateRoomBtn" class="homePanelDone" type="button" data-i18n>Create a room</button>
+          <button id="homePracticeBtn" class="homePanelDone" type="button" data-i18n>Practice</button>
+          <button id="homeOtherServersBtn" class="homePanelDone" type="button" data-i18n>Other servers</button>
+        </div>
+        <div id="homeServerList" class="homeRoomGrid" hidden></div>
+        <div id="homeMapPicker" hidden>
+          <input type="search" id="homeMapSearch" placeholder="Search maps" data-i18n-placeholder autocomplete="off">
+          <div id="homeMapGrid" class="homeRoomGrid"></div>
+        </div>
+        <div id="homeRoomOptions" hidden>
+          <div class="homeRoomOptionsHead">
+            <img id="homeRoomOptionsImage" alt="">
+            <div>
+              <span class="homeRoomOptionsLabel" data-i18n>Room name</span>
+              <span id="homeRoomOptionsName" class="homeRoomOptionsName"></span>
+            </div>
+          </div>
+          <div id="homeRoomOptionRows" class="homeRoomOptionRows"></div>
+          <button id="homeRoomCreateBtn" class="homePlayBtn" type="button" data-i18n>Create</button>
+        </div>
+      </div>
     </div>
   </div>
 

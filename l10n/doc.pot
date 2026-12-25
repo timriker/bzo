@@ -140,7 +140,11 @@ msgid "View and panels"
 msgstr ""
 
 #: docs/help/controls.md
-msgid "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse steering, then open Settings. Pressing it again closes Settings, so it is always safe to press one more time"
+msgid "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse steering, then go Home: your name, team, tank and room, with Settings behind its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, so it is always safe to press one more time"
+msgstr ""
+
+#: docs/help/controls.md
+msgid "Your name, top left, also goes Home: the way in on a phone"
 msgstr ""
 
 #: docs/help/controls.md
@@ -212,11 +216,11 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr ""
 
 #: docs/help/controls.md
-msgid "`🎤` beside the gear — the microphone, as `V` is: a green border means you are transmitting and a red one means you are not, and the hover text names the channel it would speak on"
+msgid "`🎤` top left — the microphone, as `V` is: a green border means you are transmitting and a red one means you are not, and the hover text names the channel it would speak on"
 msgstr ""
 
 #: docs/help/controls.md
-msgid "`▲` beside the gear — hide the scoreboard and chat, leaving the name row and chat's top row -- `Send`, the destination and the tabs; `▼` brings them back. Typing a message borrows the chat window until you are done with it, and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping a chat tab opens chat for good. Small screens start collapsed"
+msgid "`▲` at the end of the name row — hide the scoreboard and chat, leaving the name row and chat's top row -- `Send`, the destination and the tabs; `▼` brings them back. Typing a message borrows the chat window until you are done with it, and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
 
 #: docs/help/controls.md
@@ -660,7 +664,7 @@ msgid "About"
 msgstr ""
 
 #: docs/help/about.md
-msgid "Battlezone Online is a free 3D tank game in the browser that plays with [BZFlag](https://www.bzflag.org/)."
+msgid "Battlezone Online is a 3D tank game that plays with [BZFlag](https://www.bzflag.org/)."
 msgstr ""
 
 #: docs/help/about.md

@@ -310,7 +310,8 @@ work. In steps:
 10. List only populated games plus a few standing ones, once there are too
     many to list; the join dialog becomes a game browser.
 11. Only if firewalls call for it: 443 for bzo clients, the game in the
-    path (`/hix`).
+    path (`/hix`). [rooms-plan.md](rooms-plan.md) goes further: bzo
+    clients stay on 443 and switch games over one socket.
 
 ## Inventory
 

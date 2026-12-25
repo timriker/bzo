@@ -46,6 +46,41 @@ export const SETTINGS_MENU_ITEMS = Object.freeze([
   { id: 'closeSettingsHud', label: N_('Close'), kind: 'action' },
 ]);
 
+// How the screen lays the rows out, which Home's ⚙ opens: under headings, in
+// this order, less the rows Home has buttons of its own for. The XR menu and
+// a gamepad walk SETTINGS_MENU_ITEMS as it stands, all of it.
+const SETTINGS_SCREEN_GROUPS = Object.freeze([
+  { heading: null, ids: ['installBtn', 'xrBtn'] },
+  { heading: N_('Controls'), ids: ['mouseBtn', 'virtualControlsBtn', 'rumbleBtn'] },
+  { heading: N_('View'), ids: ['cameraBtn', 'radarZoomBtn', 'languageBtn'] },
+  { heading: N_('Play'), ids: ['huntBtn', 'silenceBtn', 'autopilotBtn'] },
+  { heading: N_('Graphics'), ids: ['wireframeBtn', 'dynamicLightingBtn', 'anaglyphBtn'] },
+  { heading: N_('Server'), ids: ['operatorBtn', 'viewBtn', 'shareViewBtn'] },
+  { heading: N_('Debug'), ids: ['debugBtn', 'debugGeometryBtn', 'debugLabelsBtn'] },
+  { heading: null, ids: ['closeSettingsHud'] },
+]);
+// Home itself, its ? and its sound and full screen buttons.
+const ON_HOME_IDS = Object.freeze(['playerOptionsBtn', 'helpBtn', 'audioBtn', 'fullscreenBtn']);
+
+function layOutScreen(list, items) {
+  const byId = new Map(items.map((item) => [item.id, item.button]));
+  const headings = [];
+  for (const group of SETTINGS_SCREEN_GROUPS) {
+    const rows = group.ids.map((id) => byId.get(id)).filter(Boolean);
+    if (group.heading && rows.length) {
+      const heading = document.createElement('div');
+      heading.className = 'settingsMenuHeading';
+      heading.setAttribute('role', 'presentation');
+      heading.dataset.heading = group.heading;
+      list.appendChild(heading);
+      headings.push({ heading, rows, text: group.heading });
+    }
+    rows.forEach((row) => list.appendChild(row));
+  }
+  for (const id of ON_HOME_IDS) byId.get(id)?.classList.add('settingsOnHome');
+  return headings;
+}
+
 function ensureRowContent(button) {
   let label = button.querySelector('.settingsMenuLabel');
   let value = button.querySelector('.settingsMenuValue');
@@ -101,7 +136,15 @@ export function initSettingsMenu({ root, getValue, onAdjust }) {
     item.button.setAttribute('role', 'menuitem');
   });
 
+  const headings = list ? layOutScreen(list, items) : [];
+
   const refresh = () => {
+    // A heading over rows that are all hidden (no install, no headset) goes
+    // with them.
+    headings.forEach(({ heading, rows, text }) => {
+      heading.textContent = t(text);
+      heading.hidden = rows.every((row) => row.hidden || row.style.display === 'none');
+    });
     items.forEach((item) => {
       const { label, value } = ensureRowContent(item.button);
       const currentValue = typeof getValue === 'function' ? getValue(item.id, item) : undefined;

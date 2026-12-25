@@ -37,6 +37,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"キーは米国（US）キーボード上の位置で呼んでいます。bzo は刻印された文字ではな"
+"く位置でキーを読み取ります。別の配列では、ここで挙げたキーは同じ位置にある"
+"キーです。`Z` はフランス語キーボードでは W、ドイツ語キーボードでは Y と刻印さ"
+"れたキーです。"
 
 #: docs/help/controls.md
 msgid ""
@@ -113,38 +117,36 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — 全員にメッセージ（または `Send` ボタンをクリック）。入力行はチャットの"
+"上部、宛先の横に開き、送信するまでタブは脇に退きます。宛先を選んでも開きます"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — 宿敵（ネメシス）にメッセージ"
+msgstr "`M` — チームにメッセージ"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — 宿敵（ネメシス）にメッセージ"
+msgstr "`Z` — 管理者にメッセージ（自分が管理者の場合）"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — サーバーコマンドを入力：`/` が入った状態でチャットが開きます"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — チャットを送信（入力欄にフォーカスがあるとき。または `Send` をもう"
-"一度クリック）"
+"`Enter` — 入力行を送信して閉じる（または `Send` をもう一度クリック）。`Esc` "
+"で送信せずに閉じる"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — チャットタブを切り替え（`All` / `Chat` / "
-"`Server` / `Misc` / `Debug`）"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — チャットタブを切り替え（`All` / "
+"`Chat` / `Server` / `Misc` / `Debug`）"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -182,6 +184,12 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — プレイヤーをミュート：スコアボードにカーソルが開きます。どの行も選ばれ"
+"ておらず、見出しは `*SILENCE*` です。`Up` / `Down` でプレイヤーを選び、"
+"`Enter` でミュートまたは解除、`K` か `Esc` で閉じます。ミュートしたプレイヤー"
+"の行には 🔇 が表示され、そのチャットと音声は届かなくなります。キーボードなし"
+"では `Settings -> Silence` で同じことができ、`/silence` と `/unsilence` は"
+"コールサインを取ります"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -205,6 +213,9 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"ブラウザが端末上で翻訳できる場合、他の言語のチャットはあなたの言語で届きま"
+"す。翻訳された行の横の `Show original` で原文を表示し、`Translate` は言語が初"
+"めて必要になったときにそれを取得します"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -213,16 +224,23 @@ msgstr "表示とパネル"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — 1段階戻る：チャット入力を抜ける、全画面を解除、マウス操縦を解除、そし"
-"て設定を開く。もう一度押すと設定が閉じるので、いつでももう1回押して大丈夫です"
+"てホームへ。ホームには名前、チーム、戦車、ルームがあり、設定は ⚙ の奥にありま"
+"す。そこではどのメニューとも同じく戦車が一時停止します。もう一度押すとホーム"
+"が閉じるので、いつでももう1回押して大丈夫です"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr ""
+"左上のあなたの名前からもホームに戻れます。スマートフォンではこれが入口です"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — マウス操縦の切り替え"
+msgstr "`Shift`+`M` — マウス操縦の切り替え"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -246,52 +264,48 @@ msgstr ""
 "戻る"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — オペレーターパネルの切り替え"
+msgstr "`Shift`+`O` — オペレーターパネルの切り替え"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — 持っているフラグの効果の表示／非表示"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — 全画面の切り替え"
+msgstr "`Shift`+`F` — 全画面の切り替え"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — デバッグHUDの切り替え"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` または `?` — ヘルプパネルの表示／非表示"
+msgstr "`Q` — レーダーの表示／非表示"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — レーダーのズームを既定の中距離にリセット（ワールドのレーダー上限の半"
-"分。マップに指定がなければワールドの大きさです）"
+"`1` / `2` / `3` — レーダー範囲：近距離、中距離、遠距離（ワールドのレーダー上"
+"限の4分の1、半分、全部。上限はマップに指定がなければワールドの大きさです）"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` または `Numpad -` — レーダーをズームイン（範囲を狭める）"
+msgstr ""
+"`4` または `-` または `Numpad -` — レーダーをズームイン（範囲を狭める）"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
 msgstr ""
-"`=` または `+` または `Numpad +` — レーダーをズームアウト（範囲を広げる）"
+"`5` または `=` または `+` または `Numpad +` — レーダーをズームアウト（範囲を"
+"広げる）"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — レーダーのズームを既定の中距離にリセット"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
@@ -300,9 +314,8 @@ msgstr ""
 "え"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — ボイスのマイクを切り替え"
+msgstr "`V` — ボイスのマイクを切り替え"
 
 #: docs/help/controls.md
 msgid ""
@@ -317,29 +330,27 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` または `?` — ヘルプパネルの表示／非表示"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"歯車の横の `🎤` — `B` と同じくマイクです。緑の枠は送信中、赤の枠は送信してい"
-"ないことを示し、ホバーテキストに話すチャンネルが表示されます"
+"左上の `🎤` — `V` と同じくマイクです。緑の枠は送信中、赤の枠は送信していない"
+"ことを示し、ホバーテキストに話すチャンネルが表示されます"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"歯車の横の `▲` — スコアボードとチャットを隠し、名前の行とチャットタブだけを残"
-"します。`▼` で元に戻ります。メッセージを入力している間はチャットウィンドウが"
-"一時的に表示され、`U` または `7` でハントカーソルを閉じるまでスコアボードが表"
-"示されます。チャットタブをタップするとチャットは開いたままになります。小さな"
-"画面では最初から折りたたまれています"
+"名前の行の端の `▲` — スコアボードとチャットを隠し、名前の行とチャットの最上段"
+"（`Send`、宛先、タブ）だけを残します。`▼` で元に戻ります。メッセージを入力し"
+"ている間はチャットウィンドウが一時的に表示され、`U` または `7` でハントカーソ"
+"ルを閉じるまでスコアボードが表示されます。チャットタブをタップするとチャット"
+"は開いたままになります。小さな画面では最初から折りたたまれています"
 
 #: docs/help/controls.md
 msgid ""
@@ -515,13 +526,13 @@ msgstr ""
 "の警告、最大のメッシュ（それぞれそのメッシュを表示します）"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"スコアボードの行をクリックするとそのプレイヤーを観戦。マークされた行をもう一"
-"度クリックするとリーダーの追従に戻ります"
+"スコアボードの行をクリックすると、生死を問わずそのプレイヤーを観戦。マークさ"
+"れた行をもう一度クリックするとリーダー（生存中の最上位プレイヤー）の追従に戻"
+"ります"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -539,27 +550,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "ホイール"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "ホイールはポインターの下にあるものに作用します："
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "チャット：スクロール"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "レーダー：ズーム、上でズームイン"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "スコアボード、デバッグHUD、各ダイアログ：スクロール"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "ゲーム画面：何もしない"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -622,7 +633,6 @@ msgstr ""
 "く時間をかけて加速します。"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -632,9 +642,11 @@ msgid ""
 "box, and the cost is a longer move back to the centre."
 msgstr ""
 "ボックスの大きさはBZFlagと同じで、ウィンドウに合わせて拡大縮小します。BZFlag"
-"はカーソルをボックス内に留めますが、ブラウザはポインターを占有しない限りそれ"
-"ができないため、bzoではカーソルがボックスの外に出られます。その場合も操縦は最"
-"大のままで、中心に戻すのに少し長く動かす必要があるだけです。"
+"と同じく、カーソルはボックス内に留められます。戦場を最初にクリックするとポイ"
+"ンターを占有し、bzo が自分でカーソルを描きます。Escape で解放され、メニュー、"
+"破壊、一時停止、観戦でも解放されます。次のクリックで再び占有します。ブラウザ"
+"が拒否した場合はカーソルが自由に動きます。ボックスの外でも操縦は最大のまま"
+"で、中心に戻すのに少し長く動かす必要があるだけです。"
 
 #: docs/help/controls.md
 msgid ""
@@ -667,14 +679,13 @@ msgid "Combining inputs"
 msgstr "入力の組み合わせ"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
 "すべての入力が同時に効き、勝手に切り替わることはありません。どれを有効にする"
-"かを変えるのは `M` と設定の項目だけです。"
+"かを変えるのは `Shift`+`M` と設定の項目だけです。"
 
 #: docs/help/controls.md
 msgid ""
@@ -758,6 +769,14 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**メニューを開くと一時停止します（オートパイロットが運転中を除く）。** 設定、"
+"ヘルプなどのメニューを開くと一時停止のカウントダウンが始まり、閉じると戦車は"
+"元の状態に戻ります。自分で一時停止していた戦車は一時停止のままです。カウント"
+"ダウンが終わるまでは、どの一時停止のカウントダウンとも同じく、戦車は動き続"
+"け、コンベアやターンテーブルにも運ばれます。オートパイロットが運転中は、メ"
+"ニューを開いても一時停止しません。メニューがキーを使っている間もパイロットは"
+"運転を続け、メニューからオフにするとその時点で一時停止が始まります。ウィンド"
+"ウが隠れた場合はどちらでも一時停止します。"
 
 #: docs/help/controls.md
 msgid ""
@@ -904,7 +923,6 @@ msgstr ""
 "に動くことはありません。右スティックは使いません。"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -916,7 +934,8 @@ msgid ""
 msgstr ""
 "BZFlagと同じく、発射時と戦車が破壊されたときにパッドが振動します：通常弾は短"
 "く、ショックウェーブは長めに、レーザーは両方のモーターで、破壊時は長く強く1"
-"回。振動するのはそのパッドで操作しているときだけで（キーやクリックで操作が戻"
+"回。bzo ではさらに、ジャンプ時に軽く、着地時に落下距離に応じて強く振動しま"
+"す。振動するのはそのパッドで操作しているときだけで（キーやクリックで操作が戻"
 "ると静かになります）、観戦者では振動しません。設定の **振動** でオフにできま"
 "す。ブラウザの対応が必要です（ChromeとEdgeは対応しています）。"
 
@@ -1095,9 +1114,8 @@ msgstr ""
 "レイヤーだけ、**チーム**はマップ上のどこにいても自分のチーム"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — マイクの切り替え"
+msgstr "`V` — マイクの切り替え"
 
 #: docs/help/voice.md
 msgid ""
@@ -1113,11 +1131,11 @@ msgstr "このゲームについて"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Onlineは、ブラウザで遊べる無料の3D戦車ゲームで、[BZFlag](https://"
-"www.bzflag.org/)と一緒にプレイできます。"
+"Battlezone Onlineは、[BZFlag](https://www.bzflag.org/)と一緒にプレイできる3D"
+"戦車ゲームです。"
 
 #: docs/help/about.md
 msgid ""

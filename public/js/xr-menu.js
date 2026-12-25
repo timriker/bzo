@@ -15,6 +15,24 @@ const PANEL_HEIGHT_METERS = 1.1;
 const PANEL_DISTANCE_METERS = 1.25;
 const MAX_VISIBLE_ROWS = 9;
 
+// Home's palette (`--ui-*` in styles.css) and font, with the cream a shade
+// darker than the screen's: a headset shows a big light panel bright against
+// a night map.
+const XR_UI = Object.freeze({
+  card: 'rgba(243, 234, 216, 0.96)',
+  edge: '#d9c7a6',
+  row: '#ffffff',
+  rowEdge: '#e8d9bf',
+  ink: '#24324a',
+  muted: '#6b7a90',
+  selected: '#2fa83a',
+  selectedEdge: '#1c6b26',
+  exit: '#c9521a',
+  on: '#1c6b26',
+  off: '#b3261e',
+  font: '"Nunito", "Hiragino Maru Gothic ProN", system-ui, sans-serif',
+});
+
 export class XRMenuRenderer {
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -35,6 +53,9 @@ export class XRMenuRenderer {
     this.mesh.position.set(0, 0, -PANEL_DISTANCE_METERS);
     this.mesh.renderOrder = Number.MAX_SAFE_INTEGER;
     this.mesh.visible = false;
+    // The panel is drawn each frame it shows, so it takes the font up as soon
+    // as this has it.
+    document.fonts?.load(`800 38px ${XR_UI.font}`).catch(() => {});
   }
 
   update(camera, { visible, title = 'Settings', items = [], selectedIndex = 0 } = {}) {
@@ -68,15 +89,15 @@ export class XRMenuRenderer {
     const visibleItems = items.slice(startIndex, startIndex + visibleCount);
 
     context.clearRect(0, 0, width, height);
-    roundedRect(context, 8, 8, width - 16, height - 16, 24);
-    context.fillStyle = 'rgba(8, 12, 17, 0.94)';
+    roundedRect(context, 8, 8, width - 16, height - 16, 44);
+    context.fillStyle = XR_UI.card;
     context.fill();
-    context.lineWidth = 5;
-    context.strokeStyle = '#4caf50';
+    context.lineWidth = 4;
+    context.strokeStyle = XR_UI.edge;
     context.stroke();
 
-    context.fillStyle = '#f4f7fb';
-    context.font = 'bold 58px monospace';
+    context.fillStyle = XR_UI.ink;
+    context.font = `900 60px ${XR_UI.font}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText(title, width / 2, margin + 34);
@@ -85,39 +106,40 @@ export class XRMenuRenderer {
       const itemIndex = startIndex + visibleIndex;
       const y = headerHeight + margin + visibleIndex * (rowHeight + rowGap);
       const selected = itemIndex === selectedIndex;
-      roundedRect(context, margin, y, width - margin * 2, rowHeight, 8);
-      context.fillStyle = selected ? 'rgba(76, 175, 80, 0.34)' : 'rgba(255, 255, 255, 0.055)';
+      // A pill, with the chunky lower edge the screen's rows have.
+      roundedRect(context, margin, y + 5, width - margin * 2, rowHeight, rowHeight / 2);
+      context.fillStyle = selected ? XR_UI.selectedEdge : XR_UI.rowEdge;
       context.fill();
-      if (selected) {
-        context.lineWidth = 4;
-        context.strokeStyle = '#87e18a';
-        context.stroke();
-      }
+      roundedRect(context, margin, y, width - margin * 2, rowHeight, rowHeight / 2);
+      context.fillStyle = selected ? XR_UI.selected : XR_UI.row;
+      context.fill();
 
-      context.globalAlpha = item.disabled ? 0.42 : 1;
+      context.globalAlpha = item.disabled ? 0.45 : 1;
       context.textBaseline = 'middle';
-      context.font = 'bold 38px monospace';
+      context.font = `800 38px ${XR_UI.font}`;
       context.textAlign = 'left';
-      context.fillStyle = item.id === 'exitXR' ? '#ff8f8f' : '#f4f7fb';
-      context.fillText(fitText(context, item.label, width * 0.46), margin + 24, y + rowHeight / 2);
+      context.fillStyle = selected ? '#ffffff' : (item.id === 'exitXR' ? XR_UI.exit : XR_UI.ink);
+      context.fillText(fitText(context, item.label, width * 0.46), margin + 36, y + rowHeight / 2);
 
       if (item.value) {
-        context.font = 'bold 34px monospace';
+        context.font = `800 34px ${XR_UI.font}`;
         context.textAlign = 'right';
-        context.fillStyle = '#a7d8ff';
-        const value = item.adjustable ? `< ${item.value} >` : item.value;
-        context.fillText(fitText(context, value, width * 0.44), width - margin - 24, y + rowHeight / 2);
+        // On and Off in the screen menu's colours.
+        const stateColour = item.state === 'On' ? XR_UI.on : item.state === 'Off' ? XR_UI.off : XR_UI.muted;
+        context.fillStyle = selected ? '#ffffff' : stateColour;
+        const value = item.adjustable ? `‹ ${item.value} ›` : item.value;
+        context.fillText(fitText(context, value, width * 0.44), width - margin - 36, y + rowHeight / 2);
       }
       context.globalAlpha = 1;
     });
 
-    context.fillStyle = '#9fb0c2';
-    context.font = 'bold 28px monospace';
+    context.fillStyle = XR_UI.muted;
+    context.font = `800 28px ${XR_UI.font}`;
     context.textAlign = 'center';
-    const footerY = height - 32;
+    const footerY = height - 36;
     const scrollPosition = `${selectedIndex + 1} / ${items.length}`;
-    const previousIndicator = startIndex > 0 ? '^  ' : '';
-    const nextIndicator = startIndex + visibleCount < items.length ? '  v' : '';
+    const previousIndicator = startIndex > 0 ? '▲  ' : '';
+    const nextIndicator = startIndex + visibleCount < items.length ? '  ▼' : '';
     context.fillText(`${previousIndicator}${scrollPosition}${nextIndicator}`, width / 2, footerY);
   }
 

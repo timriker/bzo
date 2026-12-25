@@ -799,6 +799,7 @@ const defaultHudContext = {
   // Roaming replaces the player's camera modes: a first/third/overview cycle
   // does nothing for an observer, which has no tank to look at.
   isObserver: () => false,
+  cameraShowsObserverViews: () => false,
   cycleObserverView: () => {},
   getObserverViewLabel: () => '',
   showMessage: () => {},
@@ -857,7 +858,6 @@ const domRefs = {
   autopilotBtn: null,
   helpBtn: null,
   playerOptionsBtn: null,
-  settingsBtn: null,
   settingsHud: null,
   audioBtn: null,
   audioOverlay: null,
@@ -1102,7 +1102,7 @@ export function refreshHudButtons() {
     fullscreenBtn: domRefs.fullscreenBtn,
     fullscreenAvailable: isFullscreenAvailable(),
     cameraBtn: domRefs.cameraBtn,
-    cameraMode: hudContext.isObserver() ? hudContext.getObserverViewLabel() : hudContext.getCameraMode(),
+    cameraMode: hudContext.cameraShowsObserverViews() ? hudContext.getObserverViewLabel() : hudContext.getCameraMode(),
   });
   settingsMenu?.refresh();
 }
@@ -1168,7 +1168,7 @@ function getSettingsMenuValue(id, item) {
   if (id === 'silenceBtn') return hudContext.getSilenceRowValue() ?? t('No players');
   if (id === 'autopilotBtn') return hudContext.getAutopilotRowValue();
   if (id === 'cameraBtn') {
-    return hudContext.isObserver()
+    return hudContext.cameraShowsObserverViews()
       ? hudContext.getObserverViewLabel()
       : cameraModeLabel(hudContext.getCameraMode());
   }
@@ -1250,13 +1250,6 @@ function setWireframeMode(enabled) {
   refreshHudButtons();
 }
 
-function updateSettingsBtn() {
-  if (!domRefs.settingsBtn || !domRefs.settingsHud) return;
-  const visible = domRefs.settingsHud.style.display === 'block';
-  domRefs.settingsBtn.classList.toggle('active', visible);
-  domRefs.settingsBtn.title = visible ? t('Hide Settings') : t('Show Settings');
-}
-
 function toggleSettingsHud() {
   if (!domRefs.settingsHud) return;
   const visible = domRefs.settingsHud.style.display === 'block';
@@ -1269,7 +1262,6 @@ function toggleSettingsHud() {
   }
   if (visible) syncInputContextFromUi();
   hudContext.showMessage(visible ? t('Settings: Hidden') : t('Settings: Shown'));
-  updateSettingsBtn();
 }
 
 export function openSettingsDialog() {
@@ -1286,7 +1278,6 @@ function hideSettingsHudSilently() {
   if (!domRefs.settingsHud) return;
   if (domRefs.settingsHud.style.display === 'block') {
     hideDialog(domRefs.settingsHud, { restoreFocus: false });
-    updateSettingsBtn();
   }
 }
 
@@ -1320,7 +1311,8 @@ function updateHelpBtn() {
   domRefs.helpBtn.title = visible ? t('Hide Help (?)') : t('Show Help (?)');
 }
 
-function toggleHelpPanel() {
+// Opens Help, or closes it if open. Home's ? and its Help link open it too.
+export function toggleHelpPanel() {
   if (!domRefs.helpPanel) return;
   const visible = domRefs.helpPanel.style.display === 'block';
   if (visible) {
@@ -1556,7 +1548,7 @@ function cycleCameraMode(direction = 1) {
   // Upstream's `roam cycle type forward` (F8). An observer's camera modes are
   // the roaming views, so C cycles those and leaves the player's own choice
   // untouched underneath, ready for when they join a team.
-  if (hudContext.isObserver()) {
+  if (hudContext.cameraShowsObserverViews()) {
     hudContext.cycleObserverView(direction);
     refreshHudButtons();
     return;
@@ -1800,7 +1792,6 @@ function bindHudElements() {
   domRefs.autopilotBtn = document.getElementById('autopilotBtn');
   domRefs.helpBtn = document.getElementById('helpBtn');
   domRefs.playerOptionsBtn = document.getElementById('playerOptionsBtn');
-  domRefs.settingsBtn = document.getElementById('settingsBtn');
   domRefs.settingsHud = document.getElementById('settingsHud');
   domRefs.audioBtn = document.getElementById('audioBtn');
   domRefs.audioOverlay = document.getElementById('audioOverlay');
@@ -1947,14 +1938,6 @@ function bindHudElements() {
     });
   }
 
-  if (domRefs.settingsBtn) {
-    domRefs.settingsBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      toggleSettingsHud();
-    });
-  }
-
   if (domRefs.playerOptionsBtn) {
     domRefs.playerOptionsBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -2054,11 +2037,13 @@ function bindHudElements() {
     });
   }
 
+  // The player's name opens Home, as Escape does, and Settings is reached
+  // from there (docs/ui-plan.md): a phone, which has no Escape, taps it.
   if (domRefs.playerLabelEl) {
     domRefs.playerLabelEl.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      openSettingsDialog();
+      hudContext.toggleEntryDialog();
     });
   }
 
@@ -2188,7 +2173,6 @@ function bindHudElements() {
     if (!document.hidden) restoreFullscreenOnFirstGesture();
   });
 
-  updateSettingsBtn();
   updateHelpBtn();
   updateOperatorBtn();
   updateViewBtn();

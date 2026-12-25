@@ -37,6 +37,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"US leQ'echletDaq Daqchaj luDuHmoH leQmey pongmey. Daqchaj laD bzo, ngutlh "
+"ghItlhlu'bogh laDbe'. latlh leQ'echletDaq, Daq rapDaq ghaHtaHbogh leQ 'oH "
+"leQ ponglu'bogh'e': French leQ'echletDaq W per ghaj `Z`, German "
+"leQ'echletDaq Y per ghaj."
 
 #: docs/help/controls.md
 msgid ""
@@ -110,45 +114,43 @@ msgstr "`P` — yImev/yItaghqa'"
 msgid "Chat"
 msgstr "ja'chuq"
 
+# review: "DoS" (target) and "pa'" (room) for tab
 #: docs/help/controls.md
 msgid ""
 "`N` — message everyone (or click the `Send` button). The line to type in "
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — HochvaD QIn yIngeH (pagh `Send` leQ yIchu'). ja'chuq Dung, DoS "
+"retlhDaq poS ghItlhmeH tlhegh, 'ej ngeHlu'pa' Haw' ja'chuq pa'mey; DoS "
+"DawIvDI' poS je"
 
-# review: "nemesis" rendered as "jagh'a'lIj" (your great enemy)
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — jagh'a'lIjvaD QIn yIngeH"
+msgstr "`M` — boqlIjvaD QIn yIngeH"
 
-# review: "nemesis" rendered as "jagh'a'lIj" (your great enemy)
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — jagh'a'lIjvaD QIn yIngeH"
+msgstr "`Z` — loHwI'pu'vaD QIn yIngeH, loHwI' SoHchugh"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — toy' De'wI' ra' yIghItlh: `/` ghajtaHvIS poS ja'chuq"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — ja'chuq yIngeH (ja'chuq ghItlhwI' DaSeHtaHvIS, pagh `Send` "
-"yIchu'qa')"
+"`Enter` — tlhegh yIngeH 'ej yISoQmoH (pagh `Send` yIchu'qa'); ngeHbe'taHvIS "
+"SoQmoH `Esc`"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — ja'chuq pa' yIchoH (`All` / `Chat` / "
+"`Shift`+`1` / `2` / `3` / `4` / `5` — ja'chuq pa' yIchoH (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
@@ -188,6 +190,11 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — QujwI' yItammoH: mI' 'echletDaq poS cursor; tlhegh wIvlu'be', 'ej "
+"`*SILENCE*` 'oH per'e'. QujwI' wIv `Up` / `Down`; tammoH pagh jatlhmoHqa' "
+"`Enter`; SoQmoH `K` pagh `Esc`. QujwI' tamlu'bogh tlheghDaq 🔇 'aghlu', 'ej "
+"SoHDaq paQbe'choH ja'chuqDaj ghoghDaj je. leQ'echlet lo'be'taHvIS rap ta' "
+"`Settings -> Silence`, 'ej pong lajlaH `/silence` `/unsilence` je"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -212,6 +219,9 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"janDaq mughlaHchugh De' nejwI', latlh Hol ja'chuq Hollij Daq paQ: tlhegh "
+"mughlu'bogh retlhDaq, mu'mey ghItlhlu'bogh 'agh `Show original`, 'ej Hol "
+"poQlu'DI' wa'DIch, 'oH Suq `Translate`"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -220,17 +230,23 @@ msgstr "legh 'ej 'echletmey"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — wa' mIw yIDoH: ja'chuq ghItlhwI' yImej, Hoch HaSta yImej, mouse chIj "
-"yImej, vaj SeHlaw yIpoSmoH. Dayuvqa'chugh SeHlaw SoQmoH, vaj reH Qob'be' "
-"latlh yuvlu'chugh"
+"yImej, vaj juHDaq yIghoS: ponglIj, boqlIj, DujlIj, pa'lIj je; ⚙ 'ay'Daq "
+"SeHlaw tu'lu'. pa' mev DujlIj, Hoch HIDjolev rur. Dayuvqa'chugh juH SoQmoH, "
+"vaj reH Qob'be' latlh yuvlu'chugh"
+
+# review: "juH" (home) used for the Home screen
+#: docs/help/controls.md
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr "ponglIj, Dung poSDaq, juHDaq ghoS je: ghogh HablI'Daq 'ellu'meH He 'oH"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — mouse chIj yIchu'/yIchu'Ha'"
+msgstr "`Shift`+`M` — mouse chIj yIchu'/yIchu'Ha'"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -252,61 +268,55 @@ msgid ""
 msgstr "`X` — QItlh SeHlaw: leQmey lo'taHvIS ghIr je, bID Do' neH, 'ej chegh"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — vu'wI' 'echlet yI'agh/yISo'"
+msgstr "`Shift`+`O` — vu'wI' 'echlet yI'agh/yISo'"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — joqwI' DaqengtaHbogh ta' yI'agh pagh yISo'"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — Hoch HaSta yIchu'/yIchu'Ha'"
+msgstr "`Shift`+`F` — Hoch HaSta yIchu'/yIchu'Ha'"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — Qagh HUD yI'agh/yISo'"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` pagh `?` — QaH 'echlet yI'agh/yISo'"
+msgstr "`Q` — noch yI'agh pagh yISo'"
 
-# review: "zoom" verbs coined; check against the interface's radar strings
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — noch chuq motlh yIchegh: chuq bID (qo' noch veH bID; qo' Hugh 'oH, "
-"latlh ja'be'chugh pu'jIn)"
+"`1` / `2` / `3` — noch chuq: run, botlh, tIq (qo' noch veH loS'ay', bID, "
+"Hoch je; qo' Hugh 'oH, latlh ja'be'chugh pu'jIn)"
 
+# review: "zoom" verbs coined; check against the interface's radar strings
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` pagh `Numpad -` — noch chuq yIlaghmoH (chuq yI'ovmoH)"
+msgstr "`4` pagh `-` pagh `Numpad -` — noch chuq yIlaghmoH (chuq yI'ovmoH)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` pagh `+` pagh `Numpad +` — noch chuq yIDuy'moH (chuq yIghurmoH)"
+msgstr ""
+"`5` pagh `=` pagh `+` pagh `Numpad +` — noch chuq yIDuy'moH (chuq yIghurmoH)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — noch chuq motlh yIchegh: chuq botlh"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
 msgstr "`Settings -> Radar: ...` — noch chuq motlh yIchoH: ngaj/bID/nI'"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — ghogh jan yIchu'/yIchu'Ha'"
+msgstr "`V` — ghogh jan yIchu'/yIchu'Ha'"
 
 #: docs/help/controls.md
 msgid ""
@@ -321,30 +331,29 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` pagh `?` — QaH 'echlet yI'agh/yISo'"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"`🎤` SeHlaw retlhDaq — ghogh jan 'oH, `B` rur: SuDbogh HeH ngeHtaH SoH 'e' "
-"maq, Doqbogh HeH ngeHbe' SoH 'e' maq, 'ej ghogh He ponglu'bogh cha' ghItlh, "
-"Dung ghoS cursor'e'"
+"`🎤` Dung poSDaq — ghogh jan 'oH, `V` rur: SuDbogh HeH ngeHtaH SoH 'e' maq, "
+"Doqbogh HeH ngeHbe' SoH 'e' maq, 'ej ghogh He ponglu'bogh cha' ghItlh, Dung "
+"ghoS cursor'e'"
 
-# review: long sentence restructured; "chevron"-free, but check the borrowing logic reads
+# review: long sentence restructured; check the borrowing logic reads
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"`▲` SeHlaw retlhDaq — mI' 'echlet ja'chuq je yISo'; pong tlhegh ja'chuq "
-"pa'mey je ratlh. chaq lucheghmoH `▼`. QIn DaghItlhtaHvIS ja'chuq Qorwagh "
-"Dalo' bIrInpa', 'ej wam cursor SoQpa' mI' 'echlet lo' `U` pagh `7`; ja'chuq "
-"pa' DaHotchugh reH poSmoHlu' ja'chuq. HaSta mach So'lu'taH tagh"
+"`▲` pong tlhegh nIHDaq — mI' 'echlet ja'chuq je yISo'; pong tlhegh ja'chuq "
+"Dung tlhegh je ratlh -- `Send`, DoS, ja'chuq pa'mey je. chaH cheghmoH `▼`. "
+"QIn DaghItlhtaHvIS ja'chuq Qorwagh Dalo' bIrInpa', 'ej wam cursor SoQpa' mI' "
+"'echlet lo' `U` pagh `7`; ja'chuq pa' DaHotchugh reH poSmoHlu' ja'chuq. "
+"HaSta mach So'lu'taH tagh"
 
 #: docs/help/controls.md
 msgid ""
@@ -522,13 +531,13 @@ msgstr ""
 "mesh tInqu'mey; Hoch 'oH mesh'e' 'agh"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"QujwI'vetlh DabejmeH mI' 'echlet tlhegh yIchu'; DevwI' Datlha'qa'meH, tlhegh "
-"ghanlu'bogh yIchu'qa'"
+"QujwI'vetlh DabejmeH mI' 'echlet tlhegh yIchu'; yIn pagh Hegh. DevwI' "
+"Datlha'qa'meH tlhegh ghanlu'bogh yIchu'qa'; yIntaHbogh QujwI' nIvqu' 'oH "
+"DevwI''e'"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -543,29 +552,30 @@ msgstr ""
 "mouse chIj chu' chu'Ha' je `Shift`+`M` pagh SeHlaw -> Mouse chIj. Hoch HaSta "
 "mejpu'DI' `Esc`, mouse chIj chu'Ha'. not choH Dujmo'."
 
+# review: "gho" (circle) used for mouse wheel
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "gho"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "cursor bIngDaq vay' choH gho:"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "ja'chuq: tlhe'moH"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "noch: chuq choH; Dung ghoSchugh, laghmoH"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "mI' 'echlet, Qagh HUD, ja'chuqmeH 'echlet Hoch je: tlhe'moH"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "Quj legh: pagh"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -624,7 +634,6 @@ msgstr ""
 "qo' (BZFlag `-a`, motlh Qapbe'), ruchmo' poH Do Suq Duj, leQmey rur."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -633,9 +642,11 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"BZFlag buqmey Hugh rap ghaj buqmey, Qorwagh lughoD. buq qoDDaq cursor 'uch "
-"BZFlag je; cursor yonbe'chugh, ta'laHbe' De' nejwI', vaj bzoDaq buq mejlaH "
-"cursor -- naQtaH chIj, 'ej botlhDaq chegh nI'qu' 'oH DIl'e'."
+"BZFlag buqmey Hugh rap ghaj buqmey, Qorwagh lughoD. BZFlag rur, buq qoDDaq "
+"cursor 'uchlu': veS yotlhDaq wa'DIch Dachu'DI' cursor yon bzo 'ej cursor DIj "
+"ghaH'egh. cursor tlhabmoH Escape; HIDjolev, Hegh, mev, bej je tlhabmoH; "
+"Dachu'qa'DI' yonqa'. jIjbe'bogh De' nejwI' tlhab cursor -- buq Dung naQtaH "
+"chIj, 'ej botlhDaq chegh nI'qu' 'oH DIl'e'."
 
 #: docs/help/controls.md
 msgid ""
@@ -667,14 +678,13 @@ msgid "Combining inputs"
 msgstr "SeHmey muv"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
 "rap poHDaq chIj Hoch SeHwI', 'ej nIteb choHbe' vay': chu'lu'bogh SeHwI'mey "
-"choH `M` SeHlaw tlheghmey je neH."
+"choH `Shift`+`M` SeHlaw tlheghmey je neH."
 
 #: docs/help/controls.md
 msgid ""
@@ -746,6 +756,7 @@ msgstr ""
 "bachmeylIj, Supmey, chaghmey je ghaH Dochmey chel. nIteb chIjwI' chIjtaHvIS "
 "chIjbe' mouse buq: cursor Daqvo' Hop Do 'uch, vaj not vay' nobqa'."
 
+# review: "HIDjolev" (menu) and "taw vIHbogh" (moving road) for conveyor
 #: docs/help/controls.md
 msgid ""
 "**Menus pause, unless the autopilot is driving.** Opening Settings, Help or "
@@ -756,6 +767,12 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**mev HIDjolev, nIteb chIjwI' chIjbe'chugh.** SeHlaw, QaH, latlh HIDjolev "
+"ghap DapoSmoHDI', mev mI' tagh, 'ej DaSoQmoHDI' Duj tlhoS chegh: Duj "
+"DamevmoHta'bogh mevtaH. mI' rInpa' vIHtaH Duj; qengtaH taw vIHbogh tlhe'wI' "
+"ghap, Hoch mev mI' rur. nIteb chIjwI' chIjtaHvIS, mevbe' HIDjolev: leQmey "
+"ghajtaHvIS HIDjolev chIjtaH chIjwI', 'ej HIDjolevvo' Dachu'Ha'DI' mev tagh. "
+"Qorwagh So'lu'DI' mev reH."
 
 #: docs/help/controls.md
 msgid ""
@@ -901,7 +918,6 @@ msgstr ""
 "lanlu'chugh vIHbe'. tlhab nIH naQ."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -912,8 +928,9 @@ msgid ""
 "The browser has to support it; Chrome and Edge do."
 msgstr ""
 "bIbachDI' Hegh DujlIj je Qom SeHwI', BZFlag rur: nIchvaD Qom ngaj, jorwI'vaD "
-"Qom nI', tIHvaD cha' QuQ, 'ej HeghvaD wa' Qom nI' HoS. DaQujmeH Dalo'taHvIS "
-"neH Qom -- SeH chegh leQ chu' ghap, 'ej tam -- 'ej not bejwI'vaD Qom. 'oH "
+"Qom nI', tIHvaD cha' QuQ, 'ej HeghvaD wa' Qom nI' HoS. bISupDI' Qom puj chel "
+"bzo, 'ej bIpumDI' Qom; Hop DapumchoHchugh HoSghaj. DaQujmeH Dalo'taHvIS neH "
+"Qom -- SeH chegh leQ chu' ghap, 'ej tam -- 'ej not bejwI'vaD Qom. 'oH "
 "chu'Ha' SeHlaw **Rumble**. 'oH QaHnIS De' nejwI'; QaH Chrome Edge je."
 
 #: docs/help/controls.md
@@ -1084,9 +1101,8 @@ msgstr ""
 "neH 'oH **Sumbogh**'e', pu'jInDaq Daq Hoch boqlIj 'oH **boq**'e'"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — ghogh jan yIchu'/yIchu'Ha'"
+msgstr "`V` — ghogh jan yIchu'/yIchu'Ha'"
 
 #: docs/help/voice.md
 msgid ""
@@ -1102,11 +1118,10 @@ msgstr "De'"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"3D Duj Quj DIlbe'lu'bogh 'oH Battlezone Online'e'. De' nejwI'Daq Qujlu', "
-"[BZFlag](https://www.bzflag.org/) tlhej."
+"3D Duj Quj 'oH Battlezone Online'e'. [BZFlag](https://www.bzflag.org/) tlhej."
 
 #: docs/help/about.md
 msgid ""

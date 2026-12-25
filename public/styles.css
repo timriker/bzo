@@ -5,6 +5,57 @@
  * See LICENSE or https://www.gnu.org/licenses/agpl-3.0.html
  */
 
+/* Nunito, copyright 2014 The Nunito Project Authors
+   (https://github.com/googlefonts/nunito), SIL Open Font License 1.1, from
+   @fontsource-variable/nunito, served at /vendor/nunito/. One
+   variable file per script, which a page fetches only when it shows that
+   script. */
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/vendor/nunito/nunito-cyrillic-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/vendor/nunito/nunito-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/vendor/nunito/nunito-vietnamese-wght-normal.woff2") format("woff2");
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/vendor/nunito/nunito-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/vendor/nunito/nunito-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -35,6 +86,30 @@ html, body {
   --color-btn-bg-shadow: #4CAF5088;
   --color-panel-bg: rgba(0,0,0,0.5);
   --color-panel-bg-solid: rgba(0,0,0,0.8);
+
+  /* The light palette (docs/ui-plan.md). The entry dialog wears it now; the
+     rest of the UI moves over a piece at a time. */
+  /* Green to pale, after the app icon's glossy face. */
+  --ui-bg-top: #4cc955;
+  --ui-bg-bottom: #e4f7dc;
+  --ui-backdrop: rgba(70, 160, 80, 0.5);
+  --ui-card: #fff8ec;
+  --ui-card-edge: #e8d9bf;
+  --ui-card-hover: #fff1d6;
+  --ui-ink: #24324a;
+  --ui-muted: #6b7a90;
+  --ui-primary: #ff7a33;
+  --ui-primary-deep: #c9521a;
+  --ui-secondary: #2fa83a;
+  --ui-secondary-deep: #1c6b26;
+  --ui-focus: #ffd23f;
+  --ui-radius: 18px;
+  --ui-radius-small: 12px;
+  --ui-shadow: 0 10px 30px rgba(20, 70, 30, 0.3);
+  /* Nunito is bundled (below) and draws Latin, Cyrillic and Vietnamese the
+     same everywhere; any other script falls through to the device's own,
+     rounded where one is common (Hiragino Maru Gothic for Japanese on Apple). */
+  --ui-font: "Nunito", "Hiragino Maru Gothic ProN", system-ui, "Segoe UI", sans-serif;
 
   /* BZFlag's targeting box, in its own units: MaxMotionSize 37 and NoMotionSize
      10 half-extents (global.h:88-91) scaled by min(width / 256, height / 192),
@@ -1186,7 +1261,7 @@ body.scoreboard-collapsed #mainhud {
 }
 
 #helpPanel {
-  z-index: 200;
+  z-index: 295;
   display: none;
 }
 
@@ -1634,15 +1709,18 @@ body.scoreboard-collapsed #mainhud {
   outline-offset: 2px;
 }
 
+/* Under every dialog Home opens -- Settings, Help, Audio, Operator -- and
+   over the game. */
 #entryDialog {
-  z-index: 300;
+  z-index: 280;
   display: none;
 }
 
 #loadingOverlay {
   position: fixed;
   inset: 0;
-  z-index: 290;
+  /* Under Home, which covers the screen while the world loads behind it. */
+  z-index: 270;
   display: none;
   align-items: center;
   justify-content: center;
@@ -1699,33 +1777,41 @@ body.scoreboard-collapsed #mainhud {
   transition: width 0.18s ease-out;
 }
 
+/* The entry dialog in the light palette (docs/ui-plan.md): a cream card on a
+   green backdrop, the tank stage on one side and the form on the other. */
 #serverInfo {
-  margin-bottom: 10px;
-  font-size: 1.1em;
-  color: #333;
+  margin: 0 0 4px;
+  font-size: 1em;
+  color: var(--ui-ink);
+  text-align: center;
 }
 
 #serverMotd {
-  color: #4CAF50;
+  display: block;
+  color: var(--ui-ink);
+  font-weight: 700;
 }
 
-#entryDialog h2 {
-  margin: 0 0 20px 0;
-  color: #4CAF50;
-  text-align: center;
+#serverMotd::before {
+  content: "\1F4E3\00A0";
+}
+
+#serverInfo:has(#serverMotd:empty) {
+  display: none;
 }
 
 /* What the game is, and where to read more: for a newcomer, and the first
    words a search engine or an AI finds on the page. */
 #entryAbout {
-  margin: -12px 0 14px 0;
-  font-size: 0.9em;
+  margin: 0;
+  font-size: 0.85em;
   text-align: center;
-  color: #888;
+  color: var(--ui-ink);
 }
 
 #entryAbout a {
-  color: #4CAF50;
+  color: var(--ui-secondary-deep);
+  font-weight: 700;
 }
 
 /* The dialog's two text fields, name and motto. One rule rather than two
@@ -1734,26 +1820,30 @@ body.scoreboard-collapsed #mainhud {
 #entryInput,
 #entryMottoInput {
   width: 100%;
-  padding: 10px;
-  font-size: 1em;
-  border: 2px solid #4CAF50;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
-  margin-bottom: 20px;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 1.05em;
+  font-weight: 700;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  color: var(--ui-ink);
   box-sizing: border-box;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
-/* Tighter to the name above it: the two belong together, where the selector
-   rows below are separate choices. */
+/* Quieter than the name above it: the two belong together, and the motto is
+   the optional one. */
 #entryMottoInput {
-  margin-top: -10px;
+  font-size: 0.95em;
+  font-weight: 600;
 }
 
 #entryInput:focus,
 #entryMottoInput:focus {
   outline: none;
-  border-color: #66bb6a;
+  border-color: var(--ui-secondary);
 }
 
 #entryInput:disabled,
@@ -1762,46 +1852,53 @@ body.scoreboard-collapsed #mainhud {
   opacity: 0.65;
 }
 
-/* Dimmer than typed text, so an empty field reads as optional rather than
-   as something not filled in yet. */
+#entryInput::placeholder,
 #entryMottoInput::placeholder {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--ui-muted);
+  opacity: 0.8;
 }
 
+/* A choice row is a stepper: the label half steps back and the value half
+   steps forward, so the chevrons sit at the card's two edges. */
 .entryTeamSelector {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(10rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
-  width: min(100%, 560px);
-  min-height: 58px;
-  margin: 0 auto 20px;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--color-fg);
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-card);
+  color: var(--ui-ink);
   font: inherit;
   cursor: pointer;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+  transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
 }
 
 .entryTeamLabel {
-  font-weight: bold;
-  text-align: right;
-}
-
-.entryTeamValue {
-  color: var(--color-accent-light);
-  font-weight: bold;
+  color: var(--ui-muted);
+  font-weight: 700;
   text-align: left;
 }
 
-.entryTeamSelector[data-team="rogue"] .entryTeamValue { color: #ffff00; }
-.entryTeamSelector[data-team="observer"] .entryTeamValue { color: #ffffff; }
-.entryTeamSelector[data-team="red"] .entryTeamValue { color: #ff3333; }
-.entryTeamSelector[data-team="blue"] .entryTeamValue { color: #6680ff; }
-.entryTeamSelector[data-team="green"] .entryTeamValue { color: #33dd55; }
-.entryTeamSelector[data-team="purple"] .entryTeamValue { color: #ff55ff; }
+.entryTeamValue {
+  color: var(--ui-ink);
+  font-weight: 800;
+  text-align: right;
+}
+
+/* Darker than the game's team colours, which are drawn for a dark field and
+   wash out on cream. */
+.entryTeamSelector[data-team="rogue"] .entryTeamValue { color: #9a7b00; }
+.entryTeamSelector[data-team="observer"] .entryTeamValue { color: var(--ui-muted); }
+.entryTeamSelector[data-team="red"] .entryTeamValue { color: #d62828; }
+.entryTeamSelector[data-team="blue"] .entryTeamValue { color: #2f5fd8; }
+.entryTeamSelector[data-team="green"] .entryTeamValue { color: #1f9a3a; }
+.entryTeamSelector[data-team="purple"] .entryTeamValue { color: #b02fc0; }
 
 /* Each half of a choice row is a click that steps the list that way -- the
    title steps back, the current option steps forward -- so each half carries
@@ -1855,51 +1952,53 @@ body.scoreboard-collapsed #mainhud {
 
 .entryTeamSelector:hover,
 .entryTeamSelector:focus-visible {
-  border-color: var(--color-accent);
+  background: var(--ui-card-hover);
+  border-color: var(--ui-secondary);
+}
+
+.entryTeamSelector:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ui-card-edge);
 }
 
 .entryTeamSelector:disabled {
   cursor: not-allowed;
-  opacity: 0.65;
+  opacity: 0.6;
 }
 
+/* The stage: the turntable drawn on the card, with the model's name and the
+   arrows under it. */
 #tankSelector {
-  margin: 0 0 16px 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
 }
 
 #tankSelectorTitle {
-  color: #4CAF50;
-  font-weight: bold;
-  margin: 0 0 8px 0;
-  text-align: center;
+  display: none;
 }
 
 #tankSelectorCarousel {
+  position: relative;
+  flex: 1 1 auto;
   display: flex;
-  gap: 10px;
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
+  min-height: 0;
 }
 
 .tankOption {
-  /* Fills whatever the dialog leaves between the two arrows, rather than a
-     fixed 140px card: the preview is the only thing in this row worth space,
-     and the dialog is laid out for phones through to headsets. */
   flex: 1 1 auto;
   min-width: 0;
-  border: 2px solid #4CAF50;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
-  color: #4CAF50;
-  padding: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.tankOption.selected {
-  border-color: #66bb6a;
-  background: rgba(76, 175, 80, 0.28);
-  box-shadow: 0 0 14px rgba(76, 175, 80, 0.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--ui-ink);
+  padding: 0;
 }
 
 /* The confirm sits apart from the rows it commits, so it does not read as one
@@ -1918,22 +2017,34 @@ body.scoreboard-collapsed #mainhud {
   color: #ffb347;
 }
 
+/* Round buttons either side of the model's name, at the foot of the stage. */
 .tankArrowBtn {
-  width: 46px;
-  height: 46px;
-  border: 2px solid #4CAF50;
+  position: absolute;
+  bottom: 2px;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
-  color: #4CAF50;
-  font-size: 1em;
-  font-weight: bold;
+  background: var(--ui-secondary);
+  color: #fff;
+  font-size: 1.1em;
+  font-weight: 900;
   cursor: pointer;
-  transition: all 0.2s;
+  box-shadow: 0 4px 0 var(--ui-secondary-deep);
+  transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
 }
 
+#tankPrevBtn { left: 4px; }
+#tankNextBtn { right: 4px; }
+
 .tankArrowBtn:hover {
-  border-color: #66bb6a;
-  background: rgba(76, 175, 80, 0.2);
+  background: #3fbd4a;
+}
+
+.tankArrowBtn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ui-secondary-deep);
 }
 
 .tankArrowBtn:disabled {
@@ -1941,50 +2052,91 @@ body.scoreboard-collapsed #mainhud {
   cursor: default;
 }
 
+/* Home's world, behind the whole screen; the layout floats over it. The
+   drawing buffer follows this size (`resizeTankPreview`), and a drag on it
+   turns the turntable rather than scrolling the page. */
 .tankPreviewCanvas {
-  /* The drawing buffer follows this, not the other way round -- see
-     `resizeTankPreview`. `aspect-ratio` keeps the frame the shape the preview
-     camera was framed for, and the cap stops it eating a tall screen. */
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  max-height: 34vh;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   display: block;
-  margin: 0 auto 6px auto;
-  border-radius: 6px;
-  background: radial-gradient(circle at 50% 65%, rgba(76, 175, 80, 0.2), rgba(0, 0, 0, 0.5));
+  cursor: grab;
+  touch-action: none;
+}
+
+.tankPreviewCanvas:active {
+  cursor: grabbing;
 }
 
 .tankOptionLabel {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 60px 4px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.88);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-ink);
+  font-size: 1.25em;
+  font-weight: 900;
   text-align: center;
-  font-weight: bold;
 }
 
 .entryDialogButtons {
   display: flex;
   gap: 10px;
   justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .entryDialogButtons button {
-  padding: 10px 20px;
-  font-size: 1em;
-  font-weight: bold;
-  border: 2px solid #4CAF50;
-  border-radius: 5px;
-  background: rgba(76, 175, 80, 0.2);
-  color: #4CAF50;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 800;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: 999px;
+  background: var(--ui-card);
+  color: var(--ui-ink);
   cursor: pointer;
-  transition: all 0.2s;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+  transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
 }
 
 .entryDialogButtons button:hover {
-  background: rgba(76, 175, 80, 0.4);
-  border-color: #66bb6a;
+  background: var(--ui-card-hover);
 }
 
 .entryDialogButtons button:active {
-  background: rgba(76, 175, 80, 0.6);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ui-card-edge);
+}
+
+/* The one action the screen is for: first, widest, and the only warm colour. */
+#entryOkButton {
+  order: -1;
+  flex: 1 0 100%;
+  padding: 14px 24px;
+  font-size: 1.35em;
+  font-weight: 900;
+  border: 0;
+  background: var(--ui-primary);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--ui-primary-deep);
+}
+
+#entryOkButton:hover {
+  background: #ff8c4d;
+}
+
+#entryOkButton:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ui-primary-deep);
 }
 
 #messages {
@@ -2528,6 +2680,700 @@ body.mouse-confined #mouseCursor {
   }
 }
 
+/* Home (docs/ui-plan.md): the entry dialog as the whole screen, after the
+   shared dialog blocks above so it wins at equal specificity. A top bar of
+   icon buttons, the tank stage, and the form beside it on a wide screen or
+   under it on a narrow one. */
+#entryDialog {
+  left: 0;
+  top: 0;
+  transform: none;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--ui-bg-top) 0%, var(--ui-bg-bottom) 75%);
+  box-shadow: none;
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: clamp(14px, 1.5vw, 17px);
+  line-height: 1.35;
+  scrollbar-color: var(--ui-secondary) transparent;
+}
+
+#entryDialog button:focus-visible,
+#entryDialog input:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* `hidden` has to beat the row's own display. */
+.entryTeamSelector[hidden] {
+  display: none;
+}
+
+/* Where Play goes is chosen in the Rooms panel, not stepped in a row. */
+#entryDestinationSelector {
+  display: none;
+}
+
+/* The team row's value: the team's colour, then its name. */
+.entryTeamValueWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.homeTeamDot {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* Home's two cards: the player, and the room Play goes to. Each opens its
+   own panel. */
+.homeCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+  transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
+}
+
+.homeCard:hover,
+.homeCard:focus-visible {
+  background: var(--ui-card-hover);
+  border-color: var(--ui-secondary);
+}
+
+.homeCard:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ui-card-edge);
+}
+
+.homeCardImage {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: rgba(36, 50, 74, 0.08);
+}
+
+.homeCardImage[hidden] {
+  display: none;
+}
+
+.homeCardText {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.homeCardTitle {
+  font-size: 1.15em;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homeCardSub {
+  color: var(--ui-muted);
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homeCardEdit {
+  flex: 0 0 auto;
+  color: var(--ui-secondary-deep);
+  font-weight: 800;
+}
+
+/* The top bar's left: the callsign, its status mark and motto, and the
+   edit mark. */
+.homeTopLeft {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+}
+
+/* The status mark before the callsign, as the scoreboard draws it. */
+.homePlayerMark {
+  color: var(--ui-secondary-deep);
+  font-weight: 900;
+}
+
+.homeNameChip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: min(320px, 100%);
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+}
+
+.homeNameChip:hover,
+.homeNameChip:focus-visible {
+  background: var(--ui-card-hover);
+}
+
+.homeNameText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.homeNameText .homeCardTitle {
+  font-size: 1em;
+}
+
+.homeNameText .homeCardSub:empty {
+  display: none;
+}
+
+.homeNameEdit {
+  flex: 0 0 auto;
+  color: var(--ui-secondary-deep);
+  font-size: 1.1em;
+}
+
+/* A tank that wears its own paint takes no skin: the row stays, greyed. */
+#entrySkinSelector:disabled {
+  opacity: 0.5;
+}
+
+.homePanelText {
+  margin: 0;
+  color: var(--ui-ink);
+}
+
+/* A panel over Home: the world dimmed behind, one card in front. */
+.homePanel {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(20, 40, 25, 0.35);
+  backdrop-filter: blur(3px);
+}
+
+.homePanel[hidden] {
+  display: none;
+}
+
+.homePanelCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  box-sizing: border-box;
+}
+
+.homePanelWide {
+  width: min(960px, 100%);
+}
+
+.homePanelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.homePanelHead h3 {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 1.35em;
+  font-weight: 900;
+}
+
+.homePanelDone {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-secondary);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--ui-secondary-deep);
+}
+
+.homePanelDone:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ui-secondary-deep);
+}
+
+.homePanelDone[hidden] {
+  display: none;
+}
+
+/* Rooms and maps, as tiles of their overview pictures. */
+.homeRoomGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.homeRoomTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.homeRoomTile:hover,
+.homeRoomTile:focus-visible {
+  border-color: var(--ui-secondary);
+}
+
+.homeRoomTile.selected {
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 2px var(--ui-primary);
+}
+
+.homeRoomTile img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 8px;
+  background: rgba(36, 50, 74, 0.08);
+}
+
+.homeRoomTileName {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.homeRoomTileSub {
+  color: var(--ui-muted);
+  font-size: 0.85em;
+}
+
+#homeMapPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.homeRoomActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.homeRoomActions .homePanelDone {
+  flex: 1 1 140px;
+}
+
+.homeServerListNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ui-muted);
+}
+
+/* Create's options for the map chosen: the room's name as it will be, a
+   stepper per option, and Create in the primary colour. */
+#homeRoomOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.homeRoomOptionsHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.homeRoomOptionsHead img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: rgba(36, 50, 74, 0.08);
+}
+
+.homeRoomOptionsLabel {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 0.85em;
+}
+
+.homeRoomOptionsName {
+  display: block;
+  font-size: 1.25em;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.homeRoomOptionRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 8px;
+}
+
+.homeRoomOptionRows .entryTeamSelector[hidden] {
+  display: none;
+}
+
+.homeRoomOptionRows .entryTeamSelector[data-default="true"] .entryTeamValue {
+  color: var(--ui-muted);
+  font-weight: 700;
+}
+
+.homePlayBtn {
+  margin-top: 6px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 1.25em;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--ui-primary-deep);
+}
+
+.homePlayBtn:hover {
+  background: #ff8c4d;
+}
+
+.homePlayBtn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ui-primary-deep);
+}
+
+#homeMapPicker[hidden],
+#homeRoomOptions[hidden],
+.homeRoomActions[hidden],
+.homeRoomGrid[hidden],
+#entryDialog .homeIconBtn[hidden] {
+  display: none;
+}
+
+#homeMapSearch {
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  color: var(--ui-ink);
+  box-sizing: border-box;
+}
+
+/* Wide: the top bar and the line about the game across the top, the stage
+   filling the left, the form and Play down the right. */
+.entryLayout {
+  position: relative;
+  z-index: 1;
+  /* The stage is a window onto the world behind: clicks and drags there reach
+     the canvas, and only the controls themselves take them. */
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "top top"
+    "stage form"
+    "stage buttons"
+    "about about";
+  column-gap: clamp(16px, 3vw, 48px);
+  row-gap: 10px;
+  min-height: 100%;
+}
+
+.entryLayout > *,
+#tankSelector .tankArrowBtn {
+  pointer-events: auto;
+}
+
+.entryLayout > #tankSelector {
+  pointer-events: none;
+}
+
+.homeTopBar { grid-area: top; }
+.entryLayout > #entryAbout { grid-area: about; }
+.entryLayout > #tankSelector { grid-area: stage; min-height: 260px; }
+.entryLayout > .homeForm { grid-area: form; }
+.entryLayout > .entryDialogButtons { grid-area: buttons; }
+
+/* The form floats over the world as a card of its own. */
+.homeForm {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-self: end;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--ui-radius);
+  background: rgba(255, 248, 236, 0.82);
+  box-shadow: var(--ui-shadow);
+  backdrop-filter: blur(6px);
+}
+
+.entryLayout > #entryAbout {
+  justify-self: center;
+  margin: 0;
+  font-size: 0.8em;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.8);
+}
+
+/* The title between two groups of round icon buttons, each the same size on
+   every screen. */
+.homeTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.homeTopSide {
+  display: flex;
+  gap: 8px;
+}
+
+.homeTopRight {
+  justify-content: flex-end;
+}
+
+/* The sign in the world carries the name; the heading stays for screen
+   readers and search engines, out of sight. */
+#entryDialog h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  display: block;
+  margin: 0;
+  padding: 0;
+  color: #fff;
+  font-size: clamp(1.4rem, 4.5vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  /* A drawn outline rather than a box: the title sits on the green. */
+  text-shadow:
+    0 3px 0 var(--ui-secondary-deep),
+    2px 0 0 var(--ui-secondary-deep),
+    -2px 0 0 var(--ui-secondary-deep),
+    0 -2px 0 var(--ui-secondary-deep),
+    0 6px 12px rgba(20, 70, 30, 0.35);
+}
+
+#entryDialog .homeIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+  transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#entryDialog .homeIconBtn:hover {
+  background: var(--ui-card-hover);
+}
+
+#entryDialog .homeIconBtn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ui-card-edge);
+}
+
+#entryDialog .homeIconBtn[aria-pressed="true"] {
+  color: var(--ui-muted);
+}
+
+/* Wide but short, a phone on its side: the line about the game goes, and the
+   stage takes what is left beside the form. */
+@media (max-height: 520px) and (min-width: 761px) {
+  /* The screen is the layout's height exactly, and the form scrolls inside
+     its own column rather than pushing the stage off the bottom. */
+  #entryDialog {
+    overflow: hidden;
+  }
+
+  .entryLayout {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "top top"
+      "stage form"
+      "stage buttons";
+    row-gap: 6px;
+  }
+
+  .entryLayout > #entryAbout {
+    display: none;
+  }
+
+  .entryLayout > #tankSelector {
+    min-height: 0;
+  }
+
+  .homeForm {
+    align-self: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 10px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  #entryDialog h2 {
+    font-size: 1.6rem;
+  }
+
+  #entryDialog .homeIconBtn {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+
+  .entryTeamSelector {
+    min-height: 40px;
+    padding: 4px 12px;
+  }
+
+  #entryInput,
+  #entryMottoInput {
+    padding: 7px 12px;
+  }
+
+  #entryOkButton {
+    padding: 8px 20px;
+  }
+}
+
+/* Narrow, or upright like a tablet held in portrait: one column, the stage
+   above the form, and Play kept at the foot of the screen while the form
+   scrolls under it. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .entryLayout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    grid-template-areas:
+      "top"
+      "stage"
+      "form"
+      "buttons"
+      "about";
+    min-height: 0;
+  }
+
+  #entryDialog .homeIconBtn {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .homeTopSide {
+    gap: 6px;
+  }
+
+  .entryLayout > #tankSelector {
+    height: 38vh;
+    height: 38svh;
+    min-height: 220px;
+  }
+
+  /* A tablet's column is wide; the form keeps a phone's measure. */
+  .entryLayout > .homeForm,
+  .entryLayout > .entryDialogButtons {
+    width: 100%;
+    max-width: 560px;
+    justify-self: center;
+    box-sizing: border-box;
+  }
+
+  .entryLayout > .entryDialogButtons {
+    position: sticky;
+    bottom: calc(-1 * max(12px, env(safe-area-inset-bottom)));
+    margin: 4px calc(-1 * max(16px, env(safe-area-inset-left))) 0;
+    padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(228, 247, 220, 0) 0%, var(--ui-bg-bottom) 30%);
+  }
+}
+
+/* A short phone held upright: a smaller stage, so the room card clears
+   Play without a scroll. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .entryLayout > #tankSelector {
+    height: 30vh;
+    height: 30svh;
+    min-height: 170px;
+  }
+}
+
 .audioSettings {
   flex: 1 1 100%;
   width: 100%;
@@ -2942,5 +3788,310 @@ body.mouse-confined #mouseCursor {
 }
 
 #operatorOverlay:not(.practiceMode) .practiceOnly {
+  display: none;
+}
+
+/* The other dialogs in Home's light palette (docs/ui-plan.md, step 5):
+   Settings, Help, Audio, Operator and the server list (View). A cream card
+   over the dimmed world, white rounded rows and fields, round icon close
+   buttons, pill buttons and ink text. Last in the file, and the dialog list
+   named twice in the rules for what is inside them, so these win over the
+   older per-dialog rules (an id and a class) without touching each one. */
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) {
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  box-shadow: var(--ui-shadow), 0 0 0 100vmax rgba(20, 40, 25, 0.35);
+  scrollbar-color: var(--ui-secondary) transparent;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .dialogTitle {
+  color: var(--ui-ink);
+  font-weight: 900;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ui-ink);
+  font-size: 26px;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .closeBtn:hover {
+  background: var(--ui-card-hover);
+}
+
+/* Settings' rows: steppers like Home's team row. */
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuList {
+  gap: 8px;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuRow {
+  min-height: 50px;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  color: var(--ui-ink);
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuRow:hover,
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuRow:focus-visible {
+  border-color: var(--ui-secondary);
+  background: var(--ui-card-hover);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuLabel {
+  color: var(--ui-muted);
+  font-weight: 700;
+  text-align: left;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuValue {
+  color: var(--ui-ink);
+  font-weight: 800;
+  text-align: right;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuRow[data-menu-state="on"] .settingsMenuValue {
+  color: #1f8a32;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .settingsMenuRow[data-menu-state="off"] .settingsMenuValue {
+  color: #c0392b;
+}
+
+/* Buttons: pills, the dialog's own actions in the secondary green. */
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(.settingsHudBtn, .btn, .operatorToggle) {
+  border: 2px solid var(--ui-card-edge);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ui-ink);
+  font-family: inherit;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(.settingsHudBtn, .btn, .operatorToggle):hover {
+  border-color: var(--ui-secondary);
+  background: var(--ui-card-hover);
+}
+
+/* Fields, lists and their labels. */
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(input[type="text"], input[type="search"], input[type="number"], input[type="password"], input:not([type]), select, textarea) {
+  border: 2px solid var(--ui-card-edge);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  color: var(--ui-ink);
+  font-family: inherit;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(input[type="text"], input[type="search"], input[type="number"], input[type="password"], input:not([type]), select, textarea):focus {
+  border-color: var(--ui-secondary);
+  outline: none;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(input[type="checkbox"], input[type="range"], input[type="radio"]) {
+  accent-color: var(--ui-secondary);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(label, .operatorRow, .volumeValue, .audioSettingHint, h2, h3, h4, p, li, td, th, dt, dd) {
+  color: var(--ui-ink);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(.audioSettingHint, .operatorDivider) {
+  color: var(--ui-muted);
+  border-color: var(--ui-card-edge);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) a {
+  color: var(--ui-secondary-deep);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .audioSettings {
+  border: 2px solid var(--ui-card-edge);
+  background: #fff;
+}
+
+/* Help's text and code; the server list's tables. */
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(code, pre) {
+  background: rgba(36, 50, 74, 0.08);
+  color: var(--ui-ink);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(table, th, td) {
+  border-color: var(--ui-card-edge);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) th {
+  background: var(--ui-card);
+  color: var(--ui-muted);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) tr:hover td {
+  background: var(--ui-card-hover);
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) :is(button, input, select, a):focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) .dialogTitle {
+  font-size: clamp(1.3rem, 5vw, 1.9rem);
+  line-height: 1.15;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+:is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay):is(#settingsHud, #helpPanel, #audioOverlay, #operatorOverlay, #viewOverlay) {
+  padding: clamp(12px, 3vw, 24px);
+}
+
+/* Help, as Home's own panels: page tabs as pills with the open one filled,
+   headings in the accents, keys as keycaps, and the text a reading width.
+   `#helpPanel#helpPanel` outranks the dark rules and the shared block above. */
+#helpPanel#helpPanel .helpNav {
+  position: sticky;
+  top: calc(-1 * clamp(12px, 3vw, 24px));
+  z-index: 1;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 8px 0 10px;
+  background: var(--ui-card);
+  border-bottom: 2px solid var(--ui-card-edge);
+}
+
+#helpPanel#helpPanel .helpNav button[data-help-page] {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 14px;
+  border: 2px solid var(--ui-card-edge);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ui-ink);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ui-card-edge);
+}
+
+#helpPanel#helpPanel .helpNav button[aria-current="page"] {
+  border-color: var(--ui-secondary-deep);
+  background: var(--ui-secondary);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--ui-secondary-deep);
+}
+
+#helpPanel#helpPanel #helpSearch {
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+#helpPanel#helpPanel .dialogContent {
+  max-width: 46em;
+  line-height: 1.6;
+}
+
+#helpPanel#helpPanel .dialogContent > h2 {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  color: var(--ui-ink);
+  font-size: 1.5em;
+  font-weight: 900;
+}
+
+#helpPanel#helpPanel h3 {
+  margin: 22px 0 6px;
+  padding-left: 10px;
+  border-left: 5px solid var(--ui-secondary);
+  color: var(--ui-ink);
+  font-size: 1.15em;
+  font-weight: 900;
+}
+
+#helpPanel#helpPanel h4,
+#helpPanel#helpPanel h5 {
+  margin: 16px 0 4px;
+  color: var(--ui-secondary-deep);
+  font-weight: 800;
+}
+
+#helpPanel#helpPanel strong {
+  color: var(--ui-ink);
+}
+
+#helpPanel#helpPanel a {
+  color: var(--ui-secondary-deep);
+  font-weight: 700;
+}
+
+#helpPanel#helpPanel code {
+  padding: 1px 6px;
+  border: 1px solid var(--ui-card-edge);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+#helpPanel#helpPanel li {
+  margin: 3px 0;
+}
+
+#helpPanel#helpPanel table {
+  overflow: hidden;
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+}
+
+#helpPanel#helpPanel .helpResult {
+  border-radius: var(--ui-radius-small);
+  text-align: start;
+}
+
+/* Flag names in team colours, darkened to read on cream. */
+#helpPanel .flagTeam1 { color: #c62828; }
+#helpPanel .flagTeam2 { color: #2e7d32; }
+#helpPanel .flagTeam3 { color: #1e4fd8; }
+#helpPanel .flagTeam4 { color: #a020a0; }
+#helpPanel .flagBad { color: #c25e00; }
+
+/* Settings as Home opens it: rows under headings, less those Home has its
+   own buttons for (public/js/settings.js). */
+#settingsHud .settingsOnHome {
+  display: none;
+}
+
+#settingsHud .settingsMenuHeading {
+  margin: 14px 4px 2px;
+  color: var(--ui-secondary-deep);
+  font-size: 0.8em;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#settingsHud .settingsMenuHeading:first-child {
+  margin-top: 0;
+}
+
+#settingsHud .settingsMenuHeading[hidden] {
   display: none;
 }

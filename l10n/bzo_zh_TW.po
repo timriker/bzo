@@ -70,7 +70,7 @@ msgstr "玩家上限："
 
 #: public/index.html:106
 msgid "Upload Plugin:"
-msgstr ""
+msgstr "上傳外掛程式："
 
 #: public/index.html:108 public/index.html:115 public/index.html:120
 msgid "Upload"
@@ -78,7 +78,7 @@ msgstr "上傳"
 
 #: public/index.html:109
 msgid "A plugin runs as the server, with all its rights."
-msgstr ""
+msgstr "外掛程式以伺服器身分執行，擁有其全部權限。"
 
 #: public/index.html:113
 msgid "Upload Map:"
@@ -130,7 +130,7 @@ msgstr "隊伍得分上限："
 
 #: public/index.html:169
 msgid "Tank Model:"
-msgstr ""
+msgstr "坦克模型："
 
 #: public/index.html:175
 msgid "Bot Fill:"
@@ -138,27 +138,27 @@ msgstr "機器人補位："
 
 #: public/index.html:183
 msgid "Level:"
-msgstr ""
+msgstr "難度："
 
 #: public/index.html:185
 msgid "Easy"
-msgstr ""
+msgstr "簡單"
 
 #: public/index.html:186
 msgid "Normal"
-msgstr ""
+msgstr "普通"
 
 #: public/index.html:187
 msgid "Hard"
-msgstr ""
+msgstr "困難"
 
 #: public/index.html:191
 msgid "Pilot:"
-msgstr ""
+msgstr "駕駛員："
 
 #: public/index.html:195
 msgid "Model:"
-msgstr ""
+msgstr "模型："
 
 #: public/index.html:203
 msgid "Match Timer:"
@@ -194,27 +194,27 @@ msgstr "設定"
 
 #: public/index.html:224
 msgid "Bans:"
-msgstr ""
+msgstr "封鎖："
 
 #: public/index.html:226
 msgid "Reload Master List"
-msgstr ""
+msgstr "重新載入主清單"
 
 #: public/index.html:229
 msgid "IPv4 or IPv6 address or CIDR"
-msgstr ""
+msgstr "IPv4 或 IPv6 位址或 CIDR"
 
 #: public/index.html:230
 msgid "default"
-msgstr ""
+msgstr "預設"
 
 #: public/index.html:231 public/index.html:240
 msgid "Reason"
-msgstr ""
+msgstr "原因"
 
 #: public/index.html:232
 msgid "Ban"
-msgstr ""
+msgstr "封鎖"
 
 #: public/index.html:235 public/index.html:269 public/index.html:283
 #: public/index.html:300
@@ -227,13 +227,13 @@ msgstr "位址"
 
 #: public/index.html:240
 msgid "Ends"
-msgstr ""
+msgstr "結束"
 
 #: public/index.html:250
 msgid "Apply"
 msgstr "套用"
 
-#: public/index.html:251 public/index.html:552
+#: public/index.html:251 public/index.html:568
 msgid "Cancel"
 msgstr "取消"
 
@@ -287,11 +287,11 @@ msgstr "日期"
 
 #: public/index.html:288
 msgid "Author"
-msgstr ""
+msgstr "作者"
 
 #: public/index.html:289
 msgid "msize"
-msgstr ""
+msgstr "地圖大小"
 
 #: public/index.html:289
 msgid "Map size"
@@ -299,11 +299,11 @@ msgstr "地圖大小"
 
 #: public/index.html:290
 msgid "fsize"
-msgstr ""
+msgstr "檔案大小"
 
 #: public/index.html:290
 msgid "File size, as this server has it"
-msgstr ""
+msgstr "檔案大小（以本伺服器上的為準）"
 
 #: public/index.html:291
 msgid "Objects"
@@ -315,9 +315,9 @@ msgstr "面數"
 
 #: public/index.html:292
 msgid "Views"
-msgstr ""
+msgstr "瀏覽"
 
-#: public/index.html:293 public/index.html:500
+#: public/index.html:293 public/index.html:528
 msgid "Servers"
 msgstr "伺服器"
 
@@ -333,10 +333,6 @@ msgstr "長度"
 msgid "Map"
 msgstr "地圖"
 
-#: public/index.html:319 public/index.html:344
-msgid "Settings"
-msgstr "設定"
-
 #: public/index.html:323 public/index.html:448
 msgid "Microphone off"
 msgstr "麥克風已關閉"
@@ -346,12 +342,16 @@ msgid "Enter WebXR VR Mode"
 msgstr "進入 WebXR VR 模式"
 
 #: public/index.html:328
-msgid "Open Settings"
-msgstr "開啟設定"
+msgid "Home"
+msgstr "首頁"
 
 #: public/index.html:332
 msgid "Hide the scoreboard and chat"
 msgstr "隱藏計分板和聊天"
+
+#: public/index.html:344 public/index.html:523
+msgid "Settings"
+msgstr "設定"
 
 #: public/index.html:350
 msgid "Gamepad and VR controller rumble"
@@ -375,7 +375,7 @@ msgstr "追蹤：用方向鍵在各玩家和「清除」之間切換，選取即
 msgid ""
 "Silence: step through players with the arrows, select to silence or let them "
 "back"
-msgstr ""
+msgstr "封鎖：用方向鍵逐一選擇玩家，選取即可封鎖或解除封鎖"
 
 #: public/index.html:361
 msgid ""
@@ -528,77 +528,137 @@ msgstr "正在載入世界"
 msgid "Connecting render systems..."
 msgstr "正在連接繪圖系統..."
 
-#: public/index.html:498 public/index.html:565
-msgid "Close"
-msgstr "關閉"
+#: public/index.html:510
+msgid "Edit player"
+msgstr "編輯玩家"
 
-#: public/index.html:499
-msgid "A free 3D tank game in the browser that plays with BZFlag."
-msgstr "一款可與 BZFlag 連線對戰的免費瀏覽器 3D 坦克遊戲。"
+#: public/index.html:520
+msgid "Sound: tap to mute, hold for audio settings"
+msgstr "聲音：輕點靜音，長按開啟音訊設定"
 
-#: public/index.html:500 public/index.html:565
+#: public/index.html:520
+msgid "Sound"
+msgstr "聲音"
+
+#: public/index.html:521
+msgid "Full screen"
+msgstr "全螢幕"
+
+#: public/index.html:522 public/index.html:528 public/index.html:649
 msgid "Help"
 msgstr "說明"
 
-#: public/index.html:500
+#: public/index.html:524 public/index.html:613 public/index.html:649
+msgid "Close"
+msgstr "關閉"
+
+#: public/index.html:527
+msgid "3D tank game that plays with BZFlag."
+msgstr "可與 BZFlag 一起玩的 3D 坦克遊戲。"
+
+#: public/index.html:528
 msgid "Source"
 msgstr "原始碼"
 
-#: public/index.html:505
-msgid "Enter your name"
-msgstr "輸入你的名字"
-
-#: public/index.html:510
-msgid "Motto (optional)"
-msgstr "座右銘（選填）"
-
-#: public/index.html:518
-msgid "Server:"
-msgstr "伺服器："
-
-#: public/index.html:522
+#: public/index.html:538
 msgid "Team:"
 msgstr "隊伍："
 
-# review: 全域登入
-#: public/index.html:530
-msgid "Global login:"
-msgstr "全域登入："
-
 # review: 塗裝
-#: public/index.html:536
+#: public/index.html:544
 msgid "Skin:"
 msgstr "塗裝："
 
-#: public/index.html:540
+#: public/index.html:553
+msgid "Change"
+msgstr "變更"
+
+#: public/index.html:557
 msgid "Choose Tank"
 msgstr "選擇坦克"
 
-#: public/index.html:542
+#: public/index.html:559
 msgid "Previous tank"
 msgstr "上一輛坦克"
 
-#: public/index.html:547
+#: public/index.html:563
 msgid "Next tank"
 msgstr "下一輛坦克"
 
-#: public/index.html:551
+#: public/index.html:567
 msgid "OK"
 msgstr "確定"
 
-#: public/index.html:553
+#: public/index.html:569
 msgid "Default"
 msgstr "預設"
 
-#: public/index.html:567
+#: public/index.html:576
+msgid "Player"
+msgstr "玩家"
+
+#: public/index.html:578
+msgid "Enter your name"
+msgstr "輸入你的名字"
+
+#: public/index.html:583
+msgid "Motto (optional)"
+msgstr "座右銘（選填）"
+
+#: public/index.html:591
+msgid "Server:"
+msgstr "伺服器："
+
+# review: 全域登入
+#: public/index.html:600
+msgid "Global login:"
+msgstr "全域登入："
+
+#: public/index.html:603
+msgid "Done"
+msgstr "完成"
+
+#: public/index.html:611
+msgid "Back"
+msgstr "返回"
+
+#: public/index.html:612
+msgid "Rooms"
+msgstr "房間"
+
+#: public/index.html:617
+msgid "Create a room"
+msgstr "建立房間"
+
+#: public/index.html:618
+msgid "Practice"
+msgstr "練習"
+
+#: public/index.html:619
+msgid "Other servers"
+msgstr "其他伺服器"
+
+#: public/index.html:623
+msgid "Search maps"
+msgstr "搜尋地圖"
+
+#: public/index.html:630
+msgid "Room name"
+msgstr "房間名稱"
+
+#: public/index.html:635
+msgid "Create"
+msgstr "建立"
+
+#: public/index.html:651
 msgid "Search help"
 msgstr "搜尋說明"
 
-#: public/index.html:605
+#: public/index.html:689
 msgid "Identify: lock a Guided Missile onto the tank in your sights"
 msgstr "識別：將導引飛彈鎖定到準星中的坦克"
 
-#: public/index.html:606
+#: public/index.html:690
 msgid "Drop flag"
 msgstr "丟下旗幟"
 
@@ -1236,7 +1296,8 @@ msgstr "繁體中文"
 msgid "Chat"
 msgstr "聊天"
 
-#: public/js/client.js:50 server.js:3273 server.js:3336
+#: public/js/client.js:50 public/js/settings.js:58 server.js:3370
+#: server.js:3433
 msgid "Server"
 msgstr "伺服器"
 
@@ -1244,175 +1305,188 @@ msgstr "伺服器"
 msgid "Misc"
 msgstr "其他"
 
-#: public/js/client.js:52
+#: public/js/client.js:52 public/js/settings.js:59
 msgid "Debug"
 msgstr "偵錯"
 
-#: public/js/client.js:965
+#: public/js/client.js:967
 msgid "unlimited"
 msgstr "無限制"
 
-#: public/js/client.js:967
+#: public/js/client.js:969
 msgid "{count} left"
 msgstr "剩下 {count}"
 
-#: public/js/client.js:1079
+#: public/js/client.js:1084
 msgid "this is the designated list server"
 msgstr "這是指定的列表伺服器"
 
 #. TRANSLATORS: listServerUrl is a server.json setting; keep it as written
-#: public/js/client.js:1082
+#: public/js/client.js:1087
 msgid "disabled (no listServerUrl)"
 msgstr "已停用（沒有 listServerUrl）"
 
-#: public/js/client.js:1084
+#: public/js/client.js:1089
 msgid "reporting to {url}: key configured"
 msgstr "正在向 {url} 回報：已設定金鑰"
 
-#: public/js/client.js:1085
+#: public/js/client.js:1090
 msgid "reporting to {url}: no key yet"
 msgstr "正在向 {url} 回報：尚無金鑰"
 
-#: public/js/client.js:1107
+#: public/js/client.js:1112
 msgid "{team} won the game"
 msgstr "{team} 贏得了比賽"
 
-#: public/js/client.js:1112
+#: public/js/client.js:1117
 msgid "{player} won the game"
 msgstr "{player} 贏得了比賽"
 
-#: public/js/client.js:1361
+#: public/js/client.js:1386
 msgid "Team: {team}"
 msgstr "隊伍：{team}"
 
-#: public/js/client.js:1530
+#: public/js/client.js:1562
+msgid "{room} ({players} playing)"
+msgstr "{room}（{players} 人在玩）"
+
+#: public/js/client.js:1580
 msgid "watching {server}"
 msgstr "正在觀戰 {server}"
 
-#: public/js/client.js:1532 public/js/client.js:10979
+#: public/js/client.js:1582 public/js/client.js:12209
 msgid "replay {name}"
 msgstr "重播 {name}"
 
-#: public/js/client.js:1534
+#: public/js/client.js:1584
 msgid "Practice offline, {level}"
-msgstr ""
+msgstr "離線練習，{level}"
 
-#: public/js/client.js:1545
+#: public/js/client.js:1597
+msgid "room {room}"
+msgstr "房間 {room}"
+
+#: public/js/client.js:1598
 msgid "local {map}"
 msgstr "本機 {map}"
 
-#: public/js/client.js:1545
+#: public/js/client.js:1598
 msgid "This server"
 msgstr "這台伺服器"
 
-#: public/js/client.js:1629
+#: public/js/client.js:1707
 msgid "Server: {server}"
 msgstr "伺服器：{server}"
 
-#: public/js/client.js:1689
+#: public/js/client.js:1776
 msgid "Sign in & Play"
 msgstr "登入並開始"
 
-#: public/js/client.js:1691
+#: public/js/client.js:1776 public/js/settings.js:56 server.js:4173
+#: server.js:4231 server/discovery.cjs:265
+msgid "Play"
+msgstr "開始遊戲"
+
+#: public/js/client.js:1778
 msgid ""
 "Playing here needs a bzflag.org global login. This signs you in, then joins "
 "on the team you picked."
 msgstr ""
 "在這台伺服器遊玩需要 bzflag.org 全域登入。這會先幫你登入，再加入你選的隊伍。"
 
-#: public/js/client.js:1804 public/js/client.js:1822
+#: public/js/client.js:1896 public/js/client.js:1914
 msgid "a tank"
 msgstr "一輛坦克"
 
-#: public/js/client.js:1953
+#: public/js/client.js:2045
 msgid "You are now the rabbit."
 msgstr "你現在是兔子。"
 
-#: public/js/client.js:1959
+#: public/js/client.js:2051
 msgid "{player} is now the rabbit"
 msgstr "{player} 現在是兔子"
 
-#: public/js/client.js:1970
+#: public/js/client.js:2062
 msgid "operation failed"
 msgstr "操作失敗"
 
-#: public/js/client.js:1970
+#: public/js/client.js:2062
 msgid "Voice error: {error}"
 msgstr "語音錯誤：{error}"
 
-#: public/js/client.js:2475
+#: public/js/client.js:2567
 msgid "Default microphone"
 msgstr "預設麥克風"
 
-#: public/js/client.js:2483 public/js/voice.js:1218
+#: public/js/client.js:2575 public/js/voice.js:1218
 msgid "Microphone"
 msgstr "麥克風"
 
-#: public/js/client.js:2516 public/js/client.js:2531
+#: public/js/client.js:2608 public/js/client.js:2623
 msgid "Receive only"
 msgstr "僅接收"
 
-#: public/js/client.js:2518 public/js/client.js:2557
+#: public/js/client.js:2610 public/js/client.js:2649
 msgid "Microphone on"
 msgstr "麥克風已開啟"
 
-#: public/js/client.js:2520
+#: public/js/client.js:2612
 msgid "Permission denied"
 msgstr "權限遭拒"
 
-#: public/js/client.js:2522 public/js/client.js:2524
+#: public/js/client.js:2614 public/js/client.js:2616
 msgid "Microphone unavailable"
 msgstr "無法使用麥克風"
 
-#: public/js/client.js:2532
+#: public/js/client.js:2624
 msgid "Mic blocked"
 msgstr "麥克風遭封鎖"
 
-#: public/js/client.js:2533
+#: public/js/client.js:2625
 msgid "Mic unavailable"
 msgstr "麥克風無法使用"
 
-#: public/js/client.js:2534
+#: public/js/client.js:2626
 msgid "Disable Mic"
 msgstr "關閉麥克風"
 
-#: public/js/client.js:2534
+#: public/js/client.js:2626
 msgid "Enable Mic"
 msgstr "開啟麥克風"
 
-#: public/js/client.js:2543
+#: public/js/client.js:2635
 msgid "{action} - {channel}"
 msgstr "{action} - {channel}"
 
-#: public/js/client.js:2544
+#: public/js/client.js:2636
 msgid "{channel} voice channel, {status}"
 msgstr "{channel}語音頻道，{status}"
 
-#: public/js/client.js:2552
+#: public/js/client.js:2644
 msgid "Microphone permission granted"
 msgstr "已授予麥克風權限"
 
-#: public/js/client.js:2565
+#: public/js/client.js:2657
 msgid "Microphone is transmitting on the {channel} channel."
 msgstr "麥克風正在 {channel} 頻道傳送。"
 
-#: public/js/client.js:2566
+#: public/js/client.js:2658
 msgid "Microphone permission granted; transmission is off."
 msgstr "已授予麥克風權限；傳送已關閉。"
 
-#: public/js/client.js:2568
+#: public/js/client.js:2660
 msgid "Microphone permission was denied by the browser."
 msgstr "瀏覽器拒絕了麥克風權限。"
 
-#: public/js/client.js:2570
+#: public/js/client.js:2662
 msgid "Microphone capture is unavailable in this browser or context."
 msgstr "在這個瀏覽器或環境中無法擷取麥克風。"
 
-#: public/js/client.js:2583
+#: public/js/client.js:2675
 msgid "Voice operation failed."
 msgstr "語音操作失敗。"
 
-#: public/js/client.js:2845
+#: public/js/client.js:2937
 msgid ""
 "A proxied connection tells the target which bzo it came through, and nothing "
 "else. Your own motto is used on this server."
@@ -1420,160 +1494,156 @@ msgstr ""
 "代理連線只會告訴目標伺服器它經由哪個 bzo 而來，不會透露其他資訊。在這台伺服器"
 "上使用你自己的座右銘。"
 
-#: public/js/client.js:3096
+#: public/js/client.js:3188
 msgid "Message of the day:"
-msgstr ""
+msgstr "今日訊息："
 
-#: public/js/client.js:3279
+#: public/js/client.js:3371
 msgid "Preparing battlefield..."
 msgstr "正在準備戰場..."
 
-#: public/js/client.js:3280
+#: public/js/client.js:3372
 msgid "Building world geometry"
 msgstr "正在建立世界幾何"
 
-#: public/js/client.js:3289
+#: public/js/client.js:3381
 msgid "Placing obstacles..."
 msgstr "正在放置障礙物..."
 
-#: public/js/client.js:3290
+#: public/js/client.js:3382
 msgid "Synchronizing world objects"
 msgstr "正在同步世界物件"
 
-#: public/js/client.js:3318
+#: public/js/client.js:3410
 msgid "Loading vehicle systems..."
 msgstr "正在載入載具系統..."
 
-#: public/js/client.js:3319
+#: public/js/client.js:3411
 msgid "Preparing tank models, textures, and audio"
 msgstr "正在準備坦克模型、貼圖和音訊"
 
-#: public/js/client.js:3336
+#: public/js/client.js:3428
 msgid "Assembling tanks..."
 msgstr "正在組裝坦克..."
 
-#: public/js/client.js:3337
+#: public/js/client.js:3429
 msgid "Creating player vehicles"
 msgstr "正在建立玩家載具"
 
-#: public/js/client.js:3350
+#: public/js/client.js:3442
 msgid "Entering battle..."
 msgstr "正在進入戰鬥..."
 
-#: public/js/client.js:3350
+#: public/js/client.js:3442
 msgid "Render ready"
 msgstr "繪圖就緒"
 
-#: public/js/client.js:3351
+#: public/js/client.js:3443
 msgid "Joining game"
 msgstr "正在加入遊戲"
 
-#: public/js/client.js:3351
+#: public/js/client.js:3443
 msgid "Waiting for player name"
 msgstr "正在等待玩家名稱"
 
 #. TRANSLATORS: prefix on a chat line this client wrote itself, not the server
-#: public/js/client.js:3709
+#: public/js/client.js:3801
 msgid "local: {message}"
 msgstr "本機：{message}"
 
-#: public/js/client.js:3716
+#: public/js/client.js:3808
 msgid "client version: {version}"
 msgstr "用戶端版本：{version}"
 
-#: public/js/client.js:3717
+#: public/js/client.js:3809
 msgid "copyright: {copyright}"
 msgstr "版權：{copyright}"
 
-#: public/js/client.js:3718
+#: public/js/client.js:3810
 msgid "license: {license} ({url})"
 msgstr "授權條款：{license}（{url}）"
 
-#: public/js/client.js:3882 public/js/client.js:3942
+#: public/js/client.js:3974 public/js/client.js:4034
 msgid "Unsilenced \"{callsign}\""
 msgstr "已解除封鎖「{callsign}」"
 
-#: public/js/client.js:3883 public/js/client.js:3922
+#: public/js/client.js:3975 public/js/client.js:4014
 msgid "Silenced \"{callsign}\""
 msgstr "已封鎖「{callsign}」"
 
-#: public/js/client.js:3897
+#: public/js/client.js:3989
 msgid "Usage: {command}"
 msgstr "用法：{command}"
 
 #. TRANSLATORS: /silence and - stay as written
-#: public/js/client.js:3909
+#: public/js/client.js:4001
 msgid "Usage: /silence <callsign>|-"
 msgstr "用法：/silence <呼號>|-"
 
-#: public/js/client.js:3916
+#: public/js/client.js:4008
 msgid "Silencing every unauthenticated player"
 msgstr "正在封鎖所有未驗證的玩家"
 
 #. TRANSLATORS: /unsilence and - stay as written
-#: public/js/client.js:3929
+#: public/js/client.js:4021
 msgid "Usage: /unsilence <callsign>|-"
 msgstr "用法：/unsilence <呼號>|-"
 
-#: public/js/client.js:3936
+#: public/js/client.js:4028
 msgid "No longer silencing unauthenticated players"
 msgstr "不再封鎖未驗證的玩家"
 
-#: public/js/client.js:3999
+#: public/js/client.js:4091
 msgid "Highlight cleared"
 msgstr "已清除醒目提示"
 
-#: public/js/client.js:4001
+#: public/js/client.js:4093
 msgid "Invalid highlight pattern: {pattern}"
 msgstr "無效的醒目提示樣式：{pattern}"
 
-#: public/js/client.js:4003
+#: public/js/client.js:4095
 msgid "Highlighting \"{pattern}\""
 msgstr "正在醒目提示「{pattern}」"
 
-#: public/js/client.js:4027
+#: public/js/client.js:4119
 msgid "Saved messages to: {filename}"
 msgstr "訊息已儲存到：{filename}"
 
-#: public/js/client.js:4035
+#: public/js/client.js:4127
 msgid "Client-side commands: {commands}"
 msgstr "用戶端指令：{commands}"
 
-#: public/js/client.js:4204
+#: public/js/client.js:4296
 msgid "No recent direct sender to reply to"
 msgstr "最近沒有可回覆的私訊傳送者"
 
-#: public/js/client.js:4212
+#: public/js/client.js:4304
 msgid "No nemesis target available"
 msgstr "沒有可用的宿敵目標"
 
-#: public/js/client.js:4426
+#: public/js/client.js:4518
 msgid "Practice settings (O)"
-msgstr ""
+msgstr "練習設定 (O)"
 
-#: public/js/client.js:4428
+#: public/js/client.js:4520
 msgid "Show Operator Panel (O)"
 msgstr "顯示管理員面板 (O)"
 
-#: public/js/client.js:4429
+#: public/js/client.js:4521
 msgid ""
 "Operator: sign in with a bzflag.org global callsign that the server grants "
 "admin to"
 msgstr "管理員：用伺服器授予管理權限的 bzflag.org 全域呼號登入"
 
-#: public/js/client.js:4433 server.js:3013 server.js:3524 server.js:4081
-msgid "Practice"
-msgstr ""
-
-#: public/js/client.js:4473 public/js/client.js:4492
+#: public/js/client.js:4565 public/js/client.js:4584
 msgid "Sign in"
 msgstr "登入"
 
-#: public/js/client.js:4476
+#: public/js/client.js:4568
 msgid "Global login for {server}"
 msgstr "{server} 的全域登入"
 
-#: public/js/client.js:4477
+#: public/js/client.js:4569
 msgid ""
 "Sign in at bzflag.org to play on {server}. A login is needed for each "
 "target, and bzo never sees your password."
@@ -1581,635 +1651,746 @@ msgstr ""
 "在 bzflag.org 登入即可在 {server} 上遊玩。每個目標伺服器都需要分別登入，bzo "
 "永遠看不到你的密碼。"
 
-#: public/js/client.js:4485
+#: public/js/client.js:4577
 msgid "Signed in as {callsign}. Activate to sign out."
 msgstr "已用 {callsign} 登入。執行即可登出。"
 
-#: public/js/client.js:4487
+#: public/js/client.js:4579
 msgid "Signed in, and an admin on this server. Click to sign out."
 msgstr "已登入，且是這台伺服器的管理員。點選即可登出。"
 
-#: public/js/client.js:4488
+#: public/js/client.js:4580
 msgid "Signed in with a bzflag.org global callsign. Click to sign out."
 msgstr "已用 bzflag.org 全域呼號登入。點選即可登出。"
 
-#: public/js/client.js:4495
+#: public/js/client.js:4587
 msgid "Global login: sign in"
 msgstr "全域登入：登入"
 
-#: public/js/client.js:4496
+#: public/js/client.js:4588
 msgid ""
 "Sign in at bzflag.org with a global callsign. bzo never sees your password."
 msgstr "用全域呼號在 bzflag.org 登入。bzo 永遠看不到你的密碼。"
 
-#: public/js/client.js:4516
+#: public/js/client.js:4608
 msgid "Signing out leaves VR. Exit the headset session first."
 msgstr "登出會離開 VR。請先結束頭戴裝置的工作階段。"
 
-#: public/js/client.js:4517
+#: public/js/client.js:4609
 msgid "Global login leaves VR. Exit the headset session first."
 msgstr "全域登入會離開 VR。請先結束頭戴裝置的工作階段。"
 
-#: public/js/client.js:4981 public/js/client.js:11233
+#: public/js/client.js:4963
+msgid "CTF"
+msgstr "奪旗"
+
+#: public/js/client.js:4963
+msgid "Team FFA"
+msgstr "團隊混戰"
+
+#: public/js/client.js:4963
+msgid "FFA"
+msgstr "混戰"
+
+#: public/js/client.js:4974
+msgid "{players} playing"
+msgstr "{players} 人在玩"
+
+#: public/js/client.js:4978
+msgid "Practice against bots · {level}"
+msgstr "與機器人練習 · {level}"
+
+#: public/js/client.js:5020
+msgid "Signed in at bzflag.org as {callsign}."
+msgstr "已在 bzflag.org 以 {callsign} 登入。"
+
+#: public/js/client.js:5022
+msgid "This callsign is registered at bzflag.org. Sign in to play under it."
+msgstr "此呼號已在 bzflag.org 註冊。登入後即可使用它遊戲。"
+
+#: public/js/client.js:5023
+msgid ""
+"Playing as a guest. Sign in at bzflag.org to play under your registered "
+"callsign."
+msgstr "正以訪客身分遊戲。在 bzflag.org 登入即可使用你註冊的呼號。"
+
+#: public/js/client.js:5136
+msgid "Practice offline"
+msgstr "離線練習"
+
+#: public/js/client.js:5194
+msgid "Loading..."
+msgstr "載入中..."
+
+#: public/js/client.js:5206
+msgid "{players}/{max} playing"
+msgstr "{players}/{max} 人在玩"
+
+#: public/js/client.js:5209
+msgid "No other bzo servers are listed."
+msgstr "沒有列出其他 bzo 伺服器。"
+
+#: public/js/client.js:5275 public/js/input.js:1181 public/js/input.js:1183
+#: public/js/input.js:1195 server.js:3369 server.js:3431
+msgid "On"
+msgstr "開"
+
+#: public/js/client.js:5280
+msgid "Mode"
+msgstr "模式"
+
+#: public/js/client.js:5280
+msgid "Capture the flag"
+msgstr "奪旗"
+
+#: public/js/client.js:5280
+msgid "Team free for all"
+msgstr "團隊混戰"
+
+#: public/js/client.js:5280
+msgid "Free for all"
+msgstr "自由混戰"
+
+#: public/js/client.js:5280 server.js:3665
+msgid "Rabbit chase"
+msgstr "兔子追逐"
+
+#: public/js/client.js:5282 server.js:3918
+msgid "Superflags"
+msgstr "超級旗幟"
+
+#: public/js/client.js:5285 server.js:3430
+msgid "Team kills"
+msgstr "誤殺隊友"
+
+#: public/js/client.js:5286
+msgid "Shots"
+msgstr "彈數"
+
+#: public/js/client.js:5287 server.js:2861
+msgid "Time limit"
+msgstr "時間限制"
+
+#: public/js/client.js:5287
+msgid "{minutes} min"
+msgstr "{minutes} 分鐘"
+
+#: public/js/client.js:5288
+msgid "Score to win"
+msgstr "獲勝分數"
+
+#: public/js/client.js:5289 server.js:2901
+msgid "Bots"
+msgstr "機器人"
+
+#: public/js/client.js:5354
+msgid "Map's own"
+msgstr "地圖內建"
+
+#: public/js/client.js:5406
+msgid "This tank wears its own paint and takes no skin"
+msgstr "此坦克使用內建塗裝，無法更換塗裝"
+
+#: public/js/client.js:5662 public/js/client.js:12463
 msgid "Fetching remote server's map..."
 msgstr "正在取得遠端伺服器的地圖..."
 
-#: public/js/client.js:5143
+#: public/js/client.js:5838
 msgid "Pausing in {seconds}"
 msgstr "{seconds} 後暫停"
 
-#: public/js/client.js:5167 public/js/client.js:7059
+#: public/js/client.js:5862 public/js/client.js:8089
 msgid "Self Destructing in {seconds}"
 msgstr "{seconds} 後自毀"
 
-#: public/js/client.js:5252
+#: public/js/client.js:5959
 msgid "AutoPilot {pilot}: {intent}"
 msgstr "自動駕駛 {pilot}：{intent}"
 
-#: public/js/client.js:5253
+#: public/js/client.js:5960
 msgid "AutoPilot {pilot}"
 msgstr "自動駕駛 {pilot}"
 
-#: public/js/client.js:6935 server.js:14001
+#: public/js/client.js:7965 server.js:14203
 msgid "You do not have permission to speak on the admin channel."
 msgstr "你沒有權限在管理員頻道發言。"
 
-#: public/js/client.js:7061
+#: public/js/client.js:8091
 msgid "Self Destruct cancelled"
 msgstr "已取消自毀"
 
-#: public/js/client.js:7232
+#: public/js/client.js:8270
 msgid "Hide Debug Labels"
 msgstr "隱藏偵錯標籤"
 
-#: public/js/client.js:7235
+#: public/js/client.js:8273
 msgid "Show Debug Labels"
 msgstr "顯示偵錯標籤"
 
-#: public/js/client.js:7252
+#: public/js/client.js:8290
 msgid "Disable Dynamic Lighting"
 msgstr "關閉動態光影"
 
-#: public/js/client.js:7253
+#: public/js/client.js:8291
 msgid "Enable Dynamic Lighting"
 msgstr "開啟動態光影"
 
-#: public/js/client.js:7255
+#: public/js/client.js:8293
 msgid "Dynamic Lighting needs more shader uniforms than this browser reports"
 msgstr "動態光影需要的著色器 uniform 數量超出這個瀏覽器回報的上限"
 
-#: public/js/client.js:7264
+#: public/js/client.js:8302
 msgid "Disable Rumble"
 msgstr "關閉震動"
 
-#: public/js/client.js:7265
+#: public/js/client.js:8303
 msgid "Enable Rumble"
 msgstr "開啟震動"
 
-#: public/js/client.js:7271
+#: public/js/client.js:8309
 msgid "Disable Anaglyph 3D"
 msgstr "關閉紅藍 3D"
 
-#: public/js/client.js:7272
+#: public/js/client.js:8310
 msgid "Enable Anaglyph 3D"
 msgstr "開啟紅藍 3D"
 
-#: public/js/client.js:7275
+#: public/js/client.js:8313
 msgid "Anaglyph 3D is unavailable in VR mode"
 msgstr "VR 模式下無法使用紅藍 3D"
 
-#: public/js/client.js:7284
+#: public/js/client.js:8322
 msgid "Hide Debug Geometry"
 msgstr "隱藏偵錯幾何"
 
-#: public/js/client.js:7372
+#: public/js/client.js:8410
 msgid "Confirm"
 msgstr "確認"
 
-#: public/js/client.js:7428
+#: public/js/client.js:8466
 msgid "Share View Link: only available while viewing a map"
 msgstr "分享檢視連結：僅在檢視地圖時可用"
 
-#: public/js/client.js:7433
+#: public/js/client.js:8471
 msgid "View link copied to clipboard"
 msgstr "檢視連結已複製到剪貼簿"
 
-#: public/js/client.js:7462
+#: public/js/client.js:8500
 msgid "WebXR: {mode}"
 msgstr "WebXR：{mode}"
 
-#: public/js/client.js:7468
+#: public/js/client.js:8506
 msgid "WebXR not supported on this device"
 msgstr "這個裝置不支援 WebXR"
 
-#: public/js/client.js:7473
+#: public/js/client.js:8511
 msgid "Requesting VR..."
 msgstr "正在要求 VR..."
 
-#: public/js/client.js:7476
+#: public/js/client.js:8514
 msgid "Error: Renderer not available"
 msgstr "錯誤：無法使用繪圖器"
 
-#: public/js/client.js:7492
+#: public/js/client.js:8530
 msgid "✓ WebXR VR Mode: ON"
 msgstr "✓ WebXR VR 模式：開"
 
-#: public/js/client.js:7498
+#: public/js/client.js:8536
 msgid "✗ VR request failed - check server.log"
 msgstr "✗ VR 要求失敗 - 請查看 server.log"
 
-#: public/js/client.js:7500 public/js/client.js:18790
+#: public/js/client.js:8538 public/js/client.js:20040
 msgid "WebXR VR Mode: OFF"
 msgstr "WebXR VR 模式：關"
 
-#: public/js/client.js:8065
+#: public/js/client.js:9103
 msgid "3D renderer unavailable: {reason}"
 msgstr "無法使用 3D 繪圖器：{reason}"
 
-#: public/js/client.js:8072
+#: public/js/client.js:9110
 msgid "3D renderer failed to initialize."
 msgstr "3D 繪圖器初始化失敗。"
 
-#: public/js/client.js:8074
+#: public/js/client.js:9112
 msgid "Open the game in an external browser window for full WebGL support."
 msgstr "請在外部瀏覽器視窗中開啟遊戲，以取得完整的 WebGL 支援。"
 
-#: public/js/client.js:8602
+#: public/js/client.js:9828
 msgid "Connected to server!"
 msgstr "已連線到伺服器！"
 
-#: public/js/client.js:8609
+#: public/js/client.js:9835
 msgid "Connected to server"
 msgstr "已連線到伺服器"
 
-#: public/js/client.js:8610
+#: public/js/client.js:9836
 msgid "Waiting for world state"
 msgstr "正在等待世界狀態"
 
-#: public/js/client.js:8665
+#: public/js/client.js:9892
 msgid "Offline"
 msgstr "離線"
 
-#: public/js/client.js:8665
+#: public/js/client.js:9892
 msgid "Cannot reach {host}"
 msgstr "無法連線到 {host}"
 
-#: public/js/client.js:8666
+#: public/js/client.js:9893
 msgid "Trying again..."
 msgstr "正在重試..."
 
-#: public/js/client.js:8677
+#: public/js/client.js:9904
 msgid "Disconnected from server | Kills: {kills} | Deaths: {deaths}"
 msgstr "已與伺服器中斷連線 | 擊殺：{kills} | 陣亡：{deaths}"
 
-#: public/js/client.js:8682
+#: public/js/client.js:9909
 msgid "Press a key, tap or pull a trigger to rejoin"
 msgstr "按任意鍵、輕觸或扣下扳機即可重新加入"
 
-#: public/js/client.js:8850
+#: public/js/client.js:10077
 msgid "Server error: {error}"
 msgstr "伺服器錯誤：{error}"
 
-#: public/js/client.js:8855
+#: public/js/client.js:10082
 msgid "Server: action completed successfully"
 msgstr "伺服器：操作已成功完成"
 
-#: public/js/client.js:8941
+#: public/js/client.js:10175
 msgid "Operator Panel (v{version})"
 msgstr "管理員面板 (v{version})"
 
-#: public/js/client.js:9360
+#: public/js/client.js:10598
 msgid "{player} joined"
 msgstr "{player} 加入了"
 
-#: public/js/client.js:9405
+#: public/js/client.js:10643
 msgid "{player} left"
 msgstr "{player} 離開了"
 
-#: public/js/client.js:9421
+#: public/js/client.js:10659
 msgid "{callsign} not responding"
 msgstr "{callsign} 沒有回應"
 
-#: public/js/client.js:9422
+#: public/js/client.js:10660
 msgid "{callsign} okay"
 msgstr "{callsign} 已恢復"
 
-#: public/js/client.js:9536
+#: public/js/client.js:10770
 msgid "{player} grabbed {flag}"
 msgstr "{player} 拿到了 {flag}"
 
-#: public/js/client.js:9587
+#: public/js/client.js:10821
 msgid "{player} dropped {flag}"
 msgstr "{player} 丟下了 {flag}"
 
-#: public/js/client.js:9681
+#: public/js/client.js:10915
 msgid "{player}: {pilot} taking controls"
 msgstr "{player}：{pilot} 接手操控"
 
-#: public/js/client.js:9682
+#: public/js/client.js:10916
 msgid "{player}: {pilot} releasing controls"
 msgstr "{player}：{pilot} 交還操控"
 
-#: public/js/client.js:9718
+#: public/js/client.js:10952
 msgid "{player} paused"
 msgstr "{player} 暫停了"
 
-#: public/js/client.js:9729
+#: public/js/client.js:10963
 msgid "{player} unpaused"
 msgstr "{player} 取消了暫停"
 
-#: public/js/client.js:9909
+#: public/js/client.js:11143
 msgid "Server forced a disconnect"
 msgstr "伺服器強制中斷了連線"
 
-#: public/js/client.js:9915
+#: public/js/client.js:11149
 msgid "Server updated - reloading..."
 msgstr "伺服器已更新 - 正在重新載入..."
 
-#: public/js/client.js:10443
+#: public/js/client.js:11677
 msgid "Got flattened by {player}"
 msgstr "被 {player} 壓扁了"
 
-#: public/js/client.js:10444
+#: public/js/client.js:11678
 msgid "Teammate hit with Genocide by {player}"
 msgstr "隊友被 {player} 用滅隊擊中"
 
-#: public/js/client.js:10445
+#: public/js/client.js:11679
 msgid "Got shot by {player}"
 msgstr "被 {player} 擊中了"
 
-#: public/js/client.js:10447
+#: public/js/client.js:11681
 msgid "Got flattened by teammate {player}"
 msgstr "被隊友 {player} 壓扁了"
 
-#: public/js/client.js:10448
+#: public/js/client.js:11682
 msgid "Teammate hit with Genocide by teammate {player}"
 msgstr "隊友被隊友 {player} 用滅隊擊中"
 
-#: public/js/client.js:10449
+#: public/js/client.js:11683
 msgid "Got shot by teammate {player}"
 msgstr "被隊友 {player} 擊中了"
 
-#: public/js/client.js:10485
+#: public/js/client.js:11719
 msgid "Your team flag was captured!"
 msgstr "你的隊旗被奪走了！"
 
-#: public/js/client.js:10487
+#: public/js/client.js:11721
 msgid "Time Expired - GAME OVER"
 msgstr "時間到 - 遊戲結束"
 
-#: public/js/client.js:10489
+#: public/js/client.js:11723
 msgid "Tank Self Destructed"
 msgstr "坦克已自毀"
 
-#: public/js/client.js:10491
+#: public/js/client.js:11725
 msgid "Tank Rusted"
 msgstr "坦克鏽壞了"
 
-#: public/js/client.js:10494 public/js/client.js:10498
+#: public/js/client.js:11728 public/js/client.js:11732
 msgid "Killed by the server"
 msgstr "被伺服器擊殺"
 
-#: public/js/client.js:10525
+#: public/js/client.js:11759
 msgid "You killed {player}"
 msgstr "你擊殺了 {player}"
 
-#: public/js/client.js:10537
+#: public/js/client.js:11771
 msgid "{player} self-destructed"
 msgstr "{player} 自毀了"
 
-#: public/js/client.js:10541
+#: public/js/client.js:11775
 msgid "{player} fell in the water"
 msgstr "{player} 掉進了水裡"
 
-#: public/js/client.js:10546
+#: public/js/client.js:11780
 msgid "{player}: {message}"
 msgstr "{player}：{message}"
 
-#: public/js/client.js:10549
+#: public/js/client.js:11783
 msgid "killed by the server"
 msgstr "被伺服器擊殺"
 
-#: public/js/client.js:10555
+#: public/js/client.js:11789
 msgid "{player} was killed by the server"
 msgstr "{player} 被伺服器擊殺"
 
-#: public/js/client.js:10560
+#: public/js/client.js:11794
 msgid "{killer} killed {victim}"
 msgstr "{killer} 擊殺了 {victim}"
 
-#: public/js/client.js:10725
+#: public/js/client.js:11955
 msgid "You respawned!"
 msgstr "你已重生！"
 
-#: public/js/client.js:10888
+#: public/js/client.js:12118
 msgid "master list off"
-msgstr ""
+msgstr "主清單已關閉"
 
-#: public/js/client.js:10889
+#: public/js/client.js:12119
 msgid "{count} from the master list, loaded {when}"
-msgstr ""
+msgstr "主清單中 {count} 筆，載入於 {when}"
 
-#: public/js/client.js:10892
+#: public/js/client.js:12122
 msgid "master list not loaded"
-msgstr ""
+msgstr "主清單未載入"
 
-#: public/js/client.js:10907 server.js:2170 server.js:4853 server.js:8021
-#: server.js:8112
+#: public/js/client.js:12137 server.js:2267 server.js:4950 server.js:8181
+#: server.js:8272
 msgid "never"
 msgstr "從未"
 
-#: public/js/client.js:10908
+#: public/js/client.js:12138
 msgid "{reason} (by {who})"
-msgstr ""
+msgstr "{reason}（由 {who}）"
 
-#: public/js/client.js:10923 public/js/client.js:10924 server.js:8032
+#: public/js/client.js:12153 public/js/client.js:12154 server.js:8192
 msgid "Remove"
-msgstr ""
+msgstr "移除"
 
-#: public/js/client.js:10978
+#: public/js/client.js:12208
 msgid "map {name}"
 msgstr "地圖 {name}"
 
-#: public/js/client.js:10980
+#: public/js/client.js:12210
 msgid "plugin {name}"
-msgstr ""
+msgstr "外掛程式 {name}"
 
-#: public/js/client.js:10984
+#: public/js/client.js:12214
 msgid "nothing uploaded"
 msgstr "沒有上傳內容"
 
-#: public/js/client.js:11011 public/js/client.js:11522
+#: public/js/client.js:12241 public/js/client.js:12752
 msgid "MOTD: {motd}"
 msgstr "每日訊息：{motd}"
 
-#: public/js/client.js:11083
+#: public/js/client.js:12313
 msgid "by {authors}"
-msgstr ""
+msgstr "作者 {authors}"
 
-#: public/js/client.js:11085
+#: public/js/client.js:12315
 msgid "created {date}"
-msgstr ""
+msgstr "建立於 {date}"
 
-#: public/js/client.js:11091
+#: public/js/client.js:12321
 msgid "{count} box"
 msgstr "{count} 個方塊"
 
-#: public/js/client.js:11091
+#: public/js/client.js:12321
 msgid "{count} boxes"
 msgstr "{count} 個方塊"
 
-#: public/js/client.js:11092
+#: public/js/client.js:12322
 msgid "{count} pyramid"
 msgstr "{count} 個金字塔"
 
-#: public/js/client.js:11092
+#: public/js/client.js:12322
 msgid "{count} pyramids"
 msgstr "{count} 個金字塔"
 
-#: public/js/client.js:11093
+#: public/js/client.js:12323
 msgid "{count} mesh"
 msgstr "{count} 個網格"
 
-#: public/js/client.js:11093
+#: public/js/client.js:12323
 msgid "{count} meshes"
 msgstr "{count} 個網格"
 
-#: public/js/client.js:11098
+#: public/js/client.js:12328
 msgid "{count} base"
 msgstr "{count} 個基地"
 
-#: public/js/client.js:11098
+#: public/js/client.js:12328
 msgid "{count} bases"
 msgstr "{count} 個基地"
 
-#: public/js/client.js:11100
+#: public/js/client.js:12330
 msgid "{count} teleporter"
 msgstr "{count} 個傳送器"
 
-#: public/js/client.js:11100
+#: public/js/client.js:12330
 msgid "{count} teleporters"
 msgstr "{count} 個傳送器"
 
-#: public/js/client.js:11103 server.js:3491
+#: public/js/client.js:12333 server.js:3588
 msgid "water"
 msgstr "水面"
 
-#: public/js/client.js:11104 server.js:3491
+#: public/js/client.js:12334 server.js:3588
 msgid "weather"
 msgstr "天氣"
 
-#: public/js/client.js:11105 server.js:3491
+#: public/js/client.js:12335 server.js:3588
 msgid "custom ground"
 msgstr "自訂地面"
 
-#: public/js/client.js:11163 public/js/client.js:11247
+#: public/js/client.js:12393 public/js/client.js:12477
 msgid "View {map}"
 msgstr "檢視 {map}"
 
-#: public/js/client.js:11245
+#: public/js/client.js:12475
 msgid "{server} did not answer"
 msgstr "{server} 沒有回應"
 
-#: public/js/client.js:11257 server.js:3168 server.js:4072 server.js:4124
+#: public/js/client.js:12487 server.js:3265 server.js:4169 server.js:4221
 msgid "Watch"
 msgstr "觀戰"
 
-#: public/js/client.js:11258
+#: public/js/client.js:12488
 msgid "Watch the live game on {server}"
 msgstr "觀戰 {server} 上的即時遊戲"
 
-#: public/js/client.js:11276 public/js/client.js:11284 server.js:4082
+#: public/js/client.js:12506 public/js/client.js:12514 server.js:4179
 msgid "Re-import"
 msgstr "重新匯入"
 
-#: public/js/client.js:11280
+#: public/js/client.js:12510
 msgid "Importing…"
 msgstr "正在匯入…"
 
-#: public/js/client.js:11323
+#: public/js/client.js:12553
 msgid "Loading map..."
 msgstr "正在載入地圖..."
 
-#: public/js/client.js:11331
+#: public/js/client.js:12561
 msgid "Building world geometry..."
 msgstr "正在建立世界幾何..."
 
-#: public/js/client.js:11395
+#: public/js/client.js:12625
 msgid "{count} watching now"
 msgstr "{count} 人正在觀看"
 
-#: public/js/client.js:11398
+#: public/js/client.js:12628
 msgid "Watch {name}"
 msgstr "觀看 {name}"
 
-#: public/js/client.js:11434
+#: public/js/client.js:12664
 msgid "That server's map could not be fetched"
 msgstr "無法取得該伺服器的地圖"
 
-#: public/js/client.js:11452
+#: public/js/client.js:12682
 msgid "import failed"
 msgstr "匯入失敗"
 
-#: public/js/client.js:11452
+#: public/js/client.js:12682
 msgid "Could not load that server's map: {reason}"
 msgstr "無法載入該伺服器的地圖：{reason}"
 
-#: public/js/client.js:11682
+#: public/js/client.js:12912
 msgid "{team} Limit:"
 msgstr "{team}上限："
 
-#: public/js/client.js:11776
+#: public/js/client.js:13006
 msgid "Failed: {error}"
-msgstr ""
+msgstr "失敗：{error}"
 
-#: public/js/client.js:11881
+#: public/js/client.js:13111
 msgid "No limit"
 msgstr "無限制"
 
-#: public/js/client.js:12006
+#: public/js/client.js:13236
 msgid "Restart"
 msgstr "重新開始"
 
-#: public/js/client.js:12010
+#: public/js/client.js:13240
 msgid "Starts a new game: every player reloads into the new settings"
 msgstr "開始新遊戲：所有玩家都會以新設定重新載入"
 
-#: public/js/client.js:12011
+#: public/js/client.js:13241
 msgid "Applies the staged changes"
 msgstr "套用暫存的變更"
 
-#: public/js/client.js:12400 server.js:3363
+#: public/js/client.js:13630 server.js:3460
 msgid "Paused"
 msgstr "已暫停"
 
-#: public/js/client.js:12401
+#: public/js/client.js:13631
 msgid "Sealed"
 msgstr "已封閉"
 
-#: public/js/client.js:13351
+#: public/js/client.js:14581
 msgid "Already following someone"
 msgstr "已在跟隨某人"
 
-#: public/js/client.js:13387 public/js/client.js:13512
+#: public/js/client.js:14617 public/js/client.js:14742
 msgid "Looking at {player}"
 msgstr "正在看 {player}"
 
-#: public/js/client.js:13496
+#: public/js/client.js:14726
 msgid "{player} locked on me"
 msgstr "{player} 鎖定了我"
 
-#: public/js/client.js:13506
+#: public/js/client.js:14736
 msgid "Looking at nothing"
 msgstr "未看向任何目標"
 
-#: public/js/client.js:13512
+#: public/js/client.js:14742
 msgid "Locked on {player}"
 msgstr "已鎖定 {player}"
 
-#: public/js/client.js:13849
+#: public/js/client.js:15079
 msgid "Clear ({count})"
 msgstr "清除 ({count})"
 
-#: public/js/client.js:13849 public/js/list-page.js:719
+#: public/js/client.js:15079 public/js/list-page.js:719
 msgid "Clear"
 msgstr "清除"
 
-#: public/js/client.js:13949
+#: public/js/client.js:15179
 msgid "SPOTTED: {player}"
 msgstr "發現：{player}"
 
-#: public/js/client.js:14064 public/js/client.js:14070
+#: public/js/client.js:15294 public/js/client.js:15300
 msgid "nobody"
 msgstr "無人"
 
-#: public/js/client.js:14074
+#: public/js/client.js:15304
 msgid "Leader {who}"
 msgstr "領先：{who}"
 
-#: public/js/client.js:14076 public/js/client.js:14081
+#: public/js/client.js:15306 public/js/client.js:15311
 msgid "Tracking {who}"
 msgstr "追蹤：{who}"
 
-#: public/js/client.js:14077
+#: public/js/client.js:15307
 msgid "Following {who}"
 msgstr "跟隨：{who}"
 
-#: public/js/client.js:14078
+#: public/js/client.js:15308
 msgid "Driving with {who}"
 msgstr "同乘：{who}"
 
-#: public/js/client.js:14083 public/js/hud.js:637 public/js/input.js:1532
+#: public/js/client.js:15313 public/js/hud.js:637 public/js/input.js:1524
 msgid "First Person"
 msgstr "第一人稱"
 
-#: public/js/client.js:14084 public/js/hud.js:638 public/js/input.js:1533
+#: public/js/client.js:15314 public/js/hud.js:638 public/js/input.js:1525
 msgid "Third Person"
 msgstr "第三人稱"
 
 # review: 鳥瞰
-#: public/js/client.js:14085 public/js/hud.js:639 public/js/input.js:1534
+#: public/js/client.js:15315 public/js/hud.js:639 public/js/input.js:1526
 msgid "Overview"
 msgstr "鳥瞰"
 
-#: public/js/client.js:14086
+#: public/js/client.js:15316
 msgid "Roaming"
 msgstr "自由視角"
 
-#: public/js/client.js:14370 public/js/client.js:14443
+#: public/js/client.js:15600 public/js/client.js:15673
 msgid "autopilot disabled"
 msgstr "自動駕駛已關閉"
 
-#: public/js/client.js:14379
+#: public/js/client.js:15609
 msgid "autopilot not allowed on this server"
 msgstr "這台伺服器不允許自動駕駛"
 
-#: public/js/client.js:14389
+#: public/js/client.js:15619
 msgid "{pilot} has the controls"
 msgstr "{pilot} 正在操控"
 
-#: public/js/client.js:14394
+#: public/js/client.js:15624
 msgid "You may not enable the Autopilot more than once every five seconds."
 msgstr "每五秒最多只能開啟一次自動駕駛。"
 
-#: public/js/client.js:14399
+#: public/js/client.js:15629
 msgid "autopilot enabled"
 msgstr "自動駕駛已開啟"
 
-#: public/js/client.js:14423
+#: public/js/client.js:15653
 msgid "Not allowed"
 msgstr "不允許"
 
-#: public/js/client.js:14423 public/js/input.js:1180 public/js/input.js:1190
+#: public/js/client.js:15653 public/js/input.js:1180 public/js/input.js:1190
 #: public/js/input.js:1194
 msgid "Unavailable"
 msgstr "無法使用"
 
-#: public/js/client.js:14426
+#: public/js/client.js:15656
 msgid "None"
 msgstr "無"
 
-#: public/js/client.js:15279
+#: public/js/client.js:16510
 msgid "Zoned"
 msgstr "已進入幻影區"
 
-#: public/js/client.js:15279
+#: public/js/client.js:16510
 msgid "Unzoned"
 msgstr "已離開幻影區"
 
-#: public/js/client.js:15421 server.js:10572
+#: public/js/client.js:16652 server.js:10774
 msgid "Shots need a flag here: pick one up on the course."
-msgstr ""
+msgstr "這裡射擊需要旗幟：在賽道上撿一面。"
 
-#: public/js/client.js:16132 public/js/client.js:16149
+#: public/js/client.js:17363 public/js/client.js:17380
 msgid "unidentified"
 msgstr "未識別"
 
-#: public/js/client.js:16169
+#: public/js/client.js:17400
 msgid "unknown"
 msgstr "未知"
 
-#: public/js/client.js:16180
+#: public/js/client.js:17411
 msgid ""
 "This server bounces every shot off walls, whatever flag fired it, so the "
 "Ricochet flag is not in play here."
@@ -2217,99 +2398,99 @@ msgstr ""
 "這台伺服器上所有子彈都會在牆上反彈，不論由哪面旗幟發射，因此跳彈旗幟在這裡不"
 "會出現。"
 
-#: public/js/client.js:16181
+#: public/js/client.js:17412
 msgid "On this server only the Ricochet flag bounces shots off walls."
 msgstr "這台伺服器上只有跳彈旗幟會讓子彈在牆上反彈。"
 
-#: public/js/client.js:16248
+#: public/js/client.js:17479
 msgid "{flag} {release}"
 msgstr "{flag} {release}"
 
-#: public/js/client.js:16259
+#: public/js/client.js:17490
 msgid "Can't drop the flag while zoned"
 msgstr "在幻影區時無法丟下旗幟"
 
-#: public/js/client.js:16263
+#: public/js/client.js:17494
 msgid "Can't drop a flag while inside a building"
 msgstr "在建築物內無法丟下旗幟"
 
-#: public/js/client.js:16313
+#: public/js/client.js:17544
 msgid "in {seconds}s"
 msgstr "{seconds} 秒後"
 
-#: public/js/client.js:16314
+#: public/js/client.js:17545
 msgid "after {count} kill"
 msgstr "擊殺 {count} 次後"
 
-#: public/js/client.js:16314
+#: public/js/client.js:17545
 msgid "after {count} kills"
 msgstr "擊殺 {count} 次後"
 
-#: public/js/client.js:16315
+#: public/js/client.js:17546
 msgid "on the antidote"
 msgstr "碰到解藥時"
 
-#: public/js/client.js:16316
+#: public/js/client.js:17547
 msgid "stays until it kills you"
 msgstr "直到你陣亡才會消失"
 
-#: public/js/client.js:16317
+#: public/js/client.js:17548
 msgid "{first} or {second}"
 msgstr "{first}或{second}"
 
-#: public/js/client.js:16318
+#: public/js/client.js:17549
 msgid "shakes off {ways}"
 msgstr "{ways}解除"
 
-#: public/js/client.js:16374
+#: public/js/client.js:17605
 msgid "Flag Alert!!!"
 msgstr "旗幟警報！！！"
 
-#: public/js/client.js:16382
+#: public/js/client.js:17613
 msgid "Team Grab!!!"
 msgstr "隊友奪旗！！！"
 
-#: public/js/client.js:16398
+#: public/js/client.js:17629
 msgid "{thief} stole {victim}'s {flag} flag"
 msgstr "{thief} 偷走了 {victim} 的 {flag} 旗幟"
 
-#: public/js/client.js:16429
+#: public/js/client.js:17660
 msgid "Closest Flag: {flag}"
 msgstr "最近的旗幟：{flag}"
 
-#: public/js/client.js:16491
+#: public/js/client.js:17722
 msgid "{player} took their own flag into {team} territory"
 msgstr "{player} 把自己的旗幟帶進了 {team} 領地"
 
-#: public/js/client.js:16499
+#: public/js/client.js:17730
 msgid "Don't capture your own flag!!!"
 msgstr "不要奪取自己的旗幟！！！"
 
-#: public/js/client.js:16505
+#: public/js/client.js:17736
 msgid "{player} captured the {team} flag"
 msgstr "{player} 奪下了 {team} 旗幟"
 
-#: public/js/client.js:18254 public/js/client.js:18255
+#: public/js/client.js:19485 public/js/client.js:19486
 msgid "Exit WebXR VR Mode"
 msgstr "離開 WebXR VR 模式"
 
-#: public/js/client.js:19003
+#: public/js/client.js:20253
 msgid "Show translation"
 msgstr "顯示譯文"
 
-#: public/js/client.js:19003
+#: public/js/client.js:20253
 msgid "Show original"
 msgstr "顯示原文"
 
-#: public/js/client.js:19011
+#: public/js/client.js:20261
 msgid "Downloading {percent}%"
 msgstr "正在下載 {percent}%"
 
-#: public/js/client.js:19015
+#: public/js/client.js:20265
 msgid "Translation unavailable"
 msgstr "無法翻譯"
 
-#: public/js/client.js:19015
+#: public/js/client.js:20265
 msgid "Translate"
 msgstr "翻譯"
 
@@ -2327,7 +2508,7 @@ msgstr "壞旗幟"
 
 #: public/js/help.js:45
 msgid "your {key}"
-msgstr ""
+msgstr "你的 {key}"
 
 #: public/js/help.js:127
 msgid "Nothing found"
@@ -2351,11 +2532,11 @@ msgstr "顯示計分板和聊天"
 
 #: public/js/hud.js:625
 msgid "Disable Mouse Steering (Shift+M)"
-msgstr ""
+msgstr "關閉滑鼠操控 (Shift+M)"
 
 #: public/js/hud.js:625
 msgid "Enable Mouse Steering (Shift+M)"
-msgstr ""
+msgstr "開啟滑鼠操控 (Shift+M)"
 
 #: public/js/hud.js:630
 msgid "Hide Debug HUD (`)"
@@ -2367,11 +2548,11 @@ msgstr "顯示偵錯 HUD (`)"
 
 #: public/js/hud.js:632
 msgid "Exit Fullscreen (Shift+F)"
-msgstr ""
+msgstr "結束全螢幕 (Shift+F)"
 
 #: public/js/hud.js:632
 msgid "Toggle Fullscreen (Shift+F)"
-msgstr ""
+msgstr "切換全螢幕 (Shift+F)"
 
 #: public/js/hud.js:641
 msgid "Toggle Camera View (C)"
@@ -2389,19 +2570,19 @@ msgstr "偵錯模式：開"
 msgid "Debug Mode: OFF"
 msgstr "偵錯模式：關"
 
-#: public/js/hud.js:835 server.js:2661
+#: public/js/hud.js:835 server.js:2758
 msgid "Red"
 msgstr "紅"
 
-#: public/js/hud.js:836 server.js:2661
+#: public/js/hud.js:836 server.js:2758
 msgid "Green"
 msgstr "綠"
 
-#: public/js/hud.js:837 server.js:2661
+#: public/js/hud.js:837 server.js:2758
 msgid "Blue"
 msgstr "藍"
 
-#: public/js/hud.js:838 server.js:2661
+#: public/js/hud.js:838 server.js:2758
 msgid "Purple"
 msgstr "紫"
 
@@ -2421,21 +2602,17 @@ msgstr "殺-亡"
 msgid "Kills-Deaths"
 msgstr "擊殺-陣亡"
 
-#: public/js/hud.js:1009 public/js/hud.js:1497
+#: public/js/hud.js:1009 public/js/hud.js:1499
 msgid "Rank {score}"
 msgstr "排名 {score}"
 
 #: public/js/hud.js:1053
 msgid "Speed"
-msgstr ""
+msgstr "速度"
 
 #: public/js/hud.js:1053
 msgid "Spd"
-msgstr ""
-
-#: public/js/hud.js:1054 public/js/hud.js:1443 server.js:3270
-msgid "Player"
-msgstr "玩家"
+msgstr "速"
 
 #: public/js/hud.js:1063
 msgid "1v1"
@@ -2457,7 +2634,7 @@ msgstr "VR 頭戴裝置"
 msgid "BZFlag client"
 msgstr "BZFlag 用戶端"
 
-#: public/js/hud.js:1073 server.js:3316
+#: public/js/hud.js:1073 server.js:3413
 msgid "robot"
 msgstr "機器人"
 
@@ -2521,11 +2698,6 @@ msgstr "沒有玩家"
 msgid "Medium"
 msgstr "中"
 
-#: public/js/input.js:1181 public/js/input.js:1183 public/js/input.js:1195
-#: server.js:3272 server.js:3334
-msgid "On"
-msgstr "開"
-
 #: public/js/input.js:1186
 msgid "Installed"
 msgstr "已安裝"
@@ -2546,123 +2718,115 @@ msgstr "離開 VR"
 msgid "Enter VR"
 msgstr "進入 VR"
 
-#: public/js/input.js:1197 public/js/settings.js:63
+#: public/js/input.js:1197 public/js/settings.js:98
 msgid "Open >"
 msgstr "開啟 >"
 
-#: public/js/input.js:1199 public/js/settings.js:65
+#: public/js/input.js:1199 public/js/settings.js:100
 msgid "Activate"
 msgstr "執行"
 
-#: public/js/input.js:1257
-msgid "Hide Settings"
-msgstr "隱藏設定"
-
-#: public/js/input.js:1257
-msgid "Show Settings"
-msgstr "顯示設定"
-
-#: public/js/input.js:1271
+#: public/js/input.js:1264
 msgid "Settings: Hidden"
 msgstr "設定：已隱藏"
 
-#: public/js/input.js:1271
+#: public/js/input.js:1264
 msgid "Settings: Shown"
 msgstr "設定：已顯示"
 
-#: public/js/input.js:1297
+#: public/js/input.js:1288
 msgid "Hide Audio Settings"
 msgstr "隱藏音訊設定"
 
-#: public/js/input.js:1306
+#: public/js/input.js:1297
 msgid "Audio Settings: Hidden"
 msgstr "音訊設定：已隱藏"
 
-#: public/js/input.js:1311
+#: public/js/input.js:1302
 msgid "Audio Settings: Shown"
 msgstr "音訊設定：已顯示"
 
-#: public/js/input.js:1320
+#: public/js/input.js:1311
 msgid "Hide Help (?)"
 msgstr "隱藏說明 (?)"
 
-#: public/js/input.js:1320
+#: public/js/input.js:1311
 msgid "Show Help (?)"
 msgstr "顯示說明 (?)"
 
-#: public/js/input.js:1329
+#: public/js/input.js:1321
 msgid "Help Panel: Hidden"
 msgstr "說明面板：已隱藏"
 
-#: public/js/input.js:1335
+#: public/js/input.js:1327
 msgid "Help Panel: Shown"
 msgstr "說明面板：已顯示"
 
-#: public/js/input.js:1372
+#: public/js/input.js:1364
 msgid "iOS: use Share, Add to Home Screen for fullscreen"
 msgstr "iOS：使用「分享」→「加入主畫面」以全螢幕顯示"
 
-#: public/js/input.js:1575
+#: public/js/input.js:1567
 msgid "Camera: {mode}"
 msgstr "視角：{mode}"
 
-#: public/js/input.js:1602
+#: public/js/input.js:1594
 msgid "Controls: Mouse and keyboard"
 msgstr "操控：滑鼠和鍵盤"
 
-#: public/js/input.js:1602
+#: public/js/input.js:1594
 msgid "Controls: Keyboard"
 msgstr "操控：鍵盤"
 
-#: public/js/input.js:1610
+#: public/js/input.js:1602
 msgid "Hide Virtual Controls"
 msgstr "隱藏虛擬按鍵"
 
-#: public/js/input.js:1610
+#: public/js/input.js:1602
 msgid "Show Virtual Controls"
 msgstr "顯示虛擬按鍵"
 
-#: public/js/input.js:1647
+#: public/js/input.js:1639
 msgid "Virtual Controls: Enabled"
 msgstr "虛擬按鍵：已啟用"
 
-#: public/js/input.js:1647
+#: public/js/input.js:1639
 msgid "Virtual Controls: Disabled"
 msgstr "虛擬按鍵：已停用"
 
-#: public/js/input.js:1654
+#: public/js/input.js:1646
 msgid "Hide Operator Panel (Shift+O)"
-msgstr ""
+msgstr "隱藏管理員面板 (Shift+O)"
 
-#: public/js/input.js:1654
+#: public/js/input.js:1646
 msgid "Show Operator Panel (Shift+O)"
-msgstr ""
+msgstr "顯示管理員面板 (Shift+O)"
 
-#: public/js/input.js:1661
+#: public/js/input.js:1653
 msgid "Hide View"
 msgstr "隱藏檢視"
 
-#: public/js/input.js:1661
+#: public/js/input.js:1653
 msgid "Show View"
 msgstr "顯示檢視"
 
-#: public/js/input.js:1672
+#: public/js/input.js:1664
 msgid "Operator: enter a name to become an operator on this server"
 msgstr "管理員：輸入名稱以成為這台伺服器的管理員"
 
-#: public/js/input.js:1683
+#: public/js/input.js:1675
 msgid "Operator Panel: Hidden"
 msgstr "管理員面板：已隱藏"
 
-#: public/js/input.js:1706
+#: public/js/input.js:1698
 msgid "Operator Panel: Shown"
 msgstr "管理員面板：已顯示"
 
-#: public/js/input.js:1723
+#: public/js/input.js:1715
 msgid "View: Hidden"
 msgstr "檢視：已隱藏"
 
-#: public/js/input.js:1729
+#: public/js/input.js:1721
 msgid "View: Shown"
 msgstr "檢視：已顯示"
 
@@ -2682,7 +2846,7 @@ msgstr "{min} 至 {max}"
 msgid "Position"
 msgstr "位置"
 
-#: public/js/inspect-panel.mjs:74 server.js:3464
+#: public/js/inspect-panel.mjs:74 server.js:3561
 msgid "Size"
 msgstr "大小"
 
@@ -2715,7 +2879,7 @@ msgid "{n} more lines"
 msgstr "還有 {n} 行"
 
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2489
+#: server.js:2586
 msgid "World"
 msgstr "世界"
 
@@ -2854,23 +3018,23 @@ msgstr "清除篩選"
 
 #: public/js/map-credit.mjs:32
 msgid "Map: {title} by {author}, {year}"
-msgstr ""
+msgstr "地圖：{title}，作者 {author}，{year}"
 
 #: public/js/map-credit.mjs:33
 msgid "Map: {title} by {author}"
-msgstr ""
+msgstr "地圖：{title}，作者 {author}"
 
 #: public/js/map-credit.mjs:34
 msgid "Map: {title}, {year}"
-msgstr ""
+msgstr "地圖：{title}，{year}"
 
 #: public/js/map-credit.mjs:35
 msgid "Map: {title}"
-msgstr ""
+msgstr "地圖：{title}"
 
 #: public/js/map-credit.mjs:36
 msgid "License: {license}"
-msgstr ""
+msgstr "授權條款：{license}"
 
 #: public/js/radar.js:32
 msgid "Short"
@@ -2893,22 +3057,22 @@ msgid "Radar range: {range}"
 msgstr "雷達範圍：{range}"
 
 #. TRANSLATORS: compass point on the radar, north; one letter.
-#: public/js/radar.js:972
+#: public/js/radar.js:973
 msgid "N"
 msgstr "北"
 
 #. TRANSLATORS: compass point on the radar, east; one letter.
-#: public/js/radar.js:974
+#: public/js/radar.js:975
 msgid "E"
 msgstr "東"
 
 #. TRANSLATORS: compass point on the radar, south; one letter.
-#: public/js/radar.js:976
+#: public/js/radar.js:977
 msgid "S"
 msgstr "南"
 
 #. TRANSLATORS: compass point on the radar, west; one letter.
-#: public/js/radar.js:978
+#: public/js/radar.js:979
 msgid "W"
 msgstr "西"
 
@@ -2927,9 +3091,9 @@ msgstr "追蹤"
 
 #: public/js/settings.js:22
 msgid "Silence"
-msgstr ""
+msgstr "封鎖"
 
-#: public/js/settings.js:25 server.js:2803
+#: public/js/settings.js:25 server.js:2900
 msgid "Autopilot"
 msgstr "自動駕駛"
 
@@ -2990,6 +3154,14 @@ msgstr "分享檢視連結"
 #: public/js/settings.js:45
 msgid "VR Mode"
 msgstr "VR 模式"
+
+#: public/js/settings.js:54
+msgid "Controls"
+msgstr "操作"
+
+#: public/js/settings.js:57
+msgid "Graphics"
+msgstr "圖形"
 
 #: public/js/voice-channels.mjs:37
 msgid "Every player on the server, however far away."
@@ -3067,624 +3239,614 @@ msgstr "無法開始擷取麥克風。"
 msgid "Could not enumerate microphone devices."
 msgstr "無法列出麥克風裝置。"
 
-#: server.js:1128 server.js:1138
+#: server.js:1167 server.js:1177
 msgid "Error {code}"
-msgstr ""
+msgstr "錯誤 {code}"
 
-#: server.js:1139
+#: server.js:1178
 msgid "Practice on {server} is not available: {error}."
-msgstr ""
+msgstr "{server} 上的練習無法使用：{error}。"
 
-#: server.js:1143
+#: server.js:1182
 msgid "Play on {server}"
-msgstr ""
+msgstr "在 {server} 上遊戲"
 
-#: server.js:2164
+#: server.js:2261
 msgid "unreachable"
-msgstr ""
+msgstr "無法連線"
 
-#: server.js:2177 server.js:8059
+#: server.js:2274 server.js:8219
 msgid "Banned by"
-msgstr ""
+msgstr "封鎖者"
 
-#: server.js:2187
+#: server.js:2284
 msgid "next list refresh"
-msgstr ""
+msgstr "下次清單重新整理"
 
-#: server.js:2188 server.js:3463
+#: server.js:2285 server.js:3560
 msgid "Now"
 msgstr "目前"
 
-#: server.js:2389
+#: server.js:2486
 msgid "Map hash"
 msgstr "地圖雜湊"
 
-#: server.js:2437 server.js:2450
+#: server.js:2534 server.js:2547
 msgid "read by bzo"
 msgstr "bzo 讀取此項"
 
-#: server.js:2437 server.js:2450
+#: server.js:2534 server.js:2547
 msgid "ignored by bzo"
 msgstr "bzo 忽略此項"
 
-#: server.js:2452
+#: server.js:2549
 msgid "{read}/{total} set"
 msgstr "已設定 {read}/{total}"
 
-#: server.js:2485 server.js:3328 server.js:3519 server.js:4197
+#: server.js:2582 server.js:3425 server.js:3616 server.js:4294
 msgid "Version"
 msgstr "版本"
 
-#: server.js:2486
+#: server.js:2583
 msgid "BZFlag hash"
 msgstr "BZFlag 雜湊"
 
-#: server.js:2489
+#: server.js:2586
 msgid "temporary"
 msgstr "臨時"
 
-#: server.js:2492
+#: server.js:2589
 msgid "Variables"
 msgstr "變數"
 
-#: server.js:2495
+#: server.js:2592
 msgid "Everyone"
-msgstr ""
+msgstr "所有人"
 
-#: server.js:2496
+#: server.js:2593
 msgid "Verified"
-msgstr ""
+msgstr "已驗證"
 
-#: server.js:2497
+#: server.js:2594
 msgid "Plugins"
-msgstr ""
+msgstr "外掛程式"
 
-#: server.js:2498
+#: server.js:2595
 msgid "sent/inflated"
 msgstr "傳送/解壓後"
 
-#: server.js:2542 server.js:2571
+#: server.js:2639 server.js:2668
 msgid "Classic Capture-the-Flag"
 msgstr "經典奪旗"
 
-#: server.js:2543 server.js:2574
+#: server.js:2640 server.js:2671
 msgid "Rabbit Chase"
 msgstr "兔子追逐"
 
-#: server.js:2544
+#: server.js:2641
 msgid "Open (Teamless) Free-For-All"
 msgstr "開放（無隊伍）自由混戰"
 
-#: server.js:2545
+#: server.js:2642
 msgid "Free-style"
 msgstr "自由模式"
 
-#: server.js:2568
+#: server.js:2665
 msgid "Replay server"
 msgstr "重播伺服器"
 
-#: server.js:2576
+#: server.js:2673
 msgid "Free-for-all"
 msgstr "自由混戰"
 
-#: server.js:2611
+#: server.js:2708
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr "世界雜湊：將共用同一世界的列排在一起，沒有雜湊的排在最後"
 
-#: server.js:2633
+#: server.js:2730
 msgid "just started"
 msgstr "剛啟動"
 
-#: server.js:2634 server.js:3225
+#: server.js:2731 server.js:3322
 msgid "{minutes}m"
 msgstr "{minutes}分"
 
-#: server.js:2636 server.js:3227
+#: server.js:2733 server.js:3324
 msgid "{hours}h {minutes}m"
 msgstr "{hours}小時{minutes}分"
 
-#: server.js:2637 server.js:3228
+#: server.js:2734 server.js:3325
 msgid "{days}d {hours}h"
 msgstr "{days}天{hours}小時"
 
-#: server.js:2661 server.js:3462 server.js:3815
+#: server.js:2758 server.js:3559 server.js:3912
 msgid "Observers"
 msgstr "觀察者"
 
-#: server.js:2680 server.js:3467
+#: server.js:2777 server.js:3564
 msgid "none"
 msgstr "無"
 
-#: server.js:2685
+#: server.js:2782
 msgid "{servers} with {players} player"
 msgstr "{servers} 台伺服器，{players} 名玩家"
 
-#: server.js:2686
+#: server.js:2783
 msgid "{servers} with {players} players"
 msgstr "{servers} 台伺服器，{players} 名玩家"
 
-#: server.js:2687
+#: server.js:2784
 msgid ", {bots} bot"
 msgstr "，{bots} 個機器人"
 
-#: server.js:2687
+#: server.js:2784
 msgid ", {bots} bots"
 msgstr "，{bots} 個機器人"
 
-#: server.js:2696
+#: server.js:2793
 msgid ", {excluded} excluded"
-msgstr ""
+msgstr "，已排除 {excluded}"
 
-#: server.js:2706
+#: server.js:2803
 msgid ", {waiting} without overview"
 msgstr "，{waiting} 個無概覽圖"
 
-#: server.js:2732
+#: server.js:2829
 msgid "Super Flags"
 msgstr "超級旗幟"
 
-#: server.js:2733
+#: server.js:2830
 msgid "Antidote Flags"
 msgstr "解藥旗幟"
 
-#: server.js:2737
+#: server.js:2834
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "{secs} 秒後丟棄壞旗幟"
 
-#: server.js:2738
+#: server.js:2835
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "{secs} 秒後丟棄壞旗幟"
 
-#: server.js:2742
+#: server.js:2839
 msgid "{wins} Win Drops Bad Flag"
 msgstr "擊殺 {wins} 次丟棄壞旗幟"
 
-#: server.js:2742
+#: server.js:2839
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "擊殺 {wins} 次丟棄壞旗幟"
 
-#: server.js:2744
+#: server.js:2841
 msgid "No Teamkills"
 msgstr "禁止誤殺隊友"
 
-#: server.js:2747
+#: server.js:2844
 msgid "Handicap"
 msgstr "讓分"
 
-#: server.js:2748
+#: server.js:2845
 msgid "Inertia"
 msgstr "慣性"
 
-#: server.js:2751
+#: server.js:2848
 msgid "No Bots"
 msgstr "禁止機器人"
 
-#: server.js:2755
+#: server.js:2852
 msgid "Guests Watch"
 msgstr "訪客可觀戰"
 
-#: server.js:2756
+#: server.js:2853
 msgid "No Guests"
 msgstr "禁止訪客"
 
-#: server.js:2757
+#: server.js:2854
 msgid "Guests Play"
 msgstr "訪客可參戰"
 
-#: server.js:2758
+#: server.js:2855
 msgid "Registered Only"
 msgstr "僅限註冊使用者"
 
-#: server.js:2759
+#: server.js:2856
 msgid "Guests Chat"
 msgstr "訪客可聊天"
 
-#: server.js:2760
+#: server.js:2857
 msgid "Guests Muted"
 msgstr "訪客禁言"
 
-#: server.js:2764
-msgid "Time limit"
-msgstr "時間限制"
-
-#: server.js:2765
+#: server.js:2862
 msgid "Max team score"
 msgstr "隊伍最高分"
 
-#: server.js:2766
+#: server.js:2863
 msgid "Max player score"
 msgstr "玩家最高分"
 
-#: server.js:2774
+#: server.js:2871
 msgid "{shots} Shot"
 msgstr "{shots} 發"
 
-#: server.js:2775
+#: server.js:2872
 msgid "{shots} Shots"
 msgstr "{shots} 發"
 
-#: server.js:2804
-msgid "Bots"
-msgstr "機器人"
-
-#: server.js:2887 server.js:3126 server.js:3702
+#: server.js:2984 server.js:3223 server.js:3799
 msgid "None."
 msgstr "無。"
 
-#: server.js:2948
+#: server.js:3045
 msgid "hashing…"
 msgstr "正在計算雜湊…"
 
-#: server.js:2972
+#: server.js:3069
 msgid "Obj"
 msgstr "物件"
 
-#: server.js:2979 server.js:3660
+#: server.js:3076 server.js:3757
 msgid "Obstacles in the world"
 msgstr "世界中的障礙物數"
 
-#: server.js:2980 server.js:3661
+#: server.js:3077 server.js:3758
 msgid "Mesh faces in the world"
 msgstr "世界中的網格面數"
 
-#: server.js:2983 server.js:3665
+#: server.js:3080 server.js:3762
 msgid "Times viewed, one a day for each visitor"
-msgstr ""
+msgstr "瀏覽次數，每位訪客每天計一次"
 
-#: server.js:2984 server.js:3666
+#: server.js:3081 server.js:3763
 msgid "Servers on the BZFlag list seen running this map"
-msgstr ""
+msgstr "BZFlag 清單上被發現執行此地圖的伺服器"
 
-#: server.js:2986
+#: server.js:3083
 msgid "When the map was made, or ≤ the year an archive held it"
-msgstr ""
+msgstr "地圖的製作時間，或 ≤ 封存庫收錄它的年份"
 
-#: server.js:2987 server.js:3673
+#: server.js:3084 server.js:3770
 msgid "Map authors"
-msgstr ""
+msgstr "地圖作者"
 
-#: server.js:2988 server.js:3671
+#: server.js:3085 server.js:3768
 msgid "Map file name"
 msgstr "地圖檔名"
 
-#: server.js:2988 server.js:3156 server.js:3829
+#: server.js:3085 server.js:3253 server.js:3926
 msgid "Name"
 msgstr "名稱"
 
-#: server.js:2989
+#: server.js:3086
 msgid "Game style the map sets"
 msgstr "地圖設定的遊戲模式"
 
-#: server.js:3006 server.js:3296 server.js:3842
+#: server.js:3103 server.js:3393 server.js:3939
 msgid "Filter syntax"
 msgstr "篩選語法"
 
-#: server.js:3010 server.js:3171 server.js:4012
+#: server.js:3107 server.js:3268 server.js:4109
 msgid "View map"
 msgstr "檢視地圖"
 
-#: server.js:3014
+#: server.js:3111
 msgid "Still hashing"
 msgstr "仍在計算雜湊"
 
-#: server.js:3106
+#: server.js:3203
 msgid "Overview of {name}"
 msgstr "{name} 的概覽圖"
 
-#: server.js:3138
+#: server.js:3235
 msgid "unreadable: {error}"
 msgstr "無法讀取：{error}"
 
-#: server.js:3139
+#: server.js:3236
 msgid " -- {viewers} watching"
 msgstr " — {viewers} 人正在觀看"
 
-#: server.js:3152
+#: server.js:3249
 msgid "When it was recorded (UTC)"
 msgstr "錄製時間（UTC）"
 
-#: server.js:3153
+#: server.js:3250
 msgid "How long it runs"
 msgstr "時長"
 
-#: server.js:3154
+#: server.js:3251
 msgid "Players in it, observers not counted"
 msgstr "參與玩家數（不含觀察者）"
 
-#: server.js:3156
+#: server.js:3253
 msgid "Replay file name"
 msgstr "重播檔名"
 
-#: server.js:3157
+#: server.js:3254
 msgid "The map it was played on"
 msgstr "所用地圖"
 
-#: server.js:3169
+#: server.js:3266
 msgid "Unreadable"
 msgstr "無法讀取"
 
-#: server.js:3275
+#: server.js:3372
 msgid "Platform: d desktop, m mobile, v VR, b BZFlag"
-msgstr ""
+msgstr "平台：d 桌面，m 行動裝置，v VR，b BZFlag"
 
-#: server.js:3276
+#: server.js:3373
 msgid "Bot: s the server's own, r a robot client, a autopilot"
-msgstr ""
+msgstr "機器人：s 伺服器內建，r 機器人用戶端，a 自動駕駛"
 
-#: server.js:3277
+#: server.js:3374
 msgid "Status: @ admin, + verified, - registered and not logged in"
-msgstr ""
+msgstr "狀態：@ 管理員，+ 已驗證，- 已註冊但未登入"
 
-#: server.js:3278 server.js:3368
+#: server.js:3375 server.js:3465
 msgid "Wins less losses"
-msgstr ""
+msgstr "勝場減敗場"
 
-#: server.js:3279
+#: server.js:3376
 msgid "How long they have been on"
-msgstr ""
+msgstr "已上線時長"
 
-#: server.js:3283 server.js:3335
+#: server.js:3380 server.js:3432
 msgid "Motto"
-msgstr ""
+msgstr "座右銘"
 
-#: server.js:3299
+#: server.js:3396
 msgid "Join"
-msgstr ""
+msgstr "加入"
 
-#: server.js:3305
+#: server.js:3402
 msgid "Nobody is on."
-msgstr ""
+msgstr "沒有人在線上。"
 
-#: server.js:3316
+#: server.js:3413
 msgid "human"
-msgstr ""
+msgstr "人類"
 
-#: server.js:3316
+#: server.js:3413
 msgid "autopilot"
-msgstr ""
+msgstr "自動駕駛"
 
-#: server.js:3317
+#: server.js:3414
 msgid "verified"
-msgstr ""
+msgstr "已驗證"
 
-#: server.js:3317
+#: server.js:3414
 msgid "registered"
-msgstr ""
+msgstr "已註冊"
 
-#: server.js:3318
+#: server.js:3415
 msgid "admin"
-msgstr ""
+msgstr "管理員"
 
-#: server.js:3318
+#: server.js:3415
 msgid "paused"
-msgstr ""
+msgstr "已暫停"
 
-#: server.js:3326
+#: server.js:3423
 msgid "Kind"
-msgstr ""
+msgstr "類型"
 
-#: server.js:3327
+#: server.js:3424
 msgid "Platform"
-msgstr ""
+msgstr "平台"
 
-#: server.js:3329 server.js:8135
+#: server.js:3426 server.js:8295
 msgid "Status"
 msgstr "狀態"
 
-#: server.js:3333
-msgid "Team kills"
-msgstr ""
-
-#: server.js:3350
+#: server.js:3447
 msgid ""
 "Plain text is a glob over the callsign, server, motto and version -- "
 "{examples} -- and a word with no {star} or {query} in it is wrapped in both, "
 "so it matches anywhere."
 msgstr ""
+"純文字是對呼號、伺服器、座右銘和版本的萬用字元比對 -- {examples} -- 不含 "
+"{star} 或 {query} 的詞會在兩側加上萬用字元，因此可比對任意位置。"
 
-#: server.js:3353 server.js:3559 server.js:3652
+#: server.js:3450 server.js:3656 server.js:3749
 msgid ""
 "A leading {slash} starts filters instead: comma-separated, combined with "
 "{and}."
 msgstr "以 {slash} 開頭則改為篩選條件：以逗號分隔，以「{and}」組合。"
 
-#: server.js:3354 server.js:3560 server.js:3653
+#: server.js:3451 server.js:3657 server.js:3750
 msgid "and"
 msgstr "且"
 
-#: server.js:3356
+#: server.js:3453
 msgid ""
 "A second {slash} starts another set, and a player matching either set is "
 "shown."
-msgstr ""
+msgstr "第二個 {slash} 開始另一組條件，符合任一組的玩家都會顯示。"
 
-#: server.js:3357 server.js:3564
+#: server.js:3454 server.js:3661
 msgid "Booleans -- {on} for on, {off} for off"
 msgstr "布林值 — {on} 表示開，{off} 表示關"
 
-#: server.js:3358
+#: server.js:3455
 msgid "A robot or a bot"
-msgstr ""
+msgstr "機器人用戶端或機器人"
 
-#: server.js:3359
+#: server.js:3456
 msgid "A person whose autopilot is flying"
-msgstr ""
+msgstr "正由自動駕駛操控的玩家"
 
-#: server.js:3360
+#: server.js:3457
 msgid "Watching, not playing"
-msgstr ""
+msgstr "觀戰，未參與遊戲"
 
-#: server.js:3361
+#: server.js:3458
 msgid "A callsign registered on bzflag.org, logged in or not"
-msgstr ""
+msgstr "在 bzflag.org 註冊的呼號，無論是否登入"
 
-#: server.js:3362
+#: server.js:3459
 msgid "An admin on that server"
-msgstr ""
+msgstr "該伺服器的管理員"
 
-#: server.js:3365 server.js:3587 server.js:3656
+#: server.js:3462 server.js:3684 server.js:3753
 msgid "Numbers -- a name, then {operators}, then a number"
 msgstr "數值 — 名稱，接 {operators}，再接數字"
 
-#: server.js:3369
+#: server.js:3466
 msgid "Wins"
-msgstr ""
+msgstr "勝"
 
-#: server.js:3370
+#: server.js:3467
 msgid "Losses"
-msgstr ""
+msgstr "敗"
 
-#: server.js:3371
+#: server.js:3468
 msgid "Minutes on"
-msgstr ""
+msgstr "上線分鐘"
 
-#: server.js:3373 server.js:3606 server.js:3668
+#: server.js:3470 server.js:3703 server.js:3765
 msgid ""
 "Patterns -- a name, then {glob} for a glob or {regex} for a regular "
 "expression"
 msgstr "模式 — 名稱後接 {glob} 表示萬用字元，接 {regex} 表示正規表示式"
 
-#: server.js:3376
+#: server.js:3473
 msgid "The callsign"
-msgstr ""
+msgstr "呼號"
 
-#: server.js:3377
+#: server.js:3474
 msgid "The server, by address or description"
-msgstr ""
+msgstr "伺服器，依位址或描述"
 
-#: server.js:3378
+#: server.js:3475
 msgid "The team"
-msgstr ""
+msgstr "隊伍"
 
-#: server.js:3379
+#: server.js:3476
 msgid "desktop, mobile, vr or bzflag"
-msgstr ""
+msgstr "desktop、mobile、vr 或 bzflag"
 
-#: server.js:3380
+#: server.js:3477
 msgid "@ for an admin, + for verified, - for registered and not logged in"
-msgstr ""
+msgstr "@ 表示管理員，+ 表示已驗證，- 表示已註冊但未登入"
 
-#: server.js:3381
+#: server.js:3478
 msgid "The client's version"
-msgstr ""
+msgstr "用戶端版本"
 
-#: server.js:3383 server.js:3624 server.js:3687
+#: server.js:3480 server.js:3721 server.js:3784
 msgid "Examples"
 msgstr "範例"
 
-#: server.js:3384
+#: server.js:3481
 msgid "People only"
-msgstr ""
+msgstr "僅真人"
 
-#: server.js:3385
+#: server.js:3482
 msgid "On a BZFlag client"
-msgstr ""
+msgstr "使用 BZFlag 用戶端"
 
-#: server.js:3386
+#: server.js:3483
 msgid "Registered, on for over an hour"
-msgstr ""
+msgstr "已註冊，上線超過一小時"
 
-#: server.js:3445
+#: server.js:3542
 msgid "{viewers} watching, at {time}"
 msgstr "{viewers} 人正在觀看，播放到 {time}"
 
-#: server.js:3460
+#: server.js:3557
 msgid "Recorded by"
 msgstr "錄製者"
 
-#: server.js:3465
+#: server.js:3562
 msgid "Error"
 msgstr "錯誤"
 
-#: server.js:3503
+#: server.js:3600
 msgid "Boxes"
 msgstr "方塊"
 
-#: server.js:3504
+#: server.js:3601
 msgid "Pyramids"
 msgstr "金字塔"
 
-#: server.js:3505
+#: server.js:3602
 msgid "Meshes"
 msgstr "網格"
 
-#: server.js:3506
+#: server.js:3603
 msgid "Bases"
 msgstr "基地"
 
-#: server.js:3507
+#: server.js:3604
 msgid "Teleporters"
 msgstr "傳送器"
 
-#: server.js:3516 server.js:4195
+#: server.js:3613 server.js:4292
 msgid "Created"
-msgstr ""
+msgstr "建立"
 
-#: server.js:3517
+#: server.js:3614
 msgid "Archived"
-msgstr ""
+msgstr "封存"
 
-#: server.js:3518
+#: server.js:3615
 msgid "Posted"
-msgstr ""
+msgstr "發布"
 
-#: server.js:3520 server.js:4196
+#: server.js:3617 server.js:4293
 msgid "License"
-msgstr ""
+msgstr "授權條款"
 
-#: server.js:3521 server.js:3830
+#: server.js:3618 server.js:3927
 msgid "Description"
-msgstr ""
+msgstr "描述"
 
-#: server.js:3522
+#: server.js:3619
 msgid "Note"
-msgstr ""
+msgstr "備註"
 
-#: server.js:3525
+#: server.js:3622
 msgid "Played here"
-msgstr ""
+msgstr "在此遊玩"
 
-#: server.js:3526
+#: server.js:3623
 msgid "{time} by {players}"
-msgstr ""
+msgstr "{time}，{players} 人"
 
-#: server.js:3532
+#: server.js:3629
 msgid "World size"
 msgstr "世界大小"
 
-#: server.js:3533
+#: server.js:3630
 msgid "Has"
 msgstr "包含"
 
-#: server.js:3534
+#: server.js:3631
 msgid "Missing images"
-msgstr ""
+msgstr "缺少圖片"
 
-#: server.js:3535
+#: server.js:3632
 msgid "Hashed"
 msgstr "已雜湊"
 
-#: server.js:3535
+#: server.js:3632
 msgid "generated at boot"
 msgstr "啟動時產生"
 
-#: server.js:3535
+#: server.js:3632
 msgid "yes"
 msgstr "是"
 
-#: server.js:3535
+#: server.js:3632
 msgid "not yet"
 msgstr "尚未"
 
-#: server.js:3536
+#: server.js:3633
 msgid "Hash"
 msgstr "雜湊"
 
-#: server.js:3537
+#: server.js:3634
 msgid "Modified"
 msgstr "修改時間"
 
-#: server.js:3556
+#: server.js:3653
 msgid ""
 "Plain text is a glob over the address, description, version, hash and owner "
 "-- {examples} -- and a word with no {star} or {query} in it is wrapped in "
@@ -3693,85 +3855,81 @@ msgstr ""
 "純文字是對位址、說明、版本、雜湊和擁有者的萬用字元比對（{examples}）；不含 "
 "{star} 或 {query} 的字詞會在兩端自動加上萬用字元，因此可符合任意位置。"
 
-#: server.js:3562
+#: server.js:3659
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
 msgstr "第二個 {slash} 開始另一組條件，符合任一組的伺服器都會顯示。"
 
-#: server.js:3563 server.js:3686
+#: server.js:3660 server.js:3783
 msgid "{hash} begins a comment."
 msgstr "{hash} 之後為註解。"
 
-#: server.js:3565
+#: server.js:3662
 msgid "Free-for-all with teams"
 msgstr "有隊伍的自由混戰"
 
-#: server.js:3566
+#: server.js:3663
 msgid "Open free-for-all, no teams"
 msgstr "無隊伍的開放自由混戰"
 
-#: server.js:3567
+#: server.js:3664
 msgid "Capture-the-flag"
 msgstr "奪旗"
 
-#: server.js:3568
-msgid "Rabbit chase"
-msgstr "兔子追逐"
-
-#: server.js:3569
+#: server.js:3666
 msgid "Tanks can jump unaided"
 msgstr "坦克無需旗幟即可跳躍"
 
-#: server.js:3570
+#: server.js:3667
 msgid "Shots ricochet"
 msgstr "子彈會跳彈"
 
-#: server.js:3571
+#: server.js:3668
 msgid "Score affects tank performance"
 msgstr "得分影響坦克性能"
 
-#: server.js:3572
+#: server.js:3669
 msgid "Tanks have inertia"
 msgstr "坦克有慣性"
 
-#: server.js:3573
+#: server.js:3670
 msgid "Antidote flags are spawned"
 msgstr "會產生解藥旗幟"
 
-#: server.js:3574
+#: server.js:3671
 msgid "A replay server"
 msgstr "重播伺服器"
 
-#: server.js:3575
+#: server.js:3672
 msgid "The pane has a map overview"
 msgstr "面板有地圖概覽圖"
 
-#: server.js:3576
+#: server.js:3673
 msgid "A generated world, which usually changes on restart"
 msgstr "產生的世界，通常重新啟動後會改變"
 
-#: server.js:3577
+#: server.js:3674
 msgid "Autopilot and robots allowed"
 msgstr "允許自動駕駛和機器人"
 
-#: server.js:3578
+#: server.js:3675
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "未登入 bzflag.org 的玩家可加入觀戰"
 
-#: server.js:3579
+#: server.js:3676
 msgid "Players with no bzflag.org login may spawn"
 msgstr "未登入 bzflag.org 的玩家可參戰"
 
-#: server.js:3580
+#: server.js:3677
 msgid "Players with no bzflag.org login may chat"
 msgstr "未登入 bzflag.org 的玩家可聊天"
 
-#: server.js:3581
+#: server.js:3678
 msgid "Excluded from bzo list by server owner"
-msgstr ""
+msgstr "伺服器擁有者已將其排除在 bzo 清單之外"
 
-#: server.js:3583
+#: server.js:3680
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3779,399 +3937,394 @@ msgstr ""
 "對於 {bots}、{guestWatch}、{guests} 和 {guestChat}，bzo 尚未查明的伺服器既不"
 "符合 {plus} 也不符合 {minus}。"
 
-#: server.js:3590
+#: server.js:3687
 msgid "Active shots a tank may have"
 msgstr "坦克可同時存在的子彈數"
 
-#: server.js:3591
+#: server.js:3688
 msgid "Players at the controls now, observers excluded"
-msgstr ""
+msgstr "目前正在操控的玩家，不含觀察者"
 
-#: server.js:3592
+#: server.js:3689
 msgid "Bots now"
 msgstr "目前機器人數"
 
-#: server.js:3593
+#: server.js:3690
 msgid "People on autopilot now"
-msgstr ""
+msgstr "目前使用自動駕駛的玩家"
 
-#: server.js:3594
+#: server.js:3691
 msgid "Playing slots still free"
 msgstr "剩餘玩家名額"
 
-#: server.js:3595
+#: server.js:3692
 msgid "Colour teams the server offers"
 msgstr "伺服器提供的彩色隊伍數"
 
-#: server.js:3596
+#: server.js:3693
 msgid "Time limit, in seconds"
 msgstr "時間限制（秒）"
 
-#: server.js:3597
+#: server.js:3694
 msgid "The server's own player ceiling"
 msgstr "伺服器本身的玩家上限"
 
-#: server.js:3598
+#: server.js:3695
 msgid "Team score that ends the game"
 msgstr "結束遊戲的隊伍分數"
 
-#: server.js:3599
+#: server.js:3696
 msgid "Player score that ends the game"
 msgstr "結束遊戲的玩家分數"
 
-#: server.js:3600
+#: server.js:3697
 msgid "Kills that shed a bad flag"
 msgstr "甩掉壞旗幟所需的擊殺數"
 
-#: server.js:3601
+#: server.js:3698
 msgid "Tenths of a second to shed a bad flag"
 msgstr "甩掉壞旗幟所需的時間（單位 0.1 秒）"
 
-#: server.js:3602
+#: server.js:3699
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr "獨行俠、紅、綠、藍、紫隊及觀察者的玩家數"
 
-#: server.js:3603
+#: server.js:3700
 msgid "That team's maximum"
 msgstr "該隊伍的上限"
 
-#: server.js:3604
+#: server.js:3701
 msgid "That team's free slots"
 msgstr "該隊伍的剩餘名額"
 
-#: server.js:3609
+#: server.js:3706
 msgid "The address, host and port"
 msgstr "位址（主機和連接埠）"
 
-#: server.js:3610
+#: server.js:3707
 msgid "The description"
 msgstr "說明"
 
-#: server.js:3611
+#: server.js:3708
 msgid "Either one"
 msgstr "任一項"
 
-#: server.js:3612 server.js:3682
+#: server.js:3709 server.js:3779
 msgid "The world hash the pane shows"
 msgstr "面板顯示的世界雜湊"
 
-#: server.js:3613
+#: server.js:3710
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "伺服器版本：{bzo} 或 bzfs 本身的組建版本"
 
-#: server.js:3614
+#: server.js:3711
 msgid "The bzflag.org account that registered it"
 msgstr "註冊它的 bzflag.org 帳號"
 
-#: server.js:3615
+#: server.js:3712
 msgid "The IP address the list server has for it"
 msgstr "列表伺服器記錄的 IP 位址"
 
-#: server.js:3616
+#: server.js:3713
 msgid "Any one world variable it sets, as {pair}"
 msgstr "它設定的任一世界變數，格式為 {pair}"
 
-#: server.js:3617
+#: server.js:3714
 msgid "Any one permission its Everyone group has, such as talk or spawn"
-msgstr ""
+msgstr "其 Everyone 群組擁有的任一權限，如 talk 或 spawn"
 
-#: server.js:3618
+#: server.js:3715
 msgid "Any one permission its Verified group adds, such as poll or vote"
-msgstr ""
+msgstr "其 Verified 群組額外擁有的任一權限，如 poll 或 vote"
 
-#: server.js:3619
+#: server.js:3716
 msgid "Any one plugin it runs, where it lets players list them"
-msgstr ""
+msgstr "其執行的任一外掛程式（若允許玩家列出）"
 
-#: server.js:3621 server.js:3684
+#: server.js:3718 server.js:3781
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
 msgstr "模式名稱首字母大寫時區分大小寫：{lower} 不區分，{upper} 區分。"
 
-#: server.js:3625
+#: server.js:3722
 msgid "Two or three shots, and somebody playing"
 msgstr "兩到三發子彈，且有人在玩"
 
-#: server.js:3626
+#: server.js:3723
 msgid "Capture-the-flag between exactly two teams"
 msgstr "恰好兩隊之間的奪旗"
 
-#: server.js:3627
+#: server.js:3724
 msgid "Leagues, by description"
 msgstr "聯賽（依說明）"
 
-#: server.js:3628
+#: server.js:3725
 msgid "bzo servers only"
 msgstr "僅 bzo 伺服器"
 
-#: server.js:3629
+#: server.js:3726
 msgid "No version known yet"
 msgstr "尚不知版本"
 
-#: server.js:3630
+#: server.js:3727
 msgid "Somebody is watching"
 msgstr "有人在觀戰"
 
-#: server.js:3631
+#: server.js:3728
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "兔子追逐、跳彈、三發"
 
-#: server.js:3632
+#: server.js:3729
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "奪旗或 兔子追逐"
 
-#: server.js:3633
+#: server.js:3730
 msgid "No map overview yet"
 msgstr "尚無地圖概覽圖"
 
-#: server.js:3634
+#: server.js:3731
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr "只要列出了 {variable}（無論開關）即符合；表示關閉的是 {off}"
 
-#: server.js:3649
+#: server.js:3746
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
 "in it is wrapped in both, so it matches anywhere."
 msgstr ""
+"純文字是對檔名、風格、標題、作者、版本、描述和雜湊的萬用字元比對 -- "
+"{examples} -- 不含 {star} 或 {query} 的詞會在兩側加上萬用字元，因此可比對任意"
+"位置。"
 
-#: server.js:3655
+#: server.js:3752
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
-msgstr ""
+msgstr "第二個 {slash} 開始另一組條件，符合任一組的地圖都會顯示。"
 
-#: server.js:3659
+#: server.js:3756
 msgid "The year it was made, or an archive held it"
-msgstr ""
+msgstr "製作年份，或封存庫收錄它的年份"
 
-#: server.js:3663
+#: server.js:3760
 msgid "File size in bytes, as this server has it"
-msgstr ""
+msgstr "檔案大小（位元組，以本伺服器上的為準）"
 
-#: server.js:3664
+#: server.js:3761
 msgid "Texture images that are not there"
-msgstr ""
+msgstr "缺少的材質圖片"
 
-#: server.js:3672
+#: server.js:3769
 msgid "The title"
-msgstr ""
+msgstr "標題"
 
-#: server.js:3674
+#: server.js:3771
 msgid "The game style, or the description"
-msgstr ""
+msgstr "遊戲風格或描述"
 
-#: server.js:3675
+#: server.js:3772
 msgid "The version"
-msgstr ""
+msgstr "版本"
 
-#: server.js:3676
+#: server.js:3773
 msgid "When it was made"
-msgstr ""
+msgstr "製作時間"
 
-#: server.js:3677
+#: server.js:3774
 msgid "When an archive held it"
-msgstr ""
+msgstr "封存庫收錄時間"
 
-#: server.js:3678
+#: server.js:3775
 msgid "When it was posted to its forum thread"
-msgstr ""
+msgstr "發布到論壇討論串的時間"
 
-#: server.js:3679
+#: server.js:3776
 msgid "Its licence"
-msgstr ""
+msgstr "授權條款"
 
-#: server.js:3680
+#: server.js:3777
 msgid "Where it was published, or downloaded from"
-msgstr ""
+msgstr "發布或下載的來源"
 
-#: server.js:3681
+#: server.js:3778
 msgid "What was changed from the file as found"
-msgstr ""
+msgstr "相對原始檔案所做的變更"
 
-#: server.js:3688
+#: server.js:3785
 msgid "Maps by one author"
-msgstr ""
+msgstr "某位作者的地圖"
 
-#: server.js:3689
+#: server.js:3786
 msgid "Made before 2005"
-msgstr ""
+msgstr "2005 年前製作"
 
-#: server.js:3690
+#: server.js:3787
 msgid "Capture-the-flag maps a server runs"
-msgstr ""
+msgstr "伺服器執行的奪旗地圖"
 
-#: server.js:3691
+#: server.js:3788
 msgid "Published on the BZFlag forums"
-msgstr ""
+msgstr "發布在 BZFlag 論壇上"
 
-#: server.js:3692
+#: server.js:3789
 msgid "Any licence stated"
-msgstr ""
+msgstr "註明了任何授權條款"
 
-#: server.js:3693
+#: server.js:3790
 msgid "Many mesh faces or many obstacles"
-msgstr ""
+msgstr "網格面數多或障礙物多"
 
-#: server.js:3816
+#: server.js:3913
 msgid "On autopilot, blank where unknown"
-msgstr ""
+msgstr "是否自動駕駛，未知則留空"
 
-#: server.js:3817
+#: server.js:3914
 msgid "Bots, blank where unknown"
 msgstr "機器人數（未知則留空）"
 
-#: server.js:3819
+#: server.js:3916
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
 msgstr "遊戲類型：黃色為自由混戰，紅色為奪旗，白色為 兔子追逐，青色為重播"
 
-#: server.js:3821
-msgid "Superflags"
-msgstr "超級旗幟"
-
-#: server.js:3824
+#: server.js:3921
 msgid "This server already holds an import of that map"
 msgstr "本伺服器已匯入該地圖"
 
-#: server.js:3829
+#: server.js:3926
 msgid "Sort by address"
-msgstr ""
+msgstr "依位址排序"
 
-#: server.js:3830
+#: server.js:3927
 msgid "Sort by description"
-msgstr ""
+msgstr "依描述排序"
 
-#: server.js:3973
+#: server.js:4070
 msgid "Server excluded."
-msgstr ""
+msgstr "伺服器已排除。"
 
-#: server.js:3977
+#: server.js:4074
 msgid "Server excluded. Contact {owner}."
-msgstr ""
+msgstr "伺服器已排除。請聯絡 {owner}。"
 
-#: server.js:4012 server.js:4070 server.js:4137
+#: server.js:4109 server.js:4167 server.js:4234
 msgid "Launch"
 msgstr "啟動"
 
-#: server.js:4047 server.js:4181 server.js:4201 server.js:8133
+#: server.js:4144 server.js:4278 server.js:4298 server.js:8293
 msgid "Owner"
 msgstr "擁有者"
 
-#: server.js:4050
+#: server.js:4147
 msgid "Next check"
-msgstr ""
+msgstr "下次檢查"
 
-#: server.js:4052
+#: server.js:4149
 msgid "Imported"
 msgstr "已匯入"
 
-#: server.js:4069 server.js:4082
+#: server.js:4166 server.js:4179
 msgid "Import"
 msgstr "匯入"
 
-#: server.js:4076 server.js:4134 server/discovery.cjs:265
-msgid "Play"
-msgstr "開始遊戲"
-
-#: server.js:4124
+#: server.js:4221
 msgid "Enter game"
 msgstr "進入遊戲"
 
-#: server.js:4136
+#: server.js:4233
 msgid "Login and Play"
 msgstr "登入並開始"
 
-#: server.js:4180
+#: server.js:4277
 msgid "BZFlag server"
 msgstr "BZFlag 伺服器"
 
-#: server.js:4182
+#: server.js:4279
 msgid "Carried by"
 msgstr "中繼者"
 
-#: server.js:4200
+#: server.js:4297
 msgid "Up"
 msgstr "運行時間"
 
-#: server.js:4202
+#: server.js:4299
 msgid "Voice chat"
 msgstr "語音聊天"
 
-#: server.js:4202
+#: server.js:4299
 msgid "configured"
 msgstr "已設定"
 
-#: server.js:4204
+#: server.js:4301
 msgid "Also at"
 msgstr "其他位址"
 
-#: server.js:4274
+#: server.js:4371
 msgid "(admin)"
 msgstr "（管理員）"
 
-#: server.js:4275
+#: server.js:4372
 msgid "Log out"
 msgstr "登出"
 
-#: server.js:4277
+#: server.js:4374
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "使用 bzflag.org 帳號登入以註冊伺服器"
 
-#: server.js:4278
+#: server.js:4375
 msgid "Log in with your bzflag.org account"
 msgstr "使用 bzflag.org 帳號登入"
 
-#: server.js:4289
+#: server.js:4386
 msgid "players"
-msgstr ""
+msgstr "玩家"
 
-#: server.js:4289
+#: server.js:4386
 msgid "maps"
 msgstr "地圖"
 
-#: server.js:4289
+#: server.js:4386
 msgid "replays"
 msgstr "重播"
 
-#: server.js:4290
+#: server.js:4387
 msgid "keys"
 msgstr "金鑰"
 
-#: server.js:4290
+#: server.js:4387
 msgid "bans"
-msgstr ""
+msgstr "封鎖"
 
-#: server.js:4290
+#: server.js:4387
 msgid "help"
 msgstr "說明"
 
-#: server.js:4294
+#: server.js:4391
 msgid "This server isn't open to your account; the list is shown signed out."
-msgstr ""
+msgstr "此伺服器不對你的帳號開放；清單以未登入狀態顯示。"
 
-#: server.js:4296
+#: server.js:4393
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "已匯入 {file}，見下方本機地圖表。"
 
-#: server.js:4298
+#: server.js:4395
 msgid "Import failed: {error}"
 msgstr "匯入失敗：{error}"
 
-#: server.js:4302
+#: server.js:4399
 msgid "{server} still excludes bzo."
-msgstr ""
+msgstr "{server} 仍然排除 bzo。"
 
-#: server.js:4312
+#: server.js:4409
 msgid "bzo servers"
 msgstr "bzo 伺服器"
 
-#: server.js:4567
+#: server.js:4664
 msgid "Public bzo servers - {count}"
 msgstr "公開 bzo 伺服器 - {count}"
 
-#: server.js:4568
+#: server.js:4665
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -4179,55 +4332,55 @@ msgstr ""
 "來自指定的 bzo 列表伺服器 {server}。選擇一列查看詳情；按 Enter 或點選面板中的"
 "連結即可進入。"
 
-#: server.js:4569
+#: server.js:4666
 msgid "disabled on this instance"
 msgstr "此執行個體已停用"
 
-#: server.js:4573
+#: server.js:4670
 msgid "Public BZFlag servers - {count}"
 msgstr "公開 BZFlag 伺服器 - {count}"
 
-#: server.js:4574
+#: server.js:4671
 msgid "From the public list server (my.bzflag.org), cached {age} -- {refresh}."
-msgstr ""
+msgstr "來自公開清單伺服器 (my.bzflag.org)，快取於 {age} -- {refresh}。"
 
-#: server.js:4575
+#: server.js:4672
 msgid "refresh"
 msgstr "重新整理"
 
-#: server.js:4578
+#: server.js:4675
 msgid "my.bzflag.org is not answering; this is the last list it gave."
-msgstr ""
+msgstr "my.bzflag.org 沒有回應；這是它上次提供的清單。"
 
-#: server.js:4579
+#: server.js:4676
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr "選擇一列查看詳情；其連結用於檢視該地圖，不會進入該遊戲。"
 
-#: server.js:4583
+#: server.js:4680
 msgid "Players - {count}"
-msgstr ""
+msgstr "玩家 - {count}"
 
-#: server.js:4584
+#: server.js:4681
 msgid "Online players."
-msgstr ""
+msgstr "線上玩家。"
 
-#: server.js:4587
+#: server.js:4684
 msgid "Local maps - {count}"
 msgstr "本機地圖 - {count}"
 
-#: server.js:4588
+#: server.js:4685
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
 msgstr ""
 "已在本伺服器的 {directory} 中。選擇一列查看詳情；其連結用於檢視該地圖。"
 
-#: server.js:4593
+#: server.js:4690
 msgid "Local replays - {count}"
 msgstr "本機重播 - {count}"
 
-#: server.js:4594
+#: server.js:4691
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4235,7 +4388,7 @@ msgstr ""
 "本伺服器 {directory} 中的 bzfs 錄影。選擇一列查看詳情；「觀戰」會向所有觀看該"
 "重播的人播放。"
 
-#: server.js:4611
+#: server.js:4708
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4243,7 +4396,7 @@ msgstr ""
 "bzo {version}（組建 {build}）：瀏覽器中的 BZFlag，支援桌機、手機和頭戴裝置，"
 "以及可遊玩的伺服器列表。"
 
-#: server.js:4614
+#: server.js:4711
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
@@ -4251,150 +4404,154 @@ msgstr ""
 "Copyright (C) 2025-2026 Tim Riker。依 {license} 發布的自由軟體；原始碼見 "
 "{source}。"
 
-#: server.js:4618
+#: server.js:4715
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
 msgstr "在經營 BZFlag 伺服器？{page} 說明 bzo 何時造訪它，以及如何請它不要來。"
 
-#: server.js:4619
+#: server.js:4716
 msgid "bzo on your BZFlag server"
 msgstr "bzo 與你的 BZFlag 伺服器"
 
-#: server.js:4655 server.js:7647
+#: server.js:4752 server.js:7807
 msgid "This server isn't open to you."
-msgstr ""
+msgstr "此伺服器不對你開放。"
 
-#: server.js:4688
+#: server.js:4785
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr "無法連線到 BZFlag 列表伺服器，請稍後再試。"
 
-#: server.js:8033
+#: server.js:8193
 msgid "blank keeps the end; forever, 1W2D3H, or minutes"
-msgstr ""
+msgstr "留空保留結束時間；forever、1W2D3H 或分鐘數"
 
-#: server.js:8038
+#: server.js:8198
 msgid "master list"
-msgstr ""
+msgstr "主清單"
 
-#: server.js:8045
+#: server.js:8205
 msgid "keep end"
-msgstr ""
+msgstr "保留結束時間"
 
-#: server.js:8051
+#: server.js:8211
 msgid "address or range, 1.2.3.*"
-msgstr ""
+msgstr "位址或範圍，1.2.3.*"
 
-#: server.js:8052 server.js:8058
+#: server.js:8212 server.js:8218
 msgid "Callsign"
-msgstr ""
+msgstr "呼號"
 
-#: server.js:8053
+#: server.js:8213
 msgid "forever, 1W2D3H, or minutes"
-msgstr ""
+msgstr "forever、1W2D3H 或分鐘數"
 
-#: server.js:8059
+#: server.js:8219
 msgid "Added"
-msgstr ""
+msgstr "新增時間"
 
-#: server.js:8067
+#: server.js:8227
 msgid "Bans"
-msgstr ""
+msgstr "封鎖"
 
-#: server.js:8069
+#: server.js:8229
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only. Every "
 "bzo server that lists here follows this server's own."
 msgstr ""
+"本伺服器自己的封鎖，以及它所遵循的主清單的封鎖（唯讀）。在此列出的每台 bzo 伺"
+"服器都遵循本伺服器自己的封鎖。"
 
-#: server.js:8070
+#: server.js:8230
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only, marked "
 "with where each came from. This server's own apply here alone."
 msgstr ""
+"本伺服器自己的封鎖，以及它所遵循的主清單的封鎖（唯讀），並標明各自來源。本伺"
+"服器自己的封鎖僅在此處生效。"
 
-#: server.js:8072
+#: server.js:8232
 msgid "Addresses - {count}"
-msgstr ""
+msgstr "位址 - {count}"
 
-#: server.js:8078
+#: server.js:8238
 msgid "BZIDs - {count}"
-msgstr ""
+msgstr "BZID - {count}"
 
-#: server.js:8090
+#: server.js:8250
 msgid "List server key"
 msgstr "列表伺服器金鑰"
 
-#: server.js:8092
+#: server.js:8252
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
 msgstr "此執行個體不是指定的 bzo 列表伺服器。請在 {link} 管理本伺服器的金鑰。"
 
-#: server.js:8095
+#: server.js:8255
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr "此執行個體已停用列表伺服器（{setting} 為空）。"
 
-#: server.js:8102
+#: server.js:8262
 msgid "Generate key"
 msgstr "產生金鑰"
 
-#: server.js:8104
+#: server.js:8264
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
 msgstr ""
 "輸入伺服器本身的 {setting}——也就是它已用來回應管理員白名單探測的同一位址。"
 
-#: server.js:8107
+#: server.js:8267
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
 msgstr "列表伺服器會回連此位址以驗證回報，絕不信任回報自稱的位址。"
 
-#: server.js:8109
+#: server.js:8269
 msgid "Log in above to register a server and generate a key."
 msgstr "請在上方登入以註冊伺服器並產生金鑰。"
 
-#: server.js:8113
+#: server.js:8273
 msgid "stale"
 msgstr "已過期"
 
-#: server.js:8114
+#: server.js:8274
 msgid "{players}/{max} players"
 msgstr "{players}/{max} 名玩家"
 
-#: server.js:8115
+#: server.js:8275
 msgid "never reported"
 msgstr "從未回報"
 
-#: server.js:8116
+#: server.js:8276
 msgid "Revoke"
 msgstr "撤銷"
 
-#: server.js:8117
+#: server.js:8277
 msgid "Failed"
 msgstr "失敗"
 
-#: server.js:8118
+#: server.js:8278
 msgid "Key for {url}: {key}"
 msgstr "{url} 的金鑰：{key}"
 
-#: server.js:8119
+#: server.js:8279
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
 msgstr "將其貼到該伺服器的管理員面板中——也可隨時在上方表格中查看。"
 
-#: server.js:8121
+#: server.js:8281
 msgid "All registered keys"
 msgstr "所有已註冊金鑰"
 
-#: server.js:8121
+#: server.js:8281
 msgid "Your keys"
 msgstr "你的金鑰"
 
-#: server.js:8122
+#: server.js:8282
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4402,1110 +4559,1113 @@ msgstr ""
 "本執行個體（{url}）是指定的 bzo 列表伺服器——其他所有 bzo 執行個體都向這裡回"
 "報，因此它們各自的 {list} 能顯示上方的{table}。"
 
-#: server.js:8125
+#: server.js:8285
 msgid "bzo servers table"
 msgstr "bzo 伺服器表"
 
-#: server.js:8127
+#: server.js:8287
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "{bzfs} 伺服器的金鑰是另一種，從 {link} 取得。"
 
-#: server.js:8133
+#: server.js:8293
 msgid "Key"
 msgstr "金鑰"
 
-#: server.js:8134
+#: server.js:8294
 msgid "Requested"
 msgstr "申請時間"
 
-#: server.js:8134
+#: server.js:8294
 msgid "Last checked"
 msgstr "上次檢查"
 
-#: server.js:9546
+#: server.js:9734
 msgid "Match duration is {duration}"
 msgstr "比賽時間為 {duration}"
 
-#: server.js:9556
+#: server.js:9744
 msgid "Match started"
 msgstr "比賽開始"
 
-#: server.js:9792 server/messages-play.cjs:1206
+#: server.js:9980 server/messages-play.cjs:1206
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "{seconds} 秒內無法開始遊戲。"
 
-#: server.js:9996
+#: server.js:10196
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "你在觀察者模式期間，分數紀錄會被保留。"
 
-#: server.js:10001
+#: server.js:10201
 msgid "Your score has been restored."
 msgstr "你的分數已恢復。"
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:10603
+#: server.js:10805
 msgid "{player}, the /me command requires an argument"
 msgstr "{player}，/me 指令需要參數"
 
-#: server.js:10661
+#: server.js:10863
 msgid "Commands (use /<command>? for one of them):"
 msgstr "指令（查看單一指令用 /<command>?）："
 
-#: server.js:10703
+#: server.js:10905
 msgid "A CPU profile is already running"
-msgstr ""
+msgstr "CPU 效能分析已在執行"
 
-#: server.js:10748
+#: server.js:10950
 msgid "Recording started"
 msgstr "開始錄影"
 
-#: server.js:10756 server.js:10813 server/messages-operator.cjs:337
+#: server.js:10958 server.js:11015 server/messages-operator.cjs:337
 msgid "Could not open for writing: {name} ({error})"
 msgstr "無法開啟以寫入：{name}（{error}）"
 
-#: server.js:10760
+#: server.js:10962
 msgid "Recording stopped"
 msgstr "錄影已停止"
 
-#: server.js:10768
+#: server.js:10970
 msgid "Record size set to {mbytes}"
 msgstr "錄影大小設為 {mbytes}"
 
-#: server.js:10776
+#: server.js:10978
 msgid "Record rate set to {seconds}"
 msgstr "錄影頻率設為 {seconds}"
 
-#: server.js:10780
+#: server.js:10982
 msgid "Not Recording"
 msgstr "未在錄影"
 
-#: server.js:10784
+#: server.js:10986
 msgid "Filename:  {name}"
 msgstr "檔名:  {name}"
 
-#: server.js:10785
+#: server.js:10987
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "   已儲存:  {bytes} 位元組 / {packets} 個封包 / {seconds} 秒"
 
-#: server.js:10791
+#: server.js:10993
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "緩衝:  {bytes} 位元組 / {packets} 個封包 / {seconds} 秒"
 
-#: server.js:10805 server/messages-operator.cjs:328
+#: server.js:11007 server/messages-operator.cjs:328
 msgid "No buffer to save"
 msgstr "沒有可儲存的緩衝"
 
-#: server.js:10810 server/messages-operator.cjs:333
+#: server.js:11012 server/messages-operator.cjs:333
 msgid "Record buffer saved to: {name}"
 msgstr "錄影緩衝已儲存到：{name}"
 
-#: server.js:10824
+#: server.js:11026
 msgid "Recording to file: {name}"
 msgstr "正在錄影到檔案：{name}"
 
-#: server.js:10847 server.js:12240
+#: server.js:11049 server.js:12442
 msgid "BZFS Version: {version}"
 msgstr "BZFS 版本：{version}"
 
-#: server.js:10885 server.js:12443
+#: server.js:11087 server.js:12645
 msgid "Nobody is here"
 msgstr "這裡沒有人"
 
-#: server.js:10892
+#: server.js:11094
 msgid "server: {stats}"
 msgstr "伺服器：{stats}"
 
-#: server.js:10934
+#: server.js:11136
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "用法：/setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:10941
+#: server.js:11143
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "用法：/setteam <#slot|PlayerName> <team> -- {teams} 其中之一"
 
-#: server.js:10947
+#: server.js:11149
 msgid "\"{player}\" is not on a team to move from"
 msgstr "「{player}」不在可移出的隊伍中"
 
-#: server.js:10951
+#: server.js:11153
 msgid "\"{player}\" is already {team}"
 msgstr "「{player}」已經在{team}"
 
-#: server.js:10957
+#: server.js:11159
 msgid "\"{player}\" moved to {team}"
 msgstr "已將「{player}」移到{team}"
 
-#: server.js:10958
+#: server.js:11160
 msgid "@{player} moved you to {team}"
 msgstr "@{player} 把你移到了{team}"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:10972
+#: server.js:11174
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
-msgstr ""
+msgstr "用法：/setmodel <#slot|PlayerName> <model> -- 可選 {models}"
 
-#: server.js:10983
+#: server.js:11185
 msgid "\"{player}\" is now drawn as {model}"
-msgstr ""
+msgstr "「{player}」現在顯示為 {model}"
 
-#: server.js:11012
+#: server.js:11214
 msgid "Moved to {position} facing {bearing}"
 msgstr "已移動到 {position}，朝向 {bearing}"
 
-#: server.js:11015
+#: server.js:11217
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "已將「{player}」移動到 {position}，朝向 {bearing}"
 
-#: server.js:11016
+#: server.js:11218
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player} 把你移到 {position}，朝向 {bearing}"
 
-#: server.js:11029
+#: server.js:11231
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "用法：/msg \"some callsign\" some message"
 
-#: server.js:11076
+#: server.js:11278
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "用法：/kill <#slot|PlayerName> [reason]"
 
-#: server.js:11081
+#: server.js:11283
 msgid "An observer has no tank to kill"
 msgstr "觀察者沒有可擊殺的坦克"
 
-#: server.js:11085
+#: server.js:11287
 msgid "\"{player}\" is already dead"
 msgstr "「{player}」已經死了"
 
-#: server.js:11092
+#: server.js:11294
 msgid "\"{player}\" killed"
 msgstr "已擊殺「{player}」"
 
-#: server.js:11093
+#: server.js:11295
 msgid "You were killed by an operator: {reason}"
 msgstr "你被管理員擊殺：{reason}"
 
-#: server.js:11094
+#: server.js:11296
 msgid "You were killed by an operator"
 msgstr "你被管理員擊殺了"
 
-#: server.js:11267 server.js:11376
+#: server.js:11469 server.js:11578
 msgid "You were banned from this server"
 msgstr "你已被禁止進入這台伺服器"
 
-#: server.js:11268 server.js:11377 server.js:11400
+#: server.js:11470 server.js:11579 server.js:11602
 msgid "Reason given: {reason}"
 msgstr "理由：{reason}"
 
-#: server.js:11269 server.js:11378
+#: server.js:11471 server.js:11580
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{player} 被 {admin} 禁止進入，理由：{reason}"
 
-#: server.js:11309 server.js:11442 server.js:11586
+#: server.js:11511 server.js:11644 server.js:11788
 msgid "Error: invalid ban duration"
 msgstr "錯誤：無效的禁入時間"
 
-#: server.js:11315 server.js:11464
+#: server.js:11517 server.js:11666
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "位址格式錯誤或玩家/欄位無效：{target}"
 
-#: server.js:11319 server.js:11468
+#: server.js:11521 server.js:11670
 msgid "Pattern added to the IP banlist"
 msgstr "已將規則加入 IP 黑名單"
 
-#: server.js:11330 server.js:11479
+#: server.js:11532 server.js:11681
 msgid "Removed IP pattern from the ban list"
 msgstr "已從黑名單移除 IP 規則"
 
-#: server.js:11332 server.js:11481 server.js:11606
+#: server.js:11534 server.js:11683 server.js:11808
 msgid "No pattern removed"
 msgstr "未移除任何規則"
 
-#: server.js:11344 server.js:11514
+#: server.js:11546 server.js:11716
 msgid "The master ban list is disabled on this server."
-msgstr ""
+msgstr "此伺服器已停用主封鎖清單。"
 
-#: server.js:11347
+#: server.js:11549
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
-msgstr ""
+msgstr "已清除先前的主封鎖清單項目，正在背景重新載入"
 
-#: server.js:11351
+#: server.js:11553
 msgid "Master ban list loaded: {count} entries"
-msgstr ""
+msgstr "主封鎖清單已載入：{count} 筆"
 
-#: server.js:11390
+#: server.js:11592
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "語法：/kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:11391 server.js:11420
+#: server.js:11593 server.js:11622
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\t請注意，理由會顯示給該使用者。"
 
-#: server.js:11394
+#: server.js:11596
 msgid "player \"{player}\" not found"
 msgstr "找不到玩家「{player}」"
 
-#: server.js:11399
+#: server.js:11601
 msgid "You were kicked off the server"
 msgstr "你被踢出了伺服器"
 
-#: server.js:11401
+#: server.js:11603
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{player} 被 {admin} 踢出，理由：{reason}"
 
-#: server.js:11415
+#: server.js:11617
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "語法：/ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 
-#: server.js:11416
+#: server.js:11618
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr "\t<duration> 可以是 'short' 或 'default'，代表預設禁入時間 "
 
-#: server.js:11417
+#: server.js:11619
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\t或 'forever'、'max' 代表永久禁入 "
 
-#: server.js:11418
+#: server.js:11620
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\t或 <weeks>W<days>D<hours>H<minutes>M 格式的時間 "
 
-#: server.js:11419
+#: server.js:11621
 msgid "\tor just a number of minutes "
 msgstr "\t或直接寫分鐘數 "
 
-#: server.js:11443 server.js:11587
+#: server.js:11645 server.js:11789
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "時間範例：  30m 1h  1d  1w  組合：1w2d4h 1w2d1m"
 
-#: server.js:11452 server.js:12017
+#: server.js:11654 server.js:12219
 msgid "{player} has no trusted address to ban"
 msgstr "{player} 沒有可禁入的可信位址"
 
-#: server.js:11458 server.js:11596
+#: server.js:11660 server.js:11798
 msgid "Pattern added to the BZID banlist"
 msgstr "已將規則加入 BZID 黑名單"
 
-#: server.js:11496
+#: server.js:11698
 msgid "Syntax: /checkip <ip>"
 msgstr "語法：/checkip <ip>"
 
-#: server.js:11501
+#: server.js:11703
 msgid "{address} is not banned."
 msgstr "{address} 未被禁入。"
 
-#: server.js:11504
+#: server.js:11706
 msgid "{address} is banned:"
 msgstr "{address} 已被禁入："
 
-#: server.js:11521
+#: server.js:11723
 msgid "The master ban list has been flushed."
-msgstr ""
+msgstr "主封鎖清單已清除。"
 
-#: server.js:11526
+#: server.js:11728
 msgid "There are no master bans loaded."
-msgstr ""
+msgstr "沒有載入任何主封鎖。"
 
-#: server.js:11530
+#: server.js:11732
 msgid "There are {count} bans, only displaying the first 20"
-msgstr ""
+msgstr "共有 {count} 筆封鎖，僅顯示前 20 筆"
 
-#: server.js:11534
+#: server.js:11736
 msgid "-"
-msgstr ""
+msgstr "-"
 
-#: server.js:11539
+#: server.js:11741
 msgid "Unknown masterban command [{command}]"
-msgstr ""
+msgstr "未知的 masterban 指令 [{command}]"
 
-#: server.js:11540
+#: server.js:11742
 msgid "Usage: /masterban list|reload|flush"
-msgstr ""
+msgstr "用法：/masterban list|reload|flush"
 
-#: server.js:11548
+#: server.js:11750
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "語法：/idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:11549
+#: server.js:11751
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  請注意，理由會顯示給該使用者。"
 
-#: server.js:11560
+#: server.js:11762
 msgid "Error: invalid id pattern"
 msgstr "錯誤：無效的 ID 規則"
 
-#: server.js:11568
+#: server.js:11770
 msgid "could not find player ({player})"
 msgstr "找不到玩家（{player}）"
 
-#: server.js:11573
+#: server.js:11775
 msgid "no BZID for player ({player})"
 msgstr "該玩家沒有 BZID（{player}）"
 
-#: server.js:11604
+#: server.js:11806
 msgid "Removed id from the ban list"
 msgstr "已從黑名單移除 ID"
 
-#: server.js:11696 server.js:11710
+#: server.js:11898 server.js:11912
 msgid "Group List:"
-msgstr ""
+msgstr "群組清單："
 
-#: server.js:11697
+#: server.js:11899
 msgid "{group}"
-msgstr ""
+msgstr "{group}"
 
-#: server.js:11707
+#: server.js:11909
 msgid "Group {group} does not exist."
-msgstr ""
+msgstr "群組 {group} 不存在。"
 
-#: server.js:11713
+#: server.js:11915
 msgid "{group}:   "
-msgstr ""
+msgstr "{group}：   "
 
-#: server.js:11715
+#: server.js:11917
 msgid "  Allows"
-msgstr ""
+msgstr "  允許"
 
-#: server.js:11717
+#: server.js:11919
 msgid "     {perm}"
-msgstr ""
+msgstr "     {perm}"
 
-#: server.js:11737
+#: server.js:11939
 msgid "No permission!"
-msgstr ""
+msgstr "沒有權限！"
 
-#: server.js:11742
+#: server.js:11944
 msgid "Could not find player: {name}"
-msgstr ""
+msgstr "找不到玩家：{name}"
 
-#: server.js:11746
+#: server.js:11948
 msgid "You are not identified"
-msgstr ""
+msgstr "你尚未驗證身分"
 
-#: server.js:11759
+#: server.js:11961
 msgid "Permissions for: {callsign}"
-msgstr ""
+msgstr "{callsign} 的權限："
 
-#: server.js:11764
+#: server.js:11966
 msgid "{perm}"
-msgstr ""
+msgstr "{perm}"
 
-#: server.js:11776
+#: server.js:11978
 msgid "Global Groups (only extras) for {name}: {groups}"
-msgstr ""
+msgstr "{name} 的全域群組（僅額外的）：{groups}"
 
-#: server.js:11778
+#: server.js:11980
 msgid "Local groups for {name}: {groups}"
-msgstr ""
+msgstr "{name} 的本機群組：{groups}"
 
-#: server.js:11820
+#: server.js:12022
 msgid "Usage: /poll vote yes|no"
 msgstr "用法：/poll vote yes|no"
 
-#: server.js:11821
+#: server.js:12023
 msgid "    or /poll ban playername"
 msgstr "    或 /poll ban playername"
 
-#: server.js:11822
+#: server.js:12024
 msgid "    or /poll kick playername"
 msgstr "    或 /poll kick playername"
 
-#: server.js:11823
+#: server.js:12025
 msgid "    or /poll kill playername"
 msgstr "    或 /poll kill playername"
 
-#: server.js:11824
+#: server.js:12026
 msgid "    or /poll set variable value"
 msgstr "    或 /poll set variable value"
 
-#: server.js:11825
+#: server.js:12027
 msgid "    or /poll flagreset"
 msgstr "    或 /poll flagreset"
 
-#: server.js:11826
+#: server.js:12028
 msgid "    or /poll bots 0-{limit}"
-msgstr ""
+msgstr "    或 /poll bots 0-{limit}"
 
-#: server.js:11828
+#: server.js:12030
 msgid "    or /poll {action} {parameters}"
-msgstr ""
+msgstr "    或 /poll {action} {parameters}"
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:11837
+#: server.js:12039
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player}，你目前沒有權限使用 /vote"
 
-#: server.js:11841 server.js:11888 server.js:11915
+#: server.js:12043 server.js:12090 server.js:12117
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr "錯誤：投票仲裁器消失了（不應發生）"
 
-#: server.js:11845
+#: server.js:12047
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "目前沒有進行中的投票，沒有可投的內容"
 
-#: server.js:11850
+#: server.js:12052
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player}，你沒有投贊成或反對"
 
-#: server.js:11851
+#: server.js:12053
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player}，你沒有提供投票選項"
 
-#: server.js:11852
+#: server.js:12054
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "用法：/vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:11866
+#: server.js:12068
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player}，你對 {action} 的贊成票已記錄"
 
-#: server.js:11867
+#: server.js:12069
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player}，你對 {action} 的反對票已記錄"
 
-#: server.js:11869
+#: server.js:12071
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player}，你已經在對 {target} 的 {action} 投票中投過票了"
 
-#: server.js:11873
+#: server.js:12075
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player}，對 {target} 的 {action} 投票出錯"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:11884
+#: server.js:12086
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player}，你目前沒有權限使用 /veto"
 
-#: server.js:11892
+#: server.js:12094
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player}，目前沒有可否決的投票"
 
-#: server.js:11895
+#: server.js:12097
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player}，你取消了對 {target} 的 {action} 投票"
 
-#: server.js:11901
+#: server.js:12103
 msgid "The poll was cancelled by {player}"
 msgstr "投票已被 {player} 取消"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:11911
+#: server.js:12113
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player}，你目前沒有權限使用 /poll"
 
-#: server.js:11931
+#: server.js:12133
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "對 {target} 的 {action} 投票正在進行"
 
-#: server.js:11934
+#: server.js:12136
 msgid "Unable to start a new poll until the current one is over"
 msgstr "目前投票結束前無法發起新投票"
 
-#: server.js:11942
+#: server.js:12144
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
 msgstr "無法發起新投票。正在遊戲的註冊玩家不足。"
 
-#: server.js:11946
+#: server.js:12148
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr "至少需要 {required} 位其他玩家，但只有 {others} 位。"
 
-#: server.js:11947
+#: server.js:12149
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr "至少需要 {required} 位其他玩家，但只有 {others} 位。"
 
-#: server.js:11949
+#: server.js:12151
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr "至少需要 {required} 位其他玩家，但只有 {others} 位。"
 
-#: server.js:11951
+#: server.js:12153
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
 msgstr "至少需要 {required} 位其他玩家，但只有 {others} 位。"
 
-#: server.js:11963 server.js:21635
+#: server.js:12165 server.js:21903
 msgid "Usage: /bots <0-{limit}|on|off>"
-msgstr ""
+msgstr "用法：/bots <0-{limit}|on|off>"
 
-#: server.js:11975 server.js:12045
+#: server.js:12177 server.js:12247
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "{player}，你現在不能發起 {action} 投票"
 
-#: server.js:11982
+#: server.js:12184
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll：語法錯誤，需要參數。"
 
-#: server.js:11988
+#: server.js:12190
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player}，[{action}] 投票未指定目標"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:11990
+#: server.js:12192
 msgid "Usage: /poll {action} target"
 msgstr "用法：/poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:11995
+#: server.js:12197
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player}，這台伺服器不允許 /poll {action}"
 
-#: server.js:12003
+#: server.js:12205
 msgid "The player specified for a {action} vote is not here"
 msgstr "{action} 投票指定的玩家不在這裡"
 
-#: server.js:12007
+#: server.js:12209
 msgid "You can't kill an observer!"
 msgstr "你不能擊殺觀察者！"
 
-#: server.js:12013
+#: server.js:12215
 msgid "{player} is protected from being polled against."
 msgstr "{player} 受到保護，不能被投票針對。"
 
-#: server.js:12057
+#: server.js:12259
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player} 發起了對 {target} 的 {action} 投票"
 
-#: server.js:12067
+#: server.js:12269
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
 msgstr ""
 "{available} 位玩家可投票，還需 {needed} 張贊成票才能通過（{percentage} %）"
 
-#: server.js:12068
+#: server.js:12270
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
 msgstr ""
 "{available} 位玩家可投票，還需 {needed} 張贊成票才能通過（{percentage} %）"
 
-#: server.js:12071
+#: server.js:12273
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
 msgstr ""
 "{available} 位玩家可投票，還需 {needed} 張贊成票才能通過（{percentage} %）"
 
-#: server.js:12072
+#: server.js:12274
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
 msgstr ""
 "{available} 位玩家可投票，還需 {needed} 張贊成票才能通過（{percentage} %）"
 
-#: server.js:12077
+#: server.js:12279
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "因不明原因，無法自動替你投票"
 
-#: server.js:12105
+#: server.js:12307
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr "投票通過，你已被暫時禁止進入"
 
-#: server.js:12111
+#: server.js:12313
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "投票通過，你已被踢出"
 
-#: server.js:12117
+#: server.js:12319
 msgid "You have been killed due to sufficient votes"
 msgstr "投票通過，你已被擊殺"
 
-#: server.js:12143
+#: server.js:12345
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
 msgstr "對 {target} 的 {action} 投票已開始。玩家最多有 {seconds} 秒可以投票。"
 
-#: server.js:12151
+#: server.js:12353
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "對 {target} 的 {action} 投票還剩 {seconds} 秒。"
 
-#: server.js:12159
+#: server.js:12361
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "已收集足夠票數，提前對 {target} 執行 {action}。"
 
-#: server.js:12160
+#: server.js:12362
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr "已收集足夠票數，提前重置所有未使用的旗幟。"
 
-#: server.js:12176
+#: server.js:12378
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "投票結果：贊成 {yes}，反對 {no}，棄權 {abstain}"
 
-#: server.js:12184
+#: server.js:12386
 msgid "The poll to {action} {target} was not successful"
 msgstr "對 {target} 的 {action} 投票未通過"
 
-#: server.js:12193
+#: server.js:12395
 msgid ""
 "The poll is now closed and was successful.  The {target} change is scheduled."
-msgstr ""
+msgstr "投票已結束並通過。  {target} 變更已排定。"
 
-#: server.js:12194
+#: server.js:12396
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
 msgstr "投票結束並已通過。{target} 將被暫時禁止進入。"
 
-#: server.js:12195
+#: server.js:12397
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "投票結束並已通過。{target} 將被踢出。"
 
-#: server.js:12196
+#: server.js:12398
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "投票結束並已通過。{target} 將被擊殺。"
 
-#: server.js:12199
+#: server.js:12401
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
 msgstr "投票結束並已通過。將對 {target} 執行 {action}。"
 
-#: server.js:12206
+#: server.js:12408
 msgid "The {target} change is made."
-msgstr ""
+msgstr "{target} 變更已完成。"
 
-#: server.js:12208
+#: server.js:12410
 msgid "{target} has been kicked."
 msgstr "{target} 已被踢出。"
 
-#: server.js:12209
+#: server.js:12411
 msgid "{target} has been killed."
 msgstr "{target} 已被擊殺。"
 
-#: server.js:12211
+#: server.js:12413
 msgid "{target} has been {action}"
 msgstr "已對 {target} 執行 {action}"
 
-#: server.js:12228
+#: server.js:12430
 msgid "{player} ver: {version}"
-msgstr ""
+msgstr "{player} 版本：{version}"
 
-#: server.js:12234
+#: server.js:12436
 msgid "Player not found."
 msgstr "找不到玩家。"
 
-#: server.js:12265
+#: server.js:12467
 msgid "Countdown cancelled by {player}."
 msgstr "{player} 取消了倒數。"
 
-#: server.js:12265
+#: server.js:12467
 msgid "Countdown cancelled"
 msgstr "倒數已取消"
 
-#: server.js:12291
+#: server.js:12493
 msgid "No match is running to pause"
 msgstr "沒有可暫停的比賽"
 
-#: server.js:12299
+#: server.js:12501
 msgid "No paused match to resume"
 msgstr "沒有可繼續的暫停比賽"
 
-#: server.js:12306
+#: server.js:12508
 msgid "There is no running countdown to cancel"
 msgstr "沒有可取消的倒數"
 
-#: server.js:12314
+#: server.js:12516
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "用法：/countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:12319
+#: server.js:12521
 msgid "There is a countdown already in progress"
 msgstr "倒數已在進行中"
 
-#: server.js:12323
+#: server.js:12525
 msgid "A game is already in progress"
 msgstr "比賽已在進行中"
 
-#: server.js:12327 server.js:12330
+#: server.js:12529 server.js:12532
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "倒數設為 {seconds}，而非 {asked}"
 
-#: server.js:12339
+#: server.js:12541
 msgid "Countdown started by {player}."
 msgstr "{player} 開始了倒數。"
 
-#: server.js:12340
+#: server.js:12542
 msgid "Match begins in about {duration}"
 msgstr "比賽將在約 {duration} 後開始"
 
-#: server.js:12348
+#: server.js:12550
 msgid "The match has started!...Good Luck Teams!"
 msgstr "比賽開始了！……各隊祝好運！"
 
-#: server.js:12352
+#: server.js:12554
 msgid "Start your engines!......"
 msgstr "發動引擎！……"
 
-#: server.js:12354
+#: server.js:12556
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:12366
+#: server.js:12568
 msgid "No match is running"
 msgstr "沒有正在進行的比賽"
 
-#: server.js:12378
+#: server.js:12580
 msgid "Usage: /say <message>"
 msgstr "用法：/say <message>"
 
-#: server.js:12394
+#: server.js:12596
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "用法：/mute <#slot|PlayerName>"
 
-#: server.js:12400
+#: server.js:12602
 msgid "\"{player}\" is now muted"
 msgstr "已禁言「{player}」"
 
-#: server.js:12401
+#: server.js:12603
 msgid "You have been muted by an operator"
 msgstr "你已被管理員禁言"
 
-#: server.js:12410
+#: server.js:12612
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "用法：/unmute <#slot|PlayerName>"
 
-#: server.js:12416
+#: server.js:12618
 msgid "\"{player}\" is no longer muted"
 msgstr "「{player}」已解除禁言"
 
-#: server.js:12417
+#: server.js:12619
 msgid "You are no longer muted"
 msgstr "你的禁言已解除"
 
-#: server.js:12425
+#: server.js:12627
 msgid "Nobody is muted"
 msgstr "沒有人被禁言"
 
-#: server.js:12539
+#: server.js:12741
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "用法：/flag drop [#slot|PlayerName]"
 
-#: server.js:12546
+#: server.js:12748
 msgid "You are not carrying a flag"
 msgstr "你沒有攜帶旗幟"
 
-#: server.js:12547
+#: server.js:12749
 msgid "\"{player}\" is not carrying a flag"
 msgstr "「{player}」沒有攜帶旗幟"
 
-#: server.js:12556
+#: server.js:12758
 msgid "Dropped {flag} from \"{player}\""
 msgstr "已讓「{player}」丟下 {flag}"
 
-#: server.js:12557
+#: server.js:12759
 msgid "Your {flag} flag was dropped"
 msgstr "你的 {flag} 旗幟被丟下了"
 
-#: server.js:12571
+#: server.js:12773
 msgid "{count} flags sent up"
 msgstr "已將 {count} 面旗幟送上天"
 
-#: server.js:12581
+#: server.js:12783
 msgid "{count} flags reset"
 msgstr "已重置 {count} 面旗幟"
 
-#: server.js:12586
+#: server.js:12788
 msgid "No flags are in the world"
 msgstr "地圖上沒有旗幟"
 
-#: server.js:12604
+#: server.js:12806
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "用法：/flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:12611
+#: server.js:12813
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take：玩家（{player}）沒有旗幟"
 
-#: server.js:12620
+#: server.js:12822
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin} 從 {player} 手中收走了旗幟 {flag}/{slot}"
 
-#: server.js:12632
+#: server.js:12834
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "用法：/flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:12649
+#: server.js:12851
 msgid "flag {flag} is not in this world"
 msgstr "這個世界中沒有旗幟 {flag}"
 
-#: server.js:12656 server.js:12708
+#: server.js:12858 server.js:12910
 msgid "you may need to use the force"
 msgstr "可能需要使用 force"
 
-#: server.js:12663
+#: server.js:12865
 msgid "flag {flag} is an empty slot"
 msgstr "旗幟 {flag} 是空欄位"
 
-#: server.js:12669
+#: server.js:12871
 msgid "bad flag type"
 msgstr "無效的旗幟類型"
 
-#: server.js:12705
+#: server.js:12907
 msgid "flag type not found"
 msgstr "找不到旗幟類型"
 
-#: server.js:12714
+#: server.js:12916
 msgid "An observer has no tank to carry a flag"
 msgstr "觀察者沒有可攜帶旗幟的坦克"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:12721
+#: server.js:12923
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give：玩家（{player}）未存活"
 
-#: server.js:12748
+#: server.js:12950
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin} 把旗幟 {flag}/{slot} 給了 {player}"
 
-#: server.js:12775
+#: server.js:12977
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "用法：/mv [player] <x,y> [facing]"
 
-#: server.js:12790
+#: server.js:12992
 msgid "An observer has no tank to move"
 msgstr "觀察者沒有可移動的坦克"
 
-#: server.js:12833
+#: server.js:13035
 msgid "Nowhere to stand at {x},{y}"
 msgstr "{x},{y} 沒有可站立的位置"
 
-#: server.js:12900
+#: server.js:13102
 msgid "Checking another player's position requires operator status"
 msgstr "查看其他玩家的位置需要管理員權限"
 
-#: server.js:12906
+#: server.js:13108
 msgid "Usage: /pos [player]"
 msgstr "用法：/pos [player]"
 
-#: server.js:12912
+#: server.js:13114
 msgid "An observer has no tank position"
 msgstr "觀察者沒有坦克位置"
 
-#: server.js:12920
+#: server.js:13122
 msgid "You are at {position} facing {bearing}"
 msgstr "你在 {position}，朝向 {bearing}"
 
-#: server.js:12921
+#: server.js:13123
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "「{player}」在 {position}，朝向 {bearing}"
 
-#: server.js:13407
+#: server.js:13609
 msgid "All shots now ricochet"
 msgstr "現在所有子彈都會反彈"
 
-#: server.js:13407
+#: server.js:13609
 msgid "Shots no longer ricochet"
 msgstr "子彈不再反彈"
 
-#: server.js:13590
+#: server.js:13792
 msgid "usage: set <name> [<value>]"
 msgstr "用法：set <name> [<value>]"
 
-#: server.js:13591
+#: server.js:13793
 msgid "bzo's own: {variables}"
 msgstr "bzo 專屬：{variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13611
+#: server.js:13813
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set 失敗，原因：變數 {name} 不存在"
 
-#: server.js:13612 server.js:13646
+#: server.js:13814 server.js:13848
 msgid "variable {name} does not exist"
 msgstr "變數 {name} 不存在"
 
-#: server.js:13616
+#: server.js:13818
 msgid "{name} is {value}"
 msgstr "{name} 為 {value}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:13621
+#: server.js:13823
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set 失敗，原因：變數 {name} 不可寫入"
 
-#: server.js:13627
+#: server.js:13829
 msgid "{name} set"
 msgstr "{name} 已設定"
 
-#: server.js:13628
+#: server.js:13830
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "變數修改通知：{player} 執行了 set {name} {value}"
 
-#: server.js:13638
+#: server.js:13840
 msgid "usage: reset <name>"
 msgstr "用法：reset <name>"
 
-#: server.js:13649
+#: server.js:13851
 msgid "variable {name} is not writeable"
 msgstr "變數 {name} 不可寫入"
 
-#: server.js:13655
+#: server.js:13857
 msgid "all variables reset"
 msgstr "所有變數已重置"
 
-#: server.js:13656
+#: server.js:13858
 msgid "{name} reset"
 msgstr "{name} 已重置"
 
-#: server.js:13660
+#: server.js:13862
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "變數重置通知：{player} 執行了 reset {name}"
 
-#: server.js:13688
+#: server.js:13890
 msgid "No command starting with {prefix}"
 msgstr "沒有以 {prefix} 開頭的指令"
 
-#: server.js:13702
+#: server.js:13904
 msgid "The {command} command is only for players in the game"
-msgstr ""
+msgstr "{command} 指令僅供遊戲中的玩家使用"
 
-#: server.js:13708 server.js:13731
+#: server.js:13910 server.js:13933
 msgid "You do not have permission to run the {command} command"
 msgstr "你沒有權限執行 {command} 指令"
 
-#: server.js:13807
+#: server.js:14009
 msgid ""
 "The callsign {name} is not allowed here, so yours is {assigned}. Sign in to "
 "play under a registered callsign."
 msgstr ""
+"此處不允許使用呼號 {name}，因此你的呼號為 {assigned}。登入即可使用已註冊的呼"
+"號。"
 
-#: server.js:13818
+#: server.js:14020
 msgid "Your motto was not allowed here and has been cleared."
-msgstr ""
+msgstr "此處不允許你的座右銘，已將其清除。"
 
-#: server.js:13855
+#: server.js:14057
 msgid "No callsigns are allowed past the filter"
-msgstr ""
+msgstr "沒有呼號被允許通過過濾器"
 
-#: server.js:13860
+#: server.js:14062
 msgid "Usage: /filter [allow|remove <callsign>]"
-msgstr ""
+msgstr "用法：/filter [allow|remove <呼號>]"
 
-#: server.js:13866
+#: server.js:14068
 msgid "{name} is allowed past the filter"
-msgstr ""
+msgstr "{name} 已被允許通過過濾器"
 
-#: server.js:13870
+#: server.js:14072
 msgid "{name} was not allowed past the filter"
-msgstr ""
+msgstr "{name} 原本就未被允許通過過濾器"
 
-#: server.js:13876
+#: server.js:14078
 msgid "{name} is no longer allowed past the filter"
-msgstr ""
+msgstr "{name} 不再被允許通過過濾器"
 
-#: server.js:13927
+#: server.js:14129
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "抱歉，你不能發言！"
 
-#: server.js:14182
+#: server.js:14384
 msgid "You signed in as {player} on another device."
 msgstr "你在另一台裝置上用 {player} 登入了。"
 
-#: server.js:14204
+#: server.js:14406
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr "{player} 用這個名字登入了，所以你的名字現在是 {name}。"
 
-#: server.js:16784
+#: server.js:16993
 msgid "Global login approved!"
 msgstr "全域登入已通過！"
 
-#: server.js:16786
+#: server.js:16995
 msgid "Global login rejected, bad token."
 msgstr "全域登入遭拒，權杖無效。"
 
-#: server.js:16788
+#: server.js:16997
 msgid "This callsign is not registered."
 msgstr "這個呼號尚未註冊。"
 
-#: server.js:16789
+#: server.js:16998
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "可在 https://forums.bzflag.org/ 註冊"
 
-#: server.js:17477
+#: server.js:17687
 msgid "{count} shots left"
 msgstr "剩下 {count} 發"
 
-#: server.js:17478
+#: server.js:17688
 msgid "1 shot left"
 msgstr "剩下 1 發"
 
-#: server.js:17963
+#: server.js:18173
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "抱歉，這台伺服器不允許自動駕駛。"
 
-#: server.js:20122
+#: server.js:20332
 msgid "Server restarting: {reason}"
 msgstr "伺服器正在重新啟動：{reason}"
 
-#: server.js:21626
+#: server.js:21894
 msgid "There are no bots on this server."
-msgstr ""
+msgstr "此伺服器上沒有機器人。"
 
-#: server.js:21630
+#: server.js:21898
 msgid ""
 "Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it."
 msgstr ""
+"機器人佔據 {count} 個位置，上限 {limit}。用 /bots <count|on|off> 變更。"
 
-#: server.js:21639
+#: server.js:21907
 msgid "Bots already fill {count} places."
-msgstr ""
+msgstr "機器人已佔據 {count} 個位置。"
 
-#: server.js:21646
+#: server.js:21914
 msgid "{player} set bots to fill {count} places."
-msgstr ""
+msgstr "{player} 將機器人設為佔據 {count} 個位置。"
 
-#: server.js:21657
+#: server.js:21925
 msgid "The pilots have not loaded"
 msgstr "駕駛員尚未載入"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:21669
+#: server.js:21937
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "用法：/bot fill <0-{max}> [{pilots}]"
 
-#: server.js:21673
+#: server.js:21941
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "沒有駕駛員「{pilot}」；可選：{pilots}"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:21695
+#: server.js:21963
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "用法：/bot add [{pilots}] [team] [count]"
 
-#: server.js:21716
+#: server.js:21984
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} 暫停了機器人和自動駕駛"
 
-#: server.js:21717
+#: server.js:21985
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} 恢復了機器人和自動駕駛"
 
-#: server.js:21729
+#: server.js:21997
 msgid "Usage: /bot remove <name|all>"
 msgstr "用法：/bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:21741
+#: server.js:22009
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5513,62 +5673,81 @@ msgstr ""
 "用法：/bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
 
-#: server.js:21768
+#: server.js:22036
 msgid "Server shutting down"
 msgstr "伺服器正在關閉"
 
-#: server.js:21778
+#: server.js:22046
 msgid "Server restarting"
 msgstr "伺服器正在重新啟動"
 
-#: server.js:22040
+#: server.js:22308
 msgid "You have been kicked from the server for: {reason}"
-msgstr ""
+msgstr "你已被踢出伺服器，原因：{reason}"
 
-#: server.js:22041
+#: server.js:22309
 msgid "{player} was kicked for:{reason}"
-msgstr ""
+msgstr "{player} 被踢出，原因：{reason}"
 
-#: server.js:22397
+#: server.js:22665
 msgid "No Plug-ins loaded."
-msgstr ""
+msgstr "沒有載入外掛程式。"
 
-#: server.js:22400
+#: server.js:22668
 msgid "Plug-ins loaded:"
-msgstr ""
+msgstr "已載入的外掛程式："
 
-#: server.js:22410
+#: server.js:22678
 msgid "Usage: /loadplugin plug-in"
-msgstr ""
+msgstr "用法：/loadplugin 外掛程式"
 
-#: server.js:22418 server.js:22429
+#: server.js:22686 server.js:22697
 msgid "Plug-in load failed."
-msgstr ""
+msgstr "外掛程式載入失敗。"
 
-#: server.js:22426
+#: server.js:22694
 msgid "Plug-in loaded."
-msgstr ""
+msgstr "外掛程式已載入。"
 
-#: server.js:22438
+#: server.js:22706
 msgid "Usage: /unloadplugin plug-in"
-msgstr ""
+msgstr "用法：/unloadplugin 外掛程式"
 
-#: server.js:22444
+#: server.js:22712
 msgid "Plug-In {name} unloaded."
-msgstr ""
+msgstr "外掛程式 {name} 已卸載。"
 
-#: server.js:22447
+#: server.js:22715
 msgid "Plug-in {name} is not loaded."
-msgstr ""
+msgstr "外掛程式 {name} 未載入。"
+
+#: server.js:23040
+msgid "Rooms: {rooms}"
+msgstr "房間：{rooms}"
+
+#: server.js:23048
+msgid "Only an admin may close a room"
+msgstr "只有管理員可以關閉房間"
+
+#: server.js:23053
+msgid "No room {room} that a player opened"
+msgstr "沒有玩家開設的房間 {room}"
+
+#: server.js:23062
+msgid "Closed {room}"
+msgstr "已關閉 {room}"
+
+#: server.js:23071
+msgid "You are in {room}"
+msgstr "你在 {room} 中"
 
 #: server/discovery.cjs:29
 msgid ""
-"Battlezone Online (bzo) is a free, open-source 3D multiplayer tank game that "
-"runs in the browser -- on a desktop, a phone or a VR headset -- and plays "
-"with BZFlag clients and servers."
+"Battlezone Online (bzo) is a 3D multiplayer tank game, on a desktop, a phone "
+"or a VR headset, that plays with BZFlag clients and servers."
 msgstr ""
-"Battlezone Online（bzo）是一款免費、開源的 3D 多人坦克遊戲，在瀏覽器中執行——"
-"桌機、手機或 VR 頭戴裝置皆可——並能與 BZFlag 用戶端和伺服器一起遊玩。"
+"Battlezone Online (bzo) 是一款 3D 多人坦克遊戲，可在桌上型電腦、手機或 VR 頭"
+"戴裝置上執行，並可與 BZFlag 用戶端和伺服器一起玩。"
 
 #: server/discovery.cjs:54
 msgid "{game} This server: {title}."
@@ -5607,29 +5786,30 @@ msgstr "上傳 {map}（{bytes} 位元組）"
 
 #: server/messages-operator.cjs:229
 msgid "Plugin upload is off on this server."
-msgstr ""
+msgstr "此伺服器已關閉外掛程式上傳。"
 
 #: server/messages-operator.cjs:235
 msgid "A plugin is one .cjs file named with letters, digits, - and _."
-msgstr ""
+msgstr "外掛程式是一個 .cjs 檔案，檔名只能包含字母、數字、- 和 _。"
 
 #: server/messages-operator.cjs:240
 msgid "{name} is too large."
-msgstr ""
+msgstr "{name} 太大。"
 
 #: server/messages-operator.cjs:255
 msgid ""
 "Replaced {name} {old} with {version}; the running copy stays until the "
 "server restarts."
 msgstr ""
+"已將 {name} {old} 取代為 {version}；正在執行的副本將保留到伺服器重新啟動。"
 
 #: server/messages-operator.cjs:262
 msgid "Replaced {name} {old} with {version}."
-msgstr ""
+msgstr "已將 {name} {old} 取代為 {version}。"
 
 #: server/messages-operator.cjs:263
 msgid "Uploaded plugin {name} {version}; switch it on to run it."
-msgstr ""
+msgstr "已上傳外掛程式 {name} {version}；啟用後即可執行。"
 
 #: server/messages-operator.cjs:270 server/messages-operator.cjs:312
 msgid "Upload failed: {error}"
@@ -5687,11 +5867,11 @@ msgstr "已刪除重播 {name}"
 
 #: server/messages-operator.cjs:390
 msgid "Deleted plugin {name}; it runs until the server restarts."
-msgstr ""
+msgstr "已刪除外掛程式 {name}；它會執行到伺服器重新啟動。"
 
 #: server/messages-operator.cjs:391
 msgid "Deleted plugin {name}"
-msgstr ""
+msgstr "已刪除外掛程式 {name}"
 
 #: server/messages-operator.cjs:397
 msgid "Delete failed: {error}"
@@ -5711,7 +5891,7 @@ msgstr "已從 {server} 匯入 {map}（{bytes} 位元組）。現在可以「檢
 
 #: server/messages-play.cjs:981
 msgid "bad request"
-msgstr ""
+msgstr "錯誤的請求"
 
 #: server/messages-play.cjs:1245
 msgid "Team is not available: {team}"
@@ -5728,6 +5908,26 @@ msgstr "隊伍已滿：{team}"
 #: server/messages-play.cjs:1263
 msgid "You will join {team} when you next spawn"
 msgstr "下次重生時你會加入{team}"
+
+#~ msgid "Open Settings"
+#~ msgstr "開啟設定"
+
+#~ msgid "A free 3D tank game in the browser that plays with BZFlag."
+#~ msgstr "一款可與 BZFlag 連線對戰的免費瀏覽器 3D 坦克遊戲。"
+
+#~ msgid "Hide Settings"
+#~ msgstr "隱藏設定"
+
+#~ msgid "Show Settings"
+#~ msgstr "顯示設定"
+
+#~ msgid ""
+#~ "Battlezone Online (bzo) is a free, open-source 3D multiplayer tank game "
+#~ "that runs in the browser -- on a desktop, a phone or a VR headset -- and "
+#~ "plays with BZFlag clients and servers."
+#~ msgstr ""
+#~ "Battlezone Online（bzo）是一款免費、開源的 3D 多人坦克遊戲，在瀏覽器中執行"
+#~ "——桌機、手機或 VR 頭戴裝置皆可——並能與 BZFlag 用戶端和伺服器一起遊玩。"
 
 #~ msgid ""
 #~ "From the public list server (my.bzflag.org), cached {seconds}s ago -- "

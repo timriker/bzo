@@ -289,6 +289,7 @@ const MESSAGE_HANDLERS = Object.freeze({
   removeBan: handleRemoveBan,
   reloadMasterBans: handleReloadMasterBans,
   pageVisible: handlePageVisible,
+  joinRoom: (...args) => handleJoinRoom(...args),
 });
 const {
   SESSION_COOKIE_NAME,
@@ -313,6 +314,7 @@ const {
 } = require('./server/list-server.cjs');
 const mapOverview = require('./server/map-overview.cjs');
 const { createBzfsWorldTracker } = require('./server/bzfs-worlds.cjs');
+const { parseRoomSpec, roomId, roomConfig } = require('./public/js/room-tokens.mjs');
 const { fetchServerSettings } = require('./server/server-settings.cjs');
 const { qpRoster, createKnownBzids, createBzfsRosterPoller } = require('./server/bzfs-rosters.cjs');
 const { createMapStats } = require('./server/map-stats.cjs');
@@ -398,24 +400,51 @@ function inGameCallbacks(owner, options) {
   return Object.fromEntries(Object.entries(options).map(([key, value]) => [key,
     typeof value === 'function' ? (...args) => withGame(owner, () => value(...args), key) : value]));
 }
-// `emitter.on(event, fn)`, with `fn` run as the work of the game it is
-// registered in: a socket's events come from the socket, not from the game.
-function onInGame(emitter, event, fn) {
-  const owner = currentGame();
-  emitter.on(event, (...args) => withGame(owner, () => fn(...args), `${event} event`));
-}
 // The game whose port a connection arrived on: the BZFlag port's mux tags
 // the socket it hands to the web app, and a TLS socket takes its tag from
 // the one under it. Anything else is the main game's.
 function gameOfSocket(socket) {
   return socket?.bzoGame ?? socket?._parent?.bzoGame ?? mainGame;
 }
+// A game as a room (docs/rooms-plan.md): its name in server.json's `games`,
+// or for the main game its map without the extension.
+function roomIdOf(each) {
+  return each.name ?? String(each.MAP_SOURCE || '').replace(/\.bzw$/i, '');
+}
+// The game a room id names, once it is built; null for anything else.
+function gameForRoom(id) {
+  if (typeof id !== 'string' || !id) return null;
+  return allGames.find((each) => each.LIVE_MAP_ENTRY && roomIdOf(each) === id) ?? null;
+}
+// What a client is told about each room, for choosing one: its id, title,
+// map, teams and how many people are playing in it.
+function listRooms() {
+  return allGames.filter((each) => each.LIVE_MAP_ENTRY).map((each) => withGame(each, () => ({
+    id: roomIdOf(each),
+    title: serverConfig.title || '',
+    map: game.MAP_SOURCE,
+    teams: game.TEAM_MODE.teams,
+    players: [...game.players.values()].filter((player) => player.joined && !game.bots.has(player.id)).length,
+    maxPlayers: game.MAX_REAL_PLAYERS,
+    // The list's vocabulary: ClassicCTF, TeamFFA, OpenFFA or RabbitChase.
+    style: game.GAME_TYPE,
+    overview: localMapOverviewUrl(game.MAP_SOURCE),
+    // Where a BZFlag client, or anyone told, joins it: the listed `host:port`,
+    // else this server's port.
+    address: game.bzflagPublicAddr || `:${each.port ?? PORT}`,
+  })));
+}
 // A timer of the game it is started in: each run is that game's work, logged
 // as such.
 function gameInterval(fn, ms) {
   const owner = currentGame();
   const label = `${fn.name || 'timer'} every ${ms}ms`;
-  return setInterval(() => withGame(owner, fn, label), ms);
+  // A room that has closed (`closeRoom`) stops its own timers.
+  const timer = setInterval(() => {
+    if (owner.closed) clearInterval(timer);
+    else withGame(owner, fn, label);
+  }, ms);
+  return timer;
 }
 const v8 = require('v8');
 const { execFile } = require('child_process');
@@ -838,6 +867,16 @@ app.use('/vendor/three', express.static(threeBuildDir, {
   },
 }));
 
+// The UI font (`--ui-font` in styles.css), from its package as Three is: the
+// woff2 files by script, each fetched only when a page shows that script.
+app.use('/vendor/nunito', express.static(precompress.NUNITO_FILES_DIR, {
+  ...STATIC_VALIDATORS,
+  setHeaders: (res, filePath) => {
+    setContentEtag(res, filePath);
+    res.setHeader('Cache-Control', REVALIDATE);
+  },
+}));
+
 // Content-hashed world files (see `MAP_REGISTRY` below) -- the filename is the
 // hash, so a response can promise it will never change. `setStaticHeaders`
 // (above) is what actually applies that promise, so it agrees with the
@@ -1237,6 +1276,8 @@ async function noteCallsignRegistration(player) {
   if (registered === (player.registered === true)) return;
   player.registered = registered;
   reportRosterSoon();
+  // The player's own `-` on Home's name: theirs alone, as the answer is.
+  sendToPlayer(player, { type: 'registration', registered });
 }
 
 // The reply is newline separated and each line names itself, exactly as
@@ -1925,9 +1966,19 @@ app.get('/api/practice/:file', async (req, res) => {
     res.status(403).json({ error: 'practice is for players, not crawlers' });
     return;
   }
-  logPracticeRequest(req, file);
-  noteMapUse(file, 'practice', mapStatsWho(requestAddress(req), req.get('user-agent')));
+  // `?keep=1` is a page keeping a standing room's map to practice on offline
+  // (docs/practice.md, "Offline"): not a practice game, so neither logged
+  // nor counted as one.
+  const keeping = req.query.keep === '1';
+  if (!keeping) {
+    logPracticeRequest(req, file);
+    noteMapUse(file, 'practice', mapStatsWho(requestAddress(req), req.get('user-agent')));
+  }
   if (parseImportMapFileName(file)) {
+    if (keeping) {
+      res.status(404).json({ error: 'an imported map is kept only when played' });
+      return;
+    }
     try {
       await holdImportedWorld(file);
     } catch (error) {
@@ -1966,6 +2017,52 @@ app.get('/api/practice/:file', async (req, res) => {
       player: {},
     },
     spawns: [],
+  });
+});
+
+// Every map a room can be opened on, with its overview picture, for Home's
+// room browser (docs/home.md).
+app.get('/api/room-maps', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({
+    maps: listLocalMapFiles().filter((fileName) => fileName !== 'random')
+      .map((fileName) => ({ file: fileName, name: fileName.replace(/\.bzw$/i, ''), overview: localMapOverviewUrl(fileName) })),
+  });
+});
+
+// Every other bzo server the list server knows, for Home's Other servers:
+// what a tile shows and where to go. This server's own rows are left out: any
+// on a host it answers as (`publicUrl`, or the one asked), and every row on
+// the same hosts as those, which are its rooms and on the Rooms list already.
+function rowHostnames(row) {
+  return [row.url, ...(Array.isArray(row.alsoAt) ? row.alsoAt : [])].map((url) => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return '';
+    }
+  }).filter(Boolean);
+}
+
+app.get('/api/bzo-servers', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { bzo } = await getDisplayServerLists();
+  const rows = bzo.filter((row) => typeof row.url === 'string' && /^https?:\/\//.test(row.url));
+  const own = new Set(rowHostnames({ url: PUBLIC_URLS[0], alsoAt: [...PUBLIC_URLS.slice(1), `https://${req.hostname}`] }));
+  for (const row of rows) {
+    const hosts = rowHostnames(row);
+    if (hosts.some((host) => own.has(host))) for (const host of hosts) own.add(host);
+  }
+  res.json({
+    servers: rows.filter((row) => !rowHostnames(row).some((host) => own.has(host))).map((row) => ({
+      url: row.url,
+      alsoAt: Array.isArray(row.alsoAt) ? row.alsoAt : [],
+      title: row.title || '',
+      players: row.players || 0,
+      maxPlayers: row.maxPlayers || 0,
+      map: row.map || '',
+      overviewUrl: row.overviewUrl || '',
+    })),
   });
 });
 
@@ -5609,8 +5706,72 @@ async function getRemoteServerList() {
   // that does not answer this server's ping is turning it away: it is
   // treated as banning bzo until it answers again. Unless most of the list
   // went quiet at once, which is this server's own network, not theirs.
-  bzfsWorlds.observe(servers, { trustSilence: pinged.answered * 2 >= pinged.asked });
+  // This server's own rows are not checked as somebody else's: it knows what
+  // it serves, and a port it no longer serves is taken off the list.
+  removeStaleOwnListings(servers);
+  bzfsWorlds.observe(servers.filter((server) => !isOwnListing(server)),
+    { trustSilence: pinged.answered * 2 >= pinged.asked });
   return servers;
+}
+
+// The `host:port`s this server has put on BZFlag's list, kept across
+// restarts so a game taken out of server.json can be taken off the list too.
+// Only these are its own: another server on the same host (a bzfs beside it)
+// is checked like anyone else's.
+const OWN_LISTINGS_PATH = path.join(CACHE_DIR, 'bzflag-own-listings.json');
+const ownListings = new Set((() => {
+  try {
+    const saved = JSON.parse(fs.readFileSync(OWN_LISTINGS_PATH, 'utf8'));
+    return Array.isArray(saved) ? saved.filter((each) => typeof each === 'string') : [];
+  } catch {
+    return [];
+  }
+})());
+function saveOwnListings() {
+  fs.promises.writeFile(OWN_LISTINGS_PATH, JSON.stringify([...ownListings].sort()) + '\n')
+    .catch((error) => logError(`Could not write ${OWN_LISTINGS_PATH}:`, error.message));
+}
+function noteOwnListing(nameport) {
+  const key = String(nameport || '').toLowerCase();
+  if (!key || ownListings.has(key)) return;
+  ownListings.add(key);
+  saveOwnListings();
+}
+
+function listingKey(server) {
+  return `${String(server?.host || '').toLowerCase()}:${Number(server?.port)}`;
+}
+
+function isOwnListing(server) {
+  return ownListings.has(listingKey(server));
+}
+
+// A row this server listed on a port no game here serves any more -- a game
+// taken out of server.json -- stays listed until the list forgets it, and
+// says nothing true meanwhile. REMOVE it, once each, from the same address
+// that added it, once every game is built and its port known.
+function removeStaleOwnListings(servers) {
+  if (!allGamesCreated || !mainGame.BZFLAG_PUBLIC_KEY) return;
+  const served = new Set(allGames.map((each) => String(each.bzflagPublicAddr || '').toLowerCase()));
+  for (const server of servers) {
+    const key = listingKey(server);
+    if (!ownListings.has(key) || served.has(key)) continue;
+    ownListings.delete(key);
+    saveOwnListings();
+    const nameport = `${server.host}:${Number(server.port)}`;
+    publishToBzflagList({
+      listUrl: mainGame.BZFLAG_LIST_URL,
+      action: 'REMOVE',
+      nameport,
+      key: mainGame.BZFLAG_PUBLIC_KEY,
+      userAgent: BZO_USER_AGENT,
+    }).then((reply) => {
+      const lines = reply.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const error = lines.find((line) => /^ERROR/i.test(line));
+      if (error) logError(`[BZFLAG] list REMOVE ${nameport}, not served here: ${error}`);
+      else log(`[BZFLAG] list REMOVE ${nameport}, not served here`);
+    }).catch((error) => logError(`[BZFLAG] list REMOVE ${nameport} failed: ${error.message}`));
+  }
 }
 
 // bzo's own list server's public read endpoint (docs/list-server-plan.md),
@@ -9278,6 +9439,8 @@ gameSetup(() => {
     const shown = (value) => (value && typeof value === 'object' ? JSON.stringify(value) : value);
     for (const [key, value] of Object.entries(game.mapServerOptions.gameplay || {})) {
       if (game.GAME_CONFIG[key] === value) continue;
+      // A room's `s3` is the room's, whatever the map's `-ms` says.
+      if (key === 'SHOT_MAX_ACTIVE' && serverConfig.roomOptions?.shots) continue;
       applied.push(`${key}=${shown(value)} (was ${shown(game.GAME_CONFIG[key])})`);
       game.GAME_CONFIG[key] = value;
     }
@@ -9375,6 +9538,28 @@ function setWorldVariable(name, raw) {
   return moved;
 }
 
+// A room's `+j`, `-r` and the like (docs/rooms-plan.md): true or false where
+// the room names the switch, which then wins over the map's own options, and
+// undefined where it does not.
+function roomSwitch(key) {
+  const value = serverConfig.roomOptions?.[key];
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+// A room's `2t` ... `4t` (docs/rooms-plan.md): the first that many colour
+// teams the map plays, after those without a base are gone.
+function keepColorTeams(mode, count) {
+  if (!mode.enabled || !Number.isInteger(count) || count < 1) return mode;
+  const colour = mode.teams.filter((team) => isColorTeam(team));
+  if (colour.length <= count) return mode;
+  const dropped = new Set(colour.slice(count));
+  return {
+    ...mode,
+    teams: mode.teams.filter((team) => !dropped.has(team)),
+    limits: Object.fromEntries(Object.entries(mode.limits).filter(([team]) => !dropped.has(team))),
+  };
+}
+
 // `maxRealPlayers` upstream, which `-mp N` sets: how many tanks may play, and it
 // excludes the observers (CmdLineOptions.cxx:458). bzo's `maxPlayers` is that
 // number -- the default per-team limit, and the cap every playing team's own
@@ -9384,9 +9569,13 @@ gameSetup(() => {
   game.MAX_REAL_PLAYERS = game.mapTeamMode?.maxRealPlayers
     ?? (Number.isInteger(configuredMaxPlayers) && configuredMaxPlayers > 0 ? configuredMaxPlayers : 16);
   const baseTeams = new Set((game.OBSTACLES || []).filter((obs) => obs.kind === 'base').map((obs) => obs.team));
+  // A room that names its game type plays that, whatever the map's own
+  // switches say.
+  const mapTeamMode = serverConfig.roomOptions?.type && game.mapTeamMode
+    ? { ...game.mapTeamMode, enabled: undefined, rabbitSelection: undefined } : game.mapTeamMode;
   const based = dropTeamsWithoutBases(resolveTeamMode(
-    serverConfig.teamMode, game.mapTeamMode, game.MAX_REAL_PLAYERS, serverConfig.rabbit), baseTeams);
-  game.TEAM_MODE = based.mode;
+    serverConfig.teamMode, mapTeamMode, game.MAX_REAL_PLAYERS, serverConfig.rabbit), baseTeams);
+  game.TEAM_MODE = keepColorTeams(based.mode, serverConfig.roomTeams);
   if (based.dropped.length > 0) log(`Teams without a base left out: ${based.dropped.join(', ')}`);
   // `maxPlayers = maxRealPlayers + maxTeam[ObserverTeam]` (CmdLineOptions.cxx:458).
   // Derived and never configured, which is why the panel offers a playing limit and
@@ -9897,6 +10086,13 @@ function saveScore(player) {
 // would: the scores are kept only when this process booted on the same
 // `server.json` and the same world as the one that saved them.
 const SCORES_PATH = path.join(path.dirname(configPath), 'scores.json');
+// Each game's own: the main game's is `scores.json`, every other game's is
+// named by its log (`scores-hix.json`, `scores-room-mini-hix_4t.json`).
+function scoresPath() {
+  const current = currentGame();
+  return current === mainGame ? SCORES_PATH
+    : path.join(path.dirname(configPath), `scores-${current.logName}.json`);
+}
 gameSetup(() => {
   game.BOOT_GAME_FINGERPRINT = (() => {
     const hash = crypto.createHash('sha256');
@@ -9952,8 +10148,8 @@ function saveScoresForRestart() {
   }
   const records = [...game.savedScores].map(([key, record]) => ({ key, ...record }));
   try {
-    if (records.length === 0 && connects.length === 0) fs.rmSync(SCORES_PATH, { force: true });
-    else fs.writeFileSync(SCORES_PATH, JSON.stringify({ game: game.BOOT_GAME_FINGERPRINT, records, connects }));
+    if (records.length === 0 && connects.length === 0) fs.rmSync(scoresPath(), { force: true });
+    else fs.writeFileSync(scoresPath(), JSON.stringify({ game: game.BOOT_GAME_FINGERPRINT, records, connects }));
   } catch (err) {
     logError(`[SCORES] could not save for the restart: ${err.message}`);
   }
@@ -9962,11 +10158,11 @@ function saveScoresForRestart() {
 function loadScoresAfterRestart() {
   let saved;
   try {
-    saved = JSON.parse(fs.readFileSync(SCORES_PATH, 'utf8'));
+    saved = JSON.parse(fs.readFileSync(scoresPath(), 'utf8'));
   } catch {
     return;
   }
-  fs.rmSync(SCORES_PATH, { force: true });
+  fs.rmSync(scoresPath(), { force: true });
   for (const { key, ...connect } of Array.isArray(saved?.connects) ? saved.connects : []) {
     if (typeof key === 'string' && Number.isFinite(connect.savedAt)) savedConnects.set(key, connect);
   }
@@ -9980,7 +10176,12 @@ function loadScoresAfterRestart() {
   if (game.savedScores.size > 0) log(`[SCORES] ${game.savedScores.size} kept across the restart`);
 }
 gameSetup(() => { loadScoresAfterRestart(); });
-process.on('exit', saveScoresForRestart);
+// Every game's scores, and the rooms open, for the next start to pick up.
+function saveForRestart() {
+  for (const each of allGames) withGame(each, saveScoresForRestart);
+  saveRoomsForRestart();
+}
+process.on('exit', saveForRestart);
 
 // The record's words to say to it, or null.
 function restoreScore(player, now = Date.now()) {
@@ -10317,10 +10518,12 @@ class Player {
       // Authenticated with a bzflag.org global callsign. Upstream carries this
       // as one of three booleans in `MsgPlayerInfo` -- registered, verified,
       // admin -- which the client turns into the `-`, `+` and `@` it draws
-      // beside a callsign (`ScoreboardRenderer.cxx:718`). bzo never reaches
-      // `registered`: it learns nothing about a callsign unless a token
-      // verifies, and a verified token means registered as well.
+      // beside a callsign (`ScoreboardRenderer.cxx:718`). A verified token
+      // means registered as well; `registered` below is the other case.
       verified: this.verified,
+      // Upstream's `-`: a callsign registered at bzflag.org that this player
+      // has not logged in to (`noteCallsignRegistration`).
+      registered: this.registered === true,
       // The name a verified session forces the join to. `name` itself does
       // not become this until `resolveJoinName` runs at join time, so the
       // entry dialog needs its own field to lock its name input to before
@@ -15257,7 +15460,8 @@ gameSetup(() => {
   // switch is on by default. With jumping off, `JP` is the only way a tank
   // leaves the ground (except `WG`, which never asks) and is forbidden the
   // other way around, once jumping is already on for everyone.
-  game.ALLOW_JUMPING = serverConfig.jumping === true || game.mapServerOptions.jumping === true;
+  game.ALLOW_JUMPING = roomSwitch('jumping')
+    ?? (serverConfig.jumping === true || game.mapServerOptions.jumping === true);
   game.GAME_CONFIG.ALLOW_JUMPING = game.ALLOW_JUMPING;
   // The upward velocity that counts as leaving the ground; see `isJumpStart`.
   game.JUMP_START_VERTICAL_VELOCITY = Math.max(
@@ -15267,8 +15471,8 @@ gameSetup(() => {
   // reach it, and as with every bzfs switch a map may turn it on and nothing turns
   // it back off. Unlike upstream an operator may also flip it while the server
   // runs, which is why the flag pool is filtered per draw rather than at startup.
-  game.GAME_CONFIG.ALL_SHOTS_RICOCHET = serverConfig.ricochet === true
-    || game.mapServerOptions.ricochet === true;
+  game.GAME_CONFIG.ALL_SHOTS_RICOCHET = roomSwitch('ricochet')
+    ?? (serverConfig.ricochet === true || game.mapServerOptions.ricochet === true);
   // NoTeamKillsGameStyle upstream, `-noTeamKills`: players on the same team are
   // immune to each other, and rogue is excepted because every rogue is every other
   // rogue's foe. Off by default, as upstream has it, and a map may turn it on
@@ -15287,8 +15491,8 @@ gameSetup(() => {
     game.GAME_CONFIG.ANGULAR_ACCELERATION = game.mapServerOptions.angularAcceleration;
   }
 
-  game.NO_TEAM_KILLS = serverConfig.noTeamKills === true
-    || game.mapServerOptions.noTeamKills === true;
+  game.NO_TEAM_KILLS = (roomSwitch('teamKills') === undefined ? undefined : !roomSwitch('teamKills'))
+    ?? (serverConfig.noTeamKills === true || game.mapServerOptions.noTeamKills === true);
   // `-disableBots`, which upstream publishes as `_disableBots` so a client
   // knows before it asks; a map may `-set` that directly instead, and `/set`
   // changes it live. Off by default, as upstream has it.
@@ -15365,7 +15569,7 @@ gameSetup(() => {
   // -time upstream, the match clock: seconds until the match ends. Off by
   // default -- no limit -- and reached the same two ways as -st: a map may only
   // raise it, never shrink an operator's own setting.
-  game.GAME_CONFIG.TIME_LIMIT = Math.max(
+  game.GAME_CONFIG.TIME_LIMIT = serverConfig.roomOptions?.minutes ? normalizeTimeLimit(serverConfig.timeLimit) : Math.max(
     normalizeTimeLimit(serverConfig.timeLimit),
     normalizeTimeLimit(game.mapServerOptions.timeLimit),
   );
@@ -15376,13 +15580,14 @@ gameSetup(() => {
   // -mps upstream, a player score limit: `Score::reached()` is wins minus losses
   // reaching this, asked of the killer after every kill. Reached the same two
   // ways as -st and -time.
-  game.GAME_CONFIG.MAX_PLAYER_SCORE = Math.max(
+  const roomGoal = serverConfig.roomOptions?.goal;
+  game.GAME_CONFIG.MAX_PLAYER_SCORE = roomGoal ? normalizeScoreLimit(roomGoal) : Math.max(
     normalizeScoreLimit(serverConfig.maxPlayerScore),
     normalizeScoreLimit(game.mapServerOptions.maxPlayerScore),
   );
   // -mts upstream, a colour team score limit: `checkTeamScore` ends the game the
   // moment any one team's wins minus losses reaches this.
-  game.GAME_CONFIG.MAX_TEAM_SCORE = Math.max(
+  game.GAME_CONFIG.MAX_TEAM_SCORE = roomGoal ? normalizeScoreLimit(roomGoal) : Math.max(
     normalizeScoreLimit(serverConfig.maxTeamScore),
     normalizeScoreLimit(game.mapServerOptions.maxTeamScore),
   );
@@ -15536,8 +15741,8 @@ function normalizeSuperFlagConfig(value) {
 // `options` block where `-world` sits on its own command line, so the map's
 // number is simply the later assignment.
 gameSetup(() => {
-  game.SUPER_FLAGS = normalizeSuperFlagConfig(
-    Number.isInteger(game.mapServerOptions.superFlagCount)
+  game.SUPER_FLAGS = normalizeSuperFlagConfig(roomSwitch('superflags') !== undefined ? serverConfig.superFlags
+    : Number.isInteger(game.mapServerOptions.superFlagCount)
       ? { ...serverConfig.superFlags, count: game.mapServerOptions.superFlagCount }
       : (game.MAP_NAMES_ITS_FLAGS ? { ...serverConfig.superFlags, count: 0 } : serverConfig.superFlags)
   );
@@ -15696,6 +15901,11 @@ function getProxyDestinations() {
         // Where anyone may play, the player's own name and tank go too.
         requireLogin: target.requireLogin,
         style: status.style || '',
+        players: status.players ?? 0,
+        maxPlayers: status.maxPlayers ?? 0,
+        // Its world's picture, as `/list` shows it, for Home's Rooms panel.
+        overview: bzfsRowOverviewUrl(target.displayHost, target.displayPort)
+          || bzfsInstanceOverviewUrl(target.displayHost, target.displayPort),
         teams: teamModeFromMaximums(
           status.teamMaximums, status.maxPlayers ?? game.MAX_REAL_PLAYERS).teams,
       };
@@ -16962,6 +17172,7 @@ function publishToBzflagListServer(reason) {
     const error = lines.find((line) => /^ERROR/i.test(line));
     if (error) logError(`[BZFLAG] list ${action} (${reason}): ${error}`);
     else log(`[BZFLAG] list ${action} (${reason}): ${lines[lines.length - 1] || '(empty reply)'}`);
+    if (!error && action === 'ADD') noteOwnListing(game.bzflagPublicAddr);
   }).catch((error) => logError(`[BZFLAG] list ${action} (${reason}) failed: ${error.message}`))
     .finally(() => {
       game.bzflagListInFlight = false;
@@ -20350,7 +20561,12 @@ wss.on('connection', (ws, req) => {
     if (ws.bufferedAmount > ws.backlogPeak) ws.backlogPeak = ws.bufferedAmount;
     return sent;
   };
-  withGame(gameOfSocket(req.socket), () => acceptConnection(ws, req));
+  // `?room=` names the room the page remembers (docs/rooms-plan.md); else the
+  // game is the port's.
+  const query = typeof req.url === 'string' && req.url.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '';
+  const asked = new URLSearchParams(query).get('room');
+  const room = gameForRoom(asked) ?? (asked ? ensureRoom(asked, null).game : null);
+  withGame(room ?? gameOfSocket(req.socket), () => acceptConnection(ws, req));
 });
 
 function acceptConnection(ws, req) {
@@ -20364,41 +20580,28 @@ function acceptConnection(ws, req) {
     return;
   }
 
+  ws.bzoRequest = req;
+  seatPlayer(ws, req);
+  listenAsPlayer(ws);
+}
 
+// A `Player` for this connection in the game the work runs as, and its
+// `init`. Run again by `joinRoom` for the game a connection moves to, on the
+// same socket.
+function seatPlayer(ws, req) {
   let player = new Player(ws, null, ws.reservedPlayerNumber ?? null);
   // The game this connection plays in: its messages run as that game's work.
   player.game = currentGame();
   game.reservedPlayerNumbers.delete(ws.reservedPlayerNumber);
+  ws.reservedPlayerNumber = null;
+  // The socket's events find the player through this, so a room switch
+  // (`joinRoom`) moves them to the new one.
+  ws.bzoPlayer = player;
   game.players.set(player.id, player);
 
   // Set player as not yet joined (not alive)
   player.alive = false;
 
-  // A socket with no 'error' listener throws on the first protocol violation or
-  // reset, killing the whole server. Any client can send a malformed frame, so
-  // this listener is what keeps one bad peer from taking everyone down. ws
-  // closes the socket itself afterwards; 'close' does the player cleanup.
-  onInGame(ws, 'error', (err) => {
-    logError(`Player ${player.id} socket error: ${err.message}`);
-  });
-
-  // Handle pong responses for keep-alive
-  onInGame(ws, 'pong', () => {
-    const now = Date.now();
-    player.lastPongTime = now;
-    player.isAlive = true;
-    // `LagInfo::updatePingLag` (LagInfo.cxx:96). The keep-alive ping was already
-    // making this round trip; recording when it went out is the whole of the
-    // measurement, and costs no message of its own -- ping and pong are
-    // WebSocket frames.
-    // Logged to judge whether moves need a lossy transport (docs/lag-plan.md).
-    const spike = player.lag.pongReceived(now);
-    if (spike) log(`[LAG] "${player.name}" RTT spike ${spike.rttMs}ms (median ${spike.medianMs}ms)`);
-    // The client is *shown* the answer, never asked for it (docs/lag-plan.md):
-    // this is the player's own figure only, not a broadcast to the roster, so
-    // it carries no anti-cheat weight -- it just fills in the debug HUD's ping.
-    sendToPlayer(player, { type: 'lag', lagMs: player.lag.getLag(now), jitterMs: player.lag.getJitter() });
-  });
 
   // Nobody is told about this player yet. bzfs's sendPlayerUpdate returns
   // early unless the player isPlaying() (`bzfs.cxx:518`), so a connection
@@ -20592,10 +20795,66 @@ function acceptConnection(ws, req) {
     worldTime: currentWorldTime(),
     title: serverConfig.title || '',
     motd: serverConfig.motd || '',
+    // Which room this is, and the others it can move to with `joinRoom`.
+    room: roomIdOf(currentGame()),
+    rooms: listRooms(),
+    // What Create may ask for: the bots a room a player opens may hold.
+    roomMaxBots: ROOMS.maxBots,
   }));
+
+  return player;
+}
+
+// `joinRoom`: the connection leaves its game as a disconnect would and is
+// seated in the named one, on the same socket, with that game's `init`
+// (docs/rooms-plan.md). A browser's only: a BZFlag client's game is its port.
+function handleJoinRoom(player, ws, message) {
+  // A room that is not open is opened, if its id names a map and options
+  // (`ensureRoom`): a page coming back to a room that closed.
+  const target = gameForRoom(message.room) ?? (typeof message.room === 'string' && !ws.sendMessage
+    ? ensureRoom(message.room, player).game : null);
+  if (!target || target === player.game || ws.sendMessage || game.bots.has(player.id)) return;
+  log(`${player.joined ? `"${player.name}"` : `Player ${player.playerNumber}`} -> room ${roomIdOf(target)}`);
+  unseatPlayer(player);
+  withGame(target, () => seatPlayer(ws, ws.bzoRequest), 'joinRoom');
+}
+
+// The socket's own events, once for the life of the connection, for
+// whichever player it seats now (`ws.bzoPlayer`) and as that player's game.
+function listenAsPlayer(ws) {
+  // A socket with no 'error' listener throws on the first protocol violation or
+  // reset, killing the whole server. Any client can send a malformed frame, so
+  // this listener is what keeps one bad peer from taking everyone down. ws
+  // closes the socket itself afterwards; 'close' does the player cleanup.
+  ws.on('error', (err) => {
+    const player = ws.bzoPlayer;
+    withGame(player.game, () => logError(`Player ${player.id} socket error: ${err.message}`), 'error event');
+  });
+
+  // Handle pong responses for keep-alive
+  ws.on('pong', () => {
+    const player = ws.bzoPlayer;
+    withGame(player.game, () => {
+      const now = Date.now();
+      player.lastPongTime = now;
+      player.isAlive = true;
+      // `LagInfo::updatePingLag` (LagInfo.cxx:96). The keep-alive ping was already
+      // making this round trip; recording when it went out is the whole of the
+      // measurement, and costs no message of its own -- ping and pong are
+      // WebSocket frames.
+      // Logged to judge whether moves need a lossy transport (docs/lag-plan.md).
+      const spike = player.lag.pongReceived(now);
+      if (spike) log(`[LAG] "${player.name}" RTT spike ${spike.rttMs}ms (median ${spike.medianMs}ms)`);
+      // The client is *shown* the answer, never asked for it (docs/lag-plan.md):
+      // this is the player's own figure only, not a broadcast to the roster, so
+      // it carries no anti-cheat weight -- it just fills in the debug HUD's ping.
+      sendToPlayer(player, { type: 'lag', lagMs: player.lag.getLag(now), jitterMs: player.lag.getJitter() });
+    }, 'pong event');
+  });
 
   // Handle messages
   ws.on('message', (data) => {
+    const player = ws.bzoPlayer;
     try {
       // A browser's frame, or an object from an in-process sender (`say`).
       const message = Buffer.isBuffer(data) || typeof data === 'string' ? JSON.parse(data) : data;
@@ -20611,74 +20870,83 @@ function acceptConnection(ws, req) {
   });
 
   // Handle disconnect
-  onInGame(ws, 'close', () => {
-    player.udpChannel?.close();
-    if (ws.backlogPeak > WS_BACKLOG_SOFT_BYTES) {
-      log(`"${player.name}" backlog peak ${Math.round(ws.backlogPeak / 1024)} KB`);
-    }
-    webTransportTokens.delete(player.webTransportToken);
-    const playerName = player.name;
-    const playerNum = player.playerNumber;
-    const playerWins = player.wins
-    const playerLosses = player.losses;
-    const cheatWarnings = player.cheatWarnings.totalWarnings;
-    const wasJoined = player.joined;
-    player.voiceMicEnabled = false;
-    player.joined = false;
-    clearPauseTimers(player);
-    const leavingTeam = player.team;
-    if (wasJoined) {
-      noteRejoinWait(player);
-      saveScore(player);
-      game.pollArbiter?.retractVote(player.name);
-    }
-    clearTimeout(player.rejoinTimer);
-    clearTimeout(player.spawnQueueTimer);
-    dropPlayerFlag(player.id);
-    if (wasJoined) {
-      pluginEvent('bz_ePlayerPartEvent', () => ({
-        playerID: Number(player.id), record: pluginRecord(player), reason: '',
-      }));
-    }
-    game.players.delete(player.id);
-    if (wasJoined) reportToListServer('part');
-    scheduleBotReconcile();
-    // playing.cxx:1685. A lock onto a player who has gone is cleared rather than
-    // left to expire, so nobody is told to steer at an id that no longer names
-    // anyone.
-    game.players.forEach((other) => {
-      if (other.lockTargetId === player.id) setLockTarget(other, null);
-    });
-    // bzfs.cxx:3001. The rabbit leaving vacates the post. It is already out of
-    // the roster here, so there is nobody to mark as the ex-rabbit -- which is
-    // the same reason upstream reads it off `playerIndex` rather than the player.
-    if (game.RABBIT_SELECTION && game.rabbitPlayerId === player.id) anointNewRabbit();
-    retireTeamFlags(getTeamColorIndex(leavingTeam));
-
-    let logMsg = `"${playerName}" (#${playerNum}) disconnected. ${playerWins} kills, ${playerLosses} deaths.`;
-    const lagSummary = player.lag.getStallSummary();
-    if (!game.bots.has(player.id) && (lagSummary.pings || lagSummary.updates)) {
-      log(`[LAG] "${playerName}" left: ${lagSummary.rttSpikes} RTT spikes in ${lagSummary.pings} pings,`
-        + ` ${lagSummary.stalls} stalls in ${lagSummary.updates} updates`
-        + (lagSummary.stalls ? ` (worst ${lagSummary.worstStallMs}ms)` : ''));
-    }
-    if (cheatWarnings > 0 && game.ANTICHEAT_CONFIG.mode !== 'disabled') {
-      logMsg += ` [ANTICHEAT: ${cheatWarnings} warnings (${formatCheatWarnings(player)})]`;
-    }
-    logMsg += ` Players: ${game.players.size}`;
-    log(logMsg);
-
-    // Nobody was told about a connection that never joined, so nobody needs
-    // telling that it went.
-    if (wasJoined) {
-      broadcast({
-        type: 'playerLeft',
-        id: player.id,
-      });
-    }
-    broadcastTeamScores();
-    refreshVoiceRosters(true);
+  ws.on('close', () => {
+    const player = ws.bzoPlayer;
+    withGame(player.game, () => {
+      if (ws.backlogPeak > WS_BACKLOG_SOFT_BYTES) {
+        log(`"${player.name}" backlog peak ${Math.round(ws.backlogPeak / 1024)} KB`);
+      }
+      unseatPlayer(player);
+    }, 'close event');
   });
+}
+
+// Takes a player out of its game: the socket closing, or `joinRoom` moving
+// the connection to another game.
+function unseatPlayer(player) {
+  player.udpChannel?.close();
+  webTransportTokens.delete(player.webTransportToken);
+  const playerName = player.name;
+  const playerNum = player.playerNumber;
+  const playerWins = player.wins
+  const playerLosses = player.losses;
+  const cheatWarnings = player.cheatWarnings.totalWarnings;
+  const wasJoined = player.joined;
+  player.voiceMicEnabled = false;
+  player.joined = false;
+  clearPauseTimers(player);
+  const leavingTeam = player.team;
+  if (wasJoined) {
+    noteRejoinWait(player);
+    saveScore(player);
+    game.pollArbiter?.retractVote(player.name);
+  }
+  clearTimeout(player.rejoinTimer);
+  clearTimeout(player.spawnQueueTimer);
+  dropPlayerFlag(player.id);
+  if (wasJoined) {
+    pluginEvent('bz_ePlayerPartEvent', () => ({
+      playerID: Number(player.id), record: pluginRecord(player), reason: '',
+    }));
+  }
+  game.players.delete(player.id);
+  if (wasJoined) reportToListServer('part');
+  scheduleBotReconcile();
+  // playing.cxx:1685. A lock onto a player who has gone is cleared rather than
+  // left to expire, so nobody is told to steer at an id that no longer names
+  // anyone.
+  game.players.forEach((other) => {
+    if (other.lockTargetId === player.id) setLockTarget(other, null);
+  });
+  // bzfs.cxx:3001. The rabbit leaving vacates the post. It is already out of
+  // the roster here, so there is nobody to mark as the ex-rabbit -- which is
+  // the same reason upstream reads it off `playerIndex` rather than the player.
+  if (game.RABBIT_SELECTION && game.rabbitPlayerId === player.id) anointNewRabbit();
+  retireTeamFlags(getTeamColorIndex(leavingTeam));
+
+  let logMsg = `"${playerName}" (#${playerNum}) disconnected. ${playerWins} kills, ${playerLosses} deaths.`;
+  const lagSummary = player.lag.getStallSummary();
+  if (!game.bots.has(player.id) && (lagSummary.pings || lagSummary.updates)) {
+    log(`[LAG] "${playerName}" left: ${lagSummary.rttSpikes} RTT spikes in ${lagSummary.pings} pings,`
+      + ` ${lagSummary.stalls} stalls in ${lagSummary.updates} updates`
+      + (lagSummary.stalls ? ` (worst ${lagSummary.worstStallMs}ms)` : ''));
+  }
+  if (cheatWarnings > 0 && game.ANTICHEAT_CONFIG.mode !== 'disabled') {
+    logMsg += ` [ANTICHEAT: ${cheatWarnings} warnings (${formatCheatWarnings(player)})]`;
+  }
+  logMsg += ` Players: ${game.players.size}`;
+  log(logMsg);
+
+  // Nobody was told about a connection that never joined, so nobody needs
+  // telling that it went.
+  if (wasJoined) {
+    broadcast({
+      type: 'playerLeft',
+      id: player.id,
+    });
+  }
+  broadcastTeamScores();
+  refreshVoiceRosters(true);
 }
 
 // --- Server bots -----------------------------------------------------------
@@ -21774,7 +22042,7 @@ process.on('SIGINT', () => reportListServerShutdown('SIGINT'));
 // let the signal end the process as it would have.
 process.once('SIGUSR2', () => {
   // The signal ends the process without an `exit` event, so the scores go now.
-  saveScoresForRestart();
+  saveForRestart();
   sayServerIsGoing(localized('Server restarting'));
   setTimeout(() => process.kill(process.pid, 'SIGUSR2'), 100);
 });
@@ -22536,7 +22804,7 @@ setTimeout(logMemory, 2 * 60 * 1000).unref?.();
 // port, map and BZFlag listing, and whatever else it sets over server.json's
 // settings (docs/multi-map-plan.md). Built by the same setup steps as the
 // main game, in the same order.
-function createGame(name, entry) {
+function createGame(name, entry, logName = name) {
   const { map, port, ...own } = entry;
   const config = { ...baseServerConfig, ...own, mapFile: map ?? own.mapFile ?? baseServerConfig.mapFile };
   // A block it sets (`bots`, `bzdb`, `plugins`) changes what it names and
@@ -22557,7 +22825,7 @@ function createGame(name, entry) {
     upnp: false,
     ...(own.bzflag && typeof own.bzflag === 'object' ? own.bzflag : {}),
   };
-  const created = { logName: name, name, config, port };
+  const created = { logName, name, config, port };
   allGames.push(created);
   withGame(created, () => {
     for (const step of gameSetupSteps) step();
@@ -22585,6 +22853,7 @@ function createGame(name, entry) {
     const next = pending.shift();
     if (!next) {
       allGamesCreated = true;
+      restoreSavedRooms();
       if (entries.length > 0) log(`Games: ${allGames.length - 1} built in ${((Date.now() - started) / 1000).toFixed(1)}s`);
       return;
     }
@@ -22597,6 +22866,213 @@ function createGame(name, entry) {
   };
   setImmediate(createNext);
 }
+
+// --- Rooms players create ------------------------------------------------
+//
+// docs/rooms-plan.md. A room is a game made at run time from a map and option
+// tokens (`public/js/room-tokens.mjs`), named by them, on a BZFlag port from
+// `rooms.ports`, and closed once nobody has been in it for
+// `rooms.idleMinutes`. The limits are server.json's `rooms`, which only an
+// admin changes; with no `rooms.max` there are no rooms.
+const ROOMS = (() => {
+  const value = baseServerConfig.rooms && typeof baseServerConfig.rooms === 'object' ? baseServerConfig.rooms : {};
+  const whole = (raw, fallback, min, max) => {
+    const number = Math.floor(Number(raw));
+    return Number.isFinite(number) && number >= min && number <= max ? number : fallback;
+  };
+  const ports = Array.isArray(value.ports) ? value.ports.map(Number) : [];
+  return {
+    max: whole(value.max, 0, 0, 200),
+    portFrom: whole(ports[0], 0, 1, 65535),
+    portTo: whole(ports[1], 0, 1, 65535),
+    perAddress: whole(value.perAddress, 1, 1, 50),
+    idleMs: whole(value.idleMinutes, 5, 1, 1440) * 60 * 1000,
+    maxBots: whole(value.maxBots, 4, 0, 32),
+    maxPlayers: whole(value.maxPlayers, 16, 1, 200),
+  };
+})();
+
+function openRooms() {
+  return allGames.filter((each) => each.room);
+}
+
+// A free port in `rooms.ports`: none of this server's games on it. From the
+// top down, so rooms players open stay at the far end of the range from the
+// games an operator lists in server.json, which climb from the bottom and are
+// the ones a BZFlag player saves.
+function freeRoomPort() {
+  const used = new Set([PORT, ...allGames.map((each) => each.port)]);
+  for (let port = ROOMS.portTo; port && port >= ROOMS.portFrom; port--) {
+    if (!used.has(port)) return port;
+  }
+  return 0;
+}
+
+// The open room `text` names, or a new one made from it. `creator` is the
+// player asking, for the per-address limit. Returns `{ game }` or `{ error }`,
+// the error a reply for the player.
+function ensureRoom(text, creator, { port: wantedPort } = {}) {
+  const spec = parseRoomSpec(text);
+  if (!spec) return { error: 'Usage: /room <map> [tokens], e.g. /room mini-hix 4t -j' };
+  if (spec.unknown.length > 0) return { error: 'Not a room option: {words}', args: { words: spec.unknown.join(' ') } };
+  const id = roomId(spec);
+  const mapFile = `${spec.map}.bzw`;
+  // A map with no tokens is the standing room that plays it, if there is one
+  // (`hix_ad` is the room `hix-ad`).
+  const open = gameForRoom(id) ?? (id === spec.map
+    ? allGames.find((each) => !each.room && each.LIVE_MAP_ENTRY && each.MAP_SOURCE === mapFile) : null);
+  if (open) return { game: open };
+  if (ROOMS.max === 0) return { error: 'This server has no rooms to make' };
+  if (openRooms().length >= ROOMS.max) return { error: 'All {max} rooms are open', args: { max: ROOMS.max } };
+  const address = creator?.clientIP || '';
+  if (address && openRooms().filter((each) => each.room.creatorIP === address).length >= ROOMS.perAddress) {
+    return { error: 'You have opened as many rooms as one address may' };
+  }
+  if (!MAP_REGISTRY.has(mapFile)) return { error: 'No map named {map} here', args: { map: spec.map } };
+  // The port it had before a restart, when that is still free.
+  const preferred = wantedPort ?? savedRoomPorts.get(id);
+  const port = preferred && !allGames.some((each) => (each.port ?? PORT) === preferred) ? preferred : freeRoomPort();
+  if (!port) return { error: 'No free port for another room' };
+  savedRoomPorts.delete(id);
+  const { bots, ...rest } = roomConfig(spec.options);
+  const fill = Math.min(ROOMS.maxBots, bots?.fill ?? Math.floor(Number(baseServerConfig.bots?.fill) || 0));
+  const configuredMax = Math.floor(Number(baseServerConfig.maxPlayers)) || ROOMS.maxPlayers;
+  const entry = {
+    ...rest,
+    map: mapFile,
+    port,
+    title: id,
+    roomOptions: spec.options,
+    maxPlayers: Math.min(configuredMax, ROOMS.maxPlayers),
+    bots: { fill },
+    ...(spec.options.teams ? { roomTeams: spec.options.teams } : {}),
+  };
+  let created;
+  try {
+    created = createGame(id, entry, `room-${id.replace(/[^\w-]+/g, '_')}`);
+  } catch (error) {
+    logError(`[ROOMS] "${id}" could not be built:`, error);
+    return { error: 'That room could not be built' };
+  }
+  created.room = { createdAt: Date.now(), creatorIP: address, lastHumanAt: Date.now() };
+  log(`[ROOMS] opened "${id}" on port ${port}${creator?.name ? ` for "${creator.name}"` : ''}`);
+  reportToListServer('room');
+  return { game: created };
+}
+
+// The rooms open when the server last stopped (`saveRoomsForRestart`): their
+// ids and ports, read once at start. A room reopens on its old port, whether
+// the restart reopens it or a returning page asks for it first.
+const ROOMS_PATH = path.join(path.dirname(configPath), 'rooms.json');
+const savedRooms = (() => {
+  try {
+    const saved = JSON.parse(fs.readFileSync(ROOMS_PATH, 'utf8'));
+    return Array.isArray(saved) ? saved.filter((room) => typeof room?.id === 'string') : [];
+  } catch {
+    return [];
+  }
+})();
+const savedRoomPorts = new Map(savedRooms.map((room) => [room.id, Number(room.port) || 0]));
+
+function saveRoomsForRestart() {
+  const rooms = openRooms().map((room) => ({ id: room.name, port: room.port, creatorIP: room.room.creatorIP }));
+  try {
+    if (rooms.length === 0) fs.rmSync(ROOMS_PATH, { force: true });
+    else fs.writeFileSync(ROOMS_PATH, JSON.stringify(rooms));
+  } catch (error) {
+    logError(`[ROOMS] could not save for the restart: ${error.message}`);
+  }
+}
+
+// At start, once the standing games are built: the rooms open at the last
+// stop, on their old ports, with the idle timer running so one nobody comes
+// back to closes as it would have.
+function restoreSavedRooms() {
+  fs.rmSync(ROOMS_PATH, { force: true });
+  for (const saved of savedRooms) {
+    if (gameForRoom(saved.id)) continue;
+    const found = ensureRoom(saved.id, { clientIP: saved.creatorIP || '', name: '' }, { port: Number(saved.port) || undefined });
+    if (found.error) log(`[ROOMS] "${saved.id}" not reopened: ${found.error}`);
+    else log(`[ROOMS] reopened "${saved.id}" on port ${found.game.port}`);
+  }
+}
+
+// Takes a room down: off both lists, its port closed, its bots and plugins
+// gone, its timers stopped (`gameInterval`) and out of `allGames`.
+function closeRoom(room, why) {
+  withGame(room, () => {
+    log(`[ROOMS] closed "${room.name}": ${why}`);
+    publishToBzflagListServer('shutdown');
+    for (const bot of [...game.bots.values()]) removeBot(bot);
+    stopBotWorker();
+    for (const plugin of game.plugins?.list() ?? []) {
+      if (plugin.state === 'loaded') game.plugins.unload(plugin.id);
+    }
+    game.bzflagServer?.close();
+  });
+  room.closed = true;
+  const index = allGames.indexOf(room);
+  if (index >= 0) allGames.splice(index, 1);
+  reportToListServer('room');
+}
+
+// Once a minute: a room nobody has been in -- bots do not count -- for
+// `rooms.idleMinutes` closes.
+setInterval(() => {
+  const now = Date.now();
+  for (const room of openRooms()) {
+    const someone = [...room.players.values()].some((player) => !room.bots.has(player.id));
+    if (someone) room.room.lastHumanAt = now;
+    else if (now - room.room.lastHumanAt >= ROOMS.idleMs) {
+      closeRoom(room, `nobody for ${Math.round(ROOMS.idleMs / 60000)} minutes`);
+    }
+  }
+}, 60 * 1000).unref?.();
+
+// `/room <map> [tokens]`: moves the player to that room, opening it if it is
+// not open yet.
+defineCommand('/room', COMMAND_TIER.OPEN,
+  '<map> [ctf|ffa|open|rabbit] [2t-4t] [+f|-f] [+j|-j] [+r|-r] [+tk|-tk] [s1-9] [t<minutes>] [g<score>] [b<bots>]'
+    + ' - go to that room, opening it if need be; /room close <room> (admin) closes one',
+  (player, args) => {
+    const text = String(args || '').trim();
+    if (!text) {
+      replyToPlayer(player, 'Rooms: {rooms}', { rooms: listRooms().map((room) => room.id).join(', ') });
+      return;
+    }
+    // `/room close <id>`, an admin's: everyone in it moves to the main room
+    // first.
+    const closing = /^close\s+(.+)$/i.exec(text);
+    if (closing) {
+      if (!isAdmin(player)) {
+        replyToPlayer(player, 'Only an admin may close a room');
+        return;
+      }
+      const room = gameForRoom(closing[1].trim());
+      if (!room?.room) {
+        replyToPlayer(player, 'No room {room} that a player opened', { room: closing[1].trim() });
+        return;
+      }
+      for (const each of [...room.players.values()]) {
+        if (room.bots.has(each.id)) continue;
+        if (each.ws.sendMessage) each.ws.close();
+        else withGame(room, () => handleJoinRoom(each, each.ws, { room: roomIdOf(mainGame) }));
+      }
+      closeRoom(room, `closed by "${player.name}"`);
+      replyToPlayer(player, 'Closed {room}', { room: room.name });
+      return;
+    }
+    const found = ensureRoom(text, player);
+    if (found.error) {
+      replyToPlayer(player, found.error, found.args);
+      return;
+    }
+    if (found.game === player.game) {
+      replyToPlayer(player, 'You are in {room}', { room: roomIdOf(found.game) });
+      return;
+    }
+    handleJoinRoom(player, player.ws, { room: roomIdOf(found.game) });
+  });
 
 // Plugin pages at upstream's `/<name>/` as well as `/plugins/<name>/`, so a
 // link or a tool written for a bzfs plugin -- a list asking `/settings/` --

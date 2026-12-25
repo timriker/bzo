@@ -51,9 +51,10 @@ let lastTickAt = 0;
 
 const send = (message) => self.postMessage(JSON.stringify(message));
 
-// A reload starts this view over, so the way online is the entry dialog's.
-const offlineLine = () => `Offline, ${botCount > 0 ? 'against bots, ' : ''}in ${world.init.currentMap || 'the last map played'},`
-  + ' ⚙ Settings → Player Options → Server: This server, joins the game.';
+// A reload starts this view over, so the way back online, or to another map,
+// is Home's.
+const offlineLine = () => `Offline, ${botCount > 0 ? 'against bots, ' : ''}in ${world.init.currentMap || 'the last map played'}.`
+  + ' Esc opens Home, where Rooms chooses where to play.';
 
 function serverMessage(text, params) {
   send({ type: 'message', src: SERVER_PLAYER, dst: ALL_PLAYERS, msgType: 'server', ...localized(text, params), ts: Date.now() });
@@ -203,6 +204,9 @@ function open() {
   config = init.config;
   player = {
     ...init.player,
+    // A kept practice world carries no player; the page's own name comes
+    // with its join.
+    name: init.player?.name || 'Player',
     id: PLAYER_ID,
     alive: false,
     paused: false,

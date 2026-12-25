@@ -884,6 +884,12 @@ export class TankRendering {
     this._preloadTankModel(modelPath);
   }
 
+  // Whether a loaded model wears a texture of its own, which takes no team
+  // skin (`_readTankModelTexture`).
+  tankModelHasOwnTexture(modelPath) {
+    return Boolean(this._tankModelTextureByPath.get(modelPath));
+  }
+
   whenTankModelReady(modelPath = this._tankModelPath) {
     const loadPath = modelPath || '/obj/bzflag.obj';
     if (this._tankTemplateByPath.has(loadPath)) {

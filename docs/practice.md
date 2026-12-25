@@ -7,8 +7,9 @@ is what is still unbuilt.
 
 ## Starting one
 
-- **The entry dialog.** Once a world has been played, its Server row offers
-  "Practice offline" at easy, normal and hard, on the last map played.
+- **Home.** The Rooms panel's Practice button lists every map here; Play
+  practises the one chosen at the last level ([Offline](#offline) for the
+  same with no server).
 - **`/list`.** Every map this server holds has a Practice button, and so
   does every bzfs server where the operator set `viewOtherServers`.
 - **A link.** The same thing by hand:
@@ -24,7 +25,7 @@ https://<this bzo>/?practice=<level>&map=<file>&bots=<n>
 | `bots` | 0 to 15 | this browser's last count, at first 3 |
 
 The chat says where you are and how to leave: "Offline, against bots, in
-hix.bzw, ⚙ Settings → Player Options → Server: This server, joins the game."
+hix.bzw. Esc opens Home, where Rooms chooses where to play."
 A reload starts the same practice or view over.
 
 The arena is yours, so `/set` and `/reset` work there as an admin's do on a
@@ -45,7 +46,7 @@ the map's own as its options are (`public/js/practice.mjs`). The panel gains
 rows as practice gains what they set.
 
 **Map Viewer** is practice with nobody else in it: `?viewmap=<file>`, with
-its `cam=` and `pos=`, and Map Viewer in the entry dialog, open the map
+its `cam=` and `pos=`, and Map Viewer as the team on Home, open the map
 offline with no bots and you an observer, free to roam or drive. You are not
 on the server while you look: its game, chat and voice are not with you.
 
@@ -105,6 +106,30 @@ which `scripts/arena.mjs` also runs, bots only and faster than real time.
 `?loopback` on an ordinary game's URL puts it through the same kind of port
 (`loopback-worker.mjs` relays it to the server's socket), which is how the
 port is checked against live play.
+
+## Offline
+
+While online, the page keeps every map this server's rooms play, a little
+after each `init`, and each map it plays or practices: the world
+(`practiceWorld:<map>` in `localStorage`, fetched with
+`/api/practice/<map>?keep=1`, which is neither logged nor counted as
+practice), its map file and its overview picture (the `bzo-offline` cache,
+which an update never drops). Up to 24 are kept, newest first
+(`practiceMaps`); a kept map is fetched again after a day. A bzfs server's
+imported map is kept only once practiced.
+
+A tab that cannot reach its server falls back to playing on its own -- the
+last world played, or else the newest kept map -- and Home stays as it is
+online. Its Rooms panel is then Practice offline: a tile for each kept map,
+which Play practises at the last level. Online, the Rooms panel's Practice
+button lists every map here instead. The tab stays offline until a server
+answers.
+
+Each kept map's textures are kept with it: every picture its world names,
+from images.bzflag.org or another host as much as from this server, and the
+faces, ground and sky every world draws. The service worker hands another
+host's picture to the network as ever, and with none answers from the kept
+copy.
 
 ## Not yet
 

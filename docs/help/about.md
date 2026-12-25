@@ -1,6 +1,6 @@
 # About
 
-Battlezone Online is a free 3D tank game in the browser that plays with
+Battlezone Online is a 3D tank game that plays with
 [BZFlag](https://www.bzflag.org/).
 
 It is free software licensed under the

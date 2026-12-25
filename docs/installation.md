@@ -281,12 +281,36 @@ A game takes any setting server.json has, over server.json's own; a block
 (`bots`, `bzdb`, `plugins`) changes what it names and keeps the rest. Each
 is a server of its own to its players: its own row on `/list`, its own
 entry on BZFlag's list at `bzflag.publicAddr`'s host and the game's port,
-and its own log. A browser plays the game whose port it opened the page on.
+and its own log. A browser plays the room it was last in, else the game whose
+port it opened the page on, and moves between them without a reload
+([rooms.md](rooms.md)).
 Sign-ins and bans are the server's, shared by every game, and so are Matrix
 and Discord, one connection each: Matrix bridges every game ([matrix.md](matrix.md),
 "Several games"), Discord the main game only. WebTransport and WebRTC stay
 on `listen`'s port whichever game a player is in. An Operator panel change
 made in a game is saved in its `games` entry.
+
+### Rooms
+
+`rooms` lets players open rooms of their own with `/room <map> [tokens]`
+([rooms.md](rooms.md)). Without `max` there are none.
+
+```json
+"rooms": {
+  "max": 10,
+  "ports": [5205, 5299],
+  "perAddress": 2,
+  "idleMinutes": 5,
+  "maxBots": 6,
+  "maxPlayers": 16
+}
+```
+
+`max` rooms open at once, each on the highest free port in `ports` (TCP and
+UDP, to forward as `listen`'s is) -- the far end from `games`, whose ports a
+BZFlag player saves, at most `perAddress` opened from one address. A
+room closes `idleMinutes` after the last person leaves; bots do not keep it
+open. `maxBots` and `maxPlayers` cap what a room may ask for.
 
 ### Voice
 

@@ -38,6 +38,11 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"Les touches sont nommées d'après leur place sur un clavier américain, et bzo "
+"les lit par position, pas par la lettre imprimée dessus. Sur une autre "
+"disposition, une touche nommée ici est celle qui se trouve au même endroit : "
+"`Z` est la touche marquée W sur un clavier français et Y sur un clavier "
+"allemand."
 
 #: docs/help/controls.md
 msgid ""
@@ -120,38 +125,38 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — envoyer un message à tous (ou cliquer sur le bouton `Send`). La ligne "
+"de saisie s'ouvre en haut du chat, à côté du destinataire, et les onglets "
+"s'effacent jusqu'à l'envoi ; choisir un destinataire l'ouvre aussi"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — envoyer un message à ta némésis"
+msgstr "`M` — envoyer un message à ton équipe"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — envoyer un message à ta némésis"
+msgstr "`Z` — envoyer un message aux admins, si tu en es un"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
 msgstr ""
+"`O` — taper une commande serveur : le chat s'ouvre avec le `/` déjà saisi"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — envoyer le message (quand la saisie du chat a le focus, ou cliquer "
-"à nouveau sur `Send`)"
+"`Enter` — envoyer la ligne et la fermer (ou cliquer à nouveau sur `Send`) ; "
+"`Esc` la ferme sans l'envoyer"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — changer d'onglet de chat (`All` / `Chat` / "
-"`Server` / `Misc` / `Debug`)"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — changer d'onglet de chat (`All` / "
+"`Chat` / `Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -189,6 +194,12 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — mettre un joueur en sourdine : un curseur s'ouvre sur le tableau des "
+"scores, sur aucune ligne et intitulé `*SILENCE*`. `Up` / `Down` choisissent "
+"un joueur, `Enter` le met en sourdine ou le rétablit, et `K` ou `Esc` le "
+"ferme. La ligne d'un joueur en sourdine affiche 🔇, et son chat et sa voix "
+"ne t'atteignent plus. `Settings -> Silence` fait de même sans clavier, et `/"
+"silence` et `/unsilence` prennent un indicatif"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -212,26 +223,39 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"Le chat dans une autre langue arrive dans la tienne quand le navigateur peut "
+"le traduire sur l'appareil : `Show original` à côté d'une ligne traduite "
+"montre les mots tels qu'écrits, et `Translate` télécharge une langue la "
+"première fois qu'elle est nécessaire"
 
 #: docs/help/controls.md
 msgid "View and panels"
 msgstr "Vue et panneaux"
 
+# review: Home screen rendered as Accueil
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — revenir d'un pas : quitter la saisie du chat, sortir du plein écran, "
-"quitter le pilotage à la souris, puis ouvrir les Paramètres. Appuyer encore "
-"ferme les Paramètres, donc tu peux toujours appuyer une fois de plus sans "
-"risque"
+"quitter le pilotage à la souris, puis aller à l'Accueil : ton nom, ton "
+"équipe, ton tank et ta salle, avec les Paramètres derrière son ⚙. Ton tank "
+"s'y met en pause comme dans tout menu. Appuyer encore ferme l'Accueil, donc "
+"tu peux toujours appuyer une fois de plus sans risque"
+
+# review: Home screen rendered as Accueil
+#: docs/help/controls.md
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr ""
+"Ton nom, en haut à gauche, mène aussi à l'Accueil : le chemin d'accès sur "
+"téléphone"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — activer/désactiver le pilotage à la souris"
+msgstr "`Shift`+`M` — activer/désactiver le pilotage à la souris"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -256,52 +280,47 @@ msgstr ""
 "retour"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — afficher/masquer le panneau opérateur"
+msgstr "`Shift`+`O` — afficher/masquer le panneau opérateur"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — afficher ou masquer l'effet du drapeau que tu portes"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — activer/désactiver le plein écran"
+msgstr "`Shift`+`F` — activer/désactiver le plein écran"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — afficher/masquer le HUD de débogage"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` ou `?` — afficher/masquer le panneau d'aide"
+msgstr "`Q` — afficher/masquer le radar"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — remettre le zoom du radar à la portée moyenne par défaut (la moitié "
-"de la limite radar du monde, qui est la taille du monde sauf si la carte en "
-"décide autrement)"
+"`1` / `2` / `3` — portée du radar : courte, moyenne, longue (un quart, la "
+"moitié et la totalité de la limite radar du monde, qui est la taille du "
+"monde sauf si la carte en décide autrement)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` ou `Numpad -` — zoomer le radar (réduire la portée)"
+msgstr "`4` ou `-` ou `Numpad -` — zoomer le radar (réduire la portée)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` ou `+` ou `Numpad +` — dézoomer le radar (augmenter la portée)"
+msgstr ""
+"`5` ou `=` ou `+` ou `Numpad +` — dézoomer le radar (augmenter la portée)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — remettre le zoom du radar à la portée moyenne par défaut"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
@@ -310,9 +329,8 @@ msgstr ""
 "Longue"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — activer/désactiver le micro vocal"
+msgstr "`V` — activer/désactiver le micro vocal"
 
 #: docs/help/controls.md
 msgid ""
@@ -327,31 +345,30 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` ou `?` — afficher/masquer le panneau d'aide"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"`🎤` à côté de l'engrenage — le micro, comme `B` : une bordure verte "
-"signifie que tu transmets et une rouge que tu ne transmets pas, et "
-"l'infobulle indique le canal sur lequel il parlerait"
+"`🎤` en haut à gauche — le micro, comme `V` : une bordure verte signifie que "
+"tu transmets et une rouge que tu ne transmets pas, et l'infobulle indique le "
+"canal sur lequel il parlerait"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"`▲` à côté de l'engrenage — masquer le tableau des scores et le chat, en "
-"laissant la ligne des noms et les onglets du chat ; `▼` les fait revenir. "
-"Taper un message emprunte la fenêtre du chat jusqu'à ce que tu aies fini, et "
-"`U` ou `7` emprunte le tableau des scores jusqu'à la fermeture du curseur de "
-"traque ; toucher un onglet du chat ouvre le chat pour de bon. Les petits "
-"écrans démarrent repliés"
+"`▲` au bout de la ligne des noms — masquer le tableau des scores et le chat, "
+"en laissant la ligne des noms et la ligne du haut du chat -- `Send`, le "
+"destinataire et les onglets ; `▼` les fait revenir. Taper un message "
+"emprunte la fenêtre du chat jusqu'à ce que tu aies fini, et `U` ou `7` "
+"emprunte le tableau des scores jusqu'à la fermeture du curseur de traque ; "
+"toucher un onglet du chat ouvre le chat pour de bon. Les petits écrans "
+"démarrent repliés"
 
 #: docs/help/controls.md
 msgid ""
@@ -541,13 +558,13 @@ msgstr ""
 "maillages, chacun affichant ce maillage"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"Clique sur une ligne du tableau des scores pour regarder ce joueur ; clique "
-"à nouveau sur la ligne marquée pour revenir au suivi du meneur"
+"Clique sur une ligne du tableau des scores pour regarder ce joueur, vivant "
+"ou mort ; clique à nouveau sur la ligne marquée pour revenir au suivi du "
+"meneur, c'est-à-dire le premier joueur en vie"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -565,27 +582,29 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "La molette"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "La molette agit sur ce qui se trouve sous le pointeur :"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "le chat : le fait défiler"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "le radar : le zoome, vers le haut pour zoomer"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
 msgstr ""
+"le tableau des scores, le HUD de débogage et toute boîte de dialogue : les "
+"fait défiler"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "la vue de jeu : rien"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -652,7 +671,6 @@ msgstr ""
 "y amène le tank progressivement, comme avec les touches."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -661,11 +679,13 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"Les cadres ont les tailles de BZFlag, mises à l'échelle de la fenêtre. "
-"BZFlag retient aussi le curseur dans le cadre ; un navigateur ne le peut pas "
-"sans capturer le pointeur, donc dans bzo le curseur peut en sortir -- la "
-"direction reste simplement au maximum, au prix d'un plus long trajet pour "
-"revenir au centre."
+"Les cadres ont les tailles de BZFlag, mises à l'échelle de la fenêtre. Comme "
+"dans BZFlag, le curseur est retenu dans le cadre : le premier clic sur le "
+"champ de bataille capture le pointeur et bzo dessine lui-même le curseur. "
+"Échap le libère, tout comme un menu, la mort, la pause et le mode "
+"observateur ; le clic suivant le reprend. Si le navigateur refuse, le "
+"curseur reste libre -- la direction reste au maximum au-delà du cadre, au "
+"prix d'un plus long trajet pour revenir au centre."
 
 #: docs/help/controls.md
 msgid ""
@@ -699,15 +719,14 @@ msgid "Combining inputs"
 msgstr "Combiner les entrées"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
 "Toutes les entrées conduisent en même temps, et rien ne bascule de l'une à "
-"l'autre tout seul : `M` et les lignes des Paramètres sont les seules choses "
-"qui changent celles qui sont actives."
+"l'autre tout seul : `Shift`+`M` et les lignes des Paramètres sont les seules "
+"choses qui changent celles qui sont actives."
 
 #: docs/help/controls.md
 msgid ""
@@ -798,6 +817,15 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**Les menus mettent en pause, sauf si le pilote auto conduit.** Ouvrir les "
+"Paramètres, l'Aide ou tout autre menu lance le compte à rebours de la pause, "
+"et le fermer remet le tank comme il était : un tank que tu avais mis en "
+"pause toi-même reste en pause. Jusqu'à la fin du compte à rebours, le tank "
+"continue de bouger, porté par un convoyeur ou un plateau tournant, comme "
+"pendant tout compte à rebours de pause. Quand le pilote auto conduit, un "
+"menu ne met pas en pause : le pilote continue pendant que le menu a les "
+"touches, et le désactiver depuis le menu lance alors la pause. Une fenêtre "
+"masquée met en pause dans tous les cas."
 
 #: docs/help/controls.md
 msgid ""
@@ -947,7 +975,6 @@ msgstr ""
 "libre."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -960,10 +987,11 @@ msgstr ""
 "La manette vibre quand tu tires et quand ton tank meurt, comme celle de "
 "BZFlag : un bref bourdonnement pour un tir, plus long pour une onde de choc, "
 "les deux moteurs pour un laser, et une longue et forte secousse pour une "
-"mort. Elle ne vibre que lorsque c'est elle que tu utilises -- une touche ou "
-"un clic reprend la main et la fait taire -- et jamais pour un observateur. "
-"**Vibration** dans les Paramètres la désactive. Le navigateur doit la "
-"prendre en charge ; Chrome et Edge le font."
+"mort. bzo ajoute un léger tic quand tu sautes et un choc quand tu atterris, "
+"plus fort selon la hauteur de la chute. Elle ne vibre que lorsque c'est elle "
+"que tu utilises -- une touche ou un clic reprend la main et la fait taire -- "
+"et jamais pour un observateur. **Vibration** dans les Paramètres la "
+"désactive. Le navigateur doit la prendre en charge ; Chrome et Edge le font."
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1143,9 +1171,8 @@ msgstr ""
 "n'importe où sur la carte"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — activer/désactiver le micro"
+msgstr "`V` — activer/désactiver le micro"
 
 #: docs/help/voice.md
 msgid ""
@@ -1161,11 +1188,11 @@ msgstr "À propos"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online est un jeu de tanks 3D gratuit dans le navigateur, "
-"compatible avec [BZFlag](https://www.bzflag.org/)."
+"Battlezone Online est un jeu de tanks 3D qui joue avec [BZFlag](https://"
+"www.bzflag.org/)."
 
 #: docs/help/about.md
 msgid ""

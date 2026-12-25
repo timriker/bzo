@@ -37,6 +37,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"Klávesy jsou pojmenované podle toho, kde leží na americké klávesnici, a bzo "
+"je čte podle polohy, ne podle písmene, které je na nich natištěné. Na jiném "
+"rozložení je klávesa uvedená zde ta na stejném místě: `Z` je klávesa "
+"označená W na francouzské klávesnici a Y na německé."
 
 #: docs/help/controls.md
 msgid ""
@@ -117,40 +121,37 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — napsat všem (nebo klikni na tlačítko `Send`). Řádek pro psaní se "
+"otevře nahoře v chatu vedle cíle zprávy a záložky ustoupí stranou, dokud "
+"zprávu neodešleš; otevře ho i výběr cíle"
 
-# review: úhlavní nepřítel (nemesis)
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — napsat svému úhlavnímu nepříteli (nemesis)"
+msgstr "`M` — napsat svému týmu"
 
-# review: úhlavní nepřítel (nemesis)
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — napsat svému úhlavnímu nepříteli (nemesis)"
+msgstr "`Z` — napsat adminům, pokud jsi jedním z nich"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — zadat příkaz serveru: chat se otevře s předvyplněným `/`"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — odeslat zprávu (když je aktivní pole chatu, nebo znovu klikni na "
-"`Send`)"
+"`Enter` — odeslat řádek a zavřít ho (nebo znovu klikni na `Send`); `Esc` ho "
+"zavře bez odeslání"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — přepnout záložku chatu (`All` / `Chat` / "
-"`Server` / `Misc` / `Debug`)"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — přepnout záložku chatu (`All` / "
+"`Chat` / `Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -189,6 +190,11 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — umlčet hráče: v tabulce skóre se otevře kurzor, na žádném řádku a s "
+"nadpisem `*SILENCE*`. `Up` / `Down` vyberou hráče, `Enter` ho umlčí nebo mu "
+"zase povolí mluvit a `K` nebo `Esc` kurzor zavře. Řádek umlčeného hráče "
+"ukazuje 🔇 a jeho chat ani hlas k tobě nedorazí. `Settings -> Silence` dělá "
+"totéž bez klávesnice a `/silence` a `/unsilence` přijímají přezdívku"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -212,6 +218,9 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"Chat v jiném jazyce dorazí v tvém jazyce, pokud ho prohlížeč umí přeložit "
+"přímo v zařízení: `Show original` vedle přeloženého řádku ukáže slova tak, "
+"jak byla napsána, a `Translate` stáhne jazyk, když je poprvé potřeba"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -220,17 +229,23 @@ msgstr "Pohled a panely"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — o krok zpět: ukončí psaní v chatu, celou obrazovku, řízení myší a "
-"pak otevře Nastavení. Další stisk Nastavení zavře, takže je vždy bezpečné "
-"stisknout ho ještě jednou"
+"pak přejde Domů: tvoje jméno, tým, tank a místnost, s Nastavením za ikonou "
+"⚙. Tvůj tank se tam pozastaví jako v každé nabídce. Další stisk Domů zavře, "
+"takže je vždy bezpečné stisknout ho ještě jednou"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr ""
+"Tvoje jméno vlevo nahoře také vede Domů: tudy se tam dostaneš na telefonu"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — zapnout/vypnout řízení myší"
+msgstr "`Shift`+`M` — zapnout/vypnout řízení myší"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -255,51 +270,45 @@ msgstr ""
 "zpět"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — zobrazit/skrýt panel operátora"
+msgstr "`Shift`+`O` — zobrazit/skrýt panel operátora"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — zobrazit nebo skrýt, co dělá vlajka, kterou neseš"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — zapnout/vypnout celou obrazovku"
+msgstr "`Shift`+`F` — zapnout/vypnout celou obrazovku"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — zobrazit/skrýt ladicí HUD"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` nebo `?` — zobrazit/skrýt panel nápovědy"
+msgstr "`Q` — zobrazit nebo skrýt radar"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — vrátit přiblížení radaru na výchozí střední dosah (polovina "
-"radarového limitu světa, což je velikost světa, pokud mapa neurčí jinak)"
+"`1` / `2` / `3` — dosah radaru: krátký, střední, dlouhý (čtvrtina, polovina "
+"a celý radarový limit světa, což je velikost světa, pokud mapa neurčí jinak)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` nebo `Numpad -` — přiblížit radar (zmenšit dosah)"
+msgstr "`4` nebo `-` nebo `Numpad -` — přiblížit radar (zmenšit dosah)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` nebo `+` nebo `Numpad +` — oddálit radar (zvětšit dosah)"
+msgstr "`5` nebo `=` nebo `+` nebo `Numpad +` — oddálit radar (zvětšit dosah)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — vrátit přiblížení radaru na výchozí střední dosah"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
@@ -307,9 +316,8 @@ msgstr ""
 "`Settings -> Radar: ...` — přepínat předvolby radaru Krátký/Střední/Dlouhý"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — zapnout/vypnout hlasový mikrofon"
+msgstr "`V` — zapnout/vypnout hlasový mikrofon"
 
 #: docs/help/controls.md
 msgid ""
@@ -324,30 +332,28 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` nebo `?` — zobrazit/skrýt panel nápovědy"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"`🎤` vedle ozubeného kola — mikrofon, stejně jako `B`: zelený okraj znamená, "
-"že vysíláš, červený, že ne, a text při najetí myší uvádí kanál, na kterém "
-"bys mluvil"
+"`🎤` vlevo nahoře — mikrofon, stejně jako `V`: zelený okraj znamená, že "
+"vysíláš, červený, že ne, a text při najetí myší uvádí kanál, na kterém bys "
+"mluvil"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"`▲` vedle ozubeného kola — skryje tabulku skóre a chat, zůstane řádek se "
-"jménem a záložky chatu; `▼` je vrátí. Psaní zprávy si okno chatu půjčí, "
-"dokud nedopíšeš, a `U` nebo `7` si půjčí tabulku skóre, dokud se kurzor lovu "
-"nezavře; klepnutí na záložku chatu otevře chat natrvalo. Malé obrazovky "
-"začínají sbalené"
+"`▲` na konci řádku se jménem — skryje tabulku skóre a chat, zůstane řádek se "
+"jménem a horní řádek chatu -- `Send`, cíl zprávy a záložky; `▼` je vrátí. "
+"Psaní zprávy si okno chatu půjčí, dokud nedopíšeš, a `U` nebo `7` si půjčí "
+"tabulku skóre, dokud se kurzor lovu nezavře; klepnutí na záložku chatu "
+"otevře chat natrvalo. Malé obrazovky začínají sbalené"
 
 #: docs/help/controls.md
 msgid ""
@@ -527,13 +533,13 @@ msgstr ""
 "zobrazí"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"Klikni na řádek tabulky skóre a sleduj toho hráče; dalším kliknutím na "
-"označený řádek se vrátíš ke sledování vedoucího"
+"Klikni na řádek tabulky skóre a sleduj toho hráče, živého i mrtvého; dalším "
+"kliknutím na označený řádek se vrátíš ke sledování vedoucího, tedy "
+"nejlepšího živého hráče"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -551,27 +557,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "Kolečko"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "Kolečko působí na to, co je pod ukazatelem:"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "chat: posouvá ho"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "radar: přibližuje ho, nahoru přiblíží"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "tabulka skóre, ladicí HUD a jakýkoli dialog: posouvá je"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "herní pohled: nic"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -636,7 +642,6 @@ msgstr ""
 "rozjíždí postupně, stejně jako z kláves."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -645,10 +650,12 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"Rámečky mají stejné velikosti jako v BZFlagu, přepočtené na okno. BZFlag "
-"navíc drží kurzor uvnitř rámečku; prohlížeč to bez převzetí ukazatele "
-"nedokáže, takže v bzo může kurzor rámeček opustit -- řízení prostě zůstane "
-"naplno a cenou je delší cesta zpátky do středu."
+"Rámečky mají stejné velikosti jako v BZFlagu, přepočtené na okno. Stejně "
+"jako v BZFlagu je kurzor držen uvnitř rámečku: první kliknutí na bojiště "
+"převezme ukazatel a bzo kurzor kreslí samo. Escape ho pustí, stejně jako "
+"nabídka, smrt, pauza a pozorování; další kliknutí ho zase převezme. Když to "
+"prohlížeč odmítne, kurzor zůstane volný -- řízení zůstane naplno i za "
+"rámečkem a cenou je delší cesta zpátky do středu."
 
 #: docs/help/controls.md
 msgid ""
@@ -681,14 +688,13 @@ msgid "Combining inputs"
 msgstr "Kombinování vstupů"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
-"Všechny vstupy řídí zároveň a nic mezi nimi samo nepřepíná: `M` a řádky "
-"Nastavení jsou jediné, co mění, které jsou zapnuté."
+"Všechny vstupy řídí zároveň a nic mezi nimi samo nepřepíná: `Shift`+`M` a "
+"řádky Nastavení jsou jediné, co mění, které jsou zapnuté."
 
 #: docs/help/controls.md
 msgid ""
@@ -771,6 +777,13 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**Nabídky pozastaví hru, pokud neřídí autopilot.** Otevření Nastavení, "
+"Nápovědy nebo jiné nabídky spustí odpočet pauzy a jejich zavření vrátí tank "
+"do původního stavu: tank, který jsi pozastavil sám, zůstane pozastavený. "
+"Dokud odpočet neskončí, tank se dál pohybuje a nese ho pás nebo točna, jako "
+"při odpočtu každé pauzy. Když řídí autopilot, nabídka hru nepozastaví: pilot "
+"pokračuje, zatímco nabídka má klávesy, a jeho vypnutí z nabídky teprve "
+"spustí pauzu. Skryté okno pozastaví hru v každém případě."
 
 #: docs/help/controls.md
 msgid ""
@@ -918,7 +931,6 @@ msgstr ""
 "neujíždí. Pravá páčka je volná."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -930,10 +942,11 @@ msgid ""
 msgstr ""
 "Ovladač vibruje, když vystřelíš a když tvůj tank zemře, stejně jako v "
 "BZFlagu: krátké zabzučení pro výstřel, delší pro rázovou vlnu, oba motory "
-"pro laser a jedno dlouhé silné zatřesení pro smrt. Vibruje jen tehdy, když s "
-"ním právě hraješ -- klávesa nebo kliknutí převezme ovládání a utiší ho -- a "
-"nikdy pro pozorovatele. **Vibrace** v Nastavení je vypne. Prohlížeč to musí "
-"podporovat; Chrome a Edge ano."
+"pro laser a jedno dlouhé silné zatřesení pro smrt. bzo přidává lehké ťuknutí "
+"při skoku a náraz při dopadu, tím silnější, čím z větší výšky jsi spadl. "
+"Vibruje jen tehdy, když s ním právě hraješ -- klávesa nebo kliknutí převezme "
+"ovládání a utiší ho -- a nikdy pro pozorovatele. **Vibrace** v Nastavení je "
+"vypne. Prohlížeč to musí podporovat; Chrome a Edge ano."
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1110,9 +1123,8 @@ msgstr ""
 "na doslech, **Tým** je tvůj tým kdekoli na mapě"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — zapnout/vypnout mikrofon"
+msgstr "`V` — zapnout/vypnout mikrofon"
 
 #: docs/help/voice.md
 msgid ""
@@ -1128,11 +1140,11 @@ msgstr "O hře"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online je bezplatná 3D tanková hra v prohlížeči, hratelná "
-"společně s [BZFlag](https://www.bzflag.org/)."
+"Battlezone Online je 3D tanková hra, která hraje s [BZFlag](https://"
+"www.bzflag.org/)."
 
 #: docs/help/about.md
 msgid ""

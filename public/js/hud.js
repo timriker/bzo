@@ -1321,6 +1321,8 @@ export function getPlayerStatusIndicator(state) {
   if (!state) return '';
   if (state.admin) return '@';
   if (state.verified) return '+';
+  // Registered at bzflag.org, not logged in (ScoreboardRenderer.cxx:718).
+  if (state.registered) return '-';
   return '';
 }
 

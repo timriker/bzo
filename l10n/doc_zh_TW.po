@@ -36,6 +36,9 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"按鍵以其在美式鍵盤上的位置命名，bzo 也依位置而不是依鍵帽上印的字母來讀取按"
+"鍵。在其他鍵盤配置上，這裡提到的鍵就是同一位置的那個鍵：`Z` 在法文鍵盤上是標"
+"著 W 的鍵，在德文鍵盤上是標著 Y 的鍵。"
 
 #: docs/help/controls.md
 msgid ""
@@ -111,36 +114,34 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — 傳訊息給所有人（或點選 `Send` 按鈕）。輸入列會在聊天頂端、收件對象旁開"
+"啟，分頁會暫時讓開直到訊息送出；選擇收件對象也會開啟它"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — 傳訊息給宿敵目標"
+msgstr "`M` — 傳訊息給你的隊伍"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — 傳訊息給宿敵目標"
+msgstr "`Z` — 傳訊息給管理員（如果你是管理員）"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — 輸入伺服器指令：聊天開啟時已帶有 `/`"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
-msgstr "`Enter` — 送出聊天（聊天輸入框取得焦點時，或再點一次 `Send`）"
+msgstr "`Enter` — 送出該列並關閉（或再點一次 `Send`）；`Esc` 關閉且不送出"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — 切換聊天分頁（`All` / `Chat` / `Server` / "
-"`Misc` / `Debug`）"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — 切換聊天分頁（`All` / `Chat` / "
+"`Server` / `Misc` / `Debug`）"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -177,6 +178,10 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — 封鎖玩家：計分板上會出現一個游標，起初不在任何一列上，標題為 "
+"`*SILENCE*`。`Up` / `Down` 選擇玩家，`Enter` 封鎖或解除封鎖，`K` 或 `Esc` 關"
+"閉。被封鎖玩家的列會顯示 🔇，其聊天和語音不再傳到你這裡。`Settings -> "
+"Silence` 不需鍵盤即可完成同樣操作，`/silence` 和 `/unsilence` 接受呼號"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -198,6 +203,8 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"如果瀏覽器能在裝置上翻譯，其他語言的聊天會以你的語言顯示：翻譯列旁的 `Show "
+"original` 顯示原文，`Translate` 會在首次需要時下載該語言"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -206,16 +213,21 @@ msgstr "檢視與面板"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
-"`Esc` — 退回一步：離開聊天輸入、離開全螢幕、離開滑鼠操控，然後開啟設定。再按"
-"一次會關閉設定，所以多按一次一定安全"
+"`Esc` — 退回一步：離開聊天輸入、離開全螢幕、離開滑鼠操控，然後回到首頁：你的"
+"名字、隊伍、坦克和房間，設定在其 ⚙ 後面。你的坦克在那裡會像在任何選單中一樣暫"
+"停。再按一次會關閉首頁，所以多按一次一定安全"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr "左上角你的名字也能回到首頁：這是手機上的入口"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — 開關滑鼠操控"
+msgstr "`Shift`+`M` — 開關滑鼠操控"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -237,60 +249,53 @@ msgid ""
 msgstr "`X` — 慢速鍵盤：用按鍵前進和轉向的速度減半，再按恢復"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — 開關管理員面板"
+msgstr "`Shift`+`O` — 開關管理員面板"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — 顯示或隱藏你所攜帶旗幟的作用"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — 開關全螢幕"
+msgstr "`Shift`+`F` — 開關全螢幕"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — 開關偵錯 HUD"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` 或 `?` — 顯示/隱藏說明面板"
+msgstr "`Q` — 顯示或隱藏雷達"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — 將雷達縮放重設為預設的中等範圍（世界雷達上限的一半；除非地圖另有設定，"
-"上限就是世界大小）"
+"`1` / `2` / `3` — 雷達範圍：短、中、長（世界雷達上限的四分之一、一半和全部；"
+"除非地圖另有設定，上限就是世界大小）"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` 或 `Numpad -` — 雷達放大（縮小範圍）"
+msgstr "`4` 或 `-` 或 `Numpad -` — 雷達放大（縮小範圍）"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` 或 `+` 或 `Numpad +` — 雷達縮小（擴大範圍）"
+msgstr "`5` 或 `=` 或 `+` 或 `Numpad +` — 雷達縮小（擴大範圍）"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — 將雷達縮放重設為預設的中等範圍"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
 msgstr "`Settings -> Radar: ...` — 在短/中/長雷達預設間切換"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — 開關語音麥克風"
+msgstr "`V` — 開關語音麥克風"
 
 #: docs/help/controls.md
 msgid ""
@@ -305,27 +310,26 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` 或 `?` — 顯示/隱藏說明面板"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"齒輪旁的 `🎤` — 麥克風，作用與 `B` 相同：綠色外框表示正在傳送，紅色表示沒有傳"
+"左上角的 `🎤` — 麥克風，作用與 `V` 相同：綠色外框表示正在傳送，紅色表示沒有傳"
 "送，滑鼠停留時的提示文字會顯示它將使用的頻道"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"齒輪旁的 `▲` — 隱藏計分板和聊天，只保留名字列和聊天分頁；`▼` 恢復顯示。輸入訊"
-"息時會暫時顯示聊天視窗直到輸入完畢，`U` 或 `7` 會暫時顯示計分板直到追蹤游標關"
-"閉；點一下聊天分頁則會一直開著聊天。小螢幕預設收合"
+"名字列末端的 `▲` — 隱藏計分板和聊天，只保留名字列和聊天的頂列 -- `Send`、收件"
+"對象和分頁；`▼` 恢復顯示。輸入訊息時會暫時顯示聊天視窗直到輸入完畢，`U` 或 "
+"`7` 會暫時顯示計分板直到追蹤游標關閉；點一下聊天分頁則會一直開著聊天。小螢幕"
+"預設收合"
 
 #: docs/help/controls.md
 msgid ""
@@ -492,11 +496,12 @@ msgstr ""
 "界：其中的內容、面數、材質、地圖檔的警告和最大的網格，每個網格都可點開顯示"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
-msgstr "點選計分板列觀看該玩家；再點一次已標記的列則回到跟隨領先者"
+msgstr ""
+"點選計分板列觀看該玩家，無論其存活與否；再點一次已標記的列則回到跟隨領先者，"
+"即存活玩家中排名最高者"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -513,27 +518,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "滾輪"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "滾輪作用於指標下方的物件："
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "聊天：捲動"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "雷達：縮放，向上為放大"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "計分板、除錯 HUD 和任何對話框：捲動"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "遊戲畫面：無作用"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -591,7 +596,6 @@ msgstr ""
 "`-a`，預設關閉）會讓坦克逐漸加速到該速度，與按鍵操作相同。"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -600,9 +604,10 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"框的大小與 BZFlag 相同，並依視窗縮放。BZFlag 還會把游標限制在框內；瀏覽器若不"
-"接管指標就做不到，所以在 bzo 中游標可以移出框外——方向控制只是維持最大值，代價"
-"是移回中心的距離較長。"
+"框的大小與 BZFlag 相同，並依視窗縮放。與 BZFlag 一樣，游標被限制在框內：在戰"
+"場上第一次點擊時會接管指標，由 bzo 自己繪製游標。按 Escape 會釋放它，開啟選"
+"單、陣亡、暫停和觀戰也會釋放；下一次點擊會重新接管。若瀏覽器拒絕接管，游標就"
+"不受限制——超出框外時方向控制維持最大值，代價是移回中心的距離較長。"
 
 #: docs/help/controls.md
 msgid ""
@@ -633,13 +638,13 @@ msgid "Combining inputs"
 msgstr "組合輸入"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
-"所有輸入同時生效，不會自行切換：只有 `M` 和設定中的選項能改變啟用哪些輸入。"
+"所有輸入同時生效，不會自行切換：只有 `Shift`+`M` 和設定中的選項能改變啟用哪些"
+"輸入。"
 
 #: docs/help/controls.md
 msgid ""
@@ -717,6 +722,11 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**選單會暫停，除非自動駕駛在操控。** 開啟設定、說明或任何其他選單都會開始暫停"
+"倒數，關閉選單則讓坦克恢復原狀：你自己暫停的坦克會維持暫停。倒數結束前坦克會"
+"繼續移動，輸送帶或轉盤也會繼續帶著它，與任何暫停倒數一樣。自動駕駛操控時，選"
+"單不會暫停：選單佔用按鍵期間駕駛員繼續駕駛，在選單中關閉自動駕駛時才開始暫"
+"停。視窗被隱藏時無論如何都會暫停。"
 
 #: docs/help/controls.md
 msgid ""
@@ -855,7 +865,6 @@ msgid ""
 msgstr "搖桿有五分之一行程的死區，所以放在桌上的手把不會飄移。右搖桿未使用。"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -866,9 +875,10 @@ msgid ""
 "The browser has to support it; Chrome and Edge do."
 msgstr ""
 "開火和坦克被摧毀時手把會震動，與 BZFlag 相同：射擊短震一下，衝擊波較長，雷射"
-"雙馬達震動，陣亡則是一次又長又強的震動。只有在你正用它操作時才會震動——按鍵或"
-"點擊會收回控制並讓它安靜——觀察者永遠不會震動。設定中的**震動**可將其關閉。需"
-"要瀏覽器支援；Chrome 和 Edge 都支援。"
+"雙馬達震動，陣亡則是一次又長又強的震動。bzo 還會在你跳躍時輕震一下，落地時顛"
+"一下，落得越高越重。只有在你正用它操作時才會震動——按鍵或點擊會收回控制並讓它"
+"安靜——觀察者永遠不會震動。設定中的**震動**可將其關閉。需要瀏覽器支援；Chrome "
+"和 Edge 都支援。"
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1032,9 +1042,8 @@ msgstr ""
 "隊伍**是你自己隊伍的所有人，不論在地圖何處"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — 開關麥克風"
+msgstr "`V` — 開關麥克風"
 
 #: docs/help/voice.md
 msgid ""
@@ -1048,11 +1057,11 @@ msgstr "關於"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online 是一款可與 [BZFlag](https://www.bzflag.org/) 連線對戰的免費"
-"瀏覽器 3D 坦克遊戲。"
+"Battlezone Online 是一款可與 [BZFlag](https://www.bzflag.org/) 一起玩的 3D 坦"
+"克遊戲。"
 
 #: docs/help/about.md
 msgid ""

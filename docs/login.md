@@ -8,8 +8,8 @@ still unbuilt, see `docs/login-plan.md`.
 
 ## The round trip
 
-The entry dialog's login row (`input.js:1487`, beside Name, Team and Choose
-Tank) sends a signed-out player to `/login`. With no `t` parameter that
+The login row in Home's Player panel (beside the name and motto) sends a
+signed-out player to `/login`. With no `t` parameter that
 redirects to `https://my.bzflag.org/weblogin.php`; bzflag.org sends the player
 back to `/login?t=<token>:<callsign>`, and the server asks `CHECKTOKENS`
 whether the token is real. A real token verifies with no IP supplied, group

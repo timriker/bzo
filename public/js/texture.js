@@ -41,6 +41,8 @@ function configureTexture(texture) {
 // draws the same empty texture in the meantime that it did unshared.
 function cloneSharedTexture(entry) {
   const texture = entry.texture.clone();
+  // A stamp that may paint again keeps its clones until it has.
+  entry.clones?.push(texture);
   if (!entry.texture.image) {
     texture.version = 0;
     entry.pending.push(texture);
@@ -126,24 +128,39 @@ function registerAlphaCallback(entry, onAlpha) {
 // at lower left and the client's version at lower right, where upstream's
 // picture carries bzflag.org and its release. A native BZFlag client shows
 // its own `title`.
-function stampTitle(image) {
+// In the UI's font; drawn again once that has loaded if it had not, so the
+// first paint is never left in the fallback.
+const TITLE_STAMP_FONT = '"Nunito", "Liberation Sans", Arial, sans-serif';
+function stampTitle(image, redrawn, willRedraw) {
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return image;
-  ctx.drawImage(image, 0, 0);
   const scale = image.width / 512;
-  const bottom = image.height - 8 * scale;
-  drawGlowText(ctx, window.location.origin, 14 * scale, bottom, 15 * scale, 'left');
-  drawGlowText(ctx, `v${CLIENT_VERSION}`, image.width - 14 * scale, bottom, 19 * scale, 'right');
+  const paint = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0);
+    const bottom = image.height - 8 * scale;
+    drawGlowText(ctx, window.location.origin, 14 * scale, bottom, 15 * scale, 'left');
+    drawGlowText(ctx, `v${CLIENT_VERSION}`, image.width - 14 * scale, bottom, 19 * scale, 'right');
+  };
+  paint();
+  const probe = `900 ${Math.round(16 * scale)}px ${TITLE_STAMP_FONT}`;
+  if (document.fonts && !document.fonts.check(probe)) {
+    willRedraw();
+    document.fonts.load(probe).then(() => {
+      paint();
+      redrawn();
+    }).catch(() => {});
+  }
   return canvas;
 }
 
 // Black in a soft light glow: a wide light stroke blurred into a halo, then
 // the black text over it.
 function drawGlowText(ctx, text, x, y, size, align) {
-  ctx.font = `bold ${Math.round(size)}px "Liberation Sans", Arial, sans-serif`;
+  ctx.font = `900 ${Math.round(size)}px ${TITLE_STAMP_FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'bottom';
   ctx.save();
@@ -165,11 +182,24 @@ function loadTexture(path, onAlpha) {
   if (!entry) {
     entry = {
       texture: null, pending: [], hasAlpha: null, minAlpha: 1, alphaCallbacks: [],
+      clones: TEXTURE_STAMPS.has(path) ? [] : null,
     };
     entry.texture = configureTexture(textureLoader.load(path, () => {
       const stamp = TEXTURE_STAMPS.get(path);
       // `image` rather than `source`: every clone shares the one source.
-      if (stamp) entry.texture.image = stamp(entry.texture.image);
+      if (stamp) {
+        let final = true;
+        entry.texture.image = stamp(entry.texture.image, () => {
+          entry.texture.needsUpdate = true;
+          entry.clones?.forEach((texture) => {
+            texture.needsUpdate = true;
+          });
+          entry.clones = null;
+        }, () => {
+          final = false;
+        });
+        if (final) entry.clones = null;
+      }
       resolveSharedTexture(entry);
       resolveTextureAlpha(entry);
     }));
@@ -340,6 +370,12 @@ const sharedExternalTextures = new Map();
 // Every map-named texture URL this browser could not load, for the world
 // viewer's summary.
 export const failedTextureUrls = new Set();
+
+// Where a stock texture name's picture is, or null for a name that is not one.
+export function stockTexturePath(name) {
+  const file = STOCK_MATERIAL_TEXTURE_FILES.get(name);
+  return file ? `/textures/${file}` : null;
+}
 
 // Whether a texture name is one of bzo's own, which a map may name without a
 // URL.

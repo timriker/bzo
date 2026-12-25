@@ -70,8 +70,10 @@ is the main key with the same character. Keypad `Enter` shoots either way.
 ### View and panels
 
 - `Esc` — back out one step: exit chat input, leave fullscreen, leave mouse
-  steering, then open Settings. Pressing it again closes Settings, so it is
-  always safe to press one more time
+  steering, then go Home: your name, team, tank and room, with Settings
+  behind its ⚙. Your tank pauses there as in any menu. Pressing it again
+  closes Home, so it is always safe to press one more time
+- Your name, top left, also goes Home: the way in on a phone
 - `Shift`+`M` — toggle mouse steering
 - `C` — cycle camera mode
 - `B` — binoculars: narrow the view to a quarter, and back. `Ctrl` and the
@@ -95,12 +97,13 @@ is the main key with the same character. Keypad `Enter` shoots either way.
 - `Settings -> Audio Settings` — set the game, voice, and microphone levels,
   and choose the voice channel: All, Nearby, or Team
 - `/` or `?` — show/hide help panel
-- `🎤` beside the gear — the microphone, as `V` is: a green border means you
+- `🎤` top left — the microphone, as `V` is: a green border means you
   are transmitting and a red one means you are not, and the hover text names
   the channel it would speak on
-- `▲` beside the gear — hide the scoreboard and chat, leaving the name row and
-  chat's top row -- `Send`, the destination and the tabs; `▼` brings them
-  back. Typing a message borrows the chat window until you are done with it,
+- `▲` at the end of the name row — hide the scoreboard and chat, leaving
+  the name row and chat's top row -- `Send`, the destination and the tabs;
+  `▼` brings them back. Typing a message borrows the chat window until you
+  are done with it,
   and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping a
   chat tab opens chat for good. Small screens start collapsed
 - `Settings -> Anaglyph 3D` — red/cyan glasses; `Settings -> VR Mode` enters a

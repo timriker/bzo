@@ -111,7 +111,7 @@ does not marks those rows Desktop only, and the player can still join under the
 name the server assigns. Each time the keyboard opens it starts a fresh edit, so
 the first key replaces the whole field rather than appending to it.
 
-The one-tap VR button beside the settings gear is shown only on a device with a
+The one-tap VR button beside the microphone is shown only on a device with a
 headset, because Chrome on Android reports `immersive-vr` support on any phone
 through Cardboard; VR Mode stays in the Settings menu there.
 

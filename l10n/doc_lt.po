@@ -38,6 +38,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"Klavišai pavadinti pagal tai, kur jie yra JAV klaviatūroje, ir bzo juos "
+"skaito pagal padėtį, o ne pagal ant jų išspausdintą raidę. Kitame išdėstyme "
+"čia nurodytas klavišas yra tas, kuris toje pačioje vietoje: `Z` yra "
+"klavišas, pažymėtas W prancūziškoje klaviatūroje ir Y vokiškoje."
 
 #: docs/help/controls.md
 msgid ""
@@ -119,40 +123,37 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` – rašyti visiems (arba spustelėk mygtuką `Send`). Rašymo eilutė "
+"atsiveria pokalbio viršuje, šalia gavėjo, o kortelės pasitraukia, kol žinutė "
+"išsiųsta; ją atveria ir gavėjo pasirinkimas"
 
-# review: nemesis translated with the English kept in brackets
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` – rašyti savo priešui (nemesis)"
+msgstr "`M` – rašyti savo komandai"
 
-# review: nemesis translated with the English kept in brackets
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` – rašyti savo priešui (nemesis)"
+msgstr "`Z` – rašyti administratoriams, jei esi vienas iš jų"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` – įvesti serverio komandą: pokalbis atsiveria su jau įrašytu `/`"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` – siųsti žinutę (kai pokalbio laukas aktyvus, arba dar kartą "
-"spustelėk `Send`)"
+"`Enter` – išsiųsti eilutę ir ją uždaryti (arba dar kartą spustelėk `Send`); "
+"`Esc` ją uždaro neišsiuntus"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` – perjungti pokalbio kortelę (`All` / `Chat` / "
-"`Server` / `Misc` / `Debug`)"
+"`Shift`+`1` / `2` / `3` / `4` / `5` – perjungti pokalbio kortelę (`All` / "
+"`Chat` / `Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -191,6 +192,12 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` – nutildyti žaidėją: rezultatų lentelėje atsiveria žymeklis, ne ant "
+"jokios eilutės, su antrašte `*SILENCE*`. `Up` / `Down` pasirenka žaidėją, "
+"`Enter` jį nutildo arba vėl leidžia kalbėti, o `K` arba `Esc` žymeklį "
+"uždaro. Nutildyto žaidėjo eilutėje rodoma 🔇, ir jo pokalbis bei balsas "
+"tavęs nebepasiekia. `Settings -> Silence` daro tą patį be klaviatūros, o `/"
+"silence` ir `/unsilence` priima šaukinį"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -214,6 +221,10 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"Pokalbis kita kalba atkeliauja tavo kalba, jei naršyklė gali jį išversti "
+"įrenginyje: `Show original` šalia išverstos eilutės parodo žodžius taip, "
+"kaip jie parašyti, o `Translate` atsisiunčia kalbą, kai jos prireikia pirmą "
+"kartą"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -222,17 +233,23 @@ msgstr "Vaizdas ir skydeliai"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
-"`Esc` – vienu žingsniu atgal: išeiti iš pokalbio lauko, iš viso ekrano "
-"režimo, išjungti valdymą pele, tada atidaryti nustatymus. Dar kartą "
-"paspaudus nustatymai užsidaro, tad dar kartą paspausti visada saugu"
+"`Esc` – žingsnis atgal: išeina iš pokalbio įvesties, viso ekrano, valdymo "
+"pele, tada į Pradžią: tavo vardas, komanda, tankas ir kambarys, o Nustatymai "
+"už ⚙. Tavo tankas ten sustoja kaip bet kuriame meniu. Paspaudus dar kartą "
+"Pradžia užsidaro, todėl visada saugu paspausti dar kartą"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr ""
+"Tavo vardas viršuje kairėje taip pat veda į Pradžią: telefone tai kelias į ją"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` – įjungti/išjungti valdymą pele"
+msgstr "`Shift`+`M` – įjungti arba išjungti valdymą pele"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -257,51 +274,47 @@ msgstr ""
 "atgal"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` – rodyti/slėpti operatoriaus skydelį"
+msgstr "`Shift`+`O` – rodyti arba slėpti operatoriaus skydelį"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` – rodyti arba slėpti, ką daro tavo nešama vėliava"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` – įjungti/išjungti visą ekraną"
+msgstr "`Shift`+`F` – įjungti arba išjungti visą ekraną"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` – rodyti/slėpti derinimo HUD"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` arba `?` – rodyti/slėpti pagalbą"
+msgstr "`Q` – rodyti arba slėpti radarą"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` – grąžinti radaro mastelį į numatytąjį vidutinį nuotolį (pusę pasaulio "
-"radaro ribos, kuri lygi pasaulio dydžiui, nebent žemėlapis nurodo kitaip)"
+"`1` / `2` / `3` – radaro nuotolis: trumpas, vidutinis, ilgas (ketvirtadalis, "
+"pusė ir visa pasaulio radaro riba, kuri lygi pasaulio dydžiui, jei žemėlapis "
+"nenurodo kitaip)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` arba `Numpad -` – priartinti radarą (sumažinti nuotolį)"
+msgstr "`4` arba `-` arba `Numpad -` – priartinti radarą (sumažinti nuotolį)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` arba `+` arba `Numpad +` – nutolinti radarą (padidinti nuotolį)"
+msgstr ""
+"`5` arba `=` arba `+` arba `Numpad +` – nutolinti radarą (padidinti nuotolį)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` – grąžinti radaro mastelį į numatytąjį vidutinį nuotolį"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
@@ -310,9 +323,8 @@ msgstr ""
 "ilgas"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` – įjungti/išjungti mikrofoną"
+msgstr "`V` – įjungti arba išjungti balso mikrofoną"
 
 #: docs/help/controls.md
 msgid ""
@@ -327,31 +339,29 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` arba `?` – rodyti/slėpti pagalbą"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"`🎤` šalia krumpliaračio – mikrofonas, kaip ir `B`: žalias rėmelis reiškia, "
-"kad transliuoji, raudonas – kad ne, o užvedus pelę rodomas kanalas, kuriuo "
+"`🎤` viršuje kairėje – mikrofonas, kaip ir `V`: žalias rėmelis reiškia, kad "
+"transliuoji, raudonas – kad ne, o užvedus pelę rodomas kanalas, kuriuo "
 "kalbėtum"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"`▲` šalia krumpliaračio – paslėpti rezultatų lentelę ir pokalbį, paliekant "
-"vardo eilutę ir pokalbio korteles; `▼` juos grąžina. Rašant žinutę pokalbio "
-"langas laikinai atsiveria, kol baigsi, o `U` arba `7` laikinai atveria "
-"rezultatų lentelę, kol užsidaro medžioklės žymeklis; bakstelėjus pokalbio "
-"kortelę pokalbis atsiveria visam laikui. Mažuose ekranuose iš pradžių viskas "
-"suskleista"
+"`▲` vardo eilutės gale – paslėpti rezultatų lentelę ir pokalbį, paliekant "
+"vardo eilutę ir viršutinę pokalbio eilutę -- `Send`, gavėją ir korteles; `▼` "
+"juos grąžina. Rašant žinutę pokalbio langas laikinai atsiveria, kol baigsi, "
+"o `U` arba `7` laikinai atveria rezultatų lentelę, kol užsidaro medžioklės "
+"žymeklis; bakstelėjus pokalbio kortelę pokalbis atsiveria visam laikui. "
+"Mažuose ekranuose iš pradžių viskas suskleista"
 
 #: docs/help/controls.md
 msgid ""
@@ -534,13 +544,13 @@ msgstr ""
 "kiekvieną galima parodyti"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"Spustelėk rezultatų lentelės eilutę, kad stebėtum tą žaidėją; spustelėjus "
-"pažymėtą eilutę dar kartą vėl sekamas lyderis"
+"Spustelėk rezultatų lentelės eilutę, kad stebėtum tą žaidėją, gyvą ar "
+"žuvusį; dar kartą spustelėjus pažymėtą eilutę grįši prie lyderio, t. y. "
+"geriausio gyvo žaidėjo, stebėjimo"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -558,27 +568,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "Ratukas"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "Ratukas veikia tai, kas yra po žymekliu:"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "pokalbis: slenka jį"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "radaras: keičia mastelį, aukštyn – priartina"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "rezultatų lentelė, derinimo HUD ir bet koks dialogas: slenka juos"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "žaidimo vaizdas: nieko"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -643,7 +653,6 @@ msgstr ""
 "palaipsniui – taip pat kaip klavišais."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -652,10 +661,12 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"Rėmeliai yra tokio pat dydžio kaip BZFlag, pritaikyti prie lango. BZFlag dar "
-"ir laiko žymeklį rėmelio viduje; naršyklė to negali, neperimdama žymeklio, "
-"todėl bzo žymeklis gali iš jo išeiti – vairas tiesiog lieka ties maksimumu, "
-"o kaina – ilgesnis kelias atgal į centrą."
+"Rėmeliai yra BZFlag dydžių, pritaikytų langui. Kaip ir BZFlag, žymeklis "
+"laikomas rėmelio viduje: pirmas spustelėjimas mūšio lauke perima žymeklį, ir "
+"bzo jį piešia pats. Escape jį paleidžia, kaip ir meniu, žūtis, pauzė ir "
+"stebėjimas; kitas spustelėjimas vėl jį perima. Jei naršyklė atsisako, "
+"žymeklis lieka laisvas -- už rėmelio vairavimas lieka visu stiprumu, o kaina "
+"yra ilgesnis kelias atgal į centrą."
 
 #: docs/help/controls.md
 msgid ""
@@ -688,14 +699,13 @@ msgid "Combining inputs"
 msgstr "Įvesties būdų derinimas"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
-"Visi įvesties būdai veikia vienu metu, ir niekas savaime tarp jų "
-"neperjungia: tik `M` ir nustatymų eilutės keičia, kurie jų įjungti."
+"Visi įvesties būdai vairuoja kartu, ir niekas savaime tarp jų neperjungia: "
+"tik `Shift`+`M` ir Nustatymų eilutės keičia, kurie įjungti."
 
 #: docs/help/controls.md
 msgid ""
@@ -780,6 +790,15 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**Meniu sustabdo žaidimą, nebent vairuoja autopilotas.** Atidarius "
+"Nustatymus, Pagalbą ar bet kurį kitą meniu prasideda pauzės atgalinis "
+"skaičiavimas, o jį uždarius tankas grąžinamas į buvusią būseną: tankas, kurį "
+"buvai sustabdęs pats, lieka sustabdytas. Kol skaičiavimas nesibaigė, tankas "
+"toliau juda, nešamas konvejerio ar sukamojo disko, kaip per bet kurios "
+"pauzės atgalinį skaičiavimą. Kai vairuoja autopilotas, meniu žaidimo "
+"nesustabdo: pilotas tęsia, kol klavišai priklauso meniu, o išjungus jį iš "
+"meniu tik tada prasideda pauzė. Paslėptas langas sustabdo žaidimą bet kuriuo "
+"atveju."
 
 #: docs/help/controls.md
 msgid ""
@@ -926,7 +945,6 @@ msgstr ""
 "nešliaužia. Dešinioji svirtelė laisva."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -936,12 +954,14 @@ msgid ""
 "it quiet -- and never for an observer. **Rumble** in Settings turns it off. "
 "The browser has to support it; Chrome and Edge do."
 msgstr ""
-"Pultas vibruoja, kai šauni ir kai tavo tankas žūva, kaip ir BZFlag: trumpas "
-"virptelėjimas šūviui, ilgesnis smūgio bangai, abu varikliai lazeriui ir "
-"vienas ilgas stiprus drebėjimas mirčiai. Jis vibruoja tik kol žaidi būtent "
-"juo – klavišas ar spustelėjimas grąžina valdymą ir jį nutildo – ir niekada "
-"stebėtojui. **Vibracija** nustatymuose ją išjungia. Naršyklė turi tai "
-"palaikyti; Chrome ir Edge palaiko."
+"Pultelis vibruoja, kai šauni ir kai tavo tankas žūva, kaip ir BZFlag: "
+"trumpas zvimbtelėjimas šūviui, ilgesnis smūgio bangai, abu varikliai "
+"lazeriui ir vienas ilgas, stiprus drebėjimas žūčiai. bzo prideda lengvą "
+"tuktelėjimą šokant ir smūgį nusileidžiant, tuo stipresnį, kuo iš aukščiau "
+"kritai. Jis vibruoja tik tada, kai juo žaidi -- klavišas ar spustelėjimas "
+"perima valdymą ir jį nutildo -- ir niekada stebėtojui. **Vibracija** "
+"Nustatymuose ją išjungia. Naršyklė turi tai palaikyti; Chrome ir Edge "
+"palaiko."
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1120,9 +1140,8 @@ msgstr ""
 "esantys žaidėjai, **Komanda**: tavo komanda bet kurioje žemėlapio vietoje"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` – įjungti/išjungti mikrofoną"
+msgstr "`V` – įjungti arba išjungti mikrofoną"
 
 #: docs/help/voice.md
 msgid ""
@@ -1138,11 +1157,11 @@ msgstr "Apie"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online – nemokamas 3D tankų žaidimas naršyklėje, suderinamas su "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online yra 3D tankų žaidimas, žaidžiamas kartu su [BZFlag]"
+"(https://www.bzflag.org/)."
 
 #: docs/help/about.md
 msgid ""

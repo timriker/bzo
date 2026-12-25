@@ -6,7 +6,44 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+### Added
+- Home: the screen a player starts on and comes back to with Escape or a
+  tap on their name. The tank on a turntable in a walled plaza under bzo's
+  title banner, the callsign with its @ + - mark (opening the Player panel:
+  name, motto, sign-in), the team and skin as steppers, the room Play goes
+  to, and sound, full screen, Help and Settings at the top. See
+  `docs/home.md`.
+- Rooms: every game a server runs is a room, and a browser moves between
+  them without a reload. Players open their own (`/room <map> [tokens]`, or
+  Home's Create a room: a map, then mode, teams, superflags, jumping,
+  ricochet, team kills, shots, time limit, score to win and bots), within
+  `server.json`'s `rooms` limits; a room keeps its port and scores across a
+  restart and closes when idle. Room names say what they play:
+  `mini-hix ctf -j s3`. See `docs/rooms.md`.
+- The Rooms panel: tiles with each room's overview picture, address, mode
+  and players, this server's proxied BZFlag servers, Other servers (the
+  other bzo servers on the list, which a tap moves to with the player's
+  name, motto, tank, skin and team), and Practice on any map here.
+- Offline: a page with no server opens Home as online and practises
+  against bots on the maps it has kept -- this server's rooms' maps and
+  every map played, with their pictures and textures. See
+  `docs/practice.md`, "Offline".
+- The UI font is Nunito, bundled and cached for the installed app; the
+  title banner is lettered in it too.
+
 ### Changed
+- Settings, Help, Audio, Operator and View wear Home's light palette. Help
+  opens over Home from its ? and its link; Settings lists its rows under
+  headings and leaves out what Home has its own buttons for. The XR menu
+  panel takes the same look.
+- The HUD's gear is gone: Escape or the name opens Home, and Settings is
+  Home's ⚙.
+- The camera row in Settings shows and sets the player's own camera, not
+  the view behind Home, and keeps Overview when chosen.
+- Every catalog is complete in all 21 languages, machine-written and
+  marked for review.
+- This server's own stale listings on BZFlag's list are removed, and its
+  own rows are no longer checked as other servers.
 - Ace takes a narrow teleporter -- mini:HIX's leave a tank 0.28 either side
   -- along its centre line, slowing near it and backing out to try again
   when off, rather than scraping the frame.

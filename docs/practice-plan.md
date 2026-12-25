@@ -117,11 +117,9 @@ it could have.
    choosing the pilot, and teams or not, with the settings named as
    `server.json`'s -- each a panel row once practice plays it, as the match
    clock, score limits and rabbit will be.
-6. **Offline.** The service worker precaches the core, the pilots and the route
-   graph; the client remembers the worlds it has played (the `worldRef`s from
-   `init`); an installed client with no server offers Practice on those.
-   [tutorial-plan.md](tutorial-plan.md) stage 2 -- free drive on the last
-   map, `offline-worker.mjs` -- is built already, and is what this grows from.
+6. **Offline.** Done: Home with no server, practice on the standing rooms'
+   maps and every map played, with their textures
+   ([practice.md](practice.md), "Offline").
 
 ## What it costs and what it buys
 

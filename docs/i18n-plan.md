@@ -338,7 +338,7 @@ markdown and as HTML or code:
   in `controls.md`. Rather than a controls table in code (below), the rows can
   be read from that markdown table, so the page stays the one source and its
   cells are already doc-catalog entries.
-- **The tagline.** "A free 3D tank game in the browser that plays with BZFlag"
+- **The tagline.** "3D tank game that plays with BZFlag"
   is in `index.html`, `about.md` and `GAME_DESCRIPTION`.
 
 Issue #64 suggested `/doc/`; `/help` is the address, reachable from `/list`

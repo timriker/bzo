@@ -37,6 +37,10 @@ msgid ""
 "here is the one in the same place: `Z` is the key labelled W on a French "
 "keyboard and Y on a German one."
 msgstr ""
+"키 이름은 미국(US) 키보드에서의 위치를 기준으로 하며, bzo는 키에 인쇄된 글자"
+"가 아니라 위치로 키를 읽어요. 다른 배열에서는 여기 나온 키가 같은 자리에 있"
+"는 키예요. `Z`는 프랑스어 키보드에서는 W, 독일어 키보드에서는 Y가 적힌 키예"
+"요."
 
 #: docs/help/controls.md
 msgid ""
@@ -113,37 +117,36 @@ msgid ""
 "opens at the top of chat, beside the destination, and the tabs step aside "
 "until it is sent; picking a destination opens it too"
 msgstr ""
+"`N` — 모두에게 메시지(또는 `Send` 버튼 클릭). 입력 줄은 채팅 맨 위, 받는 대"
+"상 옆에 열리고, 보낼 때까지 탭은 비켜 있어요. 받는 대상을 골라도 열려요"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`M` — message your team"
-msgstr "`,` — 네메시스 대상에게 메시지"
+msgstr "`M` — 팀에게 메시지"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Z` — message the admins, if you are one"
-msgstr "`,` — 네메시스 대상에게 메시지"
+msgstr "`Z` — 관리자에게 메시지(내가 관리자일 때)"
 
 #: docs/help/controls.md
 msgid "`O` — type a server command: chat opens holding the `/`"
-msgstr ""
+msgstr "`O` — 서버 명령 입력: `/`가 입력된 채로 채팅이 열려요"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Enter` — send the line and close it (or click `Send` again); `Esc` closes "
 "it unsent"
 msgstr ""
-"`Enter` — 채팅 보내기(입력란에 포커스가 있을 때, 또는 `Send`를 다시 클릭)"
+"`Enter` — 입력 줄을 보내고 닫기(또는 `Send`를 다시 클릭). `Esc`는 보내지 않"
+"고 닫아요"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`Shift`+`1` / `2` / `3` / `4` / `5` — switch chat tab (`All` / `Chat` / "
 "`Server` / `Misc` / `Debug`)"
 msgstr ""
-"`1` / `2` / `3` / `4` / `5` — 채팅 탭 전환(`All` / `Chat` / `Server` / "
-"`Misc` / `Debug`)"
+"`Shift`+`1` / `2` / `3` / `4` / `5` — 채팅 탭 전환(`All` / `Chat` / "
+"`Server` / `Misc` / `Debug`)"
 
 #: docs/help/controls.md
 msgid "`[` / `]` — previous/next chat tab"
@@ -181,6 +184,11 @@ msgid ""
 "🔇, and their chat and voice stop reaching you. `Settings -> Silence` does "
 "the same without a keyboard, and `/silence` and `/unsilence` take a callsign"
 msgstr ""
+"`K` — 플레이어 음소거: 스코어보드에 커서가 열리는데, 어느 줄에도 있지 않고 제"
+"목은 `*SILENCE*`예요. `Up` / `Down`으로 플레이어를 고르고, `Enter`로 음소거하"
+"거나 해제하며, `K`나 `Esc`로 닫아요. 음소거한 플레이어의 줄에는 🔇가 보이고, "
+"그 채팅과 음성은 더 이상 들어오지 않아요. 키보드 없이는 `Settings -> Silence`"
+"로 똑같이 할 수 있고, `/silence`와 `/unsilence`는 콜사인을 받아요"
 
 #: docs/help/controls.md
 msgid "`Page Up` / `Page Down` — scroll chat history"
@@ -204,6 +212,9 @@ msgid ""
 "on the device: `Show original` beside a translated line shows the words as "
 "written, and `Translate` fetches a language the first time it is needed"
 msgstr ""
+"브라우저가 기기에서 번역할 수 있으면 다른 언어의 채팅이 내 언어로 도착해요. "
+"번역된 줄 옆의 `Show original`은 원래 쓰인 그대로 보여 주고, `Translate`는 처"
+"음 필요할 때 그 언어를 받아 와요"
 
 #: docs/help/controls.md
 msgid "View and panels"
@@ -212,16 +223,23 @@ msgstr "화면과 패널"
 #: docs/help/controls.md
 msgid ""
 "`Esc` — back out one step: exit chat input, leave fullscreen, leave mouse "
-"steering, then open Settings. Pressing it again closes Settings, so it is "
-"always safe to press one more time"
+"steering, then go Home: your name, team, tank and room, with Settings behind "
+"its ⚙. Your tank pauses there as in any menu. Pressing it again closes Home, "
+"so it is always safe to press one more time"
 msgstr ""
 "`Esc` — 한 단계 뒤로: 채팅 입력 종료, 전체 화면 해제, 마우스 조종 해제, 그다"
-"음 설정 열기. 다시 누르면 설정이 닫히므로 언제든 한 번 더 눌러도 안전해요"
+"음 홈으로. 홈에는 이름, 팀, 탱크, 룸이 있고 설정은 ⚙ 뒤에 있어요. 다른 메뉴처"
+"럼 거기서 탱크가 일시정지돼요. 다시 누르면 홈이 닫히므로 언제든 한 번 더 눌러"
+"도 안전해요"
 
 #: docs/help/controls.md
-#, fuzzy
+msgid "Your name, top left, also goes Home: the way in on a phone"
+msgstr ""
+"왼쪽 위의 내 이름을 눌러도 홈으로 가요. 휴대폰에서는 이게 들어가는 길이에요"
+
+#: docs/help/controls.md
 msgid "`Shift`+`M` — toggle mouse steering"
-msgstr "`M` — 마우스 조종 켜기/끄기"
+msgstr "`Shift`+`M` — 마우스 조종 켜기/끄기"
 
 #: docs/help/controls.md
 msgid "`C` — cycle camera mode"
@@ -244,60 +262,53 @@ msgstr ""
 "`X` — 느린 키보드: 키로 하는 주행과 회전이 절반 속도로, 다시 누르면 원래대로"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`O` — toggle operator panel"
-msgstr "`O` — 오퍼레이터 패널 켜기/끄기"
+msgstr "`Shift`+`O` — 오퍼레이터 패널 켜기/끄기"
 
 #: docs/help/controls.md
 msgid "`F` — show or hide what the flag you carry does"
-msgstr ""
+msgstr "`F` — 들고 있는 플래그의 효과 표시/숨기기"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Shift`+`F` — toggle fullscreen"
-msgstr "`F` — 전체 화면 켜기/끄기"
+msgstr "`Shift`+`F` — 전체 화면 켜기/끄기"
 
 #: docs/help/controls.md
 msgid "`` ` `` — toggle debug HUD"
 msgstr "`` ` `` — 디버그 HUD 켜기/끄기"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`Q` — show or hide the radar"
-msgstr "`/` 또는 `?` — 도움말 패널 표시/숨기기"
+msgstr "`Q` — 레이더 표시/숨기기"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "`1` / `2` / `3` — radar range: Short, Medium, Long (a quarter, half and all "
 "of the world's radar limit, which is the world size unless the map says "
 "otherwise)"
 msgstr ""
-"`\\` — 레이더 줌을 기본 중거리로 초기화(월드 레이더 한계의 절반이며, 맵에서 "
-"따로 정하지 않으면 월드 크기예요)"
+"`1` / `2` / `3` — 레이더 범위: 근거리, 중거리, 원거리(월드 레이더 한계의 4분"
+"의 1, 절반, 전체이며, 한계는 맵에서 따로 정하지 않으면 월드 크기예요)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`4` or `-` or `Numpad -` — zoom radar in (decrease range)"
-msgstr "`-` 또는 `Numpad -` — 레이더 확대(범위 좁히기)"
+msgstr "`4` 또는 `-` 또는 `Numpad -` — 레이더 확대(범위 좁히기)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`5` or `=` or `+` or `Numpad +` — zoom radar out (increase range)"
-msgstr "`=` 또는 `+` 또는 `Numpad +` — 레이더 축소(범위 넓히기)"
+msgstr "`5` 또는 `=` 또는 `+` 또는 `Numpad +` — 레이더 축소(범위 넓히기)"
 
 #: docs/help/controls.md
 msgid "`\\` — reset radar zoom to the default medium range"
-msgstr ""
+msgstr "`\\` — 레이더 줌을 기본 중거리로 초기화"
 
 #: docs/help/controls.md
 msgid "`Settings -> Radar: ...` — cycle Short/Medium/Long radar presets"
 msgstr "`Settings -> Radar: ...` — 근거리/중거리/원거리 레이더 프리셋 전환"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid "`V` — toggle the voice microphone"
-msgstr "`B` — 음성 마이크 켜기/끄기"
+msgstr "`V` — 음성 마이크 켜기/끄기"
 
 #: docs/help/controls.md
 msgid ""
@@ -312,28 +323,27 @@ msgid "`/` or `?` — show/hide help panel"
 msgstr "`/` 또는 `?` — 도움말 패널 표시/숨기기"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`🎤` beside the gear — the microphone, as `V` is: a green border means you "
-"are transmitting and a red one means you are not, and the hover text names "
-"the channel it would speak on"
+"`🎤` top left — the microphone, as `V` is: a green border means you are "
+"transmitting and a red one means you are not, and the hover text names the "
+"channel it would speak on"
 msgstr ""
-"톱니바퀴 옆 `🎤` — `B`와 같은 마이크 버튼이에요. 초록 테두리는 송신 중, 빨간 "
-"테두리는 송신하지 않음을 뜻하고, 마우스를 올리면 말할 채널이 표시돼요"
+"왼쪽 위 `🎤` — `V`와 같은 마이크 버튼이에요. 초록 테두리는 송신 중, 빨간 테두"
+"리는 송신하지 않음을 뜻하고, 마우스를 올리면 말할 채널이 표시돼요"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
-"`▲` beside the gear — hide the scoreboard and chat, leaving the name row and "
-"chat's top row -- `Send`, the destination and the tabs; `▼` brings them "
-"back. Typing a message borrows the chat window until you are done with it, "
-"and `U` or `7` borrows the scoreboard until the hunt cursor closes; tapping "
-"a chat tab opens chat for good. Small screens start collapsed"
+"`▲` at the end of the name row — hide the scoreboard and chat, leaving the "
+"name row and chat's top row -- `Send`, the destination and the tabs; `▼` "
+"brings them back. Typing a message borrows the chat window until you are "
+"done with it, and `U` or `7` borrows the scoreboard until the hunt cursor "
+"closes; tapping a chat tab opens chat for good. Small screens start collapsed"
 msgstr ""
-"톱니바퀴 옆 `▲` — 스코어보드와 채팅을 숨기고 이름 줄과 채팅 탭만 남겨요. `▼`"
-"로 다시 표시해요. 메시지를 입력하는 동안에는 채팅 창이 잠시 나타나고, `U` 또"
-"는 `7`은 헌트 커서를 닫을 때까지 스코어보드를 보여 줘요. 채팅 탭을 탭하면 채"
-"팅이 계속 열려 있어요. 작은 화면에서는 접힌 상태로 시작해요"
+"이름 줄 끝의 `▲` — 스코어보드와 채팅을 숨기고 이름 줄과 채팅 맨 윗줄(`Send`, "
+"받는 대상, 탭)만 남겨요. `▼`로 다시 표시해요. 메시지를 입력하는 동안에는 채"
+"팅 창이 잠시 나타나고, `U` 또는 `7`은 헌트 커서를 닫을 때까지 스코어보드를 보"
+"여 줘요. 채팅 탭을 탭하면 채팅이 계속 열려 있어요. 작은 화면에서는 접힌 상태"
+"로 시작해요"
 
 #: docs/help/controls.md
 msgid ""
@@ -507,13 +517,12 @@ msgstr ""
 "들(각각 그 메시를 표시해요)"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Click a scoreboard row to watch that player, alive or dead; click the marked "
 "row again to go back to following the leader, who is the top player alive"
 msgstr ""
-"스코어보드 줄을 클릭하면 그 플레이어를 관전해요. 표시된 줄을 다시 클릭하면 선"
-"두 따라가기로 돌아가요"
+"스코어보드 줄을 클릭하면 살아 있든 죽었든 그 플레이어를 관전해요. 표시된 줄"
+"을 다시 클릭하면 선두(살아 있는 최상위 플레이어) 따라가기로 돌아가요"
 
 #: docs/help/controls.md
 msgid "Mouse"
@@ -531,27 +540,27 @@ msgstr ""
 
 #: docs/help/controls.md
 msgid "The wheel"
-msgstr ""
+msgstr "휠"
 
 #: docs/help/controls.md
 msgid "The wheel acts on whatever is under the pointer:"
-msgstr ""
+msgstr "휠은 포인터 아래에 있는 것에 작동해요:"
 
 #: docs/help/controls.md
 msgid "chat: scrolls it"
-msgstr ""
+msgstr "채팅: 스크롤"
 
 #: docs/help/controls.md
 msgid "the radar: zooms it, up to zoom in"
-msgstr ""
+msgstr "레이더: 줌, 위로 굴리면 확대"
 
 #: docs/help/controls.md
 msgid "the scoreboard, the debug HUD and any dialog: scrolls it"
-msgstr ""
+msgstr "스코어보드, 디버그 HUD, 모든 대화 상자: 스크롤"
 
 #: docs/help/controls.md
 msgid "the game view: nothing"
-msgstr ""
+msgstr "게임 화면: 아무 동작 없음"
 
 #: docs/help/controls.md
 msgid "with `Ctrl`, anywhere: binoculars, up to narrow the view"
@@ -613,7 +622,6 @@ msgstr ""
 "도가 올라가요."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The boxes are BZFlag's own sizes, scaled to the window. As in BZFlag, the "
 "cursor is held inside the box: the first click on the battlefield takes the "
@@ -622,10 +630,12 @@ msgid ""
 "that refuses leaves the cursor free -- the steering stays at full past the "
 "box, and the cost is a longer move back to the centre."
 msgstr ""
-"박스 크기는 BZFlag와 같고 창 크기에 맞춰 조정돼요. BZFlag는 커서를 박스 안에 "
-"묶어 두지만, 브라우저는 포인터를 점유하지 않고는 그럴 수 없어서 bzo에서는 커"
-"서가 박스 밖으로 나갈 수 있어요. 그래도 조종은 최대로 유지되고, 중심으로 돌아"
-"오려면 조금 더 움직여야 할 뿐이에요."
+"박스 크기는 BZFlag와 같고 창 크기에 맞춰 조정돼요. BZFlag처럼 커서는 박스 안"
+"에 묶여 있어요. 전장을 처음 클릭하면 포인터를 점유하고 bzo가 커서를 직접 그려"
+"요. Escape를 누르면 풀리고, 메뉴, 파괴, 일시정지, 관전도 마찬가지예요. 다음 "
+"클릭에서 다시 점유해요. 브라우저가 거부하면 커서는 자유롭게 움직여요. 박스 밖"
+"에서도 조종은 최대로 유지되고, 중심으로 돌아오려면 조금 더 움직여야 할 뿐이에"
+"요."
 
 #: docs/help/controls.md
 msgid ""
@@ -658,14 +668,13 @@ msgid "Combining inputs"
 msgstr "입력 조합"
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "Every input drives at once, and nothing switches between them on its own: "
 "`Shift`+`M` and the Settings rows are the only things that change which ones "
 "are on."
 msgstr ""
 "모든 입력이 동시에 작동하고, 저절로 전환되는 일은 없어요. 어떤 입력을 켤지 바"
-"꾸는 건 `M`과 설정 항목뿐이에요."
+"꾸는 건 `Shift`+`M`과 설정 항목뿐이에요."
 
 #: docs/help/controls.md
 msgid ""
@@ -748,6 +757,14 @@ msgid ""
 "the pilot goes on while the menu has the keys, and turning it off from the "
 "menu starts the pause then. A hidden window pauses either way."
 msgstr ""
+"**메뉴를 열면 일시정지돼요. 단, 오토파일럿이 운전 중일 때는 아니에요.** 설"
+"정, 도움말 등 어떤 메뉴를 열어도 일시정지 카운트다운이 시작되고, 닫으면 탱크"
+"가 원래 상태로 돌아가요. 스스로 일시정지했던 탱크는 계속 일시정지 상태예요. "
+"카운트다운이 끝날 때까지는 다른 일시정지 카운트다운과 마찬가지로 탱크가 계속 "
+"움직이고, 컨베이어나 턴테이블에도 실려 가요. 오토파일럿이 운전 중이면 메뉴는 "
+"일시정지하지 않아요. 메뉴가 키를 쓰는 동안에도 파일럿은 계속 운전하고, 메뉴에"
+"서 오토파일럿을 끄면 그때 일시정지가 시작돼요. 창이 숨겨지면 어느 쪽이든 일시"
+"정지돼요."
 
 #: docs/help/controls.md
 msgid ""
@@ -893,7 +910,6 @@ msgstr ""
 "이지 않아요. 오른쪽 스틱은 쓰지 않아요."
 
 #: docs/help/controls.md
-#, fuzzy
 msgid ""
 "The pad rumbles when you fire and when your tank dies, as BZFlag's does: a "
 "short buzz for a shot, longer for a shock wave, both motors for a laser, and "
@@ -904,10 +920,11 @@ msgid ""
 "The browser has to support it; Chrome and Edge do."
 msgstr ""
 "BZFlag처럼 발사할 때와 탱크가 파괴될 때 패드가 진동해요: 일반 사격은 짧게, 충"
-"격파는 더 길게, 레이저는 두 모터 모두, 파괴 시에는 길고 강하게 한 번. 그 패드"
-"로 플레이하는 동안에만 진동하며(키나 클릭으로 조작을 넘기면 조용해져요), 관전"
-"자에게는 진동하지 않아요. 설정의 **진동**으로 끌 수 있어요. 브라우저가 지원해"
-"야 하며, Chrome과 Edge는 지원해요."
+"격파는 더 길게, 레이저는 두 모터 모두, 파괴 시에는 길고 강하게 한 번. bzo는 "
+"점프할 때 가벼운 진동과 착지할 때 충격을 더하는데, 높이서 떨어질수록 세져요. "
+"그 패드로 플레이하는 동안에만 진동하며(키나 클릭으로 조작을 넘기면 조용해져"
+"요), 관전자에게는 진동하지 않아요. 설정의 **진동**으로 끌 수 있어요. 브라우저"
+"가 지원해야 하며, Chrome과 Edge는 지원해요."
 
 #: docs/help/controls.md
 msgid "XR controllers"
@@ -1079,9 +1096,8 @@ msgstr ""
 "이어만, **팀**은 맵 어디에 있든 내 팀"
 
 #: docs/help/voice.md
-#, fuzzy
 msgid "`V` — toggle the microphone"
-msgstr "`B` — 마이크 켜기/끄기"
+msgstr "`V` — 마이크 켜기/끄기"
 
 #: docs/help/voice.md
 msgid ""
@@ -1097,11 +1113,11 @@ msgstr "정보"
 
 #: docs/help/about.md
 msgid ""
-"Battlezone Online is a free 3D tank game in the browser that plays with "
-"[BZFlag](https://www.bzflag.org/)."
+"Battlezone Online is a 3D tank game that plays with [BZFlag](https://"
+"www.bzflag.org/)."
 msgstr ""
-"Battlezone Online은 브라우저에서 즐기는 무료 3D 탱크 게임으로, [BZFlag]"
-"(https://www.bzflag.org/)와 함께 플레이할 수 있어요."
+"Battlezone Online은 [BZFlag](https://www.bzflag.org/)와 함께 플레이할 수 있"
+"는 3D 탱크 게임이에요."
 
 #: docs/help/about.md
 msgid ""

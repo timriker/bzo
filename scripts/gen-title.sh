@@ -15,15 +15,30 @@
 #
 #   sh scripts/gen-title.sh
 #
-# Needs ImageMagick 6 (`convert`) and the DejaVu Serif Condensed Bold font.
+# Lettered in Nunito, the UI's font (`--ui-font`), at its heaviest weight, cut
+# from the variable font in node_modules. Needs ImageMagick (`convert`) and a
+# Python with fontTools and brotli (`pip install fonttools brotli`); PYTHON
+# names it if it is not `python3`. WEIGHT and OUT override the weight and the
+# file written.
 
 set -e
 cd "$(dirname "$0")/.."
 src=src/empty-title.png
-out=public/textures/title.png
-font=DejaVu-Serif-Condensed-Bold
+out=${OUT:-public/textures/title.png}
+weight=${WEIGHT:-1000}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+font="$tmp/nunito.ttf"
+"${PYTHON:-python3}" - node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2 \
+  "$weight" "$font" <<'PY'
+import sys
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+font = instantiateVariableFont(TTFont(sys.argv[1]), {'wght': int(sys.argv[2])})
+font.flavor = None
+font.save(sys.argv[3])
+PY
 
 # The band from the sky to the foot of the grass (y 686 of 725), at 4:1.
 convert "$src" -crop x542+0+144 +repage -filter Lanczos -resize 512x128! "$tmp/scene.png"
