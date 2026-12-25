@@ -12951,7 +12951,8 @@ function getOperatorNumberBounds(key, state) {
   if (key === 'timeLimit') return { min: 0, max: OPERATOR_TIME_LIMIT_MAX };
   if (key === 'maxPlayerScore' || key === 'maxTeamScore') return { min: 0, max: OPERATOR_SCORE_LIMIT_MAX };
   if (key === 'botFill' && isPracticeGame()) return { min: 0, max: PRACTICE_MAX_BOTS };
-  if (key === 'botFill') return { min: 0, max: Number(state?.maxPlayers) || OPERATOR_LIMIT_MAX };
+  // A room's `rooms.maxBots`, else the game's player limit (`botFillMax`).
+  if (key === 'botFill') return { min: 0, max: Number(state?.botFillMax) || Number(state?.maxPlayers) || OPERATOR_LIMIT_MAX };
   // At least one tank: a server that allows none is one nobody can play on.
   if (key === 'maxPlayers') return { min: 1, max: OPERATOR_LIMIT_MAX };
   const team = OPERATOR_LIMIT_TEAMS.find((candidate) => operatorLimitKey(candidate) === key);

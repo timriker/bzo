@@ -303,7 +303,9 @@ rooms instead, saved in `rooms.json` ([rooms.md](rooms.md#kept-rooms)).
   "perAddress": 2,
   "idleMinutes": 5,
   "maxBots": 6,
-  "maxPlayers": 16
+  "maxPlayers": 16,
+  "maxBotsTotal": 60,
+  "maxPlayersTotal": 200
 }
 ```
 
@@ -311,7 +313,11 @@ rooms instead, saved in `rooms.json` ([rooms.md](rooms.md#kept-rooms)).
 UDP, to forward as `listen`'s is) -- the far end from `games`, whose ports a
 BZFlag player saves, at most `perAddress` opened from one address. A
 room closes `idleMinutes` after the last person leaves; bots do not keep it
-open. `maxBots` and `maxPlayers` cap what a room may ask for.
+open. `maxBots` and `maxPlayers` cap what a room may ask for, and its
+Bot Fill row offers no more than `maxBots`. `maxBotsTotal` and
+`maxPlayersTotal` cap bots and people across every game the server runs,
+rooms or not: a fill that would pass it is held there, and a person past it
+is told the server is full. Either left out is no limit.
 
 ### Voice
 

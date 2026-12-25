@@ -375,6 +375,29 @@ function layTankDimensions(each) {
 setGameEnterHook(layTankDimensions);
 // Every game this process hosts, the main one first.
 const allGames = [mainGame];
+
+// `rooms.maxPlayersTotal` and `rooms.maxBotsTotal` in server.json: people and
+// bots across every game this server runs, rooms and all, which is what the
+// one main thread pays for. 0 or unset is no limit.
+function serverTotalLimit(key) {
+  const limit = Math.floor(Number(baseServerConfig.rooms?.[key]));
+  return Number.isFinite(limit) && limit > 0 ? limit : 0;
+}
+function humansAcrossGames() {
+  let count = 0;
+  for (const each of allGames) {
+    for (const player of each.players?.values() ?? []) if (player.joined && !each.bots.has(player.id)) count++;
+  }
+  return count;
+}
+function botsAcrossGames() {
+  return allGames.reduce((count, each) => count + (each.bots?.size ?? 0), 0);
+}
+// Whether another person may join anywhere here (`handleJoinGame`).
+function serverPlayersFull() {
+  const limit = serverTotalLimit('maxPlayersTotal');
+  return limit > 0 && humansAcrossGames() >= limit;
+}
 // Whether every game in server.json's `games` has been built. Until then a
 // cache is not pruned to the games that exist, or a game not built yet
 // would lose its files.
@@ -13303,6 +13326,9 @@ function getOperatorConfigState() {
     maxTeamScore: game.GAME_CONFIG.MAX_TEAM_SCORE,
     maxPlayers: game.MAX_REAL_PLAYERS,
     botFill: game.botFill,
+    // The most the Bot Fill row offers: a room's `rooms.maxBots`, else the
+    // game's player limit.
+    botFillMax: currentGame().room ? Math.min(ROOMS.maxBots, game.MAX_REAL_PLAYERS) : game.MAX_REAL_PLAYERS,
     botPilot: game.botFillPilot,
     botModel: botTankModel(),
     tankModel: serverTankModel(),
@@ -21169,6 +21195,7 @@ messagesChat.useServer({
   log,
 });
 messagesPlay.useServer({
+  serverPlayersFull,
   updateZoneVars,
   DEATH_REASON,
   Player,
@@ -21726,6 +21753,8 @@ function addBot(pilotId = game.botFillPilot, team = PLAYER_TEAM.AUTOMATIC, { aut
   const entry = findAutopilot(pilotId);
   if (!entry) return { error: `no pilot "${pilotId}"` };
   if (botsDisabled()) return { error: 'bots are disabled on this server (-disableBots)' };
+  const botLimit = serverTotalLimit('maxBotsTotal');
+  if (botLimit > 0 && botsAcrossGames() >= botLimit) return { error: `this server runs at most ${botLimit} bots` };
   const number = getBotPlayerNumber(entry.name);
   if (number === null) return { error: 'no free player slot for a bot' };
   const socket = createBotSocket();
@@ -21873,6 +21902,18 @@ function reconcileBots() {
   const autoBots = [...game.bots.values()].filter((bot) => bot.auto);
   const fill = fillWanted() ? (game.botFillWanted ?? game.botFill) : 0;
   let change = planBotFill({ fill, humans: countRealPlayers(), bots: autoBots.length });
+  // Held to what is left of the server's bots, said once each time it holds.
+  const botLimit = serverTotalLimit('maxBotsTotal');
+  if (change > 0 && botLimit > 0) {
+    const left = Math.max(0, botLimit - botsAcrossGames());
+    if (change > left) {
+      if (!game.botFillHeld) log(`[BOT] fill held: the server runs at most ${botLimit} bots`);
+      game.botFillHeld = true;
+      change = left;
+    } else {
+      game.botFillHeld = false;
+    }
+  }
   while (change > 0) {
     const { error } = addBot(game.botFillPilot, PLAYER_TEAM.AUTOMATIC, { auto: true });
     if (error) {

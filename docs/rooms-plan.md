@@ -218,8 +218,16 @@ The limits live in `server.json`, and only an admin changes them:
 - Players across all rooms, and per room.
 - Bots a room's creator may add, per room and across the server.
 - A creation rate per address, as joins have.
+- Memory: no new room past a resident-memory ceiling, since each room holds
+  a world and a bot worker.
+- Map size: a map past a size limit refused as a room, or kept to rooms an
+  admin opens; the largest cost seconds and hundreds of MB to parse.
 - Maps from the index only. An uploaded map is a separate question.
 - Room names pass the chat filter, and an admin can close any room.
+
+Built: rooms open, per address, players and bots per room and across the
+server ([installation.md](installation.md#rooms)), and admin close. Still
+to come: the creation rate, memory and map size.
 
 ## Steps
 

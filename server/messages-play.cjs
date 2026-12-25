@@ -109,6 +109,7 @@ let queueChannelMove;
 let refreshVoiceRosters;
 let rejoinWaitMs;
 let removeFromServer;
+let serverPlayersFull;
 let replyToPlayer;
 let reportCheat;
 let reportJumpRejection;
@@ -207,6 +208,7 @@ function useServer(deps, live) {
     refreshVoiceRosters,
     rejoinWaitMs,
     removeFromServer,
+    serverPlayersFull,
     replyToPlayer,
     reportCheat,
     reportJumpRejection,
@@ -1025,6 +1027,13 @@ function handleJoinGame(player, ws, message) {
   const roster = Object.values(teamCounts).reduce((total, count) => total + count, 0);
   if (!player.joined && roster >= game.MAX_TOTAL_PLAYERS) {
     ws.send(JSON.stringify({ error: 'This game is full. Try again later.' }));
+    return;
+  }
+  // The server's own limit, across every room (`rooms.maxPlayersTotal`);
+  // bots are held by theirs.
+  if (!player.joined && !player.serverBot && serverPlayersFull()) {
+    log(`Player ${player.id} refused: the server is full`);
+    ws.send(JSON.stringify({ error: 'This server is full. Try again later.' }));
     return;
   }
   const assignedTeam = selectPlayerTeam(
