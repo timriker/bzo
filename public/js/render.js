@@ -484,7 +484,7 @@ class RenderManager {
     this.projectedShadowsEnabled = true;
     this.celestialEnabled = true;
 
-    // Tank geometry loaded from public/obj/simple.obj (keyed by object name)
+    // OBJ tank geometry, keyed by model path and part name.
     this._tankGeoCache = null;
     this._tankTemplate = null;
     this._tankGeoCacheByPath = new Map();
@@ -505,9 +505,6 @@ class RenderManager {
     this.deathFollowAnchor = null;
     this.deathCameraLogged = false;
     this._preloadTankModel('/obj/bzflag.obj');
-    this._preloadTankModel('/obj/modern.obj');
-    this._preloadTankModel('/obj/simple.obj');
-    this._preloadTankModel('/obj/wheeled6.obj');
     this._preloadGMModel();
   }
 

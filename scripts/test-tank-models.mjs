@@ -15,6 +15,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Matrix3, Vector2 } from 'three';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { readTankPalette } from '../public/js/tank-materials.mjs';
 import {
   TANK_LIGHT_ALIASES,
   missingTankParts,
@@ -292,6 +295,204 @@ for (const model of fallbackModels) {
     fileName.slice(0, -path.extname(fileName).length).toLowerCase(),
     `client.js fallback model id ${model.id} does not match the id server.js derives from ${fileName}`,
   );
+}
+
+// An own-texture model must not accidentally opt into selected-skin painting.
+assert.equal(readTankPalette(readFileSync(path.join(objDir, 'angry.mtl'), 'utf8')), null);
+const palette = readTankPalette('newmtl skin\nKd 0.3 0.4 0.2\nnewmtl steel\nKd 0.2 0.3 0.4 # grey\n');
+assert.deepEqual(palette.get('steel'), [0.2, 0.3, 0.4]);
+assert.deepEqual(palette.get('skin'), [0.3, 0.4, 0.2]);
+
+// Interpolate the authored UVs on a wheel face's plane, including beyond the
+// triangle, to follow a painted point as the wheel turns about its axle.
+function wheelFaceUV(p, uv, i, y, z) {
+  const a = i, b = i + 1, c = i + 2;
+  const det = (p.getZ(b) - p.getZ(c)) * (p.getY(a) - p.getY(c))
+    + (p.getY(c) - p.getY(b)) * (p.getZ(a) - p.getZ(c));
+  const u = ((p.getZ(b) - p.getZ(c)) * (y - p.getY(c))
+    + (p.getY(c) - p.getY(b)) * (z - p.getZ(c))) / det;
+  const v = ((p.getZ(c) - p.getZ(a)) * (y - p.getY(c))
+    + (p.getY(a) - p.getY(c)) * (z - p.getZ(c))) / det;
+  return new Vector2(u * uv.getX(a) + v * uv.getX(b) + (1 - u - v) * uv.getX(c),
+    u * uv.getY(a) + v * uv.getY(b) + (1 - u - v) * uv.getY(c));
+}
+for (const [modelId, wheelCount] of [['abrams', 7], ['t34', 5], ['amx10rc', 3]]) {
+  // Each authored tank's budget, envelope and materials must survive regeneration.
+  // Test the loader's actual groups, which is where a material-only `g` export
+  // can silently break an otherwise well-named OBJ.
+  const modelPalette = readTankPalette(readFileSync(path.join(objDir, `${modelId}.mtl`), 'utf8'));
+  const model = new OBJLoader().parse(readFileSync(path.join(objDir, `${modelId}.obj`), 'utf8'));
+  let triangleCount = 0;
+  const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+  for (const mesh of model.children.filter((child) => child.isMesh)) {
+    const p = mesh.geometry.attributes.position;
+    const uv = mesh.geometry.attributes.uv;
+    assert.equal(uv.count, p.count, `${mesh.name} needs authored UVs`);
+    triangleCount += p.count / 3;
+    for (let i = 0; i < p.count; i += 1) {
+      for (let axis = 0; axis < 3; axis += 1) {
+        const value = p.array[i * 3 + axis];
+        assert.ok(Number.isFinite(value), 'finite model coordinates');
+        bounds.min[axis] = Math.min(bounds.min[axis], value);
+        bounds.max[axis] = Math.max(bounds.max[axis], value);
+      }
+    }
+    for (let i = 0; i < p.count; i += 3) {
+      const a = [0, 1, 2].map((k) => p.array[(i + 1) * 3 + k] - p.array[i * 3 + k]);
+      const b = [0, 1, 2].map((k) => p.array[(i + 2) * 3 + k] - p.array[i * 3 + k]);
+      assert.ok(Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]) > 1e-10, `${mesh.name} has a degenerate triangle`);
+    }
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) assert.ok(modelPalette.has(material.name), `${material.name} needs an MTL colour`);
+    if (['body', 'turret', 'barrel'].includes(mesh.name)) {
+      assert.ok(materials.some((m) => m.name === 'skin'), `${mesh.name} needs skin panels`);
+      assert.ok(materials.some((m) => m.name !== 'skin'), `${mesh.name} needs fixed-colour details`);
+    }
+  }
+  assert.equal(model.children.filter((part) => /^leftWheel\d+$/.test(part.name)).length, wheelCount);
+  assert.equal(model.children.filter((part) => /^rightWheel\d+$/.test(part.name)).length, wheelCount);
+  assert.ok(triangleCount <= 8000, 'keep the detailed tank near Angry rather than the full ship');
+  assert.ok(Math.abs(bounds.min[1]) < 1e-6, 'the running gear rests on the ground');
+  assert.ok(bounds.min[0] >= -1.400001 && bounds.max[0] <= 1.400001, 'stock width');
+  assert.ok(bounds.max[1] <= 2.050001, 'stock height');
+  assert.ok(Math.abs(bounds.min[2] + 4.94) < 1e-6, 'stock gun reach');
+
+  // Running gear must retain its own UVs and material slots through OBJ export.
+  // Otherwise the belt scrolls sideways, side walls disappear, or a wheel's
+  // picture orbits somewhere off its axle when updateTreads rotates the texture.
+  if (modelId === 'amx10rc') {
+    assert.equal(model.getObjectByName('ltread'), undefined, 'the wheeled model has no hidden track geometry');
+    assert.equal(model.getObjectByName('rtread'), undefined, 'the wheeled model has no hidden track geometry');
+  }
+  for (const name of modelId === 'amx10rc' ? [] : ['ltread', 'rtread']) {
+    const mesh = model.getObjectByName(name);
+    const { position: p, uv } = mesh.geometry.attributes;
+    const groups = mesh.geometry.groups;
+    assert.deepEqual(groups.map((g) => g.materialIndex), [0, 1], `${name}: belt then side faces`);
+    mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox;
+    const centerX = (box.min.x + box.max.x) / 2;
+    for (const group of groups) for (let i = group.start; i < group.start + group.count; i += 3) {
+      if (group.materialIndex === 1) {
+        const nx = (p.getY(i + 1) - p.getY(i)) * (p.getZ(i + 2) - p.getZ(i))
+          - (p.getZ(i + 1) - p.getZ(i)) * (p.getY(i + 2) - p.getY(i));
+        assert.ok(nx * (p.getX(i) - centerX) > 0, `${name}: side walls must face out`);
+        continue;
+      }
+      for (let edge = 0; edge < 3; edge += 1) {
+        const a = i + edge, b = i + (edge + 1) % 3;
+        const along = Math.hypot(p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a));
+        if (Math.abs(p.getX(b) - p.getX(a)) < 1e-6) {
+          assert.ok(Math.abs(uv.getX(b) - uv.getX(a)) < 1e-6, `${name}: u runs across the belt`);
+          assert.ok(Math.abs(Math.abs(uv.getY(b) - uv.getY(a)) - along * 0.5) < 2e-6,
+            `${name}: a track link keeps its size around the belt`);
+          if (p.getY(a) < 1e-6 && p.getY(b) < 1e-6) {
+            assert.ok((uv.getY(b) - uv.getY(a)) * (p.getZ(b) - p.getZ(a)) > 0,
+              `${name}: forward driving moves the bottom run aft`);
+          }
+        } else if (along < 1e-6) {
+          assert.ok(Math.abs(uv.getY(b) - uv.getY(a)) < 1e-6, `${name}: v runs along the belt`);
+        }
+      }
+    }
+  }
+
+  for (const mesh of model.children.filter((part) => /^(left|right)Wheel\d+$/.test(part.name))) {
+    const { position: p, normal, uv } = mesh.geometry.attributes;
+    assert.deepEqual(mesh.geometry.groups.map((g) => g.materialIndex), [0, 1], `${mesh.name}: rim then caps`);
+    mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox;
+    const y = (box.min.y + box.max.y) / 2, z = (box.min.z + box.max.z) / 2;
+    for (const group of mesh.geometry.groups) for (let i = group.start; i < group.start + group.count; i += 3) {
+      if (group.materialIndex === 0) {
+        // A beveled tire shoulder has an axial component, but a flat cap must
+        // still use the rotating face material, never the scrolling strip.
+        assert.ok(Math.abs(normal.getX(i)) < 0.99, `${mesh.name}: only rims use the scrolling material`);
+        for (let edge = 0; edge < 3; edge += 1) {
+          const a = i + edge, b = i + (edge + 1) % 3;
+          const angle = Math.atan2(p.getY(b) - y, p.getZ(b) - z) - Math.atan2(p.getY(a) - y, p.getZ(a) - z);
+          const error = (uv.getX(b) - uv.getX(a)) * 2 * Math.PI - angle;
+          assert.ok(Math.abs(Math.atan2(Math.sin(error), Math.cos(error))) < 1e-5,
+            `${mesh.name}: rim UVs turn with the wheel face`);
+        }
+        continue;
+      }
+      assert.ok(Math.abs(normal.getX(i)) > 0.999, `${mesh.name}: only caps use the rotating material`);
+      assert.ok(wheelFaceUV(p, uv, i, y, z).distanceTo(new Vector2(0.5, 0.5)) < 1e-5,
+        `${mesh.name}: every cap and raised hub rotates around the axle`);
+      for (const angle of [-0.2, 0.2]) {
+        const dy = p.getY(i) - y, dz = p.getZ(i) - z;
+        const moved = wheelFaceUV(p, uv, i,
+          y + dy * Math.cos(angle) + dz * Math.sin(angle),
+          z - dy * Math.sin(angle) + dz * Math.cos(angle));
+        // Three's texture transform, with updateTreads' opposite per-side turns.
+        moved.applyMatrix3(new Matrix3().setUvTransform(0, 0, 1, 1,
+          mesh.name.startsWith('left') ? angle : -angle, 0.5, 0.5));
+        assert.ok(moved.distanceTo(new Vector2(uv.getX(i), uv.getY(i))) < 1e-5,
+          `${mesh.name}: the same painted point follows the wheel forward and backward`);
+      }
+    }
+  }
+
+}
+
+// BZFourTank used to export its wheels inside the tread objects without UVs,
+// so every wheel wore the scrolling belt texture. Its four existing belts
+// and 28 existing rollers now have the same material contract as authored tanks.
+const fourTank = new OBJLoader().parse(readFileSync(path.join(objDir, 'bzfourtank.obj'), 'utf8'));
+const fourPalette = readTankPalette(readFileSync(path.join(objDir, 'bzfourtank.mtl'), 'utf8'));
+let fourTriangles = 0;
+for (const mesh of fourTank.children.filter((part) => part.isMesh)) {
+  const { position, uv } = mesh.geometry.attributes;
+  assert.equal(uv.count, position.count, `${mesh.name}: BZFourTank needs authored UVs`);
+  fourTriangles += position.count / 3;
+  for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+    assert.ok(fourPalette.has(mat.name), `${mesh.name}: ${mat.name} needs an MTL color`);
+  }
+}
+assert.equal(fourTriangles, 13824, 'the texture repair preserves the existing geometry');
+for (const part of ['body', 'turret']) {
+  const names = fourTank.getObjectByName(part).material.map((mat) => mat.name);
+  assert.ok(names.includes('skin') && names.includes('steel'), `${part}: skin armor and fixed details`);
+}
+for (const side of ['left', 'right']) {
+  const wheels = fourTank.children.filter((part) => part.name.startsWith(`${side}Wheel`));
+  assert.equal(wheels.length, 14, `${side}: all wheel caps, hubs and rollers stay with their wheels`);
+  for (const wheel of wheels) {
+    assert.deepEqual(wheel.material.map((mat) => mat.name), ['wheel_side', 'wheel_face']);
+    wheel.geometry.computeBoundingBox();
+    const { min, max } = wheel.geometry.boundingBox;
+    const { position: p, uv } = wheel.geometry.attributes;
+    const caps = wheel.geometry.groups[1];
+    let checked = 0;
+    for (let i = caps.start; i < caps.start + caps.count; i += 3) {
+      // Some sprocket edges project to a line in the wheel's face plane.
+      const det = (p.getY(i + 1) - p.getY(i)) * (p.getZ(i + 2) - p.getZ(i))
+        - (p.getZ(i + 1) - p.getZ(i)) * (p.getY(i + 2) - p.getY(i));
+      if (Math.abs(det) < 1e-7) continue;
+      const axle = wheelFaceUV(p, uv, i, (min.y + max.y) / 2, (min.z + max.z) / 2);
+      assert.ok(axle.distanceTo(new Vector2(0.5, 0.5)) < 1e-4, `${wheel.name}: cap UVs center on the axle`);
+      checked += 1;
+    }
+    assert.ok(checked > 0, `${wheel.name}: visible rotating caps`);
+  }
+}
+for (const name of ['ltread', 'rtread']) {
+  const mesh = fourTank.getObjectByName(name);
+  assert.deepEqual(mesh.material.map((mat) => mat.name), ['tread_belt', 'tread_side']);
+  const { position: p, uv } = mesh.geometry.attributes;
+  const belt = mesh.geometry.groups[0];
+  for (let i = belt.start; i < belt.start + belt.count; i += 3) {
+    for (let edge = 0; edge < 3; edge += 1) {
+      const a = i + edge, b = i + (edge + 1) % 3;
+      if (Math.abs(p.getX(a) - p.getX(b)) > 1e-5) continue;
+      const length = Math.hypot(p.getY(a) - p.getY(b), p.getZ(a) - p.getZ(b));
+      assert.ok(Math.abs(uv.getX(a) - uv.getX(b)) < 1e-5, `${name}: belt texture runs along the track`);
+      assert.ok(Math.abs(Math.abs(uv.getY(a) - uv.getY(b)) - length * 0.5) < 1e-5,
+        `${name}: links keep their spacing around both loops`);
+    }
+  }
 }
 
 console.log(`tank model parts OK (${offered.join(', ')})`);

@@ -12,6 +12,7 @@
 
 import { camoColor, camoPaintColor, isTeamShade, referenceHue, rgbToHsv, teamShadeColor, wrapSignedTurns } from './camo.mjs';
 import { TANK } from './collision.mjs';
+import { readTankPalette } from './tank-materials.mjs';
 import { TANK_LIGHT_ALIASES, TANK_PART_ALIASES, TANK_WHEEL_PREFIX_ALIASES, missingTankParts } from './tank-parts.mjs';
 import { TANK_SKIN_TEAMS, getTankSkin, getTankSkinTexture } from './tank-skins.mjs';
 import { TRACK_TREAD_LEFT, TRACK_TREAD_RIGHT, TREAD_INSIDE, TREAD_MARK_WIDTH, TREAD_OUTSIDE, getTrackMarkAlpha } from './tracks.mjs';
@@ -23,15 +24,12 @@ function maxMuzzleForward() {
   return (TANK.length / 2) + 0.1;
 }
 const MUZZLE_TIP_EPSILON = 0.03;
-// How far over its own body a first-person eye sits at the least: the stock
-// tank's muzzle clears its body by 0.29 and wheeled6's by 0.20, which this
-// leaves where they are.
+// Minimum clearance between the first-person eye and the model's hull.
 const CAMERA_HULL_CLEARANCE = 0.2;
 
-// Tank units of belt per tile of the tread image. Measured off bzflag-notracks.obj,
-// whose authored tread runs u 0..1.6 around a loop of roughly 10.3 units, so a
-// model that arrives without texture coordinates gets tread links the size the
-// stock tank's are rather than a size of its own.
+// Tank units of belt per tile of the tread image: the upstream tread runs
+// u 0..1.6 around a loop of roughly 10.3 units. Models without texture
+// coordinates get tread links at that same scale.
 const TREAD_UNITS_PER_TILE = 6.4;
 
 // `TankSceneNode::TankRenderNode::renderLights` (TankSceneNode.cxx:1391).
@@ -41,9 +39,8 @@ const TREAD_UNITS_PER_TILE = 6.4;
 // portward y, up z.
 //
 // These are the fallback. Upstream can hard-code one height because it has
-// one tank; 2.1 clears bzflag-notracks.obj's turret by 0.02 and is buried inside the
-// turret of bzfourtank, bzship and modern. Every model bzo offers names its
-// own three lights, and these serve a model that does not.
+// one tank. Every bundled model places its own three lights to clear its
+// geometry; these serve a model that does not.
 const TANK_NAV_LIGHTS = [
   { role: 'rear', color: 0xffffff, position: [-1.53, 0, 2.1] },
   { role: 'port', color: 0xff0000, position: [0.1, 0.75, 2.1] },
@@ -329,7 +326,7 @@ export class TankRendering {
   // The first-person eye sits at the muzzle, as upstream's does
   // (playing.cxx:5996) -- over its tank's hull, inside the turret first
   // person hides. A model whose barrels ride lower than its hull (bzfourtank's
-  // sit at 0.4 under a body 2.0 high, bzship's under its superstructure) would
+  // sit at 0.4 under a body 2.0 high) would
   // put the eye inside a body that stays drawn, so the eye clears the body's
   // top instead. Only the eye: a shot leaves from the stock tank's muzzle
   // (`getStockMuzzle`), never from a model's barrel.
@@ -786,9 +783,7 @@ export class TankRendering {
         this._tankModelReadyPromisesByPath.delete(loadPath);
       }
       this._tankModelLoadsInFlight.delete(loadPath);
-      if (loadPath !== '/obj/simple.obj') {
-        this._preloadTankModel('/obj/simple.obj');
-      }
+      console.error(`Failed to load tank model: ${loadPath}`);
     });
   }
 
@@ -802,7 +797,9 @@ export class TankRendering {
     try {
       const response = await fetch(new URL(library, base));
       if (!response.ok) return null;
-      const map = (await response.text()).match(/^\s*map_Kd\s+(?:-\S+\s+\S+\s+)*(\S.*?)\s*$/m);
+      const text = await response.text();
+      obj.userData.skinPalette = readTankPalette(text);
+      const map = text.match(/^\s*map_Kd\s+(?:-\S+\s+\S+\s+)*(\S.*?)\s*$/m);
       return map ? new URL(map[1], base).pathname : null;
     } catch {
       return null;
@@ -887,7 +884,8 @@ export class TankRendering {
   // Whether a loaded model wears a texture of its own, which takes no team
   // skin (`_readTankModelTexture`).
   tankModelHasOwnTexture(modelPath) {
-    return Boolean(this._tankModelTextureByPath.get(modelPath));
+    return !this._tankTemplateByPath.get(modelPath)?.userData.skinPalette
+      && Boolean(this._tankModelTextureByPath.get(modelPath));
   }
 
   whenTankModelReady(modelPath = this._tankModelPath) {
@@ -1257,6 +1255,7 @@ export class TankRendering {
     const wheels = [];
     const faceTextures = [];
     const sideTextures = [];
+    const radii = [];
 
     templateWheels.forEach((templateWheel, index) => {
       const sideTexture = this._createWheelTexture();
@@ -1274,12 +1273,16 @@ export class TankRendering {
       ]);
       this._nudgeWheelMeshOutward(wheel, outwardDirection);
 
+      if (!wheel.geometry.boundingBox) wheel.geometry.computeBoundingBox();
+      const { min, max } = wheel.geometry.boundingBox;
+      radii.push(Math.max(0.05, (max.x - min.x) * 0.5, (max.z - min.z) * 0.5));
+
       wheels.push(wheel);
       faceTextures.push(faceTexture);
       sideTextures.push(sideTexture);
     });
 
-    return { wheels, faceTextures, sideTextures };
+    return { wheels, faceTextures, sideTextures, radii };
   }
 
   // Named once per model, not once per tank: every player wearing the model
@@ -1341,10 +1344,11 @@ export class TankRendering {
       this.updateSpriteLabel(sprite, name, color);
     }
 
-    // A model with its own texture wears it, painted in the player's colour,
-    // on its hull, turret and barrel; the team skins are for the models that
-    // have none. Treads and wheels are the stock ones either way.
-    const modelTextureUrl = this._tankModelTextureByPath.get(modelPath);
+    // A `skin` palette keeps selected-skin armour beside fixed-colour details.
+    // Other textured models wear their painted image, tinted in the player's
+    // colour. Treads and wheels use the common animated materials either way.
+    const palette = template.userData.skinPalette;
+    const modelTextureUrl = palette ? null : this._tankModelTextureByPath.get(modelPath);
     const modelSkin = modelTextureUrl ? this._tankModelSkin(modelTextureUrl) : null;
     const modelMaterial = modelSkin ? new TankModelMaterial({ map: modelSkin.texture, color }) : null;
     // A model that names a `team` material takes the colour on those faces
@@ -1369,15 +1373,34 @@ export class TankRendering {
     treadCapTextureSide.needsUpdate = true;
 
     const bodyMaterial = modelMaterial || new THREE.MeshLambertMaterial({ map: bodyTexture });
+    // One material per named colour, shared across this tank's parts. Keeping
+    // only `skin` in colorMaterials makes repainting leave the trim alone.
+    const paints = new Map([['skin', bodyMaterial]]);
+    const paletteMaterialsFor = (part) => {
+      const pick = (source) => {
+        if (!paints.has(source.name)) {
+          const rgb = palette.get(source.name) || [1, 1, 1];
+          paints.set(source.name, new THREE.MeshLambertMaterial({
+            color: new THREE.Color().setRGB(...rgb, THREE.SRGBColorSpace),
+          }));
+        }
+        return paints.get(source.name);
+      };
+      return Array.isArray(part.material) ? part.material.map(pick) : pick(part.material);
+    };
+    const materialsFor = (part, fallback) => {
+      if (palette) return paletteMaterialsFor(part);
+      return modelMaterial ? modelMaterialsFor(part) : fallback;
+    };
     const body = this._cloneTemplateMesh(templateParts.body,
-      modelMaterial ? modelMaterialsFor(templateParts.body) : bodyMaterial);
+      materialsFor(templateParts.body, bodyMaterial));
     tankGroup.add(body);
     tankGroup.userData.body = body;
     // The body's own material, which is what they were drawn in when they were
     // part of it.
     const casings = [templateParts.leftCasing, templateParts.rightCasing]
       .filter(Boolean)
-      .map((part) => this._cloneTemplateMesh(part, modelMaterial ? modelMaterialsFor(part) : bodyMaterial));
+      .map((part) => this._cloneTemplateMesh(part, materialsFor(part, bodyMaterial)));
     casings.forEach((casing) => tankGroup.add(casing));
 
     const treadMaterials = {
@@ -1417,17 +1440,9 @@ export class TankRendering {
     tankGroup.userData.rightWheelTextures = rightWheels.faceTextures;
     tankGroup.userData.leftWheelSideTextures = leftWheels.sideTextures;
     tankGroup.userData.rightWheelSideTextures = rightWheels.sideTextures;
-
-    const sampleWheel = tankGroup.userData.leftWheels[0] || tankGroup.userData.rightWheels[0];
-    if (sampleWheel && sampleWheel.geometry) {
-      if (!sampleWheel.geometry.boundingBox) sampleWheel.geometry.computeBoundingBox();
-      const box = sampleWheel.geometry.boundingBox;
-      const radiusX = (box.max.x - box.min.x) * 0.5;
-      const radiusZ = (box.max.z - box.min.z) * 0.5;
-      tankGroup.userData.wheelRadius = Math.max(0.05, Math.max(radiusX, radiusZ));
-    } else {
-      tankGroup.userData.wheelRadius = 0.42;
-    }
+    tankGroup.userData.leftWheelRadii = leftWheels.radii;
+    tankGroup.userData.rightWheelRadii = rightWheels.radii;
+    tankGroup.userData.wheelRadius = leftWheels.radii[0] || rightWheels.radii[0] || 0.42;
 
     tankGroup.userData.treadGroups = [leftTread?.group, rightTread?.group].filter(Boolean);
     tankGroup.userData.treadGroups.forEach((group) => tankGroup.add(group));
@@ -1435,10 +1450,10 @@ export class TankRendering {
     // The body's texture on the turret's own coordinates, unscaled, as
     // upstream draws it: `setupTextureMatrix` (TankSceneNode.cxx) moves only
     // the treads and wheels.
-    const turretMaterial = modelMaterial || new THREE.MeshLambertMaterial({ map: bodyTexture });
-    if (!modelMaterial) tankGroup.userData.colorMaterials.body.push(turretMaterial);
+    const turretMaterial = palette ? bodyMaterial : modelMaterial || new THREE.MeshLambertMaterial({ map: bodyTexture });
+    if (!modelMaterial && !palette) tankGroup.userData.colorMaterials.body.push(turretMaterial);
     const turret = this._cloneTemplateMesh(templateParts.turret,
-      modelMaterial ? modelMaterialsFor(templateParts.turret) : turretMaterial);
+      materialsFor(templateParts.turret, turretMaterial));
     tankGroup.add(turret);
     tankGroup.userData.turret = turret;
 
@@ -1446,9 +1461,9 @@ export class TankRendering {
     turret.add(navLights);
     tankGroup.userData.navLights = navLights;
 
-    const barrelMaterial = modelMaterial || new THREE.MeshLambertMaterial({ color: 0x333333 });
+    const barrelMaterial = palette ? bodyMaterial : modelMaterial || new THREE.MeshLambertMaterial({ color: 0x333333 });
     const barrel = this._cloneTemplateMesh(templateParts.barrel,
-      modelMaterial ? modelMaterialsFor(templateParts.barrel) : barrelMaterial);
+      materialsFor(templateParts.barrel, barrelMaterial));
     tankGroup.add(barrel);
     tankGroup.userData.barrel = barrel;
     this._setTankMuzzleData(tankGroup, barrel, body);
@@ -2157,27 +2172,30 @@ export class TankRendering {
 
       const wheelRadius = tank.userData.wheelRadius || 0.42;
       if (wheelRadius > 0) {
-        const leftWheelAngleDelta = leftDistance / wheelRadius;
-        const rightWheelAngleDelta = -rightDistance / wheelRadius;
-        const wheelSideOffsetScale = 1 / (Math.PI * 2 * wheelRadius);
+        // Return rollers and road wheels need different angular speeds. The
+        // radius belongs to each drawn wheel and only affects its texture.
         if (tank.userData.leftWheelTextures) {
-          tank.userData.leftWheelTextures.forEach((texture) => {
-            texture.rotation += leftWheelAngleDelta;
+          tank.userData.leftWheelTextures.forEach((texture, index) => {
+            const radius = tank.userData.leftWheelRadii?.[index] || wheelRadius;
+            texture.rotation += leftDistance / radius;
           });
         }
         if (tank.userData.leftWheelSideTextures) {
-          tank.userData.leftWheelSideTextures.forEach((texture) => {
-            texture.offset.x -= leftDistance * wheelSideOffsetScale;
+          tank.userData.leftWheelSideTextures.forEach((texture, index) => {
+            const radius = tank.userData.leftWheelRadii?.[index] || wheelRadius;
+            texture.offset.x -= leftDistance / (Math.PI * 2 * radius);
           });
         }
         if (tank.userData.rightWheelTextures) {
-          tank.userData.rightWheelTextures.forEach((texture) => {
-            texture.rotation += rightWheelAngleDelta;
+          tank.userData.rightWheelTextures.forEach((texture, index) => {
+            const radius = tank.userData.rightWheelRadii?.[index] || wheelRadius;
+            texture.rotation -= rightDistance / radius;
           });
         }
         if (tank.userData.rightWheelSideTextures) {
-          tank.userData.rightWheelSideTextures.forEach((texture) => {
-            texture.offset.x -= rightDistance * wheelSideOffsetScale;
+          tank.userData.rightWheelSideTextures.forEach((texture, index) => {
+            const radius = tank.userData.rightWheelRadii?.[index] || wheelRadius;
+            texture.offset.x -= rightDistance / (Math.PI * 2 * radius);
           });
         }
       }

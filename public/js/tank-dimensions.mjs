@@ -8,13 +8,10 @@
 // +Y up, +Z toward the rear, so a smaller Z is further forward.
 //
 // Measured from the high level of detail in BZFlag's src/geometry/models/tank,
-// which is what upstream actually draws. They agree with misc/tank.obj, which
-// bzflag-notracks.obj was made from, so the stock tank already has these and the
-// generated ones are being brought to the same envelope.
+// which is what upstream actually draws. Generated models fit this envelope.
 //
 // They are a target to fit to, not a shape to copy. A generated tank keeps its
-// own style -- Modern's turret still floats clear of its hull, Wheeled 6 still
-// rides on six wheels instead of tracks -- and only its overall size and
+// own style -- AMX-10 RC rides on six wheels instead of tracks -- and its size and
 // position are brought into line, because those are what a player reads when
 // two tanks slide along the same wall beside each other.
 export const UPSTREAM_TANK = {

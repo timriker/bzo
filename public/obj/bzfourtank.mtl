@@ -1,0 +1,28 @@
+# bzfourtank material roles; armor uses the selected skin.
+
+newmtl skin
+Kd 0.34 0.43 0.29
+
+newmtl steel
+Kd 0.29 0.33 0.34
+
+newmtl glass
+Kd 0.13 0.4 0.46
+
+newmtl lamp
+Kd 0.94 0.85 0.64
+
+newmtl canvas
+Kd 0.37 0.32 0.23
+
+newmtl tread_belt
+Kd 0.1 0.12 0.12
+
+newmtl tread_side
+Kd 0.16 0.2 0.19
+
+newmtl wheel_side
+Kd 0.1 0.12 0.12
+
+newmtl wheel_face
+Kd 0.29 0.33 0.34

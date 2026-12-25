@@ -70,9 +70,6 @@ const PRECACHE = [
   // or a missile may wear, and the flag.
   '/obj/bzflag.obj',
   '/obj/missile.obj',
-  '/obj/modern.obj',
-  '/obj/simple.obj',
-  '/obj/wheeled6.obj',
   '/textures/flag.png',
 ];
 

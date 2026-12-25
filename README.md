@@ -237,6 +237,23 @@ of them rather than to pretend it is already done. If you know the provenance
 of something here, or you are the author of it, please say so in an issue --
 that is the cheapest way this gets finished.
 
+The Abrams-inspired tank (`public/obj/abrams.obj` and `abrams.mtl`) is original
+bzo geometry, authored by `scripts/gen-abrams-obj.mjs` under AGPLv3. Its
+silhouette references [public-domain Army photography](https://commons.wikimedia.org/wiki/File:Left_front_view_M1A1_Abrams_Main_Battle_Tank_at_U.S._Army_Armor_Center,_USAARMC_DA-SC-94-01698.jpg);
+no third-party mesh is included. Its skin and fixed-colour materials are
+documented in [the tank model format](docs/tank-model-format.md).
+
+The T-34/85-inspired tank (`public/obj/t34.obj` and `t34.mtl`) is also original
+bzo geometry under AGPLv3, authored by `scripts/gen-t34-obj.mjs`. Its shape
+references [The Tank Museum's T-34/85](https://tankmuseum.org/tank-nuts/tank-collection/t-34-85).
+No third-party mesh or photographic texture is included.
+
+The AMX-10 RC-inspired wheeled model (`public/obj/amx10rc.obj` and
+`amx10rc.mtl`) is original bzo geometry under AGPLv3, authored by
+`scripts/gen-amx10rc-obj.mjs`. Its silhouette references
+[public-domain military photography](https://commons.wikimedia.org/wiki/File:French_AMX-10RC_in_the_desert.JPEG);
+no third-party mesh or photographic texture is included.
+
 Maps are the same question in a different shape: a map downloaded from a
 server, or saved out by a client, carries no grant with it. See
 [docs/bzw.md](docs/bzw.md) for the map format itself.

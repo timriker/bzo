@@ -6141,18 +6141,11 @@ const DEFAULT_TANK_MODEL_ID = 'bzflag';
 
 let TANK_MODELS = [
   { id: 'bzflag', path: '/obj/bzflag.obj', label: 'BZFlag' },
-  { id: 'modern', path: '/obj/modern.obj', label: 'Modern' },
-  { id: 'simple', path: '/obj/simple.obj', label: 'Simple' },
-  { id: 'wheeled6', path: '/obj/wheeled6.obj', label: 'Wheeled 6' },
-  { id: 'bzflag-notracks', path: '/obj/bzflag-notracks.obj', label: 'BZFlag notracks' },
-  // Upstream's own two cheaper tanks, which it falls back to at distance and
-  // bzo had no equivalent of. Extracted from the BZFlag source rather than
-  // from misc/tank.obj, because that file is packaged but never read by the
-  // client -- what upstream draws is built in C++, one function per part per
-  // level of detail. See scripts/extract-bzflag-lod-tanks.mjs.
-  { id: 'bzflag-high', path: '/obj/bzflag-high.obj', label: 'BZFlag High' },
-  { id: 'bzflag-medium', path: '/obj/bzflag-medium.obj', label: 'BZFlag Medium' },
-  { id: 'bzflag-low', path: '/obj/bzflag-low.obj', label: 'BZFlag Low' },
+  { id: 'abrams', path: '/obj/abrams.obj', label: 'Abrams' },
+  { id: 'amx10rc', path: '/obj/amx10rc.obj', label: 'AMX-10 RC' },
+  { id: 'angry', path: '/obj/angry.obj', label: 'Angry' },
+  { id: 'bzfourtank', path: '/obj/bzfourtank.obj', label: 'BZFourTank' },
+  { id: 't34', path: '/obj/t34.obj', label: 'T-34' },
 ];
 // The server's own default (`tankModel` in server.json), learned with the
 // model list; the stock tank until then.

@@ -34,6 +34,14 @@ These names are the primary contract for all tank models:
 
 These match upstream BZFlag naming and should be preferred whenever possible.
 
+Flat-screen first-person views hide `turret` and `barrel`, both for the player
+and for observers riding a player or driving their own phantom tank. Keep
+details that should disappear with the gun in those objects. The body and
+running gear stay visible; the camera sits at the barrel's height or 0.2 units
+above the body's highest point, whichever is higher. This changes only the
+view: shots always use the stock gameplay muzzle. XR keeps the turret and
+barrel visible as a reference for the tank's heading.
+
 ## Tread Object Names
 
 ### Upstream BZFlag-compatible names
@@ -42,6 +50,15 @@ These match upstream BZFlag naming and should be preferred whenever possible.
 - `rtread`
 
 These are accepted as the simple fallback for left and right treads.
+
+Within each object, put the outer and inner running surfaces in material slot
+0, then the side faces in slot 1. The renderer scrolls slot 0 and gives slot 1
+the stationary tread-side texture. Wind the side faces outward so they remain
+visible with back-face culling. For the running surfaces, `u` goes across the
+belt and `v` along it; the renderer rotates the image a quarter turn. Increasing
+`v` must travel toward the rear along the bottom run. A scale of 0.5 UV units
+per world unit matches the current animation speed. Measure distance around
+the belt rather than assigning equal UV spans to unequal segments.
 
 ### Expanded `bzo` names
 
@@ -93,6 +110,17 @@ The renderer animates however many indexed wheels it finds on each side, in
 numeric order. This supports 3-wheel, 4-wheel, and other tracked layouts
 without model-specific code.
 
+Each wheel's texture turns according to its own visual radius, so small
+return rollers and large road wheels can share one model. These measurements
+affect animation only.
+
+Material slot 0 is the rolling rim; slots 1 and 2 are the rotating wheel
+faces (both faces may share slot 1). Keep cylindrical UVs on the rim. Center
+face UVs at `(0.5, 0.5)` on the axle, with the same scale across concentric
+hub pieces. Mirror the left and right face mappings to match their opposite
+texture rotations. Do not apply the hull's planar camouflage projection to
+wheels or tread belts; `scripts/gen-abrams-obj.mjs` provides an example.
+
 ## Casing Object Names
 
 Optional: the housing behind the road wheels inside each belt, upstream's
@@ -134,8 +162,8 @@ appears, and held up at the turret's height it visibly floats in mid-air.
 `scripts/test-tank-models.mjs` measures the surface in each light's own column
 and holds every model to that band.
 
-Upstream can hard-code one height for all three because it has one tank, and
-that height sits *inside* the turret of three of the models `bzo` ships. A
+Upstream can hard-code one height for all three because it has one tank. That
+height can sit inside a custom model's turret. A
 model that names none of the three falls back to upstream's coordinates for the
 stock tank, which is right for a tank shaped like the stock one and wrong for
 anything else.
@@ -146,12 +174,11 @@ never sees them. Adding them cannot affect whether a model builds.
 
 ## Material Role Intent
 
-Object names are the hard contract. Material names are advisory: the renderer
-picks materials by object name, and a `usemtl` in the file is documentation for
-the next person rather than something the renderer reads.
+Object names are the hard contract. With no material library, the renderer
+picks materials by object name. A material library can instead provide an
+own texture or explicitly combine selected skins with fixed colours below.
 
-The one thing read from a material library is a texture: see
-[Own Texture](#own-texture).
+See [Own Texture](#own-texture) and [Skin and Fixed Colours](#skin-and-fixed-colours).
 
 Recommended material role names:
 
@@ -216,6 +243,66 @@ keep theirs. Every material names the same texture.
 Its treads and wheels are drawn and animated as any model's are, and the skin
 a player picks does not apply to it. A model with no `mtllib` wears the team
 skin as above.
+
+## Skin and Fixed Colours
+
+An MTL declaring `newmtl skin` opts into a palette of skin-covered armour and
+fixed-colour details. Faces assigned `skin` wear the player's selected team
+skin; every other material uses its MTL `Kd` diffuse colour, in sRGB. This
+mode uses colours rather than `map_Kd` textures. Changing the skin or team
+repaints only the skin faces, leaving rubber, steel, glass and stowage alone.
+
+```text
+newmtl skin
+Kd 0.34 0.43 0.29
+
+newmtl rubber
+Kd 0.10 0.12 0.12
+
+newmtl steel
+Kd 0.29 0.33 0.34
+```
+
+The skin's `Kd` gives an ordinary OBJ viewer a base colour; bzo replaces it
+with the selected skin. Assign these materials within `body`, `turret`,
+`barrel` and optional casings, using `usemtl` rather than opening a `g` for
+each material. The normal part names still define animation and explosion
+pieces. Treads and wheels retain their common animated materials.
+
+Group faces by material inside each object to keep material runs short.
+Author UVs for the skin faces at a consistent scale across the tank; the
+generator can use `tileTankUVsByPosition` to do so before exporting.
+
+`abrams.obj` and `abrams.mtl` use this mode. `scripts/gen-abrams-obj.mjs`
+authors their geometry, fitting an Abrams-inspired silhouette to the stock
+2.8-wide, 2.05-high envelope. Its original mesh has 7,320 triangles, seven
+road wheels per side, sloped armour, skirts, hatches, optics, an engine grille
+and rear stowage. Regenerate it with `node scripts/gen-abrams-obj.mjs`, or
+pass an output directory to inspect a draft without reloading clients.
+
+`t34.obj` and `t34.mtl` offer a T-34/85-inspired silhouette in the same
+envelope: 7,788 triangles, five large road wheels per side, a rounded turret,
+sloped hull, hatches, fuel drums and a rear stowage log. Regenerate it with
+`node scripts/gen-t34-obj.mjs`, with the same optional output directory.
+
+`amx10rc.obj` and `amx10rc.mtl` are the wheeled option: an AMX-10 RC-inspired
+model with 7,788 triangles, three tires per side, open wheel arches,
+suspension, optics, stowage and an open muzzle brake. Its beveled tires have
+dark sidewalls and raised hubs, with the usual wheel animation and no treads.
+Regenerate it with `node scripts/gen-amx10rc-obj.mjs`, again accepting an
+optional output directory.
+
+These generators share `scripts/tank-model-builder.mjs` for material grouping,
+skin UVs, animated running-gear UVs and OBJ export. These are authoring tools;
+the game loads only the resulting model files.
+
+`bzfourtank.obj` also uses this palette mode through `bzfourtank.mtl`:
+armor takes the skin, while steel fittings, optics, a lamp lens and stowage
+have fixed colors. Its existing four belts share the two tread objects,
+with separate running-surface and side materials. Its 14 wheels and rollers
+per side are separate wheel objects, including the caps and sprocket details
+that were formerly mixed into the body, turret and barrel objects. The UV
+and material repair preserves the original geometry at 13,824 triangles.
 
 ## Server Models
 
