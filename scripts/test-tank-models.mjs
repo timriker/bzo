@@ -15,7 +15,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Matrix3, Vector2 } from 'three';
+import { Matrix3, Matrix4, Vector2, Vector3 } from 'three';
+import { TANK_FLAG_POINTS, readTankFlagMount } from '../public/js/tank-mounts.mjs';
+import { flagPoseMatrix } from '../public/js/flag-pose.mjs';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { readTankPalette } from '../public/js/tank-materials.mjs';
 import {
@@ -67,7 +69,8 @@ function readObj(text) {
       const [x, y, z] = line.slice(2).trim().split(/\s+/).map(Number);
       vertices.push({ object: current, x, y, z });
     } else if (line.startsWith('p ')) {
-      points.set(current, vertices[vertices.length - 1]);
+      const index = Number(line.slice(2));
+      points.set(current, vertices[index > 0 ? index - 1 : vertices.length + index]);
     } else if (line.startsWith('f ')) {
       const corners = line.slice(2).trim().split(/\s+/)
         .map((part) => Number(part.split('/')[0]))
@@ -123,13 +126,18 @@ for (const fileName of offered) {
     );
   }
   for (const object of points.keys()) {
-    assert.ok(lightSet.has(object), `${fileName} carries a stray point object ${object}`);
+    assert.ok(lightSet.has(object) || TANK_FLAG_POINTS.includes(object), `${fileName} carries a stray point object ${object}`);
   }
 
   // Resting on the model, not floating over it and not sunk into it. Measured
   // against the surface in the light's own column rather than the top of the
   // whole tank: a light beside a tall turret belongs on the deck it is over.
   const hull = triangles.filter(([i]) => !lightSet.has(vertices[i]?.object));
+  const mount = readTankFlagMount(text);
+  const mountSurface = surfaceUnder(vertices, hull, mount.position[0], mount.position[2]);
+  assert.ok(mountSurface !== null && Math.abs(mount.position[1] - mountSurface) < 0.07,
+    `${fileName}: flag mount must touch the tank`);
+  assert.ok(Math.abs(Math.hypot(...mount.direction) - 1) < 1e-9);
   for (const name of lightNames) {
     const light = points.get(name);
     const surface = surfaceUnder(vertices, hull, light.x, light.z);
@@ -316,7 +324,7 @@ function wheelFaceUV(p, uv, i, y, z) {
   return new Vector2(u * uv.getX(a) + v * uv.getX(b) + (1 - u - v) * uv.getX(c),
     u * uv.getY(a) + v * uv.getY(b) + (1 - u - v) * uv.getY(c));
 }
-for (const [modelId, wheelCount] of [['abrams', 7], ['t34', 5], ['amx10rc', 3]]) {
+for (const [modelId, wheelCount] of [['abrams', 7], ['t34', 5], ['amx10rc', 3], ['grin', 5]]) {
   // Each authored tank's budget, envelope and materials must survive regeneration.
   // Test the loader's actual groups, which is where a material-only `g` export
   // can silently break an otherwise well-named OBJ.
@@ -493,6 +501,37 @@ for (const name of ['ltread', 'rtread']) {
         `${name}: links keep their spacing around both loops`);
     }
   }
+}
+
+
+// Mount metadata rejects missing, malformed and downward axes on both ends.
+const flagPoints = 'o flagMount\nv 0 2 0\np -1\no flagDirection\nv 0 3 0\np -1\n';
+assert.deepEqual(readTankFlagMount(flagPoints), { position: [0, 2, 0], direction: [0, 1, 0] });
+for (const invalid of ['', flagPoints.replace('v 0 3 0', 'v 0 2 0'),
+  flagPoints.replace('v 0 3 0', 'v 0 1 0'), flagPoints.replace('v 0 3 0', 'v NaN 3 0'),
+  flagPoints.replace('p -1', 'p -99'), flagPoints + 'o flagMount\nv 0 2 0\np -1',
+  flagPoints.replace('p -1', 'f 1 2 3')]) assert.throws(() => readTankFlagMount(invalid));
+
+// The carried flag keeps its authored lean as the viewer moves, including
+// directly above the pole. Its shared cloth never scales or shears.
+const mountPosition = new Vector3(2, 3, 4);
+for (const axis of [new Vector3(0, 0, 1), new Vector3(-0.45, -0.18, 1).normalize()]) {
+  for (const viewer of [new Vector3(10, 0, 6), new Vector3(-5, 8, 0), mountPosition.clone().add(axis)]) {
+    const matrix = flagPoseMatrix(new Matrix4(), mountPosition, axis, viewer);
+    assert.ok(Math.abs(matrix.determinant() - 1) < 1e-9);
+    assert.ok(new Vector3().setFromMatrixPosition(matrix).distanceTo(mountPosition) < 1e-9);
+    assert.ok(new Vector3(0, 0, 1).transformDirection(matrix).distanceTo(axis) < 1e-9);
+  }
+}
+
+// BZFourTank's armor shell belongs to the turret, and chassis parts must not
+// bounce or vanish with the gun in first person.
+const bzfour = new OBJLoader().parse(readFileSync(path.join(objDir, 'bzfourtank.obj'), 'utf8'));
+for (const [name, minY, maxY] of [['body', 0, 1.4], ['turret', 1.08, 2.5], ['barrel', 1.47, 1.70]]) {
+  const geometry = bzfour.getObjectByName(name).geometry;
+  geometry.computeBoundingBox();
+  assert.ok(geometry.boundingBox.min.y >= minY && geometry.boundingBox.max.y <= maxY,
+    `bzfourtank ${name} contains another part's geometry`);
 }
 
 console.log(`tank model parts OK (${offered.join(', ')})`);

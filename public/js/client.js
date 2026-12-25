@@ -6145,6 +6145,7 @@ let TANK_MODELS = [
   { id: 'amx10rc', path: '/obj/amx10rc.obj', label: 'AMX-10 RC' },
   { id: 'angry', path: '/obj/angry.obj', label: 'Angry' },
   { id: 'bzfourtank', path: '/obj/bzfourtank.obj', label: 'BZFourTank' },
+  { id: 'grin', path: '/obj/grin.obj', label: 'Grin' },
   { id: 't34', path: '/obj/t34.obj', label: 'T-34' },
 ];
 // The server's own default (`tankModel` in server.json), learned with the
@@ -6157,8 +6158,8 @@ let tankPreviewAnimating = false;
 // scaled so a full turn of it spans this much -- its footprint's diagonal --
 // so the plaza around it is the same size whichever tank stands there.
 const HOME_TANK_TURNING_WIDTH = 4.4;
-// The turntable's radius, and the sphere the camera keeps inside the stage:
-// the turntable and the tank on it, with a little room.
+// The platform's radius, and the sphere the camera keeps inside the stage:
+// the platform and the tank on it, with a little room.
 const HOME_PLATFORM_RADIUS = 2.1;
 // Small enough that the tank fills the stage: the barrel may reach past its
 // edges, which a drag turns back into view.
@@ -6171,7 +6172,7 @@ const HOME_WALL_Y = 2.7;
 // a little above, so the plaza recedes behind the tank.
 const TANK_PREVIEW_LOOK_AT = new THREE.Vector3(0, 0, 0.9);
 // Low enough that the sign stays behind the tank rather than climbing under
-// the top bar on a screen with room above the turntable.
+// the top bar on a screen with room above the platform.
 const HOME_CAMERA_DIRECTION = new THREE.Vector3(0, -7, 1.5).normalize();
 // Only reached before joining on a server with no team colour to borrow.
 const TANK_PREVIEW_FALLBACK_COLOR = 0x4caf50;
@@ -6180,7 +6181,7 @@ const TANK_PREVIEW_FALLBACK_COLOR = 0x4caf50;
 // camera is the left: a side-on profile, and the silhouette that tells two
 // hulls apart.
 const TANK_PREVIEW_START_ROTATION = Math.PI;
-// The turntable's spin: one slow turn every 24 seconds, by the clock rather
+// The tank's spin: one slow turn every 24 seconds, by the clock rather
 // than per frame, so a 120 Hz screen turns it no faster than a 60 Hz one.
 const TANK_PREVIEW_SPIN_PER_SECOND = (Math.PI * 2) / 24;
 // The longest step the treads will take from one preview frame to the next.
@@ -6474,7 +6475,7 @@ function fitTankPreviewToView() {
   // side faces the camera now.
   const scale = HOME_TANK_TURNING_WIDTH / Math.hypot(size.x, size.y);
   tank.scale.setScalar(scale);
-  // Centred on the two axes it turns around, and standing on the turntable.
+  // Centred on the two axes it turns around, and standing on the platform.
   tank.position.set(-center.x * scale, -center.y * scale, -minZ * scale);
 }
 
@@ -6499,9 +6500,9 @@ function resizeTankPreview() {
 }
 
 // The canvas is the whole screen; the stage is the part of the layout the
-// turntable should appear in. The camera draws the screen as if it were
+// platform should appear in. The camera draws the screen as if it were
 // centred on the stage (`setViewOffset`) and stands back as far as it takes
-// for the turntable to fit the stage's own width and height.
+// for the platform to fit the stage's own width and height.
 function frameHomeCamera(width, height) {
   const { camera } = tankPreviewCard;
   const stage = document.getElementById('tankSelector')?.getBoundingClientRect();
@@ -6580,11 +6581,11 @@ function loadTankPreviewModel(modelPath) {
     // worse than drawing nothing.
     if (!tankPreviewCard || tankPreviewCard.requestedModelPath !== modelPath) return;
 
-    // The turntable keeps turning through a change of tank, skin or colour:
-    // the new tank stands where the old one faced.
+    // Keep the tank's facing through a change of model, skin or colour.
     const facing = tankPreviewCard.modelRoot?.rotation.z ?? TANK_PREVIEW_START_ROTATION;
     if (tankPreviewCard.modelRoot) {
       scene.remove(tankPreviewCard.modelRoot);
+      renderManager.disposeTankPreviewFlag(tankPreviewCard.flag);
       renderManager.disposeTank(tankPreviewCard.modelInner);
       tankPreviewCard.modelRoot = null;
       tankPreviewCard.modelInner = null;
@@ -6594,6 +6595,8 @@ function loadTankPreviewModel(modelPath) {
     const tank = renderManager.createTank(
       getPreviewTankColor(), '', modelPath, getPreviewTankCamoOptions());
     if (!tank) return;
+    tankPreviewCard.flag = renderManager.createTankPreviewFlag(tank, getPreviewTankColor(), tankPreviewAnimating);
+    renderManager.updateTankPreviewFlag(tankPreviewCard.flag, tank, tankPreviewCard.camera);
     // Two groups: the inner tank is centred and scaled to the frame, and the
     // outer one only turns. Rotating the group that carries the centring offset
     // would swing the tank around the frame instead of about itself.
@@ -6675,12 +6678,10 @@ function animateTankPreviews() {
     tankPreviewDragTurn = 0;
     if (tankPreviewCard.modelRoot) {
       if (!tankPreviewDragging) tankPreviewCard.modelRoot.rotation.z += turn;
-      // The tank stands on the turntable, so the two turn together.
-      tankPreviewCard.floor.rotation.z = tankPreviewCard.modelRoot.rotation.z;
     }
     // The preview tank is not driving anywhere, it is turning on the spot, so
     // its treads run the way a tank spinning in place runs them: one forward,
-    // one back, at the speed the turntable is actually going, by hand or not. The renderer's
+    // one back, at the speed the tank is actually turning, by hand or not. The renderer's
     // own tread update does the work rather than the textures being scrolled
     // here, which keeps one account of how fast a tread runs and turns a
     // wheeled model's wheels for free.
@@ -6691,6 +6692,8 @@ function animateTankPreviews() {
       previewTank.userData.rotationSpeed = turn / (tankRotationSpeed * deltaTime);
       renderManager.updateTreads([previewTank], deltaTime, gameConfig);
     }
+    if (previewTank) renderManager.updateTankBounce(previewTank, now / 1000);
+    if (previewTank) renderManager.updateTankPreviewFlag(tankPreviewCard.flag, previewTank, tankPreviewCard.camera);
     tankPreviewCard.renderer.render(tankPreviewCard.scene, tankPreviewCard.camera);
   }
   tankPreviewRafId = requestAnimationFrame(animateTankPreviews);
@@ -6699,21 +6702,23 @@ function animateTankPreviews() {
 function startTankPreviewAnimation() {
   if (tankPreviewAnimating) return;
   tankPreviewAnimating = true;
+  renderManager.setTankPreviewFlagActive(tankPreviewCard?.flag, true);
   tankPreviewLastFrameAt = 0;
   animateTankPreviews();
 }
 
 function stopTankPreviewAnimation() {
   tankPreviewAnimating = false;
+  renderManager.setTankPreviewFlagActive(tankPreviewCard?.flag, false);
   if (tankPreviewRafId !== null) {
     cancelAnimationFrame(tankPreviewRafId);
     tankPreviewRafId = null;
   }
 }
 
-// The turntable the preview tank stands on: a concrete disc on a darker
-// skirt, ringed in brushed metal of the team's colour, its grain showing it
-// turn; the sun casts the tank's shadow on it. Unit radius, scaled to whichever tank is standing on it, since the
+// The platform the preview tank stands on: a concrete disc on a darker
+// skirt, ringed in brushed metal of the team's colour; the sun casts the
+// tank's shadow on it. Unit radius, scaled to whichever tank is standing on it, since the
 // models differ in footprint. In the game's axes: z up, the top face at z = 0.
 function buildTankPreviewPlatform() {
   const platform = new THREE.Group();
@@ -6755,7 +6760,7 @@ function syncTankPreviewRimColor() {
   tankPreviewCard.rim.material.emissive.set(colour).multiplyScalar(0.35);
 }
 
-// Dragging the stage turns the turntable by hand; letting go hands it back to
+// Dragging the stage turns the tank by hand; letting go hands it back to
 // the slow spin.
 function attachTankPreviewDrag(canvas) {
   let lastX = null;
@@ -6796,7 +6801,7 @@ function homeCanvasTexture(width, height, draw) {
 // serves them to any origin.
 const HOME_FLOOR_TEXTURE = 'https://images.bzflag.org/pmatous/concrete-jigsaw-light.png';
 const HOME_WALL_TEXTURE = 'https://images.bzflag.org/pmatous/Slate_flooring_2_more_color.png';
-// The turntable's concrete and its rim's brushed metal, as Night Race has them.
+// The platform's concrete and its rim's brushed metal, as Night Race has them.
 const HOME_PAD_TEXTURE = 'https://images.bzflag.org/mkazor/CGTextures_ConcreteBare55.png';
 const HOME_RIM_TEXTURE = 'https://images.bzflag.org/bz_legacy/trepan/tiles/brushed_metal3.png';
 
@@ -6848,7 +6853,7 @@ function homeStoneTexture() {
 
 // Home's world (docs/home.md): a sky, grass, a round stone plaza with a low
 // rim, a wall behind it with bzo's title banner, lamp posts, crates and a few trees, and a
-// sun that casts the tank's shadow on the turntable and the stones.
+// sun that casts the tank's shadow on the platform and the stones.
 function buildHomeWorld(scene, card) {
   const skyTexture = homeCanvasTexture(4, 256, (ctx, width, height) => {
     const gradient = ctx.createLinearGradient(0, 0, 0, height);
@@ -6874,7 +6879,7 @@ function buildHomeWorld(scene, card) {
   sun.shadow.camera.far = 40;
   sun.shadow.bias = -0.0005;
   // Pushes the lookup off each surface along its normal, which is what stops
-  // the turntable's flat top shading itself in stripes.
+  // the platform's flat top shading itself in stripes.
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
 
@@ -6892,7 +6897,7 @@ function buildHomeWorld(scene, card) {
   };
 
   // Grass to the horizon, and the plaza on it -- a little below the
-  // turntable's top, which stands at z = 0 with the tank on it, so the two
+  // platform's top, which stands at z = 0 with the tank on it, so the two
   // faces never share a depth.
   place(new THREE.Mesh(new THREE.PlaneGeometry(400, 400), lambert(0x86c45a)), 0, 0, -0.2, { cast: false });
   const stones = new THREE.Mesh(new THREE.CircleGeometry(10, 96),
@@ -13937,7 +13942,7 @@ function counterScaleNameLabel(label, groupScale) {
   );
 }
 
-function updateTankDimensions(deltaTime) {
+function updateTankDimensions(deltaTime, seconds) {
   tanks.forEach((tank, playerId) => {
     if (!tank?.userData) return;
     ensureTankDimensionState(tank);
@@ -14073,6 +14078,7 @@ function updateTankDimensions(deltaTime) {
     const showGun = !inCockpit || isXREnabled();
     if (tank.userData.barrel) tank.userData.barrel.visible = showGun;
     if (tank.userData.turret) tank.userData.turret.visible = showGun;
+    renderManager.updateTankBounce(tank, seconds);
     renderManager.setTankCrossingPlane(
       tank,
       tank.visible && drivesThroughBuildings(viewedFlag, viewedZoned)
@@ -16587,7 +16593,7 @@ function handleMotion(deltaTime) {
   // predict from the last move -- its heading, turned at its rate since -- drifts
   // from the real one by more than `_angleTolerance` (0.05 rad by default).
   const angleTolerance = Number.isFinite(gameConfig?.ANGLE_TOLERANCE) ? gameConfig.ANGLE_TOLERANCE : 0.05;
-  // A turntable the last move named turns the tank too (`deadReckon`).
+  // A platform the last move named turns the tank too (`deadReckon`).
   const sentSpin = physicsDriverByIndex(lastSentDriver)?.angular?.[0] || 0;
   const predictedHeading = lastSentHeading === null ? myAzimuth
     : lastSentHeading + (((lastSentRotationSpeed * (gameConfig?.TANK_ROTATION_SPEED || 0)) + sentSpin)
@@ -18032,6 +18038,7 @@ function updateFlags(deltaTime) {
       alpha: flag.alpha,
       warp: flag.warp,
       label: flag.type,
+      pose: flag.status === FLAG_STATUS.ON_TANK ? renderManager.getTankFlagPose(tanks.get(flag.owner)) : null,
     });
   });
 
@@ -20492,8 +20499,8 @@ function animate(frameTime) {
   updatePauseCountdown();
   releaseMouseConfineWhenIdle();
   updateDestructCountdown();
+  updateTankDimensions(deltaTime, now / 1000);
   updateFlags(deltaTime);
-  updateTankDimensions(deltaTime);
   // The view flags, applied where both surfaces reach: the DOM HUD block
   // further down runs only outside XR, and blindness and colourblindness have to
   // hold in a headset too.

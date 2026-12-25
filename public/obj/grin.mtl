@@ -1,0 +1,50 @@
+# Author: Tim Riker (bzo project)
+# License: AGPLv3
+
+newmtl skin
+Kd 0.34 0.43 0.29
+
+newmtl rubber
+Kd 0.1 0.12 0.12
+
+newmtl steel
+Kd 0.29 0.33 0.34
+
+newmtl dark
+Kd 0.16 0.2 0.19
+
+newmtl glass
+Kd 0.13 0.4 0.46
+
+newmtl lamp
+Kd 0.94 0.85 0.64
+
+newmtl rear_lamp
+Kd 0.54 0.12 0.08
+
+newmtl canvas
+Kd 0.37 0.32 0.23
+
+newmtl tread_belt
+Kd 0.1 0.12 0.12
+
+newmtl tread_side
+Kd 0.16 0.2 0.19
+
+newmtl wheel_side
+Kd 0.1 0.12 0.12
+
+newmtl wheel_face
+Kd 0.29 0.33 0.34
+
+newmtl ivory
+Kd 0.98 0.96 0.86
+
+newmtl ink
+Kd 0.055 0.065 0.075
+
+newmtl iris
+Kd 0.12 0.66 0.78
+
+newmtl bandana
+Kd 0.8 0.16 0.1

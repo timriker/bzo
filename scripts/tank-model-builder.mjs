@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { OBJBuilder } from './obj-builder.mjs';
+import { tankFlagPoints } from './tank-flag-mount.mjs';
 import { tileTankUVsByPosition } from '../public/js/tank-uv.mjs';
 import { UPSTREAM_TANK, navLightPositions, navLightSpot } from '../public/js/tank-dimensions.mjs';
 
@@ -58,7 +59,7 @@ export function ring(width, front, rear, y, bevel = 0.1) {
     [-w + bevel, y, rear], [w - bevel, y, rear], [w, y, rear - bevel],
     [w, y, front + bevel], [w - bevel, y, front]];
 }
-export function createTankModel() {
+export function createTankModel(extraPalette = {}) {
   const parts = new Map();
   const builder = new OBJBuilder();
 
@@ -191,12 +192,13 @@ export function createTankModel() {
       builder.addPointOnSurface(name, x, z);
     }
     if (triangleCount > 8000) throw new Error(`${title} exceeds its 8000 triangle budget: ${triangleCount}`);
+    for (const [name, point] of Object.entries(tankFlagPoints(id, builder.surface))) builder.addPoint(name, ...point);
     const header = `# ${title} tank\n# Author: Tim Riker (bzo project)\n# License: GNU Affero General Public License v3.0 (AGPLv3)\n`
       + `# Original geometry: ${source}\n# +Y up, -Z forward; stock gameplay dimensions.\nmtllib ${id}.mtl\n`;
     mkdirSync(output, { recursive: true });
     writeFileSync(path.join(output, `${id}.obj`), header + builder.build());
     writeFileSync(path.join(output, `${id}.mtl`), '# Author: Tim Riker (bzo project)\n# License: AGPLv3\n'
-      + Object.entries(palette).map(([name, rgb]) => `\nnewmtl ${name}\nKd ${rgb.join(' ')}\n`).join(''));
+      + Object.entries({ ...palette, ...extraPalette }).map(([name, rgb]) => `\nnewmtl ${name}\nKd ${rgb.join(' ')}\n`).join(''));
     console.log(`${title}: ${triangleCount} triangles, ${parts.size} mesh parts; stock width ${UPSTREAM_TANK.width}, height ${UPSTREAM_TANK.height}. Written to ${output}`);
   }
   return { add, box, cylinder, belt, wheelCylinder, write };

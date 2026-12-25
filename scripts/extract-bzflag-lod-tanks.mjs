@@ -33,6 +33,7 @@ import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { homedir } from 'os';
 import { navLightPositions, navLightSpot } from '../public/js/tank-dimensions.mjs';
+import { tankFlagPoints, flagPointsObj } from './tank-flag-mount.mjs';
 import { CAMO_UNITS_PER_TILE } from '../public/js/tank-uv.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -1225,7 +1226,7 @@ for (const [label, files] of Object.entries(LODS)) {
   // The treads tank is the stock one, `bzflag.obj`; the levels of detail are
   // named for their level.
   const path = resolve(__dirname, `../public/obj/${label === 'treads' ? 'bzflag' : `bzflag-${label}`}.obj`);
-  writeFileSync(path, `${text}\n`, 'utf-8');
+  writeFileSync(path, `${text}\n${flagPointsObj(tankFlagPoints('bzflag'))}`, 'utf-8');
   const size = bounds.max.map((max, axis) => (max - bounds.min[axis]).toFixed(2));
   console.log(`${label}: ${vOffset} vertices, ${vOffset / 3} triangles, `
     + `w ${size[0]} h ${size[1]} len ${size[2]} -> ${path}`);

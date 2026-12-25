@@ -20,16 +20,17 @@ rest is [ui-plan.md](ui-plan.md).
   same one the race maps hang over their start. The banner spans the stage:
   the whole width of a phone or tablet held upright, just under the top bar,
   and the stage's column on a wide screen.
-- **The camera** frames the turntable in the stage's place in the layout and
+- **The camera** frames the platform in the stage's place in the layout and
   stands back only as far as the stage needs, so the tank fills it; the
   barrel may reach past the edges, and a drag turns it back. Upright, the
   top of the stage is the banner's and the tank stands under it.
-- **The stage:** the tank on a turntable with a rim in the team's colour,
-  turning once every 24 seconds. Drag it to turn it; the arrows below change
-  the model.
+- **The stage:** the tank turns once every 24 seconds on a stationary platform
+  with a rim in the team's colour. Its treads move in opposite directions to
+  match the turn. Drag it to turn it; the arrows below change the model. A
+  waving flag in the selected team's colour hangs from the model's flag mount.
 - **The card** floating over the world:
   - **The team**, one row stepped with its arrows, in the team's colour
-    (Automatic a wheel of them); the tank and its turntable take the colour.
+    (Automatic a wheel of them); the tank and its platform take the colour.
   - **The skin**, stepped the same way; greyed for a tank that wears its own
     paint (its OBJ names a texture), which no skin reaches.
   - **The room** Play goes to, with its map's overview picture. It opens the

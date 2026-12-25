@@ -31,6 +31,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UPSTREAM_TANK, navLightPositions, navLightSpot, surfaceUnderPoint } from '../public/js/tank-dimensions.mjs';
+import { tankFlagPoints, flagPointsObj } from './tank-flag-mount.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const options = { width: UPSTREAM_TANK.width, length: UPSTREAM_TANK.length };
@@ -338,7 +339,7 @@ for (const [name, point] of Object.entries(lights)) {
 }
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(path.join(outDir, `${ID}.obj`), `${out.join('\n')}\n`);
+writeFileSync(path.join(outDir, `${ID}.obj`), `${out.join('\n')}\n${flagPointsObj(tankFlagPoints(ID, surface))}`);
 const textureName = texture ? `${ID}${path.extname(texture).toLowerCase()}` : null;
 writeFileSync(path.join(outDir, `${ID}.mtl`), [
   `newmtl ${ID}`,

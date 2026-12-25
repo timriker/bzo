@@ -349,6 +349,7 @@ const {
   missingTankParts,
   readObjObjectNames,
 } = require('./public/js/tank-parts.mjs');
+const { readTankFlagMount } = require('./public/js/tank-mounts.mjs');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -1734,6 +1735,11 @@ function tankModelIsBuildable(filePath, { local = false } = {}) {
     const text = fs.readFileSync(filePath, 'utf8');
     missing = missingTankParts(readObjObjectNames(text));
     if (local) checked = checkLocalModel(path.dirname(filePath), filePath, text);
+    try {
+      readTankFlagMount(text);
+    } catch (error) {
+      checked.refusal = error.message;
+    }
   } catch (error) {
     logError(`Failed to read tank model ${path.basename(filePath)}:`, error.message || error);
   }

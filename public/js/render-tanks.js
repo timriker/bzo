@@ -13,6 +13,7 @@
 import { camoColor, camoPaintColor, isTeamShade, referenceHue, rgbToHsv, teamShadeColor, wrapSignedTurns } from './camo.mjs';
 import { TANK } from './collision.mjs';
 import { readTankPalette } from './tank-materials.mjs';
+import { TANK_FLAG_POINTS, tankFlagMount } from './tank-mounts.mjs';
 import { TANK_LIGHT_ALIASES, TANK_PART_ALIASES, TANK_WHEEL_PREFIX_ALIASES, missingTankParts } from './tank-parts.mjs';
 import { TANK_SKIN_TEAMS, getTankSkin, getTankSkinTexture } from './tank-skins.mjs';
 import { TRACK_TREAD_LEFT, TRACK_TREAD_RIGHT, TREAD_INSIDE, TREAD_MARK_WIDTH, TREAD_OUTSIDE, getTrackMarkAlpha } from './tracks.mjs';
@@ -26,6 +27,7 @@ function maxMuzzleForward() {
 const MUZZLE_TIP_EPSILON = 0.03;
 // Minimum clearance between the first-person eye and the model's hull.
 const CAMERA_HULL_CLEARANCE = 0.2;
+const FLAG_MOUNT_MATRIX = new THREE.Matrix4();
 
 // Tank units of belt per tile of the tread image: the upstream tread runs
 // u 0..1.6 around a loop of roughly 10.3 units. Models without texture
@@ -737,6 +739,21 @@ export class TankRendering {
     const loader = new OBJLoader();
     this._tankModelLoadsInFlight.add(loadPath);
     const onLoad = (obj) => {
+      try {
+        obj.userData.flagMount = tankFlagMount(...TANK_FLAG_POINTS.map((name) => {
+          const points = obj.children.filter((child) => child.name === name);
+          const point = points[0];
+          if (points.length !== 1 || !point.isPoints || point.geometry.attributes.position.count !== 1) return null;
+          return Array.from(point.geometry.attributes.position.array);
+        }));
+      } catch (error) {
+        this._tankModelLoadsInFlight.delete(loadPath);
+        this._tankModelReadyResolversByPath.get(loadPath)?.reject(error);
+        this._tankModelReadyResolversByPath.delete(loadPath);
+        this._tankModelReadyPromisesByPath.delete(loadPath);
+        console.error(`Invalid tank model ${loadPath}: ${error.message}`);
+        return;
+      }
       this._generateMissingTankUVs(obj);
       // OBJLoader leaves every part at the identity, so turning the geometry
       // turns the model.
@@ -1467,6 +1484,13 @@ export class TankRendering {
     tankGroup.add(barrel);
     tankGroup.userData.barrel = barrel;
     this._setTankMuzzleData(tankGroup, barrel, body);
+    tankGroup.userData.bounce = { turretZ: turret.position.z, barrelZ: barrel.position.z };
+    const mount = template.userData.flagMount;
+    tankGroup.userData.flagMount = {
+      position: new THREE.Vector3(...mount.position).applyMatrix4(TANK_MODEL_TO_GAME),
+      direction: new THREE.Vector3(...mount.direction).transformDirection(TANK_MODEL_TO_GAME),
+      pose: { position: new THREE.Vector3(), direction: new THREE.Vector3() },
+    };
 
     tankGroup.userData.explodableParts = [
       body,
@@ -2149,6 +2173,35 @@ export class TankRendering {
     texture.center.set(0.5, 0.5);
     texture.needsUpdate = true;
     return texture;
+  }
+
+  // The flag follows the turret transform but not its cockpit visibility.
+  // Only rendering consumes this pose; the flag's logical position stays put.
+  getTankFlagPose(tank, frame = this.worldFrame) {
+    const { turret, flagMount } = tank.userData;
+    turret.updateWorldMatrix(true, false);
+    frame.updateWorldMatrix(true, false);
+    FLAG_MOUNT_MATRIX.copy(frame.matrixWorld).invert().multiply(turret.matrixWorld);
+    flagMount.pose.position.copy(flagMount.position).applyMatrix4(FLAG_MOUNT_MATRIX);
+    flagMount.pose.direction.copy(flagMount.direction).transformDirection(FLAG_MOUNT_MATRIX);
+    return flagMount.pose;
+  }
+
+  // Cosmetic engine vibration, in game and on the preview platform. The two
+  // meshes move together from their authored positions; the hull, camera and
+  // stock gameplay muzzle never read this offset. Absolute time keeps the
+  // motion independent of frame rate, without integrating a spring per tank.
+  updateTankBounce(tank, seconds) {
+    const { turret, barrel, bounce, forwardSpeed, rotationSpeed } = tank.userData;
+    let offset = 0;
+    if (tank.visible && (turret.visible || barrel.visible)) {
+      const motion = Math.min(1, Math.abs(forwardSpeed || 0) + Math.abs(rotationSpeed || 0) * 0.35);
+      // Different phases keep a parked group from bobbing in lockstep.
+      const phase = seconds + tank.id * 0.37;
+      offset = Math.sin(phase * 4.2) * 0.012 + Math.sin(phase * 17) * motion * 0.018;
+    }
+    turret.position.z = bounce.turretZ + offset;
+    barrel.position.z = bounce.barrelZ + offset;
   }
 
   updateTreads(tanks, deltaTime, gameConfig) {

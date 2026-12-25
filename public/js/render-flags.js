@@ -11,6 +11,7 @@
 
 import { FLAG_POLE_WIDTH, SUPER_FLAG_COLOR, getFlagTuning } from './flags.mjs';
 import * as THREE from 'three';
+import { flagPoseMatrix } from './flag-pose.mjs';
 import { LABEL_MATERIAL_DEPTH, standUpGeometry } from './render.js';
 
 // Flags, mirroring FlagSceneNode (FlagSceneNode.cxx) at upstream's default
@@ -157,7 +158,7 @@ export class FlagRendering {
       // The vertices move every frame, so the bounding sphere is set once to
       // cover the whole ripple rather than recomputed for each step.
       geometry.boundingSphere = new THREE.Sphere(
-        new THREE.Vector3(BZFLAG_FLAG_WIDTH / 2, getFlagTuning().flagPoleSize + (BZFLAG_FLAG_HEIGHT / 2), 0),
+        new THREE.Vector3(BZFLAG_FLAG_WIDTH / 2, 0, getFlagTuning().flagPoleSize + (BZFLAG_FLAG_HEIGHT / 2)),
         BZFLAG_FLAG_WIDTH
       );
       this._flagWaveSets.push({
@@ -327,9 +328,6 @@ export class FlagRendering {
     if (existing) return existing;
 
     const record = {
-      x: 0,
-      y: 0,
-      z: 0,
       color: SUPER_FLAG_COLOR,
       alpha: 1,
       visible: false,
@@ -339,6 +337,8 @@ export class FlagRendering {
       fade: null,
       warp: null,
       label: null,
+      position: new THREE.Vector3(),
+      direction: new THREE.Vector3(0, 0, 1),
     };
     this.flagRecords.set(index, record);
     return record;
@@ -348,7 +348,7 @@ export class FlagRendering {
   // whose colour has alpha below one, and an InstancedMesh has one material for
   // every instance in it. A warping flag gets a mesh of its own for as long as
   // it is fading, which is a second at a time and rarely more than one flag.
-  _ensureFlagFade(record) {
+  _ensureFlagFade(record, parent = this.worldFrame) {
     if (record.fade) return record.fade;
 
     const waveSet = this._getFlagWaveSets()[record.waveSet];
@@ -377,7 +377,7 @@ export class FlagRendering {
     pole.renderOrder = FLAG_RENDER_ORDER;
     group.add(pole);
 
-    this.worldFrame.add(this._tagDraws(group, 'flag'));
+    parent.add(this._tagDraws(group, 'flag'));
     record.fade = { group, clothMaterial, poleMaterial, pole };
     return record.fade;
   }
@@ -418,12 +418,13 @@ export class FlagRendering {
   // batch once a frame by updateFlagVisuals, which is the only place that knows
   // which way each flag has to face.
   showFlag(index, {
-    x, y, z, color = SUPER_FLAG_COLOR, alpha = 1, warp = 0, label = null,
+    x, y, z, color = SUPER_FLAG_COLOR, alpha = 1, warp = 0, label = null, pose = null,
   }) {
+    if (pose) ({ x, y, z } = pose.position);
     const record = this._ensureFlagRecord(index);
-    record.x = x;
-    record.y = y;
-    record.z = z;
+    record.position.set(x, y, z);
+    if (pose) record.direction.copy(pose.direction);
+    else record.direction.set(0, 0, 1);
     record.color = color;
     record.alpha = alpha;
     record.visible = alpha > 0;
@@ -432,7 +433,8 @@ export class FlagRendering {
     if (showLabel) {
       const sprite = this._ensureFlagLabel(record);
       this.updateSpriteLabel(sprite, label, color);
-      sprite.position.set(x, y, z + BZFLAG_FLAG_HEIGHT + getFlagTuning().flagPoleSize + 1);
+      sprite.position.copy(record.position).addScaledVector(record.direction,
+        BZFLAG_FLAG_HEIGHT + getFlagTuning().flagPoleSize + 1);
       sprite.visible = true;
     } else if (record.label) {
       record.label.visible = false;
@@ -668,10 +670,45 @@ export class FlagRendering {
     return this.worldFrame.worldToLocal(target);
   }
 
+  createTankPreviewFlag(tank, color, active) {
+    const record = { waveSet: 0, fade: null };
+    const fade = this._ensureFlagFade(record, tank);
+    fade.clothMaterial.color.setHex(color);
+    for (const material of [fade.clothMaterial, fade.poleMaterial]) {
+      material.transparent = false;
+      material.depthWrite = true;
+    }
+    fade.clothMaterial.alphaTest = BZFLAG_FLAG_ALPHA_THRESHOLD;
+    fade.group.matrixAutoUpdate = false;
+    this._flagPreviews ??= new Set();
+    this.setTankPreviewFlagActive(record, active);
+    return record;
+  }
+
+  setTankPreviewFlagActive(record, active) {
+    if (!record) return;
+    if (active) this._flagPreviews.add(record);
+    else this._flagPreviews.delete(record);
+  }
+
+  updateTankPreviewFlag(record, tank, camera) {
+    const pose = this.getTankFlagPose(tank, tank);
+    camera.getWorldPosition(FLAG_BILLBOARD_SCRATCH);
+    tank.worldToLocal(FLAG_BILLBOARD_SCRATCH);
+    flagPoseMatrix(record.fade.group.matrix, pose.position, pose.direction, FLAG_BILLBOARD_SCRATCH);
+    record.fade.group.matrixWorldNeedsUpdate = true;
+  }
+
+  disposeTankPreviewFlag(record) {
+    if (!record) return;
+    this._flagPreviews.delete(record);
+    this._releaseFlagFade(record);
+  }
+
   // One step for every flag in the world: the shared cloth ripples, each
   // visible flag turns to face the camera, and each visible warp re-wobbles.
   updateFlagVisuals(deltaTime) {
-    if (!this.flagRecords?.size && !this._flagBanners?.length) return;
+    if (!this.flagRecords?.size && !this._flagBanners?.length && !this._flagPreviews?.size) return;
     this._stepFlagWaveSets(deltaTime);
     this._stepFlagBanners();
     if (!this.flagRecords?.size) return;
@@ -706,9 +743,7 @@ export class FlagRendering {
         return;
       }
 
-      const yaw = Math.atan2(camera.x - record.x, record.y - camera.y);
-      matrix.makeRotationZ(yaw);
-      matrix.setPosition(record.x, record.y, record.z);
+      flagPoseMatrix(matrix, record.position, record.direction, camera);
 
       if (record.alpha >= 1) {
         this._releaseFlagFade(record);
@@ -725,8 +760,7 @@ export class FlagRendering {
       // Fading, so it leaves the batch and is drawn on its own with blending.
       const fade = this._ensureFlagFade(record);
       fade.group.visible = true;
-      fade.group.position.set(record.x, record.y, record.z);
-      fade.group.rotation.set(0, 0, yaw);
+      matrix.decompose(fade.group.position, fade.group.quaternion, fade.group.scale);
       fade.clothMaterial.color.setHex(record.color);
       fade.clothMaterial.opacity = record.alpha;
       fade.poleMaterial.opacity = record.alpha;

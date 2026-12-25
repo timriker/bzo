@@ -254,6 +254,11 @@ The AMX-10 RC-inspired wheeled model (`public/obj/amx10rc.obj` and
 [public-domain military photography](https://commons.wikimedia.org/wiki/File:French_AMX-10RC_in_the_desert.JPEG);
 no third-party mesh or photographic texture is included.
 
+The Grin character tank (`public/obj/grin.obj` and `grin.mtl`) is original
+bzo geometry under AGPLv3, authored by `scripts/gen-grin-obj.mjs`. Its face
+and bandana are coloured geometry; the armour uses the shared tank skins.
+No third-party character, mesh or image texture is included.
+
 Maps are the same question in a different shape: a map downloaded from a
 server, or saved out by a client, carries no grant with it. See
 [docs/bzw.md](docs/bzw.md) for the map format itself.

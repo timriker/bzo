@@ -42,6 +42,45 @@ above the body's highest point, whichever is higher. This changes only the
 view: shots always use the stock gameplay muzzle. XR keeps the turret and
 barrel visible as a reference for the tank's heading.
 
+The turret and barrel bob together in the preview and in play: a small idle
+motion grows with driving and turning, up to 0.03 units from their authored
+positions. Their navigation lights follow the turret. Hidden cockpit parts
+return to rest, and neither the hull nor the camera bobs. This animates mesh
+positions without changing geometry, materials or gameplay.
+
+## Flag Mount
+
+Every tank must include two single-vertex OBJ point objects, in the same model
+coordinates as its meshes:
+
+```text
+o flagMount
+v 0.000000 2.050000 0.000000
+p -1
+
+o flagDirection
+v 0.000000 3.050000 0.000000
+p -1
+```
+
+`flagMount` is the pole's attachment on the turret. The vector from that point
+to `flagDirection` defines its upward axis; its length does not change the
+standard pole or cloth size. Both points must be finite, distinct, and the
+direction must rise along +Y. These are metadata, never rendered geometry or
+explosion pieces. Missing or invalid markers keep a model out of the picker;
+server-supplied models follow the same requirement as bundled models.
+
+The stock BZFlag mount is upright at top center. Other bundled tanks mount
+their pole on a rear turret shoulder and lean it aft and slightly outward.
+The visual mount follows the turret's animation and the tank's transform,
+independently of cockpit part visibility. The cloth turns toward the viewer
+around that pole axis. Gameplay flag coordinates, flight, pickup and dropping
+do not read the mount.
+
+Home shows a flag in the selected team's color on this same mount. In-game
+the mount displays only the flag actually being carried. The preview shares
+the game's animated cloth; carried flags retain the existing batched rendering.
+
 ## Tread Object Names
 
 ### Upstream BZFlag-compatible names
@@ -292,17 +331,29 @@ dark sidewalls and raised hubs, with the usual wheel animation and no treads.
 Regenerate it with `node scripts/gen-amx10rc-obj.mjs`, again accepting an
 optional output directory.
 
+`grin.obj` and `grin.mtl` are an original character tank: 7,196 triangles,
+five round road wheels per side, a smiling face and a tied red bandana.
+Small eyes sit behind cut-through openings in the bandana, which wraps around
+the turret. Eyes, teeth and cloth use fixed `ivory`, `ink`, `iris` and `bandana`
+materials; armour and gun use `skin`. The face is geometry, with no separate
+image texture. Face and bandana belong to `turret`, so they follow its bounce
+and hide with it in first person. Regenerate with
+`node scripts/gen-grin-obj.mjs`, with the same optional output directory.
+Angry remains available for comparison.
+
 These generators share `scripts/tank-model-builder.mjs` for material grouping,
 skin UVs, animated running-gear UVs and OBJ export. These are authoring tools;
-the game loads only the resulting model files.
+the game loads only the resulting model files. `createTankModel(extraPalette)`
+can add model-specific fixed colours to the shared palette.
 
 `bzfourtank.obj` also uses this palette mode through `bzfourtank.mtl`:
 armor takes the skin, while steel fittings, optics, a lamp lens and stowage
 have fixed colors. Its existing four belts share the two tread objects,
 with separate running-surface and side materials. Its 14 wheels and rollers
-per side are separate wheel objects, including the caps and sprocket details
-that were formerly mixed into the body, turret and barrel objects. The UV
-and material repair preserves the original geometry at 13,824 triangles.
+per side are separate wheel objects, including their caps and sprocket details.
+Its upper armored shell, turret ring and fittings are `turret`,
+its gun is `barrel`, and chassis fittings stay with `body`. The geometry has
+13,824 triangles.
 
 ## Server Models
 
