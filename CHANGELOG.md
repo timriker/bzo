@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
 ### Added
 - Home: the screen a player starts on and comes back to with Escape or a
   tap on their name. The tank on a turntable in a walled plaza under bzo's
