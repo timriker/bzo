@@ -1562,8 +1562,15 @@ function destinationIsLocalGame(destination) {
   return destination === DESTINATION_LOCAL || destination.startsWith('room:');
 }
 
+// What a room is called: a room a player opened by its title, since its id
+// is its port; a server's own game by its name.
+function roomName(room) {
+  return /^\d+$/.test(room.id) && room.title ? room.title : room.id;
+}
+
 function roomLabel(room) {
-  return room.players > 0 ? t('{room} ({players} playing)', { room: room.id, players: room.players }) : room.id;
+  const name = roomName(room);
+  return room.players > 0 ? t('{room} ({players} playing)', { room: name, players: room.players }) : name;
 }
 
 function findProxyDestination(destination) {
@@ -1598,7 +1605,10 @@ function destinationLabel(destination) {
   // This instance has no `host:port` to show for itself -- it is the page you
   // are already on -- so its map is what distinguishes it from the targets
   // beside it.
-  if (currentRoomId) return t('room {room}', { room: currentRoomId });
+  if (currentRoomId) {
+    const room = availableRooms.find((each) => each.id === currentRoomId);
+    return t('room {room}', { room: room ? roomName(room) : currentRoomId });
+  }
   return localDestinationMap ? t('local {map}', { map: localDestinationMap }) : t('This server');
 }
 
@@ -5366,11 +5376,14 @@ function syncHomeRoomOptions() {
 // Staged like any room: Play opens it, or joins it if it is open.
 function createHomeRoom() {
   const { map, options } = homeRoomDraft;
-  const id = roomId({ map: map.name, options });
-  if (!availableRooms.some((room) => room.id === id)) {
-    availableRooms = [...availableRooms, { id, map: map.file, players: 0, teams: [], overview: map.overview }];
+  const spec = roomId({ map: map.name, options });
+  // An open room still playing these options, else a new one, which the
+  // server names by its port once it is open.
+  const open = availableRooms.find((room) => room.spec === spec || room.id === spec);
+  if (!open) {
+    availableRooms = [...availableRooms, { id: spec, spec, title: spec, map: map.file, players: 0, teams: [], overview: map.overview }];
   }
-  setSelectedDestination(`room:${id}`);
+  setSelectedDestination(`room:${open ? open.id : spec}`);
   closeHomePanel();
 }
 
@@ -8153,6 +8166,16 @@ function handleGameplayKeydown(event) {
   }
   return false;
 }
+
+// The scoreboard's model and the observer view's candidates, declared ahead
+// of `initHudControls`: on a touch screen it draws the HUD buttons at once,
+// and an observer's button reads the roam label, which reads both
+// (`getScoreboardModel`, `getCachedRoamCandidates` below).
+let scoreboardModel = null;
+let scoreboardVersion = 0;
+let roamCandidatesCacheVersion = -1;
+let roamCandidatesCache = [];
+let roamViewDefaulted = false;
 
 initHudControls({
   showMessage,
@@ -11977,9 +12000,6 @@ function handlePlayerRespawn(message) {
 // So the roster is built here and nowhere else. `refreshScoreboards()` is the
 // only entry point, it takes no arguments, and there is nothing for a caller to
 // leave out.
-let scoreboardModel = null;
-let scoreboardVersion = 0;
-
 function getScoreboardModel() {
   if (!scoreboardModel) {
     const observing = isObserver();
@@ -14448,8 +14468,6 @@ function getRoamCandidates() {
 // change. So this is kept in step with that model instead of the render loop:
 // cached per scoreboardVersion, and rebuilt the first time that version is
 // asked for.
-let roamCandidatesCacheVersion = -1;
-let roamCandidatesCache = [];
 function getCachedRoamCandidates() {
   const version = getScoreboardModel().version;
   if (roamCandidatesCacheVersion !== version) {
@@ -14535,8 +14553,6 @@ function selectRoamTarget(id) {
 // following the leader while anyone is playing -- and roams freely while
 // nobody is. It keeps up as players come and go, until the observer picks a
 // view or a player themself; then the choice is theirs.
-let roamViewDefaulted = false;
-
 function applyDefaultRoamView() {
   roamView = getRoamCandidates().length > 0 ? ROAM_VIEW.FOLLOW : ROAM_VIEW.FREE;
   roamTargetId = null;

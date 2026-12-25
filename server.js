@@ -406,9 +406,11 @@ function inGameCallbacks(owner, options) {
 function gameOfSocket(socket) {
   return socket?.bzoGame ?? socket?._parent?.bzoGame ?? mainGame;
 }
-// A game as a room (docs/rooms-plan.md): its name in server.json's `games`,
-// or for the main game its map without the extension.
+// A game as a room (docs/rooms-plan.md): a room a player opened is its port,
+// as a bzfs is; a `server.json` game its name there, and the main game its
+// map without the extension.
 function roomIdOf(each) {
+  if (each.room) return String(each.port);
   return each.name ?? String(each.MAP_SOURCE || '').replace(/\.bzw$/i, '');
 }
 // The game a room id names, once it is built; null for anything else.
@@ -434,6 +436,9 @@ function listRooms() {
     address: game.bzflagPublicAddr || `:${each.port ?? PORT}`,
     // A room's creator, by their registered callsign when signed in.
     creator: each.roomEntry?.creator?.callsign || '',
+    // The options it was opened with, while it still plays them: what
+    // `/room <map> [tokens]` joins rather than opening another.
+    spec: each.roomEntry?.spec || '',
   })));
 }
 // A timer of the game it is started in: each run is that game's work, logged
@@ -2159,6 +2164,28 @@ app.post('/api/webrtc-test-log', (req, res) => {
   lines.forEach((line) => {
     if (typeof line === 'string') log(`[${tag}] ${ip} ${line.slice(0, 200).replace(/[\r\n]/g, ' ')}`);
   });
+  res.status(204).end();
+});
+
+// A page's uncaught errors (public/js/error-report.js), into server.log: what
+// broke on a device whose console nobody can open. Few, short, and limited by
+// address.
+const clientErrorRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: requestAddress,
+  validate: { xForwardedForHeader: false },
+});
+app.post('/api/client-error', clientErrorRateLimit, (req, res) => {
+  const clean = (value, max) => String(value ?? '').slice(0, max).replace(/[\r\n]+/g, ' | ');
+  const text = clean(req.body?.text, 300);
+  if (text) {
+    const stack = clean(req.body?.stack, 800);
+    outsideGames(() => log(`[CLIENT] ${requestAddress(req)} ua="${shortUserAgent(req.get('user-agent') || '')}"`
+      + ` ${clean(req.body?.page, 100)} ${text}${stack ? ` stack: ${stack}` : ''}`));
+  }
   res.status(204).end();
 });
 
@@ -13447,6 +13474,9 @@ function writeRoomConfigFields(entry, next) {
     entry.map = next.mapFile;
     delete entry.mapFile;
   }
+  // No longer what its tokens say: `/room <tokens>` opens another.
+  if (Object.keys(next).some((key) => key === 'mapFile' || key === 'botFill' || key === 'maxPlayers'
+    || ROOM_OPTIONS_OF_SETTING[key] || OPERATOR_TEAM_LIMIT_KEYS[key])) delete entry.spec;
   const options = { ...entry.roomOptions };
   for (const key of Object.keys(next)) {
     for (const option of ROOM_OPTIONS_OF_SETTING[key] ?? []) delete options[option];
@@ -23004,6 +23034,16 @@ function freeRoomPort() {
 // player asking, for the per-address limit and the room's owner. Returns
 // `{ game }` or `{ error }`, the error a reply for the player.
 function ensureRoom(text, creator, { port: wantedPort } = {}) {
+  // A port names a room, open or saved at the last stop; nothing else.
+  if (/^\d{1,5}$/.test(String(text).trim())) {
+    const port = Number(text);
+    const open = gameForRoom(String(port));
+    if (open) return { game: open };
+    const saved = savedRooms.find((each) => !each.reopened && Number(each.port) === port && each.entry);
+    if (!saved) return { error: 'No room {room} here', args: { room: port } };
+    saved.reopened = true;
+    return openRoom(saved.id, saved.entry, port);
+  }
   const spec = parseRoomSpec(text);
   if (!spec) return { error: 'Usage: /room <map> [tokens], e.g. /room mini-hix 4t -j' };
   if (spec.unknown.length > 0) return { error: 'Not a room option: {words}', args: { words: spec.unknown.join(' ') } };
@@ -23011,7 +23051,9 @@ function ensureRoom(text, creator, { port: wantedPort } = {}) {
   const mapFile = `${spec.map}.bzw`;
   // A map with no tokens is the standing room that plays it, if there is one
   // (`hix_ad` is the room `hix-ad`).
-  const open = gameForRoom(id) ?? (id === spec.map
+  // An open listed room still playing these options, else, for a map with no
+  // tokens, the standing room that plays it (`hix_ad` is the room `hix-ad`).
+  const open = openRooms().find((each) => each.roomEntry.spec === id) ?? gameForRoom(id) ?? (id === spec.map
     ? allGames.find((each) => !each.room && each.LIVE_MAP_ENTRY && each.MAP_SOURCE === mapFile) : null);
   if (open) return { game: open };
   if (ROOMS.max === 0) return { error: 'This server has no rooms to make' };
@@ -23028,6 +23070,7 @@ function ensureRoom(text, creator, { port: wantedPort } = {}) {
     ...rest,
     map: mapFile,
     title: id,
+    spec: id,
     roomOptions: spec.options,
     maxPlayers: Math.min(configuredMax, ROOMS.maxPlayers),
     bots: { fill },
@@ -23108,7 +23151,8 @@ function saveRoomsForRestart() {
 function restoreSavedRooms() {
   fs.rmSync(ROOMS_PATH, { force: true });
   for (const saved of savedRooms) {
-    if (gameForRoom(saved.id)) continue;
+    if (saved.reopened || openRooms().some((each) => each.port === Number(saved.port))) continue;
+    saved.reopened = true;
     const found = saved.entry && typeof saved.entry === 'object'
       ? openRoom(saved.id, saved.entry, Number(saved.port) || undefined)
       : ensureRoom(saved.id, null, { port: Number(saved.port) || undefined });
@@ -23221,23 +23265,27 @@ setInterval(() => {
 defineCommand('/room', COMMAND_TIER.OPEN,
   '<map> [ctf|ffa|open|rabbit] [2t-4t] [+f|-f] [+j|-j] [+r|-r] [+tk|-tk] [s1-9] [t<minutes>] [g<score>] [b<bots>]'
     + ' - go to that room, opening it if need be; /room close <room> (admin) closes one;'
-    + ' /room restart (owner or admin) restarts this room;'
-    + ' /room idle <minutes|12h|30d|never|default> (admin) sets how long this room stays open with nobody in it',
+    + ' /room restart [port] (owner or admin) restarts a room;'
+    + ' /room idle <minutes|12h|30d|never|default> [port] (admin) sets how long a room stays open with nobody in it',
   (player, args) => {
     const text = String(args || '').trim();
     if (!text) {
-      replyToPlayer(player, 'Rooms: {rooms}', { rooms: listRooms().map((room) => room.id).join(', ') });
+      replyToPlayer(player, 'Rooms: {rooms}', {
+        rooms: listRooms().map((room) => (room.id === room.title || !room.title ? room.id : `${room.id} "${room.title}"`)).join(', '),
+      });
       return;
     }
     // `/room restart`: the room rebuilt from its config, by its owner or an
     // admin.
-    if (/^restart$/i.test(text)) {
-      const room = player.game?.room ? player.game : null;
+    const restarting = /^restart(?:\s+(\d+))?$/i.exec(text);
+    if (restarting) {
+      const named = restarting[1] ? gameForRoom(restarting[1]) : player.game;
+      const room = named?.room ? named : null;
       if (!room) {
         replyToPlayer(player, 'Only a room a player opened restarts on its own');
         return;
       }
-      if (!isAdmin(player) && !isRoomOwner(player)) {
+      if (!isAdmin(player) && !(room === player.game && isRoomOwner(player))) {
         replyToPlayer(player, 'Only the room\'s owner or an admin may restart it');
         return;
       }
@@ -23247,9 +23295,10 @@ defineCommand('/room', COMMAND_TIER.OPEN,
     // `/room idle <time>`, an admin's: how long the room they are in stays
     // open with nobody in it. `never` keeps it for good; `default` goes back
     // to `rooms.idleMinutes`.
-    const idle = /^idle(?:\s+(\S+))?$/i.exec(text);
+    const idle = /^idle(?:\s+(\S+))?(?:\s+(\d+))?$/i.exec(text);
     if (idle) {
-      const room = player.game?.room ? player.game : null;
+      const named = idle[2] ? gameForRoom(idle[2]) : player.game;
+      const room = named?.room ? named : null;
       if (!room) {
         replyToPlayer(player, 'Only a room a player opened has an idle time');
         return;
@@ -23267,7 +23316,7 @@ defineCommand('/room', COMMAND_TIER.OPEN,
       const minutes = word === 'never' ? 0 : word === 'default' ? undefined
         : amount ? Number(amount[1]) * { '': 1, m: 1, h: 60, d: 1440 }[amount[2]] : NaN;
       if (Number.isNaN(minutes) || minutes > 366 * 1440 || (minutes !== undefined && minutes < 0)) {
-        replyToPlayer(player, 'Usage: /room idle <minutes|12h|30d|never|default>');
+        replyToPlayer(player, 'Usage: /room idle <minutes|12h|30d|never|default> [port]');
         return;
       }
       if (minutes === undefined) delete room.roomEntry.idleMinutes;

@@ -10,8 +10,8 @@ still to come is in [rooms-plan.md](rooms-plan.md).
 
 A game in `games` is the room named by its key there (`bzo`, `hix-ad`). The
 main game is the room named by its map, without the extension (`hix`). A
-room a player opens is named by its map and option tokens
-(`public/js/room-tokens.mjs`):
+room a player opens is its port (`5299`), as a bzfs is. It is opened from
+its map and option tokens (`public/js/room-tokens.mjs`):
 
 | Token | Option |
 | --- | --- |
@@ -27,14 +27,18 @@ room a player opens is named by its map and option tokens
 | `b4` | bots |
 
 `+` is on and `-` off. Tokens are written in that order, so the same
-choices make the same id: `mini-hix 2t -j`. A token wins over the map's own
-`options` block. The id is the room's title on both lists.
+choices make the same spec: `mini-hix 2t -j`. A token wins over the map's
+own `options` block. The spec is the room's first title on both lists, and
+what Home and Rooms call it.
 
 ## Opening a room
 
-`/room <map> [tokens]` moves the player to that room, opening it if it is
-not open. A map alone is the standing room that plays it, if there is one
-(`/room hix_ad` is `hix-ad`). `/room` alone lists the rooms.
+`/room <map> [tokens]` moves the player to an open room still playing that
+spec, opening one if there is none; once its owner changes its map or
+settings, a room plays its spec no more, and the same spec opens another.
+A map alone is the standing room that plays it, if there is one
+(`/room hix_ad` is `hix-ad`). `/room <port>` moves to that room. `/room`
+alone lists the rooms, with their titles.
 
 An opened room has its own port from `rooms.ports`, its own row on BZFlag's
 list and its own log, named by port (`logs/room-<port>.log`). Its config
@@ -47,7 +51,7 @@ and bots gone.
 An admin closes any room a player opened with `/room close <room>`; anyone
 in it moves to the main room first. In a room, `/room idle` says how long
 it stays open with nobody in it, and an admin sets that for the room with
-`/room idle <minutes|12h|30d|never|default>`. It is the room's
+`/room idle <minutes|12h|30d|never|default> [port]`. It is the room's
 `idleMinutes`, 0 for never; a restart keeps it, and counts a kept room's
 idle time across the restart.
 
@@ -63,7 +67,8 @@ map and settings within `rooms.maxBots` and `rooms.maxPlayers`. Of the
 operator commands, an owner runs `/countdown`, `/gameover`, `/set`,
 `/reset`, `/setteam`, `/setmodel`, `/kill`, `/kick`, `/say`, `/mute`,
 `/unmute`, `/mutelist`, `/flag` and `/mv` in the room, and `/room restart`
-rebuilds it. An owner cannot kick, kill or mute a server admin.
+rebuilds it; an admin names any room by port, `/room restart <port>`. An
+owner cannot kick, kill or mute a server admin.
 
 ## A room's settings
 
@@ -82,8 +87,8 @@ them to `rooms.json` beside `server.json`, with their ports and configs,
 and every game's scores to its own file (`scores.json` for the main game,
 `scores-<log name>.json` for the rest). On start it reopens each room on its
 old port, with the idle timer running, and a player who rejoins soon gets
-their score back. A page whose room it remembers reconnects into it, on the
-old port even if it arrives before the room is reopened.
+their score back. A page whose room it remembers reconnects into it by its
+port, even if it arrives before the room is reopened.
 
 ## Moving between rooms
 
@@ -103,6 +108,5 @@ old port even if it arrives before the room is reopened.
 The page keeps the room it is in (`localStorage` `room`) and asks for it on
 connect (`/?room=<id>` on the WebSocket). A reload, an auto-rejoin after a
 restart, or a new tab lands in the same room. A room that has closed is
-opened again from its id, so whoever comes back first opens it and the rest
-join; an id that names no map here is ignored, and the socket gets the game
-of the port it arrived on.
+gone: its port names nothing, and the socket gets the game of the port it
+arrived on.

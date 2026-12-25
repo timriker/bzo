@@ -43,6 +43,7 @@ const PRECACHE = [
   '/index.html',
   '/styles.css',
   '/js/client.js',
+  '/js/error-report.js',
   '/js/xr-launch.js',
   '/js/webxr.js',
   '/js/install.js',

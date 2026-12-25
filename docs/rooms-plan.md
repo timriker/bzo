@@ -243,8 +243,9 @@ The limits live in `server.json`, and only an admin changes them:
 8. Owners: `creator` in the room's config, matched by BZID, and the
    Operator panel and commands scoped to the owner's room. Built:
    [rooms.md](rooms.md#owners).
-9. The port as the room's id: `/r/<port>`, the remembered port, joining by
-   options as "Owned rooms" says.
+9. The port as the room's id: the remembered port, joining by options as
+   "Owned rooms" says. Built: [rooms.md](rooms.md#ids). A `/r/<port>`
+   link is still to come; `/?room=<port>` serves meanwhile.
 10. Standing games as rooms: a `server.json` games entry is a room whose
     `idleMinutes` is 0 (never), set and cleared by an admin
     (`/room idle`, built), so there is one kind of game. An admin keeping
