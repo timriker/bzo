@@ -288,7 +288,8 @@ Sign-ins and bans are the server's, shared by every game, and so are Matrix
 and Discord, one connection each: Matrix bridges every game ([matrix.md](matrix.md),
 "Several games"), Discord the main game only. WebTransport and WebRTC stay
 on `listen`'s port whichever game a player is in. An Operator panel change
-made in a game is saved in its `games` entry.
+made in a game is saved in its `games` entry. `/room adopt` makes them kept
+rooms instead, saved in `rooms.json` ([rooms.md](rooms.md#kept-rooms)).
 
 ### Rooms
 

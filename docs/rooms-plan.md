@@ -246,10 +246,10 @@ The limits live in `server.json`, and only an admin changes them:
 9. The port as the room's id: the remembered port, joining by options as
    "Owned rooms" says. Built: [rooms.md](rooms.md#ids). A `/r/<port>`
    link is still to come; `/?room=<port>` serves meanwhile.
-10. Standing games as rooms: a `server.json` games entry is a room whose
-    `idleMinutes` is 0 (never), set and cleared by an admin
-    (`/room idle`, built), so there is one kind of game. An admin keeping
-    a player's room is the same flag.
+10. Standing games as rooms: a kept room, `idleMinutes` 0, set and
+    cleared by an admin, and `/room adopt` to move `server.json` games
+    into `rooms.json`. Built: [rooms.md](rooms.md#kept-rooms). `server.json`
+    `games` stay for operators who want them in the config file.
 
 ## Open
 

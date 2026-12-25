@@ -8,9 +8,10 @@ still to come is in [rooms-plan.md](rooms-plan.md).
 
 ## Ids
 
-A game in `games` is the room named by its key there (`bzo`, `hix-ad`). The
-main game is the room named by its map, without the extension (`hix`). A
-room a player opens is its port (`5299`), as a bzfs is. It is opened from
+A game in `games` is the room named by its key there (`bzo`, `hix-ad`), and
+so is a kept room adopted from one (below). The main game is the room named
+by its map, without the extension (`hix`). A room a player opens is its
+port (`5299`), as a bzfs is. It is opened from
 its map and option tokens (`public/js/room-tokens.mjs`):
 
 | Token | Option |
@@ -53,7 +54,17 @@ in it moves to the main room first. In a room, `/room idle` says how long
 it stays open with nobody in it, and an admin sets that for the room with
 `/room idle <minutes|12h|30d|never|default> [port]`. It is the room's
 `idleMinutes`, 0 for never; a restart keeps it, and counts a kept room's
-idle time across the restart.
+idle time across the restart. Kept rooms count against `rooms.max`.
+
+## Kept rooms
+
+A room whose `idleMinutes` is 0 never closes on its own: a server's
+standing games, without `server.json`. `/room adopt <game|all>` (admin)
+rebuilds `server.json` games as kept rooms, on the same ports and under the
+same names, moves their players across and takes them out of `server.json`.
+Their settings are then the room's, and a change restarts that room alone.
+An admin adds one by opening a room and setting `/room idle never`, and
+removes one with `/room close`, neither with a restart.
 
 ## Owners
 
@@ -82,10 +93,11 @@ port, as after a bzfs restart.
 
 ## Restarts
 
-A restart keeps the rooms players opened. On the way down the server writes
-them to `rooms.json` beside `server.json`, with their ports and configs,
-and every game's scores to its own file (`scores.json` for the main game,
-`scores-<log name>.json` for the rest). On start it reopens each room on its
+A restart keeps the rooms. The server writes them to `rooms.json` beside
+`server.json`, with their ports and configs, on every change to them, so a
+kept room outlives a crash; on the way down it writes every game's scores
+to its own file (`scores.json` for the main game, `scores-<log name>.json`
+for the rest). On start it reopens each room on its
 old port, with the idle timer running, and a player who rejoins soon gets
 their score back. A page whose room it remembers reconnects into it by its
 port, even if it arrives before the room is reopened.

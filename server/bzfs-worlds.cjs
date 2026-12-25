@@ -783,6 +783,13 @@ function createBzfsWorldTracker(deps) {
 
   return {
     observe,
+    // Drops what is kept of a server bzo no longer checks -- a bzo game,
+    // which reports itself -- so a stale world or a stale `silent` is not
+    // shown for it.
+    forget(host, port) {
+      load();
+      if (records.delete(serverKey(host, port))) save();
+    },
     // A bzo server's own list check reached it at `host`: its BZFlag
     // listings there that are bzo servers too answer bzo, whatever the last
     // ping said. A bzfs on the same host is not vouched for.

@@ -407,10 +407,11 @@ function gameOfSocket(socket) {
   return socket?.bzoGame ?? socket?._parent?.bzoGame ?? mainGame;
 }
 // A game as a room (docs/rooms-plan.md): a room a player opened is its port,
-// as a bzfs is; a `server.json` game its name there, and the main game its
-// map without the extension.
+// as a bzfs is, and a kept room an admin named its name (`entry.id`); a
+// `server.json` game its name there, and the main game its map without the
+// extension.
 function roomIdOf(each) {
-  if (each.room) return String(each.port);
+  if (each.room) return each.roomEntry?.id || String(each.port);
   return each.name ?? String(each.MAP_SOURCE || '').replace(/\.bzw$/i, '');
 }
 // The game a room id names, once it is built; null for anything else.
@@ -3171,6 +3172,11 @@ function drawsBzfsPictures() {
 // list server's picture is the one to show (`drawsBzfsPictures`).
 function bzfsRowOverviewUrl(host, port) {
   if (!drawsBzfsPictures()) return null;
+  // A bzo game's picture, drawn from its report's map hash.
+  const reported = reportedBzoGameAt(host, port);
+  if (reported && /^[0-9a-f]{12}$/.test(reported.mapHash || '') && fs.existsSync(overviewPathForHash(reported.mapHash))) {
+    return `/overviews/${reported.mapHash}.svg`;
+  }
   const record = bzfsWorlds.recordFor(host, port);
   if (record && bzfsOverviewPath(host, port, record.worldHash)) {
     return `/overviews/bzfs-${record.worldHash}.svg`;
@@ -4079,7 +4085,7 @@ function renderListTables({
   const action = (href, msgid) => `<a class="action" href="${escapeHtml(href)}">${escapeHtml(msgid)}</a>`;
   const bzfsEntries = servers.map((s, index) => {
     const importFileName = remoteMapFileName(s.host, s.port);
-    const listedWorld = s.world || publishWorldFacts(s.host, s.port) || {};
+    const listedWorld = s.world || bzfsRowWorld(s.host, s.port) || {};
     // An excluded server -- one that excludes bzo, or one left out of its
     // checks -- shows no picture and says why, and sorts last
     // (`sortListEntries`).
@@ -5739,7 +5745,11 @@ async function getRemoteServerList() {
   // This server's own rows are not checked as somebody else's: it knows what
   // it serves, and a port it no longer serves is taken off the list.
   removeStaleOwnListings(servers);
-  bzfsWorlds.observe(servers.filter((server) => !isOwnListing(server)),
+  // Nor are any bzo instance's games, which report themselves; what the
+  // tracker kept of their ports from before is of other worlds.
+  const reportedGames = servers.filter((server) => reportedBzoGameAt(server.host, server.port));
+  for (const server of reportedGames) bzfsWorlds.forget(server.host, server.port);
+  bzfsWorlds.observe(servers.filter((server) => !isOwnListing(server) && !reportedBzoGameAt(server.host, server.port)),
     { trustSilence: pinged.answered * 2 >= pinged.asked });
   return servers;
 }
@@ -7574,6 +7584,37 @@ function reportedGameUrl(recordUrl, port) {
   }
 }
 
+// The game a fresh bzo report names at a BZFlag `host:port`, or null. A bzo
+// game listed on BZFlag's list is described by its own report -- its world,
+// its picture, that it answers bzo -- never by the world tracker, whose
+// record of that port may be of whatever played there before. Each report's
+// other games, at the ports that answered with its key.
+let reportedBzoGames = { at: 0, games: new Map() };
+function reportedBzoGameAt(host, port) {
+  if (Date.now() - reportedBzoGames.at > 5000) {
+    const games = new Map();
+    for (const record of listServerKeys.listAll()) {
+      if (!record.live || isListServerKeyStale(record)) continue;
+      for (const each of record.live.games || []) {
+        const url = reportedGameUrl(record.url, each.port);
+        if (!url || !(record.gamesAt || []).includes(url)) continue;
+        const { hostname, port: reportedPort } = new URL(url);
+        games.set(`${hostname.toLowerCase()}:${Number(reportedPort)}`, each);
+      }
+    }
+    reportedBzoGames = { at: Date.now(), games };
+  }
+  return reportedBzoGames.games.get(`${String(host || '').toLowerCase()}:${Number(port)}`) ?? null;
+}
+
+// What a BZFlag row says of its world: a bzo game's own report, else what
+// the world tracker learned (`publishWorldFacts`).
+function bzfsRowWorld(host, port) {
+  const reported = reportedBzoGameAt(host, port);
+  if (reported) return describeReportedWorld(reported.world) || {};
+  return publishWorldFacts(host, port);
+}
+
 // The readout-pane fields (`renderListReadout`), which a proxied target
 // reports in exactly the same shape as the instance carrying it -- so both
 // the top level above and each `proxies` entry below pass through this.
@@ -8127,7 +8168,8 @@ app.get('/api/list-server/list', async (req, res) => {
 // address, title and owner alone, which is all `/list` shows of it, and not
 // why: a row with no `info` is excluded (`isRelayedExcludedRow`).
 function listServerBzfsRow(server) {
-  const world = publishWorldFacts(server.host, server.port);
+  const reported = reportedBzoGameAt(server.host, server.port);
+  const world = bzfsRowWorld(server.host, server.port);
   if (isExcludedServer(server.host, server.port) || world?.banned) {
     return { host: server.host, port: server.port, title: server.title, owner: server.owner };
   }
@@ -8143,7 +8185,7 @@ function listServerBzfsRow(server) {
     // import of it (`server/bzfs-worlds.cjs` keeps them fresh). Absolute,
     // because the reader is another origin -- and stated here rather than
     // derived, since this is the only server that knows.
-    overviewUrl: bzfsInstanceOverviewUrl(server.host, server.port),
+    overviewUrl: (reported && instanceOverviewUrl(reported.mapHash)) || bzfsInstanceOverviewUrl(server.host, server.port),
     // What this server knows of that world, measured once here rather than
     // by every reader -- a reader holds no import of it and could not
     // measure any of this for itself.
@@ -13670,6 +13712,7 @@ function applyServerConfigChanges(requested, byWhom) {
   if (room) {
     writeRoomConfigFields(room.roomEntry, next);
     serverConfig.plugins = { ...baseServerConfig.plugins, ...room.roomEntry.plugins };
+    saveRoomsForRestart();
   } else {
     try {
       const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -23034,15 +23077,19 @@ function freeRoomPort() {
 // player asking, for the per-address limit and the room's owner. Returns
 // `{ game }` or `{ error }`, the error a reply for the player.
 function ensureRoom(text, creator, { port: wantedPort } = {}) {
-  // A port names a room, open or saved at the last stop; nothing else.
-  if (/^\d{1,5}$/.test(String(text).trim())) {
-    const port = Number(text);
-    const open = gameForRoom(String(port));
-    if (open) return { game: open };
-    const saved = savedRooms.find((each) => !each.reopened && Number(each.port) === port && each.entry);
-    if (!saved) return { error: 'No room {room} here', args: { room: port } };
+  // A room saved at the last stop that the restart has not reopened yet,
+  // named by its port or its name.
+  const named = String(text).trim();
+  const saved = savedRooms.find((each) => !each.reopened && each.entry
+    && (String(each.port) === named || each.entry.id === named));
+  if (saved && !gameForRoom(named)) {
     saved.reopened = true;
-    return openRoom(saved.id, saved.entry, port);
+    return openRoom(saved.id, saved.entry, Number(saved.port));
+  }
+  // A port names a room, open or saved; nothing else.
+  if (/^\d{1,5}$/.test(named)) {
+    const open = gameForRoom(named);
+    return open ? { game: open } : { error: 'No room {room} here', args: { room: Number(named) } };
   }
   const spec = parseRoomSpec(text);
   if (!spec) return { error: 'Usage: /room <map> [tokens], e.g. /room mini-hix 4t -j' };
@@ -23054,7 +23101,8 @@ function ensureRoom(text, creator, { port: wantedPort } = {}) {
   // An open listed room still playing these options, else, for a map with no
   // tokens, the standing room that plays it (`hix_ad` is the room `hix-ad`).
   const open = openRooms().find((each) => each.roomEntry.spec === id) ?? gameForRoom(id) ?? (id === spec.map
-    ? allGames.find((each) => !each.room && each.LIVE_MAP_ENTRY && each.MAP_SOURCE === mapFile) : null);
+    ? allGames.find((each) => (!each.room || each.roomEntry.id) && each.LIVE_MAP_ENTRY && each.MAP_SOURCE === mapFile)
+    : null);
   if (open) return { game: open };
   if (ROOMS.max === 0) return { error: 'This server has no rooms to make' };
   if (openRooms().length >= ROOMS.max) return { error: 'All {max} rooms are open', args: { max: ROOMS.max } };
@@ -23099,9 +23147,11 @@ function openRoom(id, entry, wantedPort) {
   if (!created) return { error: 'That room could not be built' };
   const { creator = {} } = entry;
   const by = [creator.callsign ? `"${creator.callsign}" bzid ${creator.bzid}` : creator.name && `"${creator.name}"`,
-    creator.ip || 'unknown address'].filter(Boolean).join(', ');
-  logRoom(created, `opened "${id}" on port ${entry.port} by ${by}`);
+    creator.ip].filter(Boolean).join(', ');
+  logRoom(created, `opened "${id}" on port ${entry.port}${by ? ` by ${by}` : ''}`
+    + `${entry.idleMinutes === 0 ? ', kept' : ''}`);
   reportToListServer('room');
+  saveRoomsForRestart();
   return { game: created };
 }
 
@@ -23133,10 +23183,21 @@ const savedRooms = (() => {
 })();
 const savedRoomPorts = new Map(savedRooms.map((room) => [room.id, Number(room.port) || 0]));
 
+// `rooms.json`, written on every change to the rooms -- not only on the way
+// down -- so a kept room outlives a crash. Not before the last stop's rooms
+// are restored, which would drop the ones not reopened yet; and a kept room
+// that could not be reopened stays in it, for the next start.
+let roomsRestored = false;
 function saveRoomsForRestart() {
+  if (!roomsRestored) return;
   const rooms = openRooms().map((room) => ({
     id: room.name, port: room.port, entry: room.roomEntry, lastHumanAt: room.room.lastHumanAt,
   }));
+  for (const saved of savedRooms) {
+    if (saved.entry?.idleMinutes === 0 && !saved.closed && !openRooms().some((each) => each.port === Number(saved.port))) {
+      rooms.push(saved);
+    }
+  }
   try {
     if (rooms.length === 0) fs.rmSync(ROOMS_PATH, { force: true });
     else fs.writeFileSync(ROOMS_PATH, JSON.stringify(rooms));
@@ -23149,7 +23210,6 @@ function saveRoomsForRestart() {
 // stop, on their old ports and with the settings they had then, with the idle
 // timer running so one nobody comes back to closes as it would have.
 function restoreSavedRooms() {
-  fs.rmSync(ROOMS_PATH, { force: true });
   for (const saved of savedRooms) {
     if (saved.reopened || openRooms().some((each) => each.port === Number(saved.port))) continue;
     saved.reopened = true;
@@ -23163,6 +23223,8 @@ function restoreSavedRooms() {
       found.game.room.lastHumanAt = saved.lastHumanAt;
     }
   }
+  roomsRestored = true;
+  saveRoomsForRestart();
 }
 
 // A room's opening, restarts and closing, in server.log and in its own log.
@@ -23188,20 +23250,66 @@ function stopRoomGame(room) {
   if (index >= 0) allGames.splice(index, 1);
 }
 
+// `server.json` games rebuilt as kept rooms (`/room adopt`): each entry as
+// `server.json` has it, with its name as the room's id and no idle limit, on
+// the same port; then taken out of `server.json`, which on a dev server
+// restarts it -- the rooms are already saved to come back.
+function adoptGames(games, player) {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch (error) {
+    replyToPlayer(player, 'Could not read server.json');
+    logError('[ROOMS] adopt could not read server.json:', error);
+    return;
+  }
+  const adopted = [];
+  for (const each of games) {
+    const own = config.games?.[each.name];
+    if (!own) continue;
+    const entry = { ...own, id: each.name, idleMinutes: 0, creator: { bzid: '', callsign: '', name: '', ip: '' } };
+    const sockets = unseatForRebuild(each);
+    stopRoomGame(each);
+    entry.port = each.port;
+    const created = buildRoom(each.name, entry);
+    if (!created) {
+      for (const ws of sockets) ws.close();
+      replyToPlayer(player, 'Could not adopt {game}', { game: each.name });
+      continue;
+    }
+    seatSockets(sockets, created);
+    logRoom(created, `adopted "${each.name}" on port ${each.port} as a kept room, by "${player.name}"`);
+    delete config.games[each.name];
+    adopted.push(each.name);
+  }
+  reportToListServer('room');
+  saveRoomsForRestart();
+  if (adopted.length === 0) return;
+  if (Object.keys(config.games || {}).length === 0) delete config.games;
+  writeServerConfig(config);
+  replyToPlayer(player, 'Adopted as kept rooms: {games}', { games: adopted.join(', ') });
+}
+
 // Takes a room down: off both lists, and its game stopped.
 function closeRoom(room, why) {
   logRoom(room, `closed "${room.name}" on port ${room.port}: ${why}`);
+  for (const saved of savedRooms) if (Number(saved.port) === room.port) saved.closed = true;
   stopRoomGame(room);
   reportToListServer('room');
+  saveRoomsForRestart();
 }
 
 // A room's settings applied that only a new game can apply: the room rebuilt
 // from its config on the same port, as a restarted bzfs would be. Its bzo
 // players are seated in the new game on the sockets they have; BZFlag
 // clients lose the connection and reconnect to the port, as to a bzfs.
-function restartRoom(room, why) {
+// The bzo players of a game about to be rebuilt, taken out of it as a
+// disconnect would and returned as their sockets, to be seated in the new one
+// (`seatSockets`). BZFlag clients lose the connection and reconnect to the
+// port, as to a restarted bzfs.
+function unseatForRebuild(each) {
   const sockets = [];
-  withGame(room, () => {
+  withGame(each, () => {
     for (const player of [...game.players.values()]) {
       if (game.bots.has(player.id) || !player.ws) continue;
       if (player.ws.sendMessage) {
@@ -23212,6 +23320,17 @@ function restartRoom(room, why) {
       sockets.push(player.ws);
     }
   });
+  return sockets;
+}
+
+function seatSockets(sockets, rebuilt) {
+  for (const ws of sockets) {
+    if (ws.readyState === 1) withGame(rebuilt, () => seatPlayer(ws, ws.bzoRequest), 'joinRoom');
+  }
+}
+
+function restartRoom(room, why) {
+  const sockets = unseatForRebuild(room);
   stopRoomGame(room);
   logRoom(room, `restarting "${room.name}" on port ${room.port}: ${why}`);
   const rebuilt = buildRoom(room.name, room.roomEntry, room.room.createdAt);
@@ -23220,10 +23339,9 @@ function restartRoom(room, why) {
     reportToListServer('room');
     return;
   }
-  for (const ws of sockets) {
-    if (ws.readyState === 1) withGame(rebuilt, () => seatPlayer(ws, ws.bzoRequest), 'joinRoom');
-  }
+  seatSockets(sockets, rebuilt);
   reportToListServer('room');
+  saveRoomsForRestart();
 }
 
 // How long a room stays open with nobody in it: its own `idleMinutes`, which
@@ -23258,6 +23376,7 @@ setInterval(() => {
       closeRoom(room, `nobody for ${describeIdle(roomIdleMs(room))}`);
     }
   }
+  if (openRooms().length > 0) saveRoomsForRestart();
 }, 60 * 1000).unref?.();
 
 // `/room <map> [tokens]`: moves the player to that room, opening it if it is
@@ -23266,6 +23385,7 @@ defineCommand('/room', COMMAND_TIER.OPEN,
   '<map> [ctf|ffa|open|rabbit] [2t-4t] [+f|-f] [+j|-j] [+r|-r] [+tk|-tk] [s1-9] [t<minutes>] [g<score>] [b<bots>]'
     + ' - go to that room, opening it if need be; /room close <room> (admin) closes one;'
     + ' /room restart [port] (owner or admin) restarts a room;'
+    + ' /room adopt <game|all> (admin) makes server.json games kept rooms;'
     + ' /room idle <minutes|12h|30d|never|default> [port] (admin) sets how long a room stays open with nobody in it',
   (player, args) => {
     const text = String(args || '').trim();
@@ -23273,6 +23393,25 @@ defineCommand('/room', COMMAND_TIER.OPEN,
       replyToPlayer(player, 'Rooms: {rooms}', {
         rooms: listRooms().map((room) => (room.id === room.title || !room.title ? room.id : `${room.id} "${room.title}"`)).join(', '),
       });
+      return;
+    }
+    // `/room adopt <game|all>`, an admin's: a `server.json` game made a kept
+    // room on its own port and name, and taken out of `server.json`, so its
+    // settings are the room's and a change restarts it alone.
+    const adopting = /^adopt\s+(\S+)$/i.exec(text);
+    if (adopting) {
+      if (!isAdmin(player)) {
+        replyToPlayer(player, 'Only an admin may adopt a game as a room');
+        return;
+      }
+      const wanted = adopting[1];
+      const games = allGames.filter((each) => !each.room && each !== mainGame
+        && (wanted === 'all' || each.name === wanted));
+      if (games.length === 0) {
+        replyToPlayer(player, 'No server.json game {game}', { game: wanted });
+        return;
+      }
+      setImmediate(() => adoptGames(games, player));
       return;
     }
     // `/room restart`: the room rebuilt from its config, by its owner or an
@@ -23321,6 +23460,7 @@ defineCommand('/room', COMMAND_TIER.OPEN,
       }
       if (minutes === undefined) delete room.roomEntry.idleMinutes;
       else room.roomEntry.idleMinutes = minutes;
+      saveRoomsForRestart();
       const kept = roomIdleMs(room) === Infinity ? 'stays open' : `closes after ${describeIdle(roomIdleMs(room))} idle`;
       logRoom(room, `"${room.name}" on port ${room.port} ${kept}, set by "${player.name}"`);
       replyIdle(player, room);
