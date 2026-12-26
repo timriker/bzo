@@ -2191,11 +2191,12 @@ export class TankRendering {
   // meshes move together from their authored positions; the hull, camera and
   // stock gameplay muzzle never read this offset. Absolute time keeps the
   // motion independent of frame rate, without integrating a spring per tank.
-  updateTankBounce(tank, seconds) {
+  updateTankBounce(tank, seconds, idleOnly = false) {
     const { turret, barrel, bounce, forwardSpeed, rotationSpeed } = tank.userData;
     let offset = 0;
     if (tank.visible && (turret.visible || barrel.visible)) {
-      const motion = Math.min(1, Math.abs(forwardSpeed || 0) + Math.abs(rotationSpeed || 0) * 0.35);
+      const motion = idleOnly ? 0
+        : Math.min(1, Math.abs(forwardSpeed || 0) + Math.abs(rotationSpeed || 0) * 0.35);
       // Different phases keep a parked group from bobbing in lockstep.
       const phase = seconds + tank.id * 0.37;
       offset = Math.sin(phase * 4.2) * 0.012 + Math.sin(phase * 17) * motion * 0.018;

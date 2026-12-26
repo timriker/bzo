@@ -6692,7 +6692,9 @@ function animateTankPreviews() {
       previewTank.userData.rotationSpeed = turn / (tankRotationSpeed * deltaTime);
       renderManager.updateTreads([previewTank], deltaTime, gameConfig);
     }
-    if (previewTank) renderManager.updateTankBounce(previewTank, now / 1000);
+    // Home keeps the smooth idle bob even while spinning or being dragged;
+    // its rotation speed drives the treads, not the faster driving vibration.
+    if (previewTank) renderManager.updateTankBounce(previewTank, now / 1000, true);
     if (previewTank) renderManager.updateTankPreviewFlag(tankPreviewCard.flag, previewTank, tankPreviewCard.camera);
     tankPreviewCard.renderer.render(tankPreviewCard.scene, tankPreviewCard.camera);
   }

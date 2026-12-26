@@ -42,8 +42,9 @@ above the body's highest point, whichever is higher. This changes only the
 view: shots always use the stock gameplay muzzle. XR keeps the turret and
 barrel visible as a reference for the tank's heading.
 
-The turret and barrel bob together in the preview and in play: a small idle
-motion grows with driving and turning, up to 0.03 units from their authored
+The turret and barrel bob together in the preview and in play. Home uses only
+the smooth idle motion, independent of automatic rotation or dragging. In play,
+the motion grows with driving and turning, up to 0.03 units from their authored
 positions. Their navigation lights follow the turret. Hidden cockpit parts
 return to rest, and neither the hull nor the camera bobs. This animates mesh
 positions without changing geometry, materials or gameplay.
