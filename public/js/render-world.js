@@ -1698,29 +1698,43 @@ export class WorldRendering {
   // One mesh per fragment, its materials in the same order as its groups.
   _buildObstacleFragments(fragments) {
     fragments.forEach(({ materials, groups, colored }, key) => {
-      const positions = [];
-      const normals = [];
-      const uvs = [];
-      const colors = [];
-      const indices = [];
+      // Sized up front and copied with `set`: spreading a bucket into `push`
+      // passes every number as an argument, and a map of a few thousand boxes
+      // in one material is past the engine's stack.
+      let vertexCount = 0;
+      let indexCount = 0;
+      groups.forEach((bucket) => {
+        if (!bucket.indices.length) return;
+        vertexCount += bucket.positions.length / 3;
+        indexCount += bucket.indices.length;
+      });
+      if (!indexCount) return;
+      const positions = new Float32Array(vertexCount * 3);
+      const normals = new Float32Array(vertexCount * 3);
+      const uvs = new Float32Array(vertexCount * 2);
+      const colors = colored ? new Float32Array(vertexCount * 3) : null;
+      const indices = vertexCount > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
       const geometry = new THREE.BufferGeometry();
+      let vertexOffset = 0;
+      let indexOffset = 0;
       groups.forEach((bucket, materialIndex) => {
         if (!bucket.indices.length) return;
-        const vertexOffset = positions.length / 3;
-        const indexOffset = indices.length;
-        positions.push(...bucket.positions);
-        normals.push(...bucket.normals);
-        uvs.push(...bucket.uvs);
-        colors.push(...bucket.colors);
-        for (const value of bucket.indices) indices.push(value + vertexOffset);
+        positions.set(bucket.positions, vertexOffset * 3);
+        normals.set(bucket.normals, vertexOffset * 3);
+        uvs.set(bucket.uvs, vertexOffset * 2);
+        if (colors) colors.set(bucket.colors, vertexOffset * 3);
+        for (let i = 0; i < bucket.indices.length; i++) {
+          indices[indexOffset + i] = bucket.indices[i] + vertexOffset;
+        }
         geometry.addGroup(indexOffset, bucket.indices.length, materialIndex);
+        vertexOffset += bucket.positions.length / 3;
+        indexOffset += bucket.indices.length;
       });
-      if (!indices.length) return;
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      if (colored) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-      geometry.setIndex(indices);
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      if (colors) geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
 
@@ -3383,12 +3397,28 @@ export class WorldRendering {
   // game's, and the label hangs off `worldFrame` rather than off the obstacle.
   // `color` is the obstacle's own where it has one -- a base's team, or the
   // colour a map painted a box -- so the label reads as the thing it names.
+  //
+  // Made when first shown rather than here: a hidden sprite still has its
+  // matrix updated every frame and its canvas drawn at load, and a maze of
+  // 19203 boxes spent more of its frame on labels nobody had turned on than
+  // on anything else the client does. Until then the entry keeps what the
+  // sprite will need.
   _addDebugLabelAt(name, position, type, color = undefined) {
-    const label = this._tagDraws(this._createDebugLabelSprite(name, color ?? '#ffffff'), 'debug');
+    const entry = {
+      label: null, object3D: this.worldFrame, type,
+      pending: { name, position: position.clone(), color: color ?? '#ffffff' },
+    };
+    this.debugLabels.push(entry);
+    if (this.debugLabelsEnabled) this._materializeDebugLabel(entry);
+  }
+
+  _materializeDebugLabel(entry) {
+    const { name, position, color } = entry.pending;
+    const label = this._tagDraws(this._createDebugLabelSprite(name, color), 'debug');
     label.position.copy(position);
-    this.worldFrame.add(label);
-    label.visible = this.debugLabelsEnabled;
-    this.debugLabels.push({ label, object3D: this.worldFrame, type });
+    entry.object3D.add(label);
+    entry.label = label;
+    entry.pending = null;
   }
 
   _addDebugLabel(object3D, type) {
@@ -3435,10 +3465,9 @@ export class WorldRendering {
   }
 
   _updateDebugLabelsVisibility() {
-    this.debugLabels.forEach(({ label }) => {
-        if (label) {
-          label.visible = this.debugLabelsEnabled;
-        }
+    this.debugLabels.forEach((entry) => {
+      if (entry.pending && this.debugLabelsEnabled) this._materializeDebugLabel(entry);
+      if (entry.label) entry.label.visible = this.debugLabelsEnabled;
     });
   }
 }

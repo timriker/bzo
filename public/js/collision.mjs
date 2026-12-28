@@ -73,6 +73,101 @@ function outsideBounds(bounds, x, y, margin) {
     || y + margin < bounds.minY || y - margin > bounds.maxY;
 }
 
+// A uniform grid over a collider list's `bounds`, so a query near (x, y) tests
+// the obstacles there rather than every one in the world: a maze of 19203
+// boxes spent several milliseconds a frame rejecting boxes one at a time.
+// Built once per list, and only for a list long enough to need it -- below
+// that the plain loop is cheaper than the bookkeeping. An obstacle with no
+// usable bounds, or one covering most of the grid, is a candidate everywhere.
+// Candidates come back in the list's own order, so a caller that returns the
+// first hit returns the same one it did walking the whole list.
+const BROAD_GRID_MIN_OBSTACLES = 512;
+const BROAD_GRID_CELL = 40;
+const BROAD_GRID_MAX_CELLS_PER_SIDE = 256;
+const BROAD_GRID_MAX_SPAN = 1024;
+const broadGrids = new WeakMap();
+
+function hasUsableBounds(obs) {
+  const b = obs?.bounds;
+  return Boolean(b) && Number.isFinite(b.minX) && Number.isFinite(b.maxX)
+    && Number.isFinite(b.minY) && Number.isFinite(b.maxY);
+}
+
+function buildBroadGrid(obstacles) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const obs of obstacles) {
+    if (!hasUsableBounds(obs)) continue;
+    minX = Math.min(minX, obs.bounds.minX);
+    minY = Math.min(minY, obs.bounds.minY);
+    maxX = Math.max(maxX, obs.bounds.maxX);
+    maxY = Math.max(maxY, obs.bounds.maxY);
+  }
+  if (!Number.isFinite(minX)) return null;
+  const cell = Math.max(BROAD_GRID_CELL,
+    (maxX - minX) / BROAD_GRID_MAX_CELLS_PER_SIDE, (maxY - minY) / BROAD_GRID_MAX_CELLS_PER_SIDE);
+  const columns = Math.max(1, Math.ceil((maxX - minX) / cell) + 1);
+  const rows = Math.max(1, Math.ceil((maxY - minY) / cell) + 1);
+  const cells = Array.from({ length: columns * rows }, () => []);
+  const everywhere = [];
+  const columnOf = (value) => Math.max(0, Math.min(columns - 1, Math.floor((value - minX) / cell)));
+  const rowOf = (value) => Math.max(0, Math.min(rows - 1, Math.floor((value - minY) / cell)));
+  obstacles.forEach((obs, index) => {
+    if (!obs) return;
+    if (!hasUsableBounds(obs)) { everywhere.push(index); return; }
+    const c0 = columnOf(obs.bounds.minX);
+    const c1 = columnOf(obs.bounds.maxX);
+    const r0 = rowOf(obs.bounds.minY);
+    const r1 = rowOf(obs.bounds.maxY);
+    if ((c1 - c0 + 1) * (r1 - r0 + 1) > BROAD_GRID_MAX_SPAN) { everywhere.push(index); return; }
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) cells[(r * columns) + c].push(index);
+    }
+  });
+  return {
+    length: obstacles.length, minX, minY, cell, columns, rows, cells, everywhere,
+    columnOf, rowOf, seen: new Uint32Array(obstacles.length), stamp: 0,
+  };
+}
+
+// The obstacles of `obstacles` that could reach within `margin` of (x, y):
+// the list itself when it is short, the grid's candidates otherwise.
+export function nearbyColliders(obstacles, x, y, margin) {
+  if (!Array.isArray(obstacles) || obstacles.length < BROAD_GRID_MIN_OBSTACLES
+    || !Number.isFinite(x) || !Number.isFinite(y)) return obstacles;
+  let grid = broadGrids.get(obstacles);
+  if (grid === undefined || (grid && grid.length !== obstacles.length)) {
+    grid = buildBroadGrid(obstacles);
+    broadGrids.set(obstacles, grid);
+  }
+  if (!grid) return obstacles;
+  grid.stamp = (grid.stamp + 1) >>> 0;
+  if (grid.stamp === 0) { grid.seen.fill(0); grid.stamp = 1; }
+  const { seen, stamp } = grid;
+  const picked = [];
+  for (const index of grid.everywhere) {
+    seen[index] = stamp;
+    picked.push(index);
+  }
+  const c0 = grid.columnOf(x - margin);
+  const c1 = grid.columnOf(x + margin);
+  const r0 = grid.rowOf(y - margin);
+  const r1 = grid.rowOf(y + margin);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      for (const index of grid.cells[(r * grid.columns) + c]) {
+        if (seen[index] === stamp) continue;
+        seen[index] = stamp;
+        picked.push(index);
+      }
+    }
+  }
+  picked.sort((left, right) => left - right);
+  return picked.map((index) => obstacles[index]);
+}
+
 // Rotate a world point into an obstacle's local, axis-aligned frame --
 // upstream's own `testRectCircle` turn, by minus the obstacle's angle.
 export function getColliderLocalPoint(x, y, obs) {
@@ -1064,7 +1159,7 @@ export function findTankObstacle(obstacles, x, y, z, options = {}) {
   // hit.
   const meshCandidates = [];
 
-  for (const obs of obstacles) {
+  for (const obs of nearbyColliders(obstacles, x, y, boundsMargin)) {
     if (!obs) continue;
     if (ignoreTeleporters && obs.kind === 'teleporter') continue;
     if (phased && !phasedObstacleExpels(obs, reversingOnGround)) continue;

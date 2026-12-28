@@ -892,6 +892,9 @@ export function updateRadar() {
       radarFillStyle = fillStyle;
       radarFillAlpha = alpha;
     }
+    // Left open: `fill` closes every subpath itself, and Chrome's `closePath`
+    // costs more the longer the path already is -- 16000 squares took over a
+    // second closed and 2ms open, which was a whole jump on a map of mazes.
     const { offset, scale } = fillTarget;
     for (let i = 0; i < count; i += 1) {
       const panelX = offset + (polygon[i * 2] * scale);
@@ -899,7 +902,6 @@ export function updateRadar() {
       if (i === 0) radarFillPath.moveTo(panelX, panelY);
       else radarFillPath.lineTo(panelX, panelY);
     }
-    radarFillPath.closePath();
   };
   // Something past radar range is pinned to the border of the panel in its own
   // direction, which is bzo's own -- upstream's radar simply stops at its range.

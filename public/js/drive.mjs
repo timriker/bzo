@@ -61,6 +61,7 @@ import {
   meshFlatTopsAt,
   movingTankOverlapsHeight,
   pyramidIntersectsTank,
+  nearbyColliders,
   resolvePhysicsDriverAt,
   testOrigRectTank,
   TANK,
@@ -237,7 +238,11 @@ export function isDrivenUpward(obstacle, x, y, z) {
 // a phased tank, so it can never be in one.
 export function findInsideBuildings(colliders, topOf, x, y, z, azimuth, tankScale) {
   const found = [];
-  for (const obs of colliders) {
+  const reach = Math.hypot(
+    TANK.halfWidth * (tankScale ? tankScale.width : 1),
+    TANK.halfLength * (tankScale ? tankScale.length : 1),
+  );
+  for (const obs of nearbyColliders(colliders, x, y, reach)) {
     if (obs.driveThrough) continue;
     if (obs.collisionKind === 'boundary' || obs.kind === 'teleporter') continue;
     if (!movingTankOverlapsHeight(getObstacleBase(obs), topOf(obs), z, z, 2, 0.15)) continue;
