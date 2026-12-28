@@ -6,6 +6,28 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-28
+
+### Added
+- Low-memory mode on hosts under 1 GiB: map builds and brotli compression
+  take turns, one job at a time. `docs/installation.md` covers running on a
+  small host.
+
+### Changed
+- Big maps run faster: collision checks use a spatial grid, the radar fills
+  stay fast while jumping, and debug labels and tank ghosts are built only
+  when debug geometry is shown.
+- Map overviews draw at the radar's ground level when a slab covers the
+  whole map.
+- Faster boot: tank models are checked before the server opens its port, and
+  unchanged client files are not hashed again.
+
+### Fixed
+- A map's world size set in its options block (`-set _worldSize` or
+  `-worldsize`) is now read; bases no longer land outside such maps.
+- Maps with very large meshes no longer crash the client while loading.
+- Home's tank bob no longer follows the preview's rotation.
+
 ## [1.6.2] - 2026-12-25
 
 ### Added
