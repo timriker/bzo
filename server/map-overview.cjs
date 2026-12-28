@@ -59,20 +59,23 @@ const BAND_EDGES = [1, 3, 6, 12, 24, 48];
 const DATUM_QUANTUM = 2;
 const DATUM_AREA_PERCENTILE = 0.1;
 
-// A roof: one altitude, far enough above the datum to be over the game rather
-// than part of it, holding so much of the map's surface that it can only be a
-// lid -- `ahs3_INCOMING` is a domed arena whose dome is two altitudes each
-// holding 40% of the map from 86 units up, and each cell's highest surface
-// there is the dome rather than the game under it. A roof is skipped, but only
-// where something else is under it, so a partly covered map keeps its cover
-// where the cover is all there is.
-//
-// Measured to separate cleanly rather than guessed at: the busiest altitude
-// above the ceiling is 40% on `ahs3_INCOMING` and 11% on
-// `ahs3_Paradise_Valley`, whose mountains rise 300 units and are emphatically
-// not a roof.
+// A roof: one altitude, far enough above the datum and above every base to be
+// over the game rather than part of it, covering so much of what the map
+// covers that it can only be a cover -- `ahs3_INCOMING` is a domed arena, and
+// each cell's highest surface there is the dome rather than the game under
+// it, while the mountains of `ahs3_Paradise_Valley` rise 300 units and are
+// emphatically not a roof. A roof is skipped, but only where something else
+// is under it, so a partly covered map keeps its cover where the cover is all
+// there is.
 const CEILING_UNITS = 48;
-const ROOF_AREA_SHARE = 0.25;
+const ROOF_COVER_SHARE = 0.25;
+
+// A lid: a roof that covers the whole map. Open ground under it is the floor
+// rather than a cell with nothing else to show, so a lid never stands in for
+// an empty cell -- `2-castles` hangs two slabs over its whole map, and its
+// open ground drew as the slab. The panel shows the floor there too, since it
+// fades whatever is far from the tank's own height.
+const LID_MAP_SHARE = 0.95;
 
 // `RADAR_NEUTRAL_FILL_RGB` and `RADAR_TINT_STRENGTH` (public/js/client.js): a
 // surface on the panel keeps reading as ground rather than as a tank because
@@ -122,7 +125,7 @@ function baseStroke(team) {
 // picture is drawn once and kept under its world's hash, so without this an
 // old drawing would be served for as long as its world stayed listed; the
 // server clears the directory once when this differs from what drew it.
-const OVERVIEW_STYLE = 3;
+const OVERVIEW_STYLE = 4;
 
 const BASE_OUTLINE_WIDTH = 1.5;
 const TELEPORTER_STROKE = 'rgb(255,255,64)';
@@ -268,14 +271,43 @@ function footprintCorners(obs, toPixel) {
   ]);
 }
 
-// Two facts about a map's altitudes, from one walk of its surfaces: the datum
-// (see `DATUM_QUANTUM` above) and which altitudes are roofs (see
-// `ROOF_AREA_SHARE`). Areas are in pixels squared, which is all either
-// question needs.
+// A convex footprint cut to the picture's square, so a surface reaching past
+// the map's edge counts only the part over the map.
+function clipToSquare(points, size) {
+  let out = points;
+  const edges = [
+    [(p) => p[0] >= 0, (a, b) => (0 - a[0]) / (b[0] - a[0])],
+    [(p) => p[0] <= size, (a, b) => (size - a[0]) / (b[0] - a[0])],
+    [(p) => p[1] >= 0, (a, b) => (0 - a[1]) / (b[1] - a[1])],
+    [(p) => p[1] <= size, (a, b) => (size - a[1]) / (b[1] - a[1])],
+  ];
+  for (const [inside, cut] of edges) {
+    const input = out;
+    out = [];
+    for (let index = 0, count = input.length; index < count; index++) {
+      const from = input[index];
+      const to = input[(index + 1) % count];
+      if (inside(from)) out.push(from);
+      if (inside(from) !== inside(to)) {
+        const t = cut(from, to);
+        out.push([from[0] + ((to[0] - from[0]) * t), from[1] + ((to[1] - from[1]) * t)]);
+      }
+    }
+    if (out.length < 3) return [];
+  }
+  return out;
+}
+
+// Three facts about a map's altitudes, from one walk of its surfaces: the
+// datum (see `DATUM_QUANTUM` above), which altitudes are roofs (see
+// `ROOF_COVER_SHARE`) and which roofs are lids (see `LID_MAP_SHARE`). Areas
+// are in pixels squared and only over the map, which is all any of them
+// needs: a slab five times the map's width otherwise outweighs the game.
 function analyseAltitudes(obstacles, mapSize, size) {
   const areas = new Map();
   let total = 0;
-  walkSurfaces(obstacles, mapSize, size, (points, top) => {
+  walkSurfaces(obstacles, mapSize, size, (footprint, top) => {
+    const points = clipToSquare(footprint, size);
     let area = 0;
     for (let index = 0, count = points.length; index < count; index++) {
       const from = points[index];
@@ -288,7 +320,7 @@ function analyseAltitudes(obstacles, mapSize, size) {
     areas.set(step, (areas.get(step) || 0) + area);
     total += area;
   });
-  if (total === 0) return { datum: 0, roofSteps: new Set() };
+  if (total === 0) return { datum: 0, roofSteps: new Set(), lidSteps: new Set() };
 
   const steps = [...areas.keys()].sort((left, right) => left - right);
   const wanted = total * DATUM_AREA_PERCENTILE;
@@ -299,14 +331,57 @@ function analyseAltitudes(obstacles, mapSize, size) {
     if (running >= wanted) { datum = step * DATUM_QUANTUM; break; }
   }
 
-  const ceiling = datum + CEILING_UNITS;
-  const roofSteps = new Set();
-  for (const step of steps) {
-    if (step * DATUM_QUANTUM > ceiling && areas.get(step) >= total * ROOF_AREA_SHARE) {
-      roofSteps.add(step);
+  // Roofs by the cells each altitude covers, against the cells anything at
+  // all covers, not by summed area: a map may stack one obstacle many times
+  // over (33 copies of one pyramid are not a roof), may hang a slab far past
+  // its edge, and may play in an ellipse rather than the whole square. A lid
+  // is against the whole square. Only altitudes whose area could reach a
+  // roof's share are rasterised.
+  // A base is where a team plays, so nothing at or below the lowest one is
+  // over the game: `skyhi` is played on a lattice 100 units up, over a
+  // ziggurat, with its bases at 110. The lowest, because a map with a base on
+  // every floor is played on all of them. Anything higher can still be a roof:
+  // the lid of `deathpit` is 14 units over its bases.
+  let lowestBase = Infinity;
+  for (const obs of obstacles) {
+    if (!obs || obs.kind !== 'base') continue;
+    lowestBase = Math.min(lowestBase, getObstacleBase(obs) + ((obs.size && obs.size[2]) || 0));
+  }
+  const ceiling = Math.max(datum + CEILING_UNITS, Number.isFinite(lowestBase) ? lowestBase : -Infinity);
+  const cells = size * size;
+  const blank = () => ({ top: new Float32Array(cells).fill(-Infinity), fill: [] });
+  const countCovered = (grid) => {
+    let covered = 0;
+    for (let cell = 0; cell < cells; cell++) if (grid.top[cell] !== -Infinity) covered++;
+    return covered;
+  };
+  const high = steps.filter((step) => step * DATUM_QUANTUM > ceiling);
+  const coverage = new Map();
+  let union = 0;
+  if (high.length > 0) {
+    const all = blank();
+    walkSurfaces(obstacles, mapSize, size, (points, top) => {
+      fillFootprint(all, size, points, top, null, false);
+    });
+    union = countCovered(all);
+    for (const step of high) {
+      if (areas.get(step) >= union * ROOF_COVER_SHARE) coverage.set(step, blank());
     }
   }
-  return { datum, roofSteps };
+  if (coverage.size > 0) {
+    walkSurfaces(obstacles, mapSize, size, (points, top) => {
+      const grid = coverage.get(Math.round(top / DATUM_QUANTUM));
+      if (grid) fillFootprint(grid, size, points, top, null, false);
+    });
+  }
+  const roofSteps = new Set();
+  const lidSteps = new Set();
+  for (const [step, grid] of coverage) {
+    const covered = countCovered(grid);
+    if (covered >= union * ROOF_COVER_SHARE) roofSteps.add(step);
+    if (covered >= cells * LID_MAP_SHARE) lidSteps.add(step);
+  }
+  return { datum, roofSteps, lidSteps };
 }
 
 // Scanline fill of one convex footprint into the grid, keeping the highest
@@ -383,7 +458,7 @@ function markSpan(grid, size, row, fromColumn, toColumn, top, fill, roof) {
 
 // Every cell's highest surface below the ceiling, and what colour it is, with
 // a roof standing in wherever that leaves a cell empty.
-function rasteriseObstacles(obstacles, mapSize, size, roofSteps) {
+function rasteriseObstacles(obstacles, mapSize, size, roofSteps, lidSteps) {
   const cells = size * size;
   const grid = {
     top: new Float32Array(cells).fill(-Infinity),
@@ -392,8 +467,9 @@ function rasteriseObstacles(obstacles, mapSize, size, roofSteps) {
     roofFill: new Array(cells).fill(null),
   };
   walkSurfaces(obstacles, mapSize, size, (points, top, fill) => {
-    fillFootprint(grid, size, points, top, fill,
-      roofSteps.has(Math.round(top / DATUM_QUANTUM)));
+    const step = Math.round(top / DATUM_QUANTUM);
+    if (lidSteps.has(step)) return;
+    fillFootprint(grid, size, points, top, fill, roofSteps.has(step));
   });
   for (let cell = 0; cell < cells; cell++) {
     if (grid.top[cell] === -Infinity && grid.roofTop[cell] !== Infinity) {
@@ -453,8 +529,8 @@ function buildMapOverviewSvg(entry, options = {}) {
   const obstacles = Array.isArray(entry && entry.obstacles) ? entry.obstacles : [];
   const mapSize = Number.isFinite(entry && entry.mapSize) && entry.mapSize > 0
     ? entry.mapSize : 800;
-  const { datum, roofSteps } = analyseAltitudes(obstacles, mapSize, size);
-  const grid = rasteriseObstacles(obstacles, mapSize, size, roofSteps);
+  const { datum, roofSteps, lidSteps } = analyseAltitudes(obstacles, mapSize, size);
+  const grid = rasteriseObstacles(obstacles, mapSize, size, roofSteps, lidSteps);
 
   // Grouped by band and colour together: a red base and a grey wall at the
   // same height are two paths, and the same wall one band higher is a third.
