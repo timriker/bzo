@@ -62,8 +62,10 @@ const DIGEST_LENGTH = 12;
 
 // zlib's async compression runs on libuv's thread pool, which is four threads
 // wide by default and also serves every fs call in the process. Two at a time
-// keeps the pass off the game's path to disk.
-const CONCURRENCY = 2;
+// keeps the pass off the game's path to disk. A host short of memory asks
+// `configure` for one, and passes a `turn` that queues each file behind the
+// other background jobs there.
+const DEFAULT_CONCURRENCY = 2;
 
 const state = {
   cacheDir: '',
@@ -73,6 +75,8 @@ const state = {
   // Every sidecar path this plan accounts for, which is what the sweep keeps.
   expected: new Set(),
   disabled: false,
+  concurrency: DEFAULT_CONCURRENCY,
+  turn: (job) => job(),
 };
 
 // Every file under a root, directories in name order and depth first. Shared
@@ -126,8 +130,10 @@ function consider(urlPath, source, bytes) {
   else state.queue.push(entry);
 }
 
-function configure({ cacheDir }) {
+function configure({ cacheDir, concurrency = DEFAULT_CONCURRENCY, turn = (job) => job() }) {
   state.cacheDir = cacheDir;
+  state.concurrency = Math.max(1, concurrency);
+  state.turn = turn;
   state.planned = new Map();
   state.queue = [];
   state.expected = new Set();
@@ -251,7 +257,7 @@ async function drain({ log = () => {} } = {}) {
   let skipped = 0;
   const worker = async () => {
     for (let entry = pending.shift(); entry; entry = pending.shift()) {
-      const size = await compressOne(entry);
+      const size = await state.turn(() => compressOne(entry));
       if (size > 0) {
         compressed += 1;
         raw += entry.size;
@@ -261,7 +267,7 @@ async function drain({ log = () => {} } = {}) {
       }
     }
   };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  await Promise.all(Array.from({ length: state.concurrency }, worker));
   return {
     compressed, skipped, raw, br, ms: Date.now() - started,
   };

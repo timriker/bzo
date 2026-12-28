@@ -875,7 +875,18 @@ const {
 // and a new image brings its own. The map sidecars underneath them are the
 // one runtime-written part, and re-compressing those after an upgrade costs
 // CPU rather than another download of every world.
-precompress.configure({ cacheDir: path.join(__dirname, 'cache', 'br') });
+// A host with under 1 GiB (a small VM) runs one background job at a time:
+// brotli compresses one file at once, and each file takes its turn with the
+// map builds, which each start a node process of their own. Run side by side
+// they push the game's heap into swap, and every GC then waits on disk. Turns
+// are per file, so a map a player is joining waits for one file, not a pass.
+const LOW_MEMORY = os.totalmem() < 1024 * 1024 * 1024;
+if (LOW_MEMORY) log(`[MEM] ${Math.round(os.totalmem() / 1048576)}MB: background work runs one job at a time`);
+precompress.configure({
+  cacheDir: path.join(__dirname, 'cache', 'br'),
+  concurrency: LOW_MEMORY ? 1 : 2,
+  turn: LOW_MEMORY ? (job) => inMapWorkerTurn(job) : undefined,
+});
 app.use(precompress.middleware({ cacheControl: setStaticHeaders }));
 
 // Serve Three.js from the installed dependency so the game has no third-party
