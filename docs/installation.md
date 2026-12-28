@@ -206,6 +206,24 @@ Then open:
 
 - `http://localhost:5154`
 
+### Small hosts
+
+Under 1 GiB of RAM the server runs its background work (map builds, brotli
+compression) one job at a time, and logs `[MEM]` at start. A host that small
+also wants:
+
+- `node server.js` rather than `npm run dev` or `npm start`: npm and nodemon
+  hold about 70 MB between them. Restart it by hand after an update.
+- Less swapping, so a garbage collection does not wait on disk:
+
+  ```bash
+  echo vm.swappiness=10 | sudo tee /etc/sysctl.d/90-swappiness.conf
+  sudo sysctl --system
+  ```
+
+- On Ubuntu, no release check at login, which takes about 70 MB:
+  `sudo chmod -x /etc/update-motd.d/91-release-upgrade`.
+
 ## Configuration
 
 Runtime configuration lives in `data/server.json` by default.
