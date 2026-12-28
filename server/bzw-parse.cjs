@@ -1536,6 +1536,11 @@ function parseBZWServerOptions(lines) {
     }
     // -noradar: `_radarLimit` -1, no radar for anyone (CmdLineOptions.cxx:935).
     if (readOption('-noradar')) setVars.set('_radarLimit', '-1.0');
+    // -worldsize <half>: `_worldSize` twice the integer given
+    // (CmdLineOptions.cxx:1483), as a `world` block's `size` is doubled.
+    if (readOption('-worldsize') && value) {
+      setVars.set('_worldSize', String((parseInt(value, 10) || 0) * 2));
+    }
     // -j: tanks may jump. bzo already defaults this on, so the switch only
     // matters on a server whose config has turned jumping off.
     if (readOption('-j')) {
@@ -2089,6 +2094,14 @@ function unpackVertexPool(packed, move) {
 
 // `text` is a world given rather than read from `filename`, which then only
 // names it: a generated one (server/world-generator.cjs).
+// The options block's `_worldSize`, full width, or null when it states none
+// that makes a world.
+function worldSizeFromOptions(bzdbVars) {
+  if (!bzdbVars || !bzdbVars.has('_worldSize')) return null;
+  const size = evalBzdb(bzdbVars, '_worldSize');
+  return Number.isFinite(size) && size > 0 ? size : null;
+}
+
 function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenText = null } = {}) {
   const degenerateFaceCounts = new Map();
   // Diagnostic detail about this one file -- which refs, textures, or spins
@@ -6423,7 +6436,10 @@ function parseBZWMap(filename, { quiet = false, extraMessages = [], text: givenT
     serverOptions,
     zones,
     weapons,
-    mapSize,
+    // A `world` block's `size` wins; without one, the options block's
+    // `_worldSize` stands, as upstream only overwrites that variable when the
+    // block states a size (CustomWorld.cxx:39).
+    mapSize: mapSize ?? worldSizeFromOptions(serverOptions.bzdbVars),
     flagHeight: mapFlagHeight,
     physicsDrivers: physicsDriverRegistry,
     noWalls: mapNoWalls || serverOptions.noWalls === true,

@@ -2515,6 +2515,10 @@ function optionVars(text) {
       if (args[i] === '-set' && i + 2 < args.length) {
         vars.set(args[i + 1], args[i + 2]);
         i += 2;
+      } else if (args[i] === '-worldsize' && i + 1 < args.length) {
+        // CmdLineOptions.cxx:1483: the integer given, doubled.
+        vars.set('_worldSize', String((parseInt(args[i + 1], 10) || 0) * 2));
+        i += 1;
       }
     }
   }

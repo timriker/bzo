@@ -101,7 +101,7 @@ flag scales both halves and not equally -- see AGENTS.md's **Shot timing**.
 
 | variable | default | effect |
 |---|---|---|
-| `_worldSize` | 800 | the width of a generated world (`"mapFile": "random"`); a map file's own `world size` wins |
+| `_worldSize` | 800 | the width of a generated world (`"mapFile": "random"`); a map file's is its `world size`, else its options block's `-set _worldSize` or `-worldsize`, else 800 |
 | `_wallHeight` | `3 * _tankHeight` | how high the border wall stands, which is where shots stop bouncing off it |
 | `_boxBase`, `_boxHeight` | 30, `6 * _muzzleHeight` | the half width and height of a `box` that states none; `_boxHeight` also sets how box walls tile and how fast the radar's height box grows |
 | `_pyrBase`, `_pyrHeight` | `4 * _tankHeight`, `5 * _tankHeight` | the same for a `pyramid` |
