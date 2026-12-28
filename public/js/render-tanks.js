@@ -1595,18 +1595,29 @@ export class TankRendering {
   }
 
   createGhostMesh(tank) {
-    // Create a semi-transparent ghost version of a tank for showing server-confirmed position
-    const ghostTank = tank.clone(true); // Deep clone the tank
+    // Create a semi-transparent ghost version of a tank for showing server-confirmed position.
+    // `Object3D.copy` deep-copies userData through JSON, and a tank's userData
+    // holds its materials and textures: stringifying those encodes every canvas
+    // as a PNG data URL, most of a second for three tanks. Nothing reads the
+    // copy, so the clone is taken with every node's userData set aside.
+    const savedUserData = [];
+    tank.traverse((node) => {
+      savedUserData.push([node, node.userData]);
+      node.userData = {};
+    });
+    let ghostTank;
+    try {
+      ghostTank = tank.clone(true);
+    } finally {
+      savedUserData.forEach(([node, userData]) => { node.userData = userData; });
+    }
     this._stripTankNavLights(ghostTank);
 
-    // A clone carries the original's userData, so without this a ghost counts
-    // as a tank and debug geometry silently doubles what the tanks appear to
-    // cost. It is a whole tank's worth of draws, so it is worth seeing on its
-    // own.
+    // Charged to debug rather than to the tanks, so debug geometry does not
+    // silently double what the tanks appear to cost. It is a whole tank's
+    // worth of draws, so it is worth seeing on its own.
     this._tagDraws(ghostTank, 'debug');
 
-    // Rebind name label after clone: Object3D clone serializes userData and can
-    // drop direct object references like userData.nameLabel.
     ghostTank.userData.nameLabel = null;
     ghostTank.traverse((child) => {
       if (!ghostTank.userData.nameLabel && child.isSprite) {

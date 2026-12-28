@@ -7753,12 +7753,36 @@ function updateDebugGeometryVisibility() {
     hideSupportSurfaceDebug();
     hideSurfaceOutlineDebug();
   }
-  tanks.forEach((tank) => {
+  tanks.forEach((tank, playerId) => {
+    ensureTankGhost(tank, playerId);
     applyTankDebugVisibility(tank);
     if (tank.userData.jumpPredictionDebug) {
       tank.userData.jumpPredictionDebug.visible = showDebugGeometry;
     }
   });
+}
+
+// A tank's server-position ghost: remote ghosts show the last received server
+// state, the local ghost the last sent movement packet. Built only while debug
+// geometry is on, since a clone is a whole tank's worth of work at join time
+// that nobody sees otherwise; turning it on builds the missing ones. Once
+// built it stays, hidden, for the life of its tank.
+function ensureTankGhost(tank, playerId) {
+  if (!showDebugGeometry || !tank || tank.userData.ghostMesh) return;
+  const ghostTank = renderManager.createGhostMesh(tank);
+  ghostTank.visible = false;
+  renderManager.getWorldFrame().add(ghostTank);
+  tank.userData.ghostMesh = ghostTank;
+  // So the next applyTankDebugVisibility writes this ghost's visibility.
+  tank.userData.ghostShown = undefined;
+  ensurePacketMotionDebug(ghostTank, playerId === myPlayerId ? 'sent' : 'received');
+  if (playerId === myPlayerId) {
+    ghostTank.userData.hasPacketState = false;
+    return;
+  }
+  ghostTank.userData.hasPacketState = true;
+  const server = tank.userData.serverPosition;
+  if (server) placeTank(ghostTank, server.x, server.y, server.z, server.azimuth);
 }
 
 // Whether a tank's server-position ghost is drawn. Called both from the debug
@@ -10569,16 +10593,7 @@ function receivePlayerJoined(message) {
         renderManager.updateSpriteLabel(myTank.userData.nameLabel, message.player.name, message.player.color);
       }
 
-      // Create ghost mesh for local player to visualize what others see
-      if (!myTank.userData.ghostMesh) {
-        const ghostTank = renderManager.createGhostMesh(myTank);
-        // Reset rotation to 0 to ensure we're setting absolute values
-        ghostTank.rotation.set(0, 0, 0);
-        placeTank(ghostTank, myX, myY, myZ, myAzimuth);
-        ghostTank.visible = showDebugGeometry;
-        renderManager.getWorldFrame().add(ghostTank);
-        myTank.userData.ghostMesh = ghostTank;
-      }
+      ensureTankGhost(myTank, myPlayerId);
 
       // Update ghost mesh name label too
       if (myTank.userData.ghostMesh && myTank.userData.ghostMesh.userData.nameLabel &&
@@ -11260,22 +11275,10 @@ function addPlayer(player) {
     tank.userData.builtSkin = camoOptions.skin.id;
     renderManager.getWorldFrame().add(tank);
     tanks.set(player.id, tank);
-
-    // Create ghost mesh for this tank. Remote ghosts show last received server
-    // state; the local ghost shows the last sent movement packet.
-    const ghostTank = renderManager.createGhostMesh(tank);
-    ghostTank.visible = false;
-    renderManager.getWorldFrame().add(ghostTank);
-    tank.userData.ghostMesh = ghostTank;
-    ensurePacketMotionDebug(ghostTank, player.id === myPlayerId ? 'sent' : 'received');
-
     if (player.id !== myPlayerId) {
       tank.userData.serverPosition = { x: player.x, y: player.y, z: player.z, azimuth: player.azimuth };
-      ghostTank.visible = showDebugGeometry;
-      ghostTank.userData.hasPacketState = true;
-    } else {
-      ghostTank.userData.hasPacketState = false;
     }
+    ensureTankGhost(tank, player.id);
   }
   // Always update tank state
   placeTank(tank, player.x, player.y, player.z, player.azimuth);
