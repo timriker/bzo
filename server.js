@@ -500,23 +500,43 @@ const net = require('net');
 // And it keeps each file's own digest, by URL for what a new service worker
 // checks its old cache against (`/api/asset-digests`) and by file for the
 // ETag the file is served under (`setContentEtag`).
+// A file whose size and mtime match the last boot's keeps that boot's digest
+// (`asset-digests.json` in the cache) rather than being read and hashed again:
+// most of a second and a half on a small VM, for a tree that rarely changes.
 const CONTENT_DIGESTS = new Map();
 const FILE_DIGESTS = new Map();
 function computeClientBuild() {
+  const digestsPath = path.join(CACHE_DIR, 'asset-digests.json');
+  let previous = {};
+  try {
+    previous = JSON.parse(fs.readFileSync(digestsPath, 'utf8'));
+  } catch {
+    previous = {};
+  }
+  const kept = {};
   const hash = crypto.createHash('sha256');
   const hashTree = ({ root, urlPrefix }) => {
     precompress.walkFiles(root, (full, relative) => {
-      const bytes = fs.readFileSync(full);
+      const stat = fs.statSync(full);
+      const stamp = `${stat.size}:${stat.mtimeMs}`;
+      let digest = previous[full]?.stamp === stamp ? previous[full].digest : null;
+      if (!digest) digest = precompress.digestOf(fs.readFileSync(full));
+      kept[full] = { stamp, digest };
       hash.update(relative);
-      hash.update(bytes);
+      hash.update(digest);
       const urlPath = `${urlPrefix}${relative.split(path.sep).join('/')}`;
-      const digest = precompress.digestOf(bytes);
       CONTENT_DIGESTS.set(urlPath, digest);
       FILE_DIGESTS.set(full, digest);
-      precompress.consider(urlPath, full, { digest, size: bytes.length });
+      precompress.consider(urlPath, full, { digest, size: stat.size });
     });
   };
   precompress.assetRoots().forEach(hashTree);
+  try {
+    fs.mkdirSync(CACHE_DIR, { recursive: true });
+    fs.writeFileSync(digestsPath, JSON.stringify(kept));
+  } catch (error) {
+    logError('[BUILD] asset digests not saved:', error.message || error);
+  }
   return hash.digest('hex').slice(0, 12);
 }
 const { isHeadsetBrowserUA } = require('./public/js/headset.mjs');
@@ -6932,6 +6952,11 @@ const serverConfig = new Proxy({}, {
   },
 });
 serverConfig.title = readServerTitle(serverConfig);
+// Every model read and checked at boot, before the port opens and the lists
+// hear of this server, rather than on the first join, where it held a small
+// VM for most of a second. A bad `tankModel` is reported here too.
+serverTankModel();
+getAvailableTankModels();
 
 // Where to answer, decided in one place because the two halves of an address
 // are one decision. The environment wins over `server.json` for both, which is
