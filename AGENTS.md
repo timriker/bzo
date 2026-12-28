@@ -620,6 +620,9 @@ can carry both.
 
 `docs/video-plan.md` is the plan for camera video beside voice (issue #188).
 
+`docs/radar-plan.md` holds radar work not built yet, starting with an
+optional per-height-span cache of the obstacle image.
+
 `docs/i18n-plan.md` is the plan for the interface and help in the player's
 language (issue #44), and `docs/chat-translation-plan.md` for translating
 player chat. `docs/chat-filter.md` documents the bad-word filter on chat
