@@ -15,6 +15,7 @@
 import { BZDB_DEFAULTS } from './bzdb-defaults.mjs';
 import { COLOR_NAMES } from './color-names.mjs';
 import { normalizeFlagGrabs } from './flags.mjs';
+import { PLAYER_TEAMS } from './teams.mjs';
 
 // StateDatabase::set's `isTrue`: any value but these, empty included, is on.
 // `-disableBots` publishes `_disableBots` as "true", which a number test reads
@@ -423,8 +424,17 @@ export function practiceConfig(base, world) {
   return {
     config: worldConfig({ ...base, ...(world.gameplay || {}) }, bzdbFromObject(bzdb)),
     bzdb,
-    teamMode: world.teamMode || { enabled: false, teams: ['rogue'] },
+    teamMode: practiceTeamMode(world.teamMode),
   };
+}
+
+// A map's options block names its teams only with the `-mp` list form, so
+// `-c`, `-rabbit` or `-mp N` alone leave the list to the server's own,
+// which practice has none of: every team for a team game, else rogue.
+function practiceTeamMode(mode) {
+  if (!mode) return { enabled: false, teams: ['rogue'] };
+  if (Array.isArray(mode.teams)) return mode;
+  return { ...mode, teams: mode.enabled ? [...PLAYER_TEAMS] : ['rogue'] };
 }
 
 // A BZDB as JSON carries it, names to strings, back into the Map the readers
