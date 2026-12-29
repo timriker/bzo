@@ -16074,6 +16074,9 @@ async function refreshProxyStatuses() {
   // with `/list`'s own use of it, and a failure here costs the rows nothing
   // but a name they already have a fallback for.
   await getRemoteServerList().catch(() => {});
+  // The list server's rows, for the pictures of worlds it draws and this
+  // server does not.
+  if (!drawsBzfsPictures()) await getDisplayServerLists();
   await Promise.all(targets.map(async (target) => {
     try {
       const status = await queryServerStatus(target.host, target.port);
@@ -16126,9 +16129,12 @@ function getProxyDestinations() {
         style: status.style || '',
         players: status.players ?? 0,
         maxPlayers: status.maxPlayers ?? 0,
-        // Its world's picture, as `/list` shows it, for Home's Rooms panel.
+        // Its world's picture, as `/list` shows it, for Home's Rooms panel:
+        // this server's own, else the one the list server publishes.
         overview: bzfsRowOverviewUrl(target.displayHost, target.displayPort)
-          || bzfsInstanceOverviewUrl(target.displayHost, target.displayPort),
+          || bzfsInstanceOverviewUrl(target.displayHost, target.displayPort)
+          || findPublicServer(bzoServerListCache.lists.bzfs, target.displayHost, target.displayPort)?.overviewUrl
+          || '',
         teams: teamModeFromMaximums(
           status.teamMaximums, status.maxPlayers ?? game.MAX_REAL_PLAYERS).teams,
       };
