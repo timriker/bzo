@@ -1303,8 +1303,8 @@ msgstr ""
 msgid "Chat"
 msgstr "チャット"
 
-#: public/js/client.js:50 public/js/settings.js:58 server.js:3466
-#: server.js:3529
+#: public/js/client.js:50 public/js/settings.js:58 server.js:3508
+#: server.js:3571
 msgid "Server"
 msgstr "サーバー"
 
@@ -1389,8 +1389,8 @@ msgstr "サーバー：{server}"
 msgid "Sign in & Play"
 msgstr "ログインしてプレイ"
 
-#: public/js/client.js:1790 public/js/settings.js:56 server.js:4300
-#: server.js:4359 server/discovery.cjs:265
+#: public/js/client.js:1790 public/js/settings.js:56 server.js:4346
+#: server.js:4405 server/discovery.cjs:265
 msgid "Play"
 msgstr "プレイ"
 
@@ -1755,7 +1755,7 @@ msgid "No other bzo servers are listed."
 msgstr "他の bzo サーバーは登録されていません。"
 
 #: public/js/client.js:5292 public/js/input.js:1181 public/js/input.js:1183
-#: public/js/input.js:1195 server.js:3465 server.js:3527
+#: public/js/input.js:1195 server.js:3507 server.js:3569
 msgid "On"
 msgstr "オン"
 
@@ -1775,15 +1775,15 @@ msgstr "チームのフリー・フォー・オール"
 msgid "Free for all"
 msgstr "フリー・フォー・オール"
 
-#: public/js/client.js:5297 server.js:3772
+#: public/js/client.js:5297 server.js:3814
 msgid "Rabbit chase"
 msgstr "ラビットチェイス"
 
-#: public/js/client.js:5299 server.js:4035
+#: public/js/client.js:5299 server.js:4077
 msgid "Superflags"
 msgstr "スーパーフラグ"
 
-#: public/js/client.js:5302 server.js:3526
+#: public/js/client.js:5302 server.js:3568
 msgid "Team kills"
 msgstr "チームキル"
 
@@ -1791,7 +1791,7 @@ msgstr "チームキル"
 msgid "Shots"
 msgstr "弾数"
 
-#: public/js/client.js:5304 server.js:2952
+#: public/js/client.js:5304 server.js:2994
 msgid "Time limit"
 msgstr "制限時間"
 
@@ -1803,7 +1803,7 @@ msgstr "{minutes}分"
 msgid "Score to win"
 msgstr "勝利スコア"
 
-#: public/js/client.js:5306 server.js:2992
+#: public/js/client.js:5306 server.js:3034
 msgid "Bots"
 msgstr "ボット"
 
@@ -1835,7 +1835,7 @@ msgstr "オートパイロット {pilot}：{intent}"
 msgid "AutoPilot {pilot}"
 msgstr "オートパイロット {pilot}"
 
-#: public/js/client.js:8009 server.js:14464
+#: public/js/client.js:8009 server.js:14582
 msgid "You do not have permission to speak on the admin channel."
 msgstr "管理者チャンネルで発言する権限がありません。"
 
@@ -2122,8 +2122,8 @@ msgstr "マスターリストから{count}件、{when}に読み込み"
 msgid "master list not loaded"
 msgstr "マスターリスト未読み込み"
 
-#: public/js/client.js:12170 server.js:2358 server.js:5074 server.js:8356
-#: server.js:8447
+#: public/js/client.js:12170 server.js:2400 server.js:5122 server.js:8474
+#: server.js:8565
 msgid "never"
 msgstr "一度もなし"
 
@@ -2131,7 +2131,7 @@ msgstr "一度もなし"
 msgid "{reason} (by {who})"
 msgstr "{reason}（{who}による）"
 
-#: public/js/client.js:12186 public/js/client.js:12187 server.js:8367
+#: public/js/client.js:12186 public/js/client.js:12187 server.js:8485
 msgid "Remove"
 msgstr "削除"
 
@@ -2199,15 +2199,15 @@ msgstr "テレポーター{count}個"
 msgid "{count} teleporters"
 msgstr "テレポーター{count}個"
 
-#: public/js/client.js:12366 server.js:3695
+#: public/js/client.js:12366 server.js:3737
 msgid "water"
 msgstr "水"
 
-#: public/js/client.js:12367 server.js:3695
+#: public/js/client.js:12367 server.js:3737
 msgid "weather"
 msgstr "天候"
 
-#: public/js/client.js:12368 server.js:3695
+#: public/js/client.js:12368 server.js:3737
 msgid "custom ground"
 msgstr "カスタム地面"
 
@@ -2219,7 +2219,7 @@ msgstr "{map}を表示"
 msgid "{server} did not answer"
 msgstr "{server}から応答がありません"
 
-#: public/js/client.js:12520 server.js:3361 server.js:4296 server.js:4349
+#: public/js/client.js:12520 server.js:3403 server.js:4342 server.js:4395
 msgid "Watch"
 msgstr "観戦"
 
@@ -2227,7 +2227,7 @@ msgstr "観戦"
 msgid "Watch the live game on {server}"
 msgstr "{server}のライブゲームを観戦"
 
-#: public/js/client.js:12539 public/js/client.js:12547 server.js:4306
+#: public/js/client.js:12539 public/js/client.js:12547 server.js:4352
 msgid "Re-import"
 msgstr "再インポート"
 
@@ -2287,7 +2287,7 @@ msgstr "新しいゲームを開始：全プレイヤーが新しい設定で再
 msgid "Applies the staged changes"
 msgstr "保留中の変更を適用します"
 
-#: public/js/client.js:13664 server.js:3556
+#: public/js/client.js:13664 server.js:3598
 msgid "Paused"
 msgstr "一時停止中"
 
@@ -2406,7 +2406,7 @@ msgstr "ゾーン突入"
 msgid "Unzoned"
 msgstr "ゾーン解除"
 
-#: public/js/client.js:16683 server.js:10975
+#: public/js/client.js:16683 server.js:11093
 msgid "Shots need a flag here: pick one up on the course."
 msgstr "ここで撃つにはフラグが必要です。コース上で拾ってください。"
 
@@ -2598,19 +2598,19 @@ msgstr "デバッグモード：オン"
 msgid "Debug Mode: OFF"
 msgstr "デバッグモード：オフ"
 
-#: public/js/hud.js:835 server.js:2849
+#: public/js/hud.js:835 server.js:2891
 msgid "Red"
 msgstr "レッド"
 
-#: public/js/hud.js:836 server.js:2849
+#: public/js/hud.js:836 server.js:2891
 msgid "Green"
 msgstr "グリーン"
 
-#: public/js/hud.js:837 server.js:2849
+#: public/js/hud.js:837 server.js:2891
 msgid "Blue"
 msgstr "ブルー"
 
-#: public/js/hud.js:838 server.js:2849
+#: public/js/hud.js:838 server.js:2891
 msgid "Purple"
 msgstr "パープル"
 
@@ -2662,7 +2662,7 @@ msgstr "VRヘッドセット"
 msgid "BZFlag client"
 msgstr "BZFlagクライアント"
 
-#: public/js/hud.js:1073 server.js:3509
+#: public/js/hud.js:1073 server.js:3551
 msgid "robot"
 msgstr "ロボット"
 
@@ -2875,7 +2875,7 @@ msgstr "{min}～{max}"
 msgid "Position"
 msgstr "位置"
 
-#: public/js/inspect-panel.mjs:74 server.js:3668
+#: public/js/inspect-panel.mjs:74 server.js:3710
 msgid "Size"
 msgstr "サイズ"
 
@@ -2908,7 +2908,7 @@ msgid "{n} more lines"
 msgstr "他{n}行"
 
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2677
+#: server.js:2719
 msgid "World"
 msgstr "ワールド"
 
@@ -3123,7 +3123,7 @@ msgstr "ハント"
 msgid "Silence"
 msgstr "ミュート"
 
-#: public/js/settings.js:25 server.js:2991
+#: public/js/settings.js:25 server.js:3033
 msgid "Autopilot"
 msgstr "オートパイロット"
 
@@ -3270,405 +3270,405 @@ msgstr "マイク入力を開始できませんでした。"
 msgid "Could not enumerate microphone devices."
 msgstr "マイクデバイスを列挙できませんでした。"
 
-#: server.js:1231 server.js:1241
+#: server.js:1232 server.js:1242
 msgid "Error {code}"
 msgstr "エラー {code}"
 
-#: server.js:1242
+#: server.js:1243
 msgid "Practice on {server} is not available: {error}."
 msgstr "{server} での練習は利用できません：{error}。"
 
-#: server.js:1246
+#: server.js:1247
 msgid "Play on {server}"
 msgstr "{server} でプレイ"
 
-#: server.js:2352
+#: server.js:2394
 msgid "unreachable"
 msgstr "到達不能"
 
-#: server.js:2365 server.js:8394
+#: server.js:2407 server.js:8512
 msgid "Banned by"
 msgstr "BANした人"
 
-#: server.js:2375
+#: server.js:2417
 msgid "next list refresh"
 msgstr "次回のリスト更新"
 
-#: server.js:2376 server.js:3667
+#: server.js:2418 server.js:3709
 msgid "Now"
 msgstr "現在"
 
-#: server.js:2577
+#: server.js:2619
 msgid "Map hash"
 msgstr "マップハッシュ"
 
-#: server.js:2625 server.js:2638
+#: server.js:2667 server.js:2680
 msgid "read by bzo"
 msgstr "bzo が読み取る"
 
-#: server.js:2625 server.js:2638
+#: server.js:2667 server.js:2680
 msgid "ignored by bzo"
 msgstr "bzo では無視"
 
-#: server.js:2640
+#: server.js:2682
 msgid "{read}/{total} set"
 msgstr "{read}/{total} 件を設定"
 
-#: server.js:2673 server.js:3521 server.js:3723 server.js:4418
+#: server.js:2715 server.js:3563 server.js:3765 server.js:4464
 msgid "Version"
 msgstr "バージョン"
 
-#: server.js:2674
+#: server.js:2716
 msgid "BZFlag hash"
 msgstr "BZFlag ハッシュ"
 
-#: server.js:2677
+#: server.js:2719
 msgid "temporary"
 msgstr "一時的"
 
-#: server.js:2680
+#: server.js:2722
 msgid "Variables"
 msgstr "変数"
 
-#: server.js:2683
+#: server.js:2725
 msgid "Everyone"
 msgstr "全員"
 
-#: server.js:2684
+#: server.js:2726
 msgid "Verified"
 msgstr "認証済み"
 
-#: server.js:2685
+#: server.js:2727
 msgid "Plugins"
 msgstr "プラグイン"
 
-#: server.js:2686
+#: server.js:2728
 msgid "sent/inflated"
 msgstr "送信/展開後"
 
-#: server.js:2730 server.js:2759
+#: server.js:2772 server.js:2801
 msgid "Classic Capture-the-Flag"
 msgstr "クラシック キャプチャー・ザ・フラッグ"
 
-#: server.js:2731 server.js:2762
+#: server.js:2773 server.js:2804
 msgid "Rabbit Chase"
 msgstr "ラビットチェイス"
 
-#: server.js:2732
+#: server.js:2774
 msgid "Open (Teamless) Free-For-All"
 msgstr "オープン（チームなし）フリー・フォー・オール"
 
-#: server.js:2733
+#: server.js:2775
 msgid "Free-style"
 msgstr "フリースタイル"
 
-#: server.js:2756
+#: server.js:2798
 msgid "Replay server"
 msgstr "リプレイサーバー"
 
-#: server.js:2764
+#: server.js:2806
 msgid "Free-for-all"
 msgstr "フリー・フォー・オール"
 
-#: server.js:2799
+#: server.js:2841
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr ""
 "ワールドハッシュ：同じワールドの行をまとめて並べ、ハッシュのないものは最後"
 
-#: server.js:2821
+#: server.js:2863
 msgid "just started"
 msgstr "起動直後"
 
-#: server.js:2822 server.js:3418
+#: server.js:2864 server.js:3460
 msgid "{minutes}m"
 msgstr "{minutes}分"
 
-#: server.js:2824 server.js:3420
+#: server.js:2866 server.js:3462
 msgid "{hours}h {minutes}m"
 msgstr "{hours}時間{minutes}分"
 
-#: server.js:2825 server.js:3421
+#: server.js:2867 server.js:3463
 msgid "{days}d {hours}h"
 msgstr "{days}日{hours}時間"
 
-#: server.js:2849 server.js:3666 server.js:4029
+#: server.js:2891 server.js:3708 server.js:4071
 msgid "Observers"
 msgstr "観戦者"
 
-#: server.js:2868 server.js:3671
+#: server.js:2910 server.js:3713
 msgid "none"
 msgstr "なし"
 
-#: server.js:2873
+#: server.js:2915
 msgid "{servers} with {players} player"
 msgstr "{servers}台、プレイヤー{players}人"
 
-#: server.js:2874
+#: server.js:2916
 msgid "{servers} with {players} players"
 msgstr "{servers}台、プレイヤー{players}人"
 
-#: server.js:2875
+#: server.js:2917
 msgid ", {bots} bot"
 msgstr "、ボット{bots}体"
 
-#: server.js:2875
+#: server.js:2917
 msgid ", {bots} bots"
 msgstr "、ボット{bots}体"
 
-#: server.js:2884
+#: server.js:2926
 msgid ", {excluded} excluded"
 msgstr "、除外 {excluded}"
 
-#: server.js:2894
+#: server.js:2936
 msgid ", {waiting} without overview"
 msgstr "、俯瞰図なし{waiting}件"
 
-#: server.js:2920
+#: server.js:2962
 msgid "Super Flags"
 msgstr "スーパーフラグ"
 
-#: server.js:2921
+#: server.js:2963
 msgid "Antidote Flags"
 msgstr "解毒フラグ"
 
-#: server.js:2925
+#: server.js:2967
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "バッドフラグ解除まで{secs}秒"
 
-#: server.js:2926
+#: server.js:2968
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "バッドフラグ解除まで{secs}秒"
 
-#: server.js:2930
+#: server.js:2972
 msgid "{wins} Win Drops Bad Flag"
 msgstr "{wins}キルでバッドフラグ解除"
 
-#: server.js:2930
+#: server.js:2972
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "{wins}キルでバッドフラグ解除"
 
-#: server.js:2932
+#: server.js:2974
 msgid "No Teamkills"
 msgstr "チームキル禁止"
 
-#: server.js:2935
+#: server.js:2977
 msgid "Handicap"
 msgstr "ハンディキャップ"
 
-#: server.js:2936
+#: server.js:2978
 msgid "Inertia"
 msgstr "慣性"
 
-#: server.js:2939
+#: server.js:2981
 msgid "No Bots"
 msgstr "ボット禁止"
 
-#: server.js:2943
+#: server.js:2985
 msgid "Guests Watch"
 msgstr "ゲスト観戦可"
 
-#: server.js:2944
+#: server.js:2986
 msgid "No Guests"
 msgstr "ゲスト不可"
 
-#: server.js:2945
+#: server.js:2987
 msgid "Guests Play"
 msgstr "ゲストプレイ可"
 
-#: server.js:2946
+#: server.js:2988
 msgid "Registered Only"
 msgstr "登録ユーザーのみ"
 
-#: server.js:2947
+#: server.js:2989
 msgid "Guests Chat"
 msgstr "ゲストチャット可"
 
-#: server.js:2948
+#: server.js:2990
 msgid "Guests Muted"
 msgstr "ゲストはミュート"
 
-#: server.js:2953
+#: server.js:2995
 msgid "Max team score"
 msgstr "チーム最大スコア"
 
-#: server.js:2954
+#: server.js:2996
 msgid "Max player score"
 msgstr "プレイヤー最大スコア"
 
-#: server.js:2962
+#: server.js:3004
 msgid "{shots} Shot"
 msgstr "{shots}発"
 
-#: server.js:2963
+#: server.js:3005
 msgid "{shots} Shots"
 msgstr "{shots}発"
 
-#: server.js:3075 server.js:3319 server.js:3910
+#: server.js:3117 server.js:3361 server.js:3952
 msgid "None."
 msgstr "なし。"
 
-#: server.js:3136
+#: server.js:3178
 msgid "hashing…"
 msgstr "ハッシュ計算中…"
 
-#: server.js:3160
+#: server.js:3202
 msgid "Obj"
 msgstr "物体"
 
-#: server.js:3167 server.js:3868
+#: server.js:3209 server.js:3910
 msgid "Obstacles in the world"
 msgstr "ワールド内の障害物の数"
 
-#: server.js:3168 server.js:3869
+#: server.js:3210 server.js:3911
 msgid "Mesh faces in the world"
 msgstr "ワールド内のメッシュ面の数"
 
-#: server.js:3171 server.js:3873
+#: server.js:3213 server.js:3915
 msgid "Times viewed, one a day for each visitor"
 msgstr "閲覧回数（訪問者ごとに1日1回）"
 
-#: server.js:3172 server.js:3874
+#: server.js:3214 server.js:3916
 msgid "Servers on the BZFlag list seen running this map"
 msgstr "このマップを動かしているのが確認された BZFlag リストのサーバー"
 
-#: server.js:3174
+#: server.js:3216
 msgid "When the map was made, or ≤ the year an archive held it"
 msgstr "マップの作成時期、またはアーカイブに保存された年（≤）"
 
-#: server.js:3175 server.js:3820 server.js:3881
+#: server.js:3217 server.js:3862 server.js:3923
 msgid "Map authors"
 msgstr "マップの作者"
 
-#: server.js:3176 server.js:3879
+#: server.js:3218 server.js:3921
 msgid "Map file name"
 msgstr "マップファイル名"
 
-#: server.js:3176 server.js:3349 server.js:4043
+#: server.js:3218 server.js:3391 server.js:4085
 msgid "Name"
 msgstr "名前"
 
-#: server.js:3177
+#: server.js:3219
 msgid "Game style the map sets"
 msgstr "マップが設定するゲームスタイル"
 
-#: server.js:3194 server.js:3489 server.js:4056
+#: server.js:3236 server.js:3531 server.js:4098
 msgid "Filter syntax"
 msgstr "フィルター構文"
 
-#: server.js:3198 server.js:3364 server.js:4235
+#: server.js:3240 server.js:3406 server.js:4281
 msgid "View map"
 msgstr "マップを表示"
 
-#: server.js:3202
+#: server.js:3244
 msgid "Still hashing"
 msgstr "ハッシュ計算中"
 
-#: server.js:3299
+#: server.js:3341
 msgid "Overview of {name}"
 msgstr "{name}の俯瞰図"
 
-#: server.js:3331
+#: server.js:3373
 msgid "unreadable: {error}"
 msgstr "読み取り不可：{error}"
 
-#: server.js:3332
+#: server.js:3374
 msgid " -- {viewers} watching"
 msgstr " — {viewers}人が観戦中"
 
-#: server.js:3345
+#: server.js:3387
 msgid "When it was recorded (UTC)"
 msgstr "録画日時（UTC）"
 
-#: server.js:3346
+#: server.js:3388
 msgid "How long it runs"
 msgstr "再生時間"
 
-#: server.js:3347
+#: server.js:3389
 msgid "Players in it, observers not counted"
 msgstr "参加プレイヤー数（観戦者を除く）"
 
-#: server.js:3349
+#: server.js:3391
 msgid "Replay file name"
 msgstr "リプレイファイル名"
 
-#: server.js:3350
+#: server.js:3392
 msgid "The map it was played on"
 msgstr "プレイされたマップ"
 
-#: server.js:3362
+#: server.js:3404
 msgid "Unreadable"
 msgstr "読み取り不可"
 
-#: server.js:3468
+#: server.js:3510
 msgid "Platform: d desktop, m mobile, v VR, b BZFlag"
 msgstr "プラットフォーム：d デスクトップ、m モバイル、v VR、b BZFlag"
 
-#: server.js:3469
+#: server.js:3511
 msgid "Bot: s the server's own, r a robot client, a autopilot"
 msgstr ""
 "ボット：s サーバー自身のボット、r ロボットクライアント、a オートパイロット"
 
-#: server.js:3470
+#: server.js:3512
 msgid "Status: @ admin, + verified, - registered and not logged in"
 msgstr "状態：@ 管理者、+ 認証済み、- 登録済みだが未ログイン"
 
-#: server.js:3471 server.js:3561
+#: server.js:3513 server.js:3603
 msgid "Wins less losses"
 msgstr "勝ち数−負け数"
 
-#: server.js:3472
+#: server.js:3514
 msgid "How long they have been on"
 msgstr "接続している時間"
 
-#: server.js:3476 server.js:3528
+#: server.js:3518 server.js:3570
 msgid "Motto"
 msgstr "モットー"
 
-#: server.js:3492
+#: server.js:3534
 msgid "Join"
 msgstr "参加"
 
-#: server.js:3498
+#: server.js:3540
 msgid "Nobody is on."
 msgstr "誰もいません。"
 
-#: server.js:3509
+#: server.js:3551
 msgid "human"
 msgstr "人間"
 
-#: server.js:3509
+#: server.js:3551
 msgid "autopilot"
 msgstr "オートパイロット"
 
-#: server.js:3510
+#: server.js:3552
 msgid "verified"
 msgstr "認証済み"
 
-#: server.js:3510
+#: server.js:3552
 msgid "registered"
 msgstr "登録済み"
 
-#: server.js:3511
+#: server.js:3553
 msgid "admin"
 msgstr "管理者"
 
-#: server.js:3511
+#: server.js:3553
 msgid "paused"
 msgstr "一時停止中"
 
-#: server.js:3519
+#: server.js:3561
 msgid "Kind"
 msgstr "種類"
 
-#: server.js:3520
+#: server.js:3562
 msgid "Platform"
 msgstr "プラットフォーム"
 
-#: server.js:3522 server.js:8470
+#: server.js:3564 server.js:8588
 msgid "Status"
 msgstr "状態"
 
-#: server.js:3543
+#: server.js:3585
 msgid ""
 "Plain text is a glob over the callsign, server, motto and version -- "
 "{examples} -- and a word with no {star} or {query} in it is wrapped in both, "
@@ -3678,7 +3678,7 @@ msgstr ""
 "す — {examples} — {star} も {query} も含まない語は両方で囲まれるので、どこに"
 "でも一致します。"
 
-#: server.js:3546 server.js:3763 server.js:3860
+#: server.js:3588 server.js:3805 server.js:3902
 msgid ""
 "A leading {slash} starts filters instead: comma-separated, combined with "
 "{and}."
@@ -3686,11 +3686,11 @@ msgstr ""
 "先頭に {slash} を付けるとフィルター指定になります。カンマ区切りで、{and} で結"
 "合されます。"
 
-#: server.js:3547 server.js:3764 server.js:3861
+#: server.js:3589 server.js:3806 server.js:3903
 msgid "and"
 msgstr "かつ"
 
-#: server.js:3549
+#: server.js:3591
 msgid ""
 "A second {slash} starts another set, and a player matching either set is "
 "shown."
@@ -3698,200 +3698,200 @@ msgstr ""
 "2つ目の {slash} で別のセットが始まり、どちらかのセットに一致するプレイヤーが"
 "表示されます。"
 
-#: server.js:3550 server.js:3768
+#: server.js:3592 server.js:3810
 msgid "Booleans -- {on} for on, {off} for off"
 msgstr "真偽値 — {on} でオン、{off} でオフ"
 
-#: server.js:3551
+#: server.js:3593
 msgid "A robot or a bot"
 msgstr "ロボットまたはボット"
 
-#: server.js:3552
+#: server.js:3594
 msgid "A person whose autopilot is flying"
 msgstr "オートパイロットが運転している人"
 
-#: server.js:3553
+#: server.js:3595
 msgid "Watching, not playing"
 msgstr "観戦中（プレイしていない）"
 
-#: server.js:3554
+#: server.js:3596
 msgid "A callsign registered on bzflag.org, logged in or not"
 msgstr "bzflag.org に登録されたコールサイン（ログインの有無を問わず）"
 
-#: server.js:3555
+#: server.js:3597
 msgid "An admin on that server"
 msgstr "そのサーバーの管理者"
 
-#: server.js:3558 server.js:3791 server.js:3864
+#: server.js:3600 server.js:3833 server.js:3906
 msgid "Numbers -- a name, then {operators}, then a number"
 msgstr "数値 — 名前、{operators}、数値の順"
 
-#: server.js:3562
+#: server.js:3604
 msgid "Wins"
 msgstr "勝ち"
 
-#: server.js:3563
+#: server.js:3605
 msgid "Losses"
 msgstr "負け"
 
-#: server.js:3564
+#: server.js:3606
 msgid "Minutes on"
 msgstr "接続分数"
 
-#: server.js:3566 server.js:3810 server.js:3876
+#: server.js:3608 server.js:3852 server.js:3918
 msgid ""
 "Patterns -- a name, then {glob} for a glob or {regex} for a regular "
 "expression"
 msgstr "パターン — 名前の後に、グロブなら {glob}、正規表現なら {regex}"
 
-#: server.js:3569
+#: server.js:3611
 msgid "The callsign"
 msgstr "コールサイン"
 
-#: server.js:3570
+#: server.js:3612
 msgid "The server, by address or description"
 msgstr "サーバー（アドレスまたは説明）"
 
-#: server.js:3571
+#: server.js:3613
 msgid "The team"
 msgstr "チーム"
 
-#: server.js:3572
+#: server.js:3614
 msgid "desktop, mobile, vr or bzflag"
 msgstr "desktop、mobile、vr、bzflag のいずれか"
 
-#: server.js:3573
+#: server.js:3615
 msgid "@ for an admin, + for verified, - for registered and not logged in"
 msgstr "@ は管理者、+ は認証済み、- は登録済みだが未ログイン"
 
-#: server.js:3574
+#: server.js:3616
 msgid "The client's version"
 msgstr "クライアントのバージョン"
 
-#: server.js:3576 server.js:3832 server.js:3895
+#: server.js:3618 server.js:3874 server.js:3937
 msgid "Examples"
 msgstr "例"
 
-#: server.js:3577
+#: server.js:3619
 msgid "People only"
 msgstr "人間のみ"
 
-#: server.js:3578
+#: server.js:3620
 msgid "On a BZFlag client"
 msgstr "BZFlag クライアントで"
 
-#: server.js:3579
+#: server.js:3621
 msgid "Registered, on for over an hour"
 msgstr "登録済みで1時間以上接続"
 
-#: server.js:3638 server.js:3720
+#: server.js:3680 server.js:3762
 msgid "Created"
 msgstr "作成"
 
-#: server.js:3639 server.js:3724
+#: server.js:3681 server.js:3766
 msgid "License"
 msgstr "ライセンス"
 
-#: server.js:3649
+#: server.js:3691
 msgid "{viewers} watching, at {time}"
 msgstr "{viewers}人が観戦中、{time}の地点"
 
-#: server.js:3664
+#: server.js:3706
 msgid "Recorded by"
 msgstr "録画者"
 
-#: server.js:3669
+#: server.js:3711
 msgid "Error"
 msgstr "エラー"
 
-#: server.js:3707
+#: server.js:3749
 msgid "Boxes"
 msgstr "ボックス"
 
-#: server.js:3708
+#: server.js:3750
 msgid "Pyramids"
 msgstr "ピラミッド"
 
-#: server.js:3709
+#: server.js:3751
 msgid "Meshes"
 msgstr "メッシュ"
 
-#: server.js:3710
+#: server.js:3752
 msgid "Bases"
 msgstr "基地"
 
-#: server.js:3711
+#: server.js:3753
 msgid "Teleporters"
 msgstr "テレポーター"
 
-#: server.js:3721
+#: server.js:3763
 msgid "Archived"
 msgstr "アーカイブ"
 
-#: server.js:3722
+#: server.js:3764
 msgid "Posted"
 msgstr "投稿"
 
-#: server.js:3725 server.js:4044
+#: server.js:3767 server.js:4086
 msgid "Description"
 msgstr "説明"
 
-#: server.js:3726
+#: server.js:3768
 msgid "Note"
 msgstr "注記"
 
-#: server.js:3729
+#: server.js:3771
 msgid "Played here"
 msgstr "ここでのプレイ"
 
-#: server.js:3730
+#: server.js:3772
 msgid "{time} by {players}"
 msgstr "{time}、{players}人"
 
-#: server.js:3736
+#: server.js:3778
 msgid "World size"
 msgstr "ワールドサイズ"
 
-#: server.js:3737
+#: server.js:3779
 msgid "Has"
 msgstr "含むもの"
 
-#: server.js:3738
+#: server.js:3780
 msgid "Missing images"
 msgstr "欠けている画像"
 
-#: server.js:3739
+#: server.js:3781
 msgid "Hashed"
 msgstr "ハッシュ済み"
 
-#: server.js:3739
+#: server.js:3781
 msgid "generated at boot"
 msgstr "起動時に生成"
 
-#: server.js:3739
+#: server.js:3781
 msgid "yes"
 msgstr "はい"
 
-#: server.js:3739
+#: server.js:3781
 msgid "not yet"
 msgstr "まだ"
 
-#: server.js:3740
+#: server.js:3782
 msgid "Hash"
 msgstr "ハッシュ"
 
-#: server.js:3741
+#: server.js:3783
 msgid "Modified"
 msgstr "更新日時"
 
-#: server.js:3760
+#: server.js:3802
 msgid ""
 "Plain text is a glob over the address, description, version, hash, owner, "
 "map title and map authors -- {examples} -- and a word with no {star} or "
 "{query} in it is wrapped in both, so it matches anywhere."
 msgstr ""
 
-#: server.js:3766
+#: server.js:3808
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
@@ -3899,75 +3899,75 @@ msgstr ""
 "2つ目の {slash} で別の条件セットが始まり、どちらかのセットに一致するサーバー"
 "が表示されます。"
 
-#: server.js:3767 server.js:3894
+#: server.js:3809 server.js:3936
 msgid "{hash} begins a comment."
 msgstr "{hash} 以降はコメントです。"
 
-#: server.js:3769
+#: server.js:3811
 msgid "Free-for-all with teams"
 msgstr "チームありのフリー・フォー・オール"
 
-#: server.js:3770
+#: server.js:3812
 msgid "Open free-for-all, no teams"
 msgstr "チームなしのオープン フリー・フォー・オール"
 
-#: server.js:3771
+#: server.js:3813
 msgid "Capture-the-flag"
 msgstr "キャプチャー・ザ・フラッグ"
 
-#: server.js:3773
+#: server.js:3815
 msgid "Tanks can jump unaided"
 msgstr "フラグなしで戦車がジャンプできる"
 
-#: server.js:3774
+#: server.js:3816
 msgid "Shots ricochet"
 msgstr "弾が跳ね返る"
 
-#: server.js:3775
+#: server.js:3817
 msgid "Score affects tank performance"
 msgstr "スコアが戦車の性能に影響する"
 
-#: server.js:3776
+#: server.js:3818
 msgid "Tanks have inertia"
 msgstr "戦車に慣性がある"
 
-#: server.js:3777
+#: server.js:3819
 msgid "Antidote flags are spawned"
 msgstr "解毒フラグが出現する"
 
-#: server.js:3778
+#: server.js:3820
 msgid "A replay server"
 msgstr "リプレイサーバー"
 
-#: server.js:3779
+#: server.js:3821
 msgid "The pane has a map overview"
 msgstr "ペインにマップの俯瞰図がある"
 
-#: server.js:3780
+#: server.js:3822
 msgid "A generated world, which usually changes on restart"
 msgstr "生成されたワールド（通常は再起動で変わる）"
 
-#: server.js:3781
+#: server.js:3823
 msgid "Autopilot and robots allowed"
 msgstr "オートパイロットとロボットを許可"
 
-#: server.js:3782
+#: server.js:3824
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "bzflag.org にログインしていないプレイヤーも観戦で参加できる"
 
-#: server.js:3783
+#: server.js:3825
 msgid "Players with no bzflag.org login may spawn"
 msgstr "bzflag.org にログインしていないプレイヤーも出撃できる"
 
-#: server.js:3784
+#: server.js:3826
 msgid "Players with no bzflag.org login may chat"
 msgstr "bzflag.org にログインしていないプレイヤーもチャットできる"
 
-#: server.js:3785
+#: server.js:3827
 msgid "Excluded from bzo list by server owner"
 msgstr "サーバー所有者により bzo リストから除外"
 
-#: server.js:3787
+#: server.js:3829
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3975,123 +3975,123 @@ msgstr ""
 "{bots}、{guestWatch}、{guests}、{guestChat} では、bzo がまだ把握していない"
 "サーバーは {plus} にも {minus} にも一致しません。"
 
-#: server.js:3794
+#: server.js:3836
 msgid "Active shots a tank may have"
 msgstr "戦車が同時に撃てる弾数"
 
-#: server.js:3795
+#: server.js:3837
 msgid "Players at the controls now, observers excluded"
 msgstr "現在操縦中のプレイヤー（観戦者を除く）"
 
-#: server.js:3796
+#: server.js:3838
 msgid "Bots now"
 msgstr "現在のボット数"
 
-#: server.js:3797
+#: server.js:3839
 msgid "People on autopilot now"
 msgstr "現在オートパイロット中の人"
 
-#: server.js:3798
+#: server.js:3840
 msgid "Playing slots still free"
 msgstr "空いているプレイ枠"
 
-#: server.js:3799
+#: server.js:3841
 msgid "Colour teams the server offers"
 msgstr "サーバーが用意するカラーチームの数"
 
-#: server.js:3800
+#: server.js:3842
 msgid "Time limit, in seconds"
 msgstr "制限時間（秒）"
 
-#: server.js:3801
+#: server.js:3843
 msgid "The server's own player ceiling"
 msgstr "サーバー自体のプレイヤー上限"
 
-#: server.js:3802
+#: server.js:3844
 msgid "Team score that ends the game"
 msgstr "ゲーム終了となるチームスコア"
 
-#: server.js:3803
+#: server.js:3845
 msgid "Player score that ends the game"
 msgstr "ゲーム終了となるプレイヤースコア"
 
-#: server.js:3804
+#: server.js:3846
 msgid "Kills that shed a bad flag"
 msgstr "バッドフラグが外れるキル数"
 
-#: server.js:3805
+#: server.js:3847
 msgid "Tenths of a second to shed a bad flag"
 msgstr "バッドフラグが外れるまでの時間（0.1秒単位）"
 
-#: server.js:3806
+#: server.js:3848
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr "ローグ、レッド、グリーン、ブルー、パープル、観戦者のプレイヤー数"
 
-#: server.js:3807
+#: server.js:3849
 msgid "That team's maximum"
 msgstr "そのチームの上限"
 
-#: server.js:3808
+#: server.js:3850
 msgid "That team's free slots"
 msgstr "そのチームの空き枠"
 
-#: server.js:3813
+#: server.js:3855
 msgid "The address, host and port"
 msgstr "アドレス（ホストとポート）"
 
-#: server.js:3814
+#: server.js:3856
 msgid "The description"
 msgstr "説明"
 
-#: server.js:3815
+#: server.js:3857
 msgid "Either one"
 msgstr "どちらか"
 
-#: server.js:3816 server.js:3890
+#: server.js:3858 server.js:3932
 msgid "The world hash the pane shows"
 msgstr "ペインに表示されるワールドハッシュ"
 
-#: server.js:3817
+#: server.js:3859
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "サーバーのバージョン：{bzo} または bzfs 自身のビルド"
 
-#: server.js:3818
+#: server.js:3860
 msgid "The bzflag.org account that registered it"
 msgstr "登録した bzflag.org アカウント"
 
-#: server.js:3819 server.js:3880
+#: server.js:3861 server.js:3922
 msgid "The title"
 msgstr "タイトル"
 
-#: server.js:3821 server.js:3884
+#: server.js:3863 server.js:3926
 msgid "When it was made"
 msgstr "作成時期"
 
-#: server.js:3822 server.js:3887
+#: server.js:3864 server.js:3929
 msgid "Its licence"
 msgstr "ライセンス"
 
-#: server.js:3823
+#: server.js:3865
 msgid "The IP address the list server has for it"
 msgstr "リストサーバーが把握している IP アドレス"
 
-#: server.js:3824
+#: server.js:3866
 msgid "Any one world variable it sets, as {pair}"
 msgstr "設定しているワールド変数のいずれか（{pair} の形式）"
 
-#: server.js:3825
+#: server.js:3867
 msgid "Any one permission its Everyone group has, such as talk or spawn"
 msgstr "Everyone グループが持つ任意の権限1つ（talk、spawn など）"
 
-#: server.js:3826
+#: server.js:3868
 msgid "Any one permission its Verified group adds, such as poll or vote"
 msgstr "Verified グループが追加する任意の権限1つ（poll、vote など）"
 
-#: server.js:3827
+#: server.js:3869
 msgid "Any one plugin it runs, where it lets players list them"
 msgstr "動作中の任意のプラグイン1つ（プレイヤーに一覧を見せる場合）"
 
-#: server.js:3829 server.js:3892
+#: server.js:3871 server.js:3934
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
@@ -4099,48 +4099,48 @@ msgstr ""
 "パターン名を大文字で始めると大文字・小文字を区別します。{lower} は区別せず、"
 "{upper} は区別します。"
 
-#: server.js:3833
+#: server.js:3875
 msgid "Two or three shots, and somebody playing"
 msgstr "弾数2〜3、かつ誰かがプレイ中"
 
-#: server.js:3834
+#: server.js:3876
 msgid "Capture-the-flag between exactly two teams"
 msgstr "ちょうど2チームでのキャプチャー・ザ・フラッグ"
 
-#: server.js:3835
+#: server.js:3877
 msgid "Leagues, by description"
 msgstr "リーグ（説明で検索）"
 
-#: server.js:3836
+#: server.js:3878
 msgid "bzo servers only"
 msgstr "bzo サーバーのみ"
 
-#: server.js:3837
+#: server.js:3879
 msgid "No version known yet"
 msgstr "バージョン未取得"
 
-#: server.js:3838
+#: server.js:3880
 msgid "Somebody is watching"
 msgstr "誰かが観戦中"
 
-#: server.js:3839
+#: server.js:3881
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "ラビットチェイス、跳弾、3発"
 
-#: server.js:3840
+#: server.js:3882
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "キャプチャー・ザ・フラッグか ラビットチェイス"
 
-#: server.js:3841
+#: server.js:3883
 msgid "No map overview yet"
 msgstr "マップの俯瞰図がまだない"
 
-#: server.js:3842
+#: server.js:3884
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr ""
 "オン・オフを問わず {variable} を指定しているもの。オフを意味するのは {off}"
 
-#: server.js:3857
+#: server.js:3899
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
@@ -4150,82 +4150,82 @@ msgstr ""
 "シュに対するグロブです — {examples} — {star} も {query} も含まない語は両方で"
 "囲まれるので、どこにでも一致します。"
 
-#: server.js:3863
+#: server.js:3905
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
 msgstr ""
 "2つ目の {slash} で別のセットが始まり、どちらかのセットに一致するマップが表示"
 "されます。"
 
-#: server.js:3867
+#: server.js:3909
 msgid "The year it was made, or an archive held it"
 msgstr "作成された年、またはアーカイブに保存された年"
 
-#: server.js:3871
+#: server.js:3913
 msgid "File size in bytes, as this server has it"
 msgstr "このサーバー上のファイルサイズ（バイト）"
 
-#: server.js:3872
+#: server.js:3914
 msgid "Texture images that are not there"
 msgstr "存在しないテクスチャ画像"
 
-#: server.js:3882
+#: server.js:3924
 msgid "The game style, or the description"
 msgstr "ゲームスタイル、または説明"
 
-#: server.js:3883
+#: server.js:3925
 msgid "The version"
 msgstr "バージョン"
 
-#: server.js:3885
+#: server.js:3927
 msgid "When an archive held it"
 msgstr "アーカイブに保存された時期"
 
-#: server.js:3886
+#: server.js:3928
 msgid "When it was posted to its forum thread"
 msgstr "フォーラムのスレッドに投稿された時期"
 
-#: server.js:3888
+#: server.js:3930
 msgid "Where it was published, or downloaded from"
 msgstr "公開場所、またはダウンロード元"
 
-#: server.js:3889
+#: server.js:3931
 msgid "What was changed from the file as found"
 msgstr "見つかったファイルから変更した点"
 
-#: server.js:3896
+#: server.js:3938
 msgid "Maps by one author"
 msgstr "1人の作者のマップ"
 
-#: server.js:3897
+#: server.js:3939
 msgid "Made before 2005"
 msgstr "2005年より前に作成"
 
-#: server.js:3898
+#: server.js:3940
 msgid "Capture-the-flag maps a server runs"
 msgstr "サーバーで使われているキャプチャー・ザ・フラッグのマップ"
 
-#: server.js:3899
+#: server.js:3941
 msgid "Published on the BZFlag forums"
 msgstr "BZFlag フォーラムで公開"
 
-#: server.js:3900
+#: server.js:3942
 msgid "Any licence stated"
 msgstr "ライセンスの記載あり"
 
-#: server.js:3901
+#: server.js:3943
 msgid "Many mesh faces or many obstacles"
 msgstr "メッシュの面や障害物が多い"
 
-#: server.js:4030
+#: server.js:4072
 msgid "On autopilot, blank where unknown"
 msgstr "オートパイロット中（不明なら空欄）"
 
-#: server.js:4031
+#: server.js:4073
 msgid "Bots, blank where unknown"
 msgstr "ボット数（不明なら空欄）"
 
-#: server.js:4033
+#: server.js:4075
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
@@ -4233,145 +4233,149 @@ msgstr ""
 "ゲームタイプ：黄＝フリー・フォー・オール、赤＝キャプチャー・ザ・フラッグ、白"
 "＝ラビットチェイス、シアン＝リプレイ"
 
-#: server.js:4038
+#: server.js:4080
 msgid "This server already holds an import of that map"
 msgstr "このサーバーにはそのマップのインポートがすでにあります"
 
-#: server.js:4043
+#: server.js:4085
 msgid "Sort by address"
 msgstr "アドレスで並べ替え"
 
-#: server.js:4044
+#: server.js:4086
 msgid "Sort by description"
 msgstr "説明で並べ替え"
 
-#: server.js:4194
-msgid "Server excluded."
-msgstr "サーバーは除外されています。"
-
-#: server.js:4198
-msgid "Server excluded. Contact {owner}."
-msgstr "サーバーは除外されています。{owner} に連絡してください。"
-
-#: server.js:4235 server.js:4294 server.js:4362
+#: server.js:4210 server.js:4281
 msgid "Launch"
 msgstr "起動"
 
-#: server.js:4270 server.js:4406 server.js:4422 server.js:8468
+#: server.js:4212
+msgid "Setting up BZFlag to open Launch links"
+msgstr ""
+
+#: server.js:4240
+msgid "Server excluded."
+msgstr "サーバーは除外されています。"
+
+#: server.js:4244
+msgid "Server excluded. Contact {owner}."
+msgstr "サーバーは除外されています。{owner} に連絡してください。"
+
+#: server.js:4316 server.js:4452 server.js:4468 server.js:8586
 msgid "Owner"
 msgstr "オーナー"
 
-#: server.js:4274
+#: server.js:4320
 msgid "Next check"
 msgstr "次回の確認"
 
-#: server.js:4276
+#: server.js:4322
 msgid "Imported"
 msgstr "インポート済み"
 
-#: server.js:4293 server.js:4306
+#: server.js:4339 server.js:4352
 msgid "Import"
 msgstr "インポート"
 
-#: server.js:4349
+#: server.js:4395
 msgid "Enter game"
 msgstr "ゲームに入る"
 
-#: server.js:4361
+#: server.js:4407
 msgid "Login and Play"
 msgstr "ログインしてプレイ"
 
-#: server.js:4405
+#: server.js:4451
 msgid "BZFlag server"
 msgstr "BZFlag サーバー"
 
-#: server.js:4407
+#: server.js:4453
 msgid "Carried by"
 msgstr "中継"
 
-#: server.js:4421
+#: server.js:4467
 msgid "Up"
 msgstr "稼働時間"
 
-#: server.js:4423
+#: server.js:4469
 msgid "Voice chat"
 msgstr "ボイスチャット"
 
-#: server.js:4423
+#: server.js:4469
 msgid "configured"
 msgstr "設定済み"
 
-#: server.js:4425
+#: server.js:4471
 msgid "Also at"
 msgstr "別のアドレス"
 
-#: server.js:4495
+#: server.js:4541
 msgid "(admin)"
 msgstr "（管理者）"
 
-#: server.js:4496
+#: server.js:4542
 msgid "Log out"
 msgstr "ログアウト"
 
-#: server.js:4498
+#: server.js:4544
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "サーバーを登録するには bzflag.org アカウントでログイン"
 
-#: server.js:4499
+#: server.js:4545
 msgid "Log in with your bzflag.org account"
 msgstr "bzflag.org アカウントでログイン"
 
-#: server.js:4510
+#: server.js:4556
 msgid "players"
 msgstr "プレイヤー"
 
-#: server.js:4510
+#: server.js:4556
 msgid "maps"
 msgstr "マップ"
 
-#: server.js:4510
+#: server.js:4556
 msgid "replays"
 msgstr "リプレイ"
 
-#: server.js:4511
+#: server.js:4557
 msgid "keys"
 msgstr "キー"
 
-#: server.js:4511
+#: server.js:4557
 msgid "bans"
 msgstr "BAN"
 
-#: server.js:4511
+#: server.js:4557
 msgid "help"
 msgstr "ヘルプ"
 
-#: server.js:4515
+#: server.js:4561
 msgid "This server isn't open to your account; the list is shown signed out."
 msgstr ""
 "このサーバーはあなたのアカウントに開放されていません。ログアウト状態のリスト"
 "を表示しています。"
 
-#: server.js:4517
+#: server.js:4563
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "{file} をインポートしました。下のローカルマップ表にあります。"
 
-#: server.js:4519
+#: server.js:4565
 msgid "Import failed: {error}"
 msgstr "インポート失敗：{error}"
 
-#: server.js:4523
+#: server.js:4569
 msgid "{server} still excludes bzo."
 msgstr "{server} は引き続き bzo を除外しています。"
 
-#: server.js:4533
+#: server.js:4579
 msgid "bzo servers"
 msgstr "bzo サーバー"
 
-#: server.js:4788
+#: server.js:4836
 msgid "Public bzo servers - {count}"
 msgstr "公開 bzo サーバー - {count}"
 
-#: server.js:4789
+#: server.js:4837
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -4379,47 +4383,47 @@ msgstr ""
 "指定の bzo リストサーバー {server} から取得。行を選ぶと詳細を表示し、Enter か"
 "ペインのリンクで入ります。"
 
-#: server.js:4790
+#: server.js:4838
 msgid "disabled on this instance"
 msgstr "このインスタンスでは無効"
 
-#: server.js:4794
+#: server.js:4842
 msgid "Public BZFlag servers - {count}"
 msgstr "公開 BZFlag サーバー - {count}"
 
-#: server.js:4795
+#: server.js:4843
 msgid "From the public list server (my.bzflag.org), cached {age} -- {refresh}."
 msgstr ""
 "公開リストサーバー（my.bzflag.org）から、{age}にキャッシュ — {refresh}。"
 
-#: server.js:4796
+#: server.js:4844
 msgid "refresh"
 msgstr "更新"
 
-#: server.js:4799
+#: server.js:4847
 msgid "my.bzflag.org is not answering; this is the last list it gave."
 msgstr "my.bzflag.org が応答しません。これは最後に受け取ったリストです。"
 
-#: server.js:4800
+#: server.js:4848
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr ""
 "行を選ぶと詳細を表示します。リンクはそのマップを表示するだけで、ゲームには入"
 "りません。"
 
-#: server.js:4804
+#: server.js:4852
 msgid "Players - {count}"
 msgstr "プレイヤー - {count}"
 
-#: server.js:4805
+#: server.js:4853
 msgid "Online players."
 msgstr "オンラインのプレイヤー。"
 
-#: server.js:4808
+#: server.js:4856
 msgid "Local maps - {count}"
 msgstr "ローカルマップ - {count}"
 
-#: server.js:4809
+#: server.js:4857
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
@@ -4427,11 +4431,11 @@ msgstr ""
 "このサーバーの {directory} にあるマップ。行を選ぶと詳細を表示し、リンクでその"
 "マップを表示します。"
 
-#: server.js:4814
+#: server.js:4862
 msgid "Local replays - {count}"
 msgstr "ローカルリプレイ - {count}"
 
-#: server.js:4815
+#: server.js:4863
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4439,7 +4443,7 @@ msgstr ""
 "このサーバーの {directory} にある bzfs の録画。行を選ぶと詳細を表示し、「観"
 "戦」でそのリプレイを観ている全員に再生します。"
 
-#: server.js:4832
+#: server.js:4880
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4447,7 +4451,7 @@ msgstr ""
 "bzo {version}（ビルド {build}）：ブラウザで動く BZFlag。デスクトップ、スマー"
 "トフォン、ヘッドセットで遊べます。こちらはそれを遊べるサーバーの一覧です。"
 
-#: server.js:4835
+#: server.js:4883
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
@@ -4455,7 +4459,7 @@ msgstr ""
 "Copyright (C) 2025-2026 Tim Riker. {license} のもとで提供されるフリーソフト"
 "ウェア。ソースは {source}。"
 
-#: server.js:4839
+#: server.js:4887
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
@@ -4463,53 +4467,53 @@ msgstr ""
 "BZFlag サーバーを運営していますか？ {page} に、bzo が訪れるタイミングと、来な"
 "いよう頼む方法があります。"
 
-#: server.js:4840
+#: server.js:4888
 msgid "bzo on your BZFlag server"
 msgstr "あなたの BZFlag サーバーと bzo"
 
-#: server.js:4876 server.js:7981
+#: server.js:4924 server.js:8099
 msgid "This server isn't open to you."
 msgstr "このサーバーはあなたに開放されていません。"
 
-#: server.js:4909
+#: server.js:4957
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr ""
 "BZFlag リストサーバーに接続できませんでした。しばらくしてからもう一度お試しく"
 "ださい。"
 
-#: server.js:8368
+#: server.js:8486
 msgid "blank keeps the end; forever, 1W2D3H, or minutes"
 msgstr "空欄なら期限はそのまま。forever、1W2D3H、または分数"
 
-#: server.js:8373
+#: server.js:8491
 msgid "master list"
 msgstr "マスターリスト"
 
-#: server.js:8380
+#: server.js:8498
 msgid "keep end"
 msgstr "期限を維持"
 
-#: server.js:8386
+#: server.js:8504
 msgid "address or range, 1.2.3.*"
 msgstr "アドレスまたは範囲、1.2.3.*"
 
-#: server.js:8387 server.js:8393
+#: server.js:8505 server.js:8511
 msgid "Callsign"
 msgstr "コールサイン"
 
-#: server.js:8388
+#: server.js:8506
 msgid "forever, 1W2D3H, or minutes"
 msgstr "forever、1W2D3H、または分数"
 
-#: server.js:8394
+#: server.js:8512
 msgid "Added"
 msgstr "追加日"
 
-#: server.js:8402
+#: server.js:8520
 msgid "Bans"
 msgstr "BAN"
 
-#: server.js:8404
+#: server.js:8522
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only. Every "
 "bzo server that lists here follows this server's own."
@@ -4517,7 +4521,7 @@ msgstr ""
 "このサーバー独自のBANと、従っているマスターリストのBAN（読み取り専用）。ここ"
 "に登録するすべての bzo サーバーは、このサーバー独自のBANに従います。"
 
-#: server.js:8405
+#: server.js:8523
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only, marked "
 "with where each came from. This server's own apply here alone."
@@ -4525,19 +4529,19 @@ msgstr ""
 "このサーバー独自のBANと、従っているマスターリストのBAN（読み取り専用、それぞ"
 "れ出所を表示）。このサーバー独自のBANはここでのみ有効です。"
 
-#: server.js:8407
+#: server.js:8525
 msgid "Addresses - {count}"
 msgstr "アドレス - {count}"
 
-#: server.js:8413
+#: server.js:8531
 msgid "BZIDs - {count}"
 msgstr "BZID - {count}"
 
-#: server.js:8425
+#: server.js:8543
 msgid "List server key"
 msgstr "リストサーバーキー"
 
-#: server.js:8427
+#: server.js:8545
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
@@ -4545,15 +4549,15 @@ msgstr ""
 "このインスタンスは指定の bzo リストサーバーではありません。このサーバーのキー"
 "は {link} で管理してください。"
 
-#: server.js:8430
+#: server.js:8548
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr "このインスタンスではリストサーバーが無効です（{setting} が空）。"
 
-#: server.js:8437
+#: server.js:8555
 msgid "Generate key"
 msgstr "キーを生成"
 
-#: server.js:8439
+#: server.js:8557
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
@@ -4561,7 +4565,7 @@ msgstr ""
 "サーバー自身の {setting} を入力してください。管理者ホワイトリストの確認にすで"
 "に応答しているのと同じアドレスです。"
 
-#: server.js:8442
+#: server.js:8560
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
@@ -4569,35 +4573,35 @@ msgstr ""
 "リストサーバーは報告を検証するためにこのアドレスへ折り返し接続します。報告が"
 "自称するアドレスは決して信用しません。"
 
-#: server.js:8444
+#: server.js:8562
 msgid "Log in above to register a server and generate a key."
 msgstr "上でログインすると、サーバーを登録してキーを生成できます。"
 
-#: server.js:8448
+#: server.js:8566
 msgid "stale"
 msgstr "古い"
 
-#: server.js:8449
+#: server.js:8567
 msgid "{players}/{max} players"
 msgstr "プレイヤー {players}/{max}"
 
-#: server.js:8450
+#: server.js:8568
 msgid "never reported"
 msgstr "未報告"
 
-#: server.js:8451
+#: server.js:8569
 msgid "Revoke"
 msgstr "失効"
 
-#: server.js:8452
+#: server.js:8570
 msgid "Failed"
 msgstr "失敗"
 
-#: server.js:8453
+#: server.js:8571
 msgid "Key for {url}: {key}"
 msgstr "{url} のキー：{key}"
 
-#: server.js:8454
+#: server.js:8572
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
@@ -4605,15 +4609,15 @@ msgstr ""
 "これをそのサーバーのオペレーターパネルに貼り付けてください。上の表からもいつ"
 "でも確認できます。"
 
-#: server.js:8456
+#: server.js:8574
 msgid "All registered keys"
 msgstr "登録済みの全キー"
 
-#: server.js:8456
+#: server.js:8574
 msgid "Your keys"
 msgstr "あなたのキー"
 
-#: server.js:8457
+#: server.js:8575
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4622,585 +4626,585 @@ msgstr ""
 "ンスタンスがここへ報告するので、各インスタンスの {list} に上の{table}を表示で"
 "きます。"
 
-#: server.js:8460
+#: server.js:8578
 msgid "bzo servers table"
 msgstr "bzo サーバー表"
 
-#: server.js:8462
+#: server.js:8580
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "{bzfs} サーバーのキーは別のもので、{link} から取得します。"
 
-#: server.js:8468
+#: server.js:8586
 msgid "Key"
 msgstr "キー"
 
-#: server.js:8469
+#: server.js:8587
 msgid "Requested"
 msgstr "申請日時"
 
-#: server.js:8469
+#: server.js:8587
 msgid "Last checked"
 msgstr "最終確認"
 
-#: server.js:9909
+#: server.js:10027
 msgid "Match duration is {duration}"
 msgstr "試合時間は{duration}です"
 
-#: server.js:9919
+#: server.js:10037
 msgid "Match started"
 msgstr "試合開始"
 
-#: server.js:10155 server/messages-play.cjs:1215
+#: server.js:10273 server/messages-play.cjs:1215
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "あと{seconds}秒はプレイを開始できません。"
 
-#: server.js:10371
+#: server.js:10489
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "観戦者モードの間、スコア記録は保存されます。"
 
-#: server.js:10376
+#: server.js:10494
 msgid "Your score has been restored."
 msgstr "スコアが復元されました。"
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:11006
+#: server.js:11124
 msgid "{player}, the /me command requires an argument"
 msgstr "{player}さん、/me コマンドには引数が必要です"
 
-#: server.js:11064
+#: server.js:11182
 msgid "Commands (use /<command>? for one of them):"
 msgstr "コマンド（個別の説明は /<command>?）："
 
-#: server.js:11106
+#: server.js:11224
 msgid "A CPU profile is already running"
 msgstr "CPUプロファイルはすでに実行中です"
 
-#: server.js:11151
+#: server.js:11269
 msgid "Recording started"
 msgstr "録画開始"
 
-#: server.js:11159 server.js:11216 server/messages-operator.cjs:348
+#: server.js:11277 server.js:11334 server/messages-operator.cjs:348
 msgid "Could not open for writing: {name} ({error})"
 msgstr "書き込み用に開けません：{name}（{error}）"
 
-#: server.js:11163
+#: server.js:11281
 msgid "Recording stopped"
 msgstr "録画停止"
 
-#: server.js:11171
+#: server.js:11289
 msgid "Record size set to {mbytes}"
 msgstr "録画サイズを{mbytes}に設定"
 
-#: server.js:11179
+#: server.js:11297
 msgid "Record rate set to {seconds}"
 msgstr "録画レートを{seconds}に設定"
 
-#: server.js:11183
+#: server.js:11301
 msgid "Not Recording"
 msgstr "録画していません"
 
-#: server.js:11187
+#: server.js:11305
 msgid "Filename:  {name}"
 msgstr "ファイル名:  {name}"
 
-#: server.js:11188
+#: server.js:11306
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "   保存済み:  {bytes} バイト / {packets} パケット / {seconds} 秒"
 
-#: server.js:11194
+#: server.js:11312
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "バッファ:  {bytes} バイト / {packets} パケット / {seconds} 秒"
 
-#: server.js:11208 server/messages-operator.cjs:339
+#: server.js:11326 server/messages-operator.cjs:339
 msgid "No buffer to save"
 msgstr "保存するバッファがありません"
 
-#: server.js:11213 server/messages-operator.cjs:344
+#: server.js:11331 server/messages-operator.cjs:344
 msgid "Record buffer saved to: {name}"
 msgstr "録画バッファを保存しました：{name}"
 
-#: server.js:11227
+#: server.js:11345
 msgid "Recording to file: {name}"
 msgstr "ファイルに録画中：{name}"
 
-#: server.js:11250 server.js:12645
+#: server.js:11368 server.js:12763
 msgid "BZFS Version: {version}"
 msgstr "BZFS バージョン：{version}"
 
-#: server.js:11288 server.js:12849
+#: server.js:11406 server.js:12967
 msgid "Nobody is here"
 msgstr "誰もいません"
 
-#: server.js:11295
+#: server.js:11413
 msgid "server: {stats}"
 msgstr "サーバー：{stats}"
 
-#: server.js:11337
+#: server.js:11455
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "使い方：/setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:11344
+#: server.js:11462
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "使い方：/setteam <#slot|PlayerName> <team> -- {teams} のいずれか"
 
-#: server.js:11350
+#: server.js:11468
 msgid "\"{player}\" is not on a team to move from"
 msgstr "「{player}」は移動元のチームに所属していません"
 
-#: server.js:11354
+#: server.js:11472
 msgid "\"{player}\" is already {team}"
 msgstr "「{player}」はすでに{team}です"
 
-#: server.js:11360
+#: server.js:11478
 msgid "\"{player}\" moved to {team}"
 msgstr "「{player}」を{team}に移動しました"
 
-#: server.js:11361
+#: server.js:11479
 msgid "@{player} moved you to {team}"
 msgstr "@{player}があなたを{team}に移動しました"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:11375
+#: server.js:11493
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
 msgstr "使い方：/setmodel <#slot|PlayerName> <model> — {models} のいずれか"
 
-#: server.js:11386
+#: server.js:11504
 msgid "\"{player}\" is now drawn as {model}"
 msgstr "「{player}」は {model} として描画されます"
 
-#: server.js:11415
+#: server.js:11533
 msgid "Moved to {position} facing {bearing}"
 msgstr "{position}へ移動、向き {bearing}"
 
-#: server.js:11418
+#: server.js:11536
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "「{player}」を{position}へ移動、向き {bearing}"
 
-#: server.js:11419
+#: server.js:11537
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player}があなたを{position}へ移動、向き {bearing}"
 
-#: server.js:11432
+#: server.js:11550
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "使い方：/msg \"some callsign\" some message"
 
-#: server.js:11479
+#: server.js:11597
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "使い方：/kill <#slot|PlayerName> [reason]"
 
-#: server.js:11484
+#: server.js:11602
 msgid "An observer has no tank to kill"
 msgstr "観戦者には倒す戦車がありません"
 
-#: server.js:11489
+#: server.js:11607
 msgid "\"{player}\" is already dead"
 msgstr "「{player}」はすでに倒されています"
 
-#: server.js:11496
+#: server.js:11614
 msgid "\"{player}\" killed"
 msgstr "「{player}」を倒しました"
 
-#: server.js:11497
+#: server.js:11615
 msgid "You were killed by an operator: {reason}"
 msgstr "オペレーターに倒されました：{reason}"
 
-#: server.js:11498
+#: server.js:11616
 msgid "You were killed by an operator"
 msgstr "オペレーターに倒されました"
 
-#: server.js:11671 server.js:11780
+#: server.js:11789 server.js:11898
 msgid "You were banned from this server"
 msgstr "このサーバーからBANされました"
 
-#: server.js:11672 server.js:11781 server.js:11805
+#: server.js:11790 server.js:11899 server.js:11923
 msgid "Reason given: {reason}"
 msgstr "理由：{reason}"
 
-#: server.js:11673 server.js:11782
+#: server.js:11791 server.js:11900
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{player}は{admin}によりBANされました。理由：{reason}"
 
-#: server.js:11713 server.js:11847 server.js:11991
+#: server.js:11831 server.js:11965 server.js:12109
 msgid "Error: invalid ban duration"
 msgstr "エラー：無効なBAN期間"
 
-#: server.js:11719 server.js:11869
+#: server.js:11837 server.js:11987
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "不正なアドレス、または無効なプレイヤー/スロット：{target}"
 
-#: server.js:11723 server.js:11873
+#: server.js:11841 server.js:11991
 msgid "Pattern added to the IP banlist"
 msgstr "IP BANリストにパターンを追加しました"
 
-#: server.js:11734 server.js:11884
+#: server.js:11852 server.js:12002
 msgid "Removed IP pattern from the ban list"
 msgstr "BANリストからIPパターンを削除しました"
 
-#: server.js:11736 server.js:11886 server.js:12011
+#: server.js:11854 server.js:12004 server.js:12129
 msgid "No pattern removed"
 msgstr "削除されたパターンはありません"
 
-#: server.js:11748 server.js:11919
+#: server.js:11866 server.js:12037
 msgid "The master ban list is disabled on this server."
 msgstr "このサーバーではマスターBANリストは無効です。"
 
-#: server.js:11751
+#: server.js:11869
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
 msgstr ""
 "以前のマスターBANリストの項目を消去しました。バックグラウンドで再読み込み中"
 
-#: server.js:11755
+#: server.js:11873
 msgid "Master ban list loaded: {count} entries"
 msgstr "マスターBANリストを読み込みました：{count}件"
 
-#: server.js:11794
+#: server.js:11912
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "構文：/kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:11795 server.js:11825
+#: server.js:11913 server.js:11943
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\t理由はユーザーに表示されることに注意してください。"
 
-#: server.js:11798
+#: server.js:11916
 msgid "player \"{player}\" not found"
 msgstr "プレイヤー「{player}」が見つかりません"
 
-#: server.js:11804
+#: server.js:11922
 msgid "You were kicked off the server"
 msgstr "サーバーからキックされました"
 
-#: server.js:11806
+#: server.js:11924
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{player}は{admin}によりキックされました。理由：{reason}"
 
-#: server.js:11820
+#: server.js:11938
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "構文：/ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 
-#: server.js:11821
+#: server.js:11939
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr "\t<duration> は既定のBAN時間なら 'short' または 'default' "
 
-#: server.js:11822
+#: server.js:11940
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\t無期限なら 'forever' または 'max' "
 
-#: server.js:11823
+#: server.js:11941
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\tまたは <weeks>W<days>D<hours>H<minutes>M 形式の時間 "
 
-#: server.js:11824
+#: server.js:11942
 msgid "\tor just a number of minutes "
 msgstr "\tまたは分単位の数値のみ "
 
-#: server.js:11848 server.js:11992
+#: server.js:11966 server.js:12110
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "期間の例：  30m 1h  1d  1w  組み合わせ：1w2d4h 1w2d1m"
 
-#: server.js:11857 server.js:12422
+#: server.js:11975 server.js:12540
 msgid "{player} has no trusted address to ban"
 msgstr "{player}にはBANできる信頼済みアドレスがありません"
 
-#: server.js:11863 server.js:12001
+#: server.js:11981 server.js:12119
 msgid "Pattern added to the BZID banlist"
 msgstr "BZID BANリストにパターンを追加しました"
 
-#: server.js:11901
+#: server.js:12019
 msgid "Syntax: /checkip <ip>"
 msgstr "構文：/checkip <ip>"
 
-#: server.js:11906
+#: server.js:12024
 msgid "{address} is not banned."
 msgstr "{address} はBANされていません。"
 
-#: server.js:11909
+#: server.js:12027
 msgid "{address} is banned:"
 msgstr "{address} はBANされています："
 
-#: server.js:11926
+#: server.js:12044
 msgid "The master ban list has been flushed."
 msgstr "マスターBANリストを消去しました。"
 
-#: server.js:11931
+#: server.js:12049
 msgid "There are no master bans loaded."
 msgstr "マスターBANは読み込まれていません。"
 
-#: server.js:11935
+#: server.js:12053
 msgid "There are {count} bans, only displaying the first 20"
 msgstr "BANは{count}件あります。最初の20件のみ表示します"
 
-#: server.js:11939
+#: server.js:12057
 msgid "-"
 msgstr "-"
 
-#: server.js:11944
+#: server.js:12062
 msgid "Unknown masterban command [{command}]"
 msgstr "不明な masterban コマンド [{command}]"
 
-#: server.js:11945
+#: server.js:12063
 msgid "Usage: /masterban list|reload|flush"
 msgstr "使い方：/masterban list|reload|flush"
 
-#: server.js:11953
+#: server.js:12071
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "構文：/idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:11954
+#: server.js:12072
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  理由はユーザーに表示されることに注意してください。"
 
-#: server.js:11965
+#: server.js:12083
 msgid "Error: invalid id pattern"
 msgstr "エラー：無効なIDパターン"
 
-#: server.js:11973
+#: server.js:12091
 msgid "could not find player ({player})"
 msgstr "プレイヤーが見つかりません（{player}）"
 
-#: server.js:11978
+#: server.js:12096
 msgid "no BZID for player ({player})"
 msgstr "プレイヤーにBZIDがありません（{player}）"
 
-#: server.js:12009
+#: server.js:12127
 msgid "Removed id from the ban list"
 msgstr "BANリストからIDを削除しました"
 
-#: server.js:12101 server.js:12115
+#: server.js:12219 server.js:12233
 msgid "Group List:"
 msgstr "グループ一覧："
 
-#: server.js:12102
+#: server.js:12220
 msgid "{group}"
 msgstr "{group}"
 
-#: server.js:12112
+#: server.js:12230
 msgid "Group {group} does not exist."
 msgstr "グループ {group} は存在しません。"
 
-#: server.js:12118
+#: server.js:12236
 msgid "{group}:   "
 msgstr "{group}:   "
 
-#: server.js:12120
+#: server.js:12238
 msgid "  Allows"
 msgstr "  許可"
 
-#: server.js:12122
+#: server.js:12240
 msgid "     {perm}"
 msgstr "     {perm}"
 
-#: server.js:12142
+#: server.js:12260
 msgid "No permission!"
 msgstr "権限がありません！"
 
-#: server.js:12147
+#: server.js:12265
 msgid "Could not find player: {name}"
 msgstr "プレイヤーが見つかりません：{name}"
 
-#: server.js:12151
+#: server.js:12269
 msgid "You are not identified"
 msgstr "識別されていません"
 
-#: server.js:12164
+#: server.js:12282
 msgid "Permissions for: {callsign}"
 msgstr "権限：{callsign}"
 
-#: server.js:12169
+#: server.js:12287
 msgid "{perm}"
 msgstr "{perm}"
 
-#: server.js:12181
+#: server.js:12299
 msgid "Global Groups (only extras) for {name}: {groups}"
 msgstr "{name} のグローバルグループ（追加分のみ）：{groups}"
 
-#: server.js:12183
+#: server.js:12301
 msgid "Local groups for {name}: {groups}"
 msgstr "{name} のローカルグループ：{groups}"
 
-#: server.js:12225
+#: server.js:12343
 msgid "Usage: /poll vote yes|no"
 msgstr "使い方：/poll vote yes|no"
 
-#: server.js:12226
+#: server.js:12344
 msgid "    or /poll ban playername"
 msgstr "    または /poll ban playername"
 
-#: server.js:12227
+#: server.js:12345
 msgid "    or /poll kick playername"
 msgstr "    または /poll kick playername"
 
-#: server.js:12228
+#: server.js:12346
 msgid "    or /poll kill playername"
 msgstr "    または /poll kill playername"
 
-#: server.js:12229
+#: server.js:12347
 msgid "    or /poll set variable value"
 msgstr "    または /poll set variable value"
 
-#: server.js:12230
+#: server.js:12348
 msgid "    or /poll flagreset"
 msgstr "    または /poll flagreset"
 
-#: server.js:12231
+#: server.js:12349
 msgid "    or /poll bots 0-{limit}"
 msgstr "    または /poll bots 0-{limit}"
 
-#: server.js:12233
+#: server.js:12351
 msgid "    or /poll {action} {parameters}"
 msgstr "    または /poll {action} {parameters}"
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:12242
+#: server.js:12360
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player}さん、現在 /vote を実行する権限がありません"
 
-#: server.js:12246 server.js:12293 server.js:12320
+#: server.js:12364 server.js:12411 server.js:12438
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr "エラー：投票の管理役が消えました（本来起こりえません）"
 
-#: server.js:12250
+#: server.js:12368
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "進行中の投票はありません。投票するものがありません"
 
-#: server.js:12255
+#: server.js:12373
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player}さん、賛成も反対も投票していません"
 
-#: server.js:12256
+#: server.js:12374
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player}さん、投票内容が指定されていません"
 
-#: server.js:12257
+#: server.js:12375
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "使い方：/vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:12271
+#: server.js:12389
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player}さん、{action} への賛成票を記録しました"
 
-#: server.js:12272
+#: server.js:12390
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player}さん、{action} への反対票を記録しました"
 
-#: server.js:12274
+#: server.js:12392
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player}さん、{target} の {action} 投票にはすでに投票済みです"
 
-#: server.js:12278
+#: server.js:12396
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player}さん、{target} の {action} 投票中にエラーが発生しました"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:12289
+#: server.js:12407
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player}さん、現在 /veto を実行する権限がありません"
 
-#: server.js:12297
+#: server.js:12415
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player}さん、拒否できる進行中の投票はありません"
 
-#: server.js:12300
+#: server.js:12418
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player}さん、{target} の {action} 投票を取り消しました"
 
-#: server.js:12306
+#: server.js:12424
 msgid "The poll was cancelled by {player}"
 msgstr "投票は{player}により取り消されました"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:12316
+#: server.js:12434
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player}さん、現在 /poll を実行する権限がありません"
 
-#: server.js:12336
+#: server.js:12454
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "{target} の {action} 投票が進行中です"
 
-#: server.js:12339
+#: server.js:12457
 msgid "Unable to start a new poll until the current one is over"
 msgstr "現在の投票が終わるまで新しい投票は開始できません"
 
-#: server.js:12347
+#: server.js:12465
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
 msgstr "新しい投票を開始できません。プレイ中の登録プレイヤーが足りません。"
 
-#: server.js:12351
+#: server.js:12469
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr "他のプレイヤーが最低{required}人必要ですが、{others}人しかいません。"
 
-#: server.js:12352
+#: server.js:12470
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr "他のプレイヤーが最低{required}人必要ですが、{others}人しかいません。"
 
-#: server.js:12354
+#: server.js:12472
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr "他のプレイヤーが最低{required}人必要ですが、{others}人しかいません。"
 
-#: server.js:12356
+#: server.js:12474
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
 msgstr "他のプレイヤーが最低{required}人必要ですが、{others}人しかいません。"
 
-#: server.js:12368 server.js:22194
+#: server.js:12486 server.js:22312
 msgid "Usage: /bots <0-{limit}|on|off>"
 msgstr "使い方：/bots <0-{limit}|on|off>"
 
-#: server.js:12380 server.js:12450
+#: server.js:12498 server.js:12568
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "{player}さん、今は {action} 投票を要求できません"
 
-#: server.js:12387
+#: server.js:12505
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll：構文が正しくありません。引数が必要です。"
 
-#: server.js:12393
+#: server.js:12511
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player}さん、[{action}] 投票の対象が指定されていません"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:12395
+#: server.js:12513
 msgid "Usage: /poll {action} target"
 msgstr "使い方：/poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:12400
+#: server.js:12518
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player}さん、このサーバーでは /poll {action} は使えません"
 
-#: server.js:12408
+#: server.js:12526
 msgid "The player specified for a {action} vote is not here"
 msgstr "{action} 投票の対象プレイヤーはここにいません"
 
-#: server.js:12412
+#: server.js:12530
 msgid "You can't kill an observer!"
 msgstr "観戦者は倒せません！"
 
-#: server.js:12418
+#: server.js:12536
 msgid "{player} is protected from being polled against."
 msgstr "{player}は投票の対象にできません。"
 
-#: server.js:12462
+#: server.js:12580
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player}が {target} の {action} 投票を要求しました"
 
-#: server.js:12472
+#: server.js:12590
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
@@ -5208,7 +5212,7 @@ msgstr ""
 "{available}人が投票可能。可決にはあと{needed}票の賛成が必要です"
 "（{percentage} %）"
 
-#: server.js:12473
+#: server.js:12591
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -5216,7 +5220,7 @@ msgstr ""
 "{available}人が投票可能。可決にはあと{needed}票の賛成が必要です"
 "（{percentage} %）"
 
-#: server.js:12476
+#: server.js:12594
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
@@ -5224,7 +5228,7 @@ msgstr ""
 "{available}人が投票可能。可決にはあと{needed}票の賛成が必要です"
 "（{percentage} %）"
 
-#: server.js:12477
+#: server.js:12595
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -5232,388 +5236,388 @@ msgstr ""
 "{available}人が投票可能。可決にはあと{needed}票の賛成が必要です"
 "（{percentage} %）"
 
-#: server.js:12482
+#: server.js:12600
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "不明な理由で自動投票できませんでした"
 
-#: server.js:12510
+#: server.js:12628
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr "退出させる票が集まったため、一時的にBANされました"
 
-#: server.js:12516
+#: server.js:12634
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "退出させる票が集まったため、キックされました"
 
-#: server.js:12522
+#: server.js:12640
 msgid "You have been killed due to sufficient votes"
 msgstr "十分な票が集まったため、倒されました"
 
-#: server.js:12548
+#: server.js:12666
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
 msgstr ""
 "{target} の {action} 投票が始まりました。投票時間は最大{seconds}秒です。"
 
-#: server.js:12556
+#: server.js:12674
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "{target} の {action} 投票は残り{seconds}秒です。"
 
-#: server.js:12564
+#: server.js:12682
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "票が十分集まったため、{target} の {action} を早期に実行します。"
 
-#: server.js:12565
+#: server.js:12683
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr "票が十分集まったため、未使用のフラグをすべて早期にリセットします。"
 
-#: server.js:12581
+#: server.js:12699
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "投票結果：賛成 {yes}、反対 {no}、棄権 {abstain}"
 
-#: server.js:12589
+#: server.js:12707
 msgid "The poll to {action} {target} was not successful"
 msgstr "{target} の {action} 投票は否決されました"
 
-#: server.js:12598
+#: server.js:12716
 msgid ""
 "The poll is now closed and was successful.  The {target} change is scheduled."
 msgstr "投票は締め切られ、可決されました。 {target} の変更が予定されました。"
 
-#: server.js:12599
+#: server.js:12717
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
 msgstr "投票は終了し、可決されました。{target}は一時BANされます。"
 
-#: server.js:12600
+#: server.js:12718
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "投票は終了し、可決されました。{target}はキックされます。"
 
-#: server.js:12601
+#: server.js:12719
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "投票は終了し、可決されました。{target}は倒されます。"
 
-#: server.js:12604
+#: server.js:12722
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
 msgstr "投票は終了し、可決されました。{target}に {action} が実行されます。"
 
-#: server.js:12611
+#: server.js:12729
 msgid "The {target} change is made."
 msgstr "{target} の変更を行いました。"
 
-#: server.js:12613
+#: server.js:12731
 msgid "{target} has been kicked."
 msgstr "{target}はキックされました。"
 
-#: server.js:12614
+#: server.js:12732
 msgid "{target} has been killed."
 msgstr "{target}は倒されました。"
 
-#: server.js:12616
+#: server.js:12734
 msgid "{target} has been {action}"
 msgstr "{target}に {action} が実行されました"
 
-#: server.js:12633
+#: server.js:12751
 msgid "{player} ver: {version}"
 msgstr "{player} バージョン：{version}"
 
-#: server.js:12639
+#: server.js:12757
 msgid "Player not found."
 msgstr "プレイヤーが見つかりません。"
 
-#: server.js:12670
+#: server.js:12788
 msgid "Countdown cancelled by {player}."
 msgstr "{player}がカウントダウンを中止しました。"
 
-#: server.js:12670
+#: server.js:12788
 msgid "Countdown cancelled"
 msgstr "カウントダウン中止"
 
-#: server.js:12696
+#: server.js:12814
 msgid "No match is running to pause"
 msgstr "一時停止できる試合はありません"
 
-#: server.js:12704
+#: server.js:12822
 msgid "No paused match to resume"
 msgstr "再開できる一時停止中の試合はありません"
 
-#: server.js:12711
+#: server.js:12829
 msgid "There is no running countdown to cancel"
 msgstr "中止できるカウントダウンはありません"
 
-#: server.js:12719
+#: server.js:12837
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "使い方：/countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:12724
+#: server.js:12842
 msgid "There is a countdown already in progress"
 msgstr "すでにカウントダウン中です"
 
-#: server.js:12728
+#: server.js:12846
 msgid "A game is already in progress"
 msgstr "すでに試合中です"
 
-#: server.js:12732 server.js:12735
+#: server.js:12850 server.js:12853
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "カウントダウンを{asked}ではなく{seconds}に設定しました"
 
-#: server.js:12744
+#: server.js:12862
 msgid "Countdown started by {player}."
 msgstr "{player}がカウントダウンを開始しました。"
 
-#: server.js:12745
+#: server.js:12863
 msgid "Match begins in about {duration}"
 msgstr "約{duration}後に試合開始"
 
-#: server.js:12753
+#: server.js:12871
 msgid "The match has started!...Good Luck Teams!"
 msgstr "試合開始！…各チーム、健闘を祈ります！"
 
-#: server.js:12757
+#: server.js:12875
 msgid "Start your engines!......"
 msgstr "エンジン始動！……"
 
-#: server.js:12759
+#: server.js:12877
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:12771
+#: server.js:12889
 msgid "No match is running"
 msgstr "試合は行われていません"
 
-#: server.js:12783
+#: server.js:12901
 msgid "Usage: /say <message>"
 msgstr "使い方：/say <message>"
 
-#: server.js:12799
+#: server.js:12917
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "使い方：/mute <#slot|PlayerName>"
 
-#: server.js:12806
+#: server.js:12924
 msgid "\"{player}\" is now muted"
 msgstr "「{player}」をミュートしました"
 
-#: server.js:12807
+#: server.js:12925
 msgid "You have been muted by an operator"
 msgstr "オペレーターによりミュートされました"
 
-#: server.js:12816
+#: server.js:12934
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "使い方：/unmute <#slot|PlayerName>"
 
-#: server.js:12822
+#: server.js:12940
 msgid "\"{player}\" is no longer muted"
 msgstr "「{player}」のミュートを解除しました"
 
-#: server.js:12823
+#: server.js:12941
 msgid "You are no longer muted"
 msgstr "ミュートが解除されました"
 
-#: server.js:12831
+#: server.js:12949
 msgid "Nobody is muted"
 msgstr "ミュート中のプレイヤーはいません"
 
-#: server.js:12945
+#: server.js:13063
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "使い方：/flag drop [#slot|PlayerName]"
 
-#: server.js:12952
+#: server.js:13070
 msgid "You are not carrying a flag"
 msgstr "フラグを持っていません"
 
-#: server.js:12953
+#: server.js:13071
 msgid "\"{player}\" is not carrying a flag"
 msgstr "「{player}」はフラグを持っていません"
 
-#: server.js:12962
+#: server.js:13080
 msgid "Dropped {flag} from \"{player}\""
 msgstr "「{player}」の{flag}を捨てさせました"
 
-#: server.js:12963
+#: server.js:13081
 msgid "Your {flag} flag was dropped"
 msgstr "{flag}フラグが捨てられました"
 
-#: server.js:12977
+#: server.js:13095
 msgid "{count} flags sent up"
 msgstr "{count}個のフラグを空へ飛ばしました"
 
-#: server.js:12987
+#: server.js:13105
 msgid "{count} flags reset"
 msgstr "{count}個のフラグをリセットしました"
 
-#: server.js:12992
+#: server.js:13110
 msgid "No flags are in the world"
 msgstr "マップ上にフラグがありません"
 
-#: server.js:13010
+#: server.js:13128
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "使い方：/flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:13017
+#: server.js:13135
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take：プレイヤー（{player}）はフラグを持っていません"
 
-#: server.js:13026
+#: server.js:13144
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin}が{player}からフラグ {flag}/{slot} を取り上げました"
 
-#: server.js:13038
+#: server.js:13156
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "使い方：/flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:13055
+#: server.js:13173
 msgid "flag {flag} is not in this world"
 msgstr "フラグ {flag} はこのワールドにありません"
 
-#: server.js:13062 server.js:13114
+#: server.js:13180 server.js:13232
 msgid "you may need to use the force"
 msgstr "force が必要かもしれません"
 
-#: server.js:13069
+#: server.js:13187
 msgid "flag {flag} is an empty slot"
 msgstr "フラグ {flag} は空きスロットです"
 
-#: server.js:13075
+#: server.js:13193
 msgid "bad flag type"
 msgstr "不正なフラグの種類"
 
-#: server.js:13111
+#: server.js:13229
 msgid "flag type not found"
 msgstr "フラグの種類が見つかりません"
 
-#: server.js:13120
+#: server.js:13238
 msgid "An observer has no tank to carry a flag"
 msgstr "観戦者にはフラグを運ぶ戦車がありません"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:13127
+#: server.js:13245
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give：プレイヤー（{player}）は生存していません"
 
-#: server.js:13154
+#: server.js:13272
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin}が{player}にフラグ {flag}/{slot} を与えました"
 
-#: server.js:13181
+#: server.js:13299
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "使い方：/mv [player] <x,y> [facing]"
 
-#: server.js:13196
+#: server.js:13314
 msgid "An observer has no tank to move"
 msgstr "観戦者には動かす戦車がありません"
 
-#: server.js:13239
+#: server.js:13357
 msgid "Nowhere to stand at {x},{y}"
 msgstr "{x},{y} には立てる場所がありません"
 
-#: server.js:13306
+#: server.js:13424
 msgid "Checking another player's position requires operator status"
 msgstr "他のプレイヤーの位置を確認するにはオペレーター権限が必要です"
 
-#: server.js:13312
+#: server.js:13430
 msgid "Usage: /pos [player]"
 msgstr "使い方：/pos [player]"
 
-#: server.js:13318
+#: server.js:13436
 msgid "An observer has no tank position"
 msgstr "観戦者には戦車の位置がありません"
 
-#: server.js:13326
+#: server.js:13444
 msgid "You are at {position} facing {bearing}"
 msgstr "現在地 {position}、向き {bearing}"
 
-#: server.js:13327
+#: server.js:13445
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "「{player}」の位置 {position}、向き {bearing}"
 
-#: server.js:13860
+#: server.js:13978
 msgid "All shots now ricochet"
 msgstr "すべての弾が跳弾するようになりました"
 
-#: server.js:13860
+#: server.js:13978
 msgid "Shots no longer ricochet"
 msgstr "弾は跳弾しなくなりました"
 
-#: server.js:14044
+#: server.js:14162
 msgid "usage: set <name> [<value>]"
 msgstr "使い方：set <name> [<value>]"
 
-#: server.js:14045
+#: server.js:14163
 msgid "bzo's own: {variables}"
 msgstr "bzo 独自：{variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:14065
+#: server.js:14183
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set 失敗、理由：変数 {name} は存在しません"
 
-#: server.js:14066 server.js:14100
+#: server.js:14184 server.js:14218
 msgid "variable {name} does not exist"
 msgstr "変数 {name} は存在しません"
 
-#: server.js:14070
+#: server.js:14188
 msgid "{name} is {value}"
 msgstr "{name} は {value} です"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:14075
+#: server.js:14193
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set 失敗、理由：変数 {name} は書き込み不可です"
 
-#: server.js:14081
+#: server.js:14199
 msgid "{name} set"
 msgstr "{name} を設定しました"
 
-#: server.js:14082
+#: server.js:14200
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "変数変更通知：{player} が set {name} {value} を実行"
 
-#: server.js:14092
+#: server.js:14210
 msgid "usage: reset <name>"
 msgstr "使い方：reset <name>"
 
-#: server.js:14103
+#: server.js:14221
 msgid "variable {name} is not writeable"
 msgstr "変数 {name} は書き込み不可です"
 
-#: server.js:14109
+#: server.js:14227
 msgid "all variables reset"
 msgstr "すべての変数をリセットしました"
 
-#: server.js:14110
+#: server.js:14228
 msgid "{name} reset"
 msgstr "{name} をリセットしました"
 
-#: server.js:14114
+#: server.js:14232
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "変数リセット通知：{player} が reset {name} を実行"
 
-#: server.js:14123
+#: server.js:14241
 msgid "\"{player}\" is a server admin"
 msgstr ""
 
-#: server.js:14151
+#: server.js:14269
 msgid "No command starting with {prefix}"
 msgstr "{prefix} で始まるコマンドはありません"
 
-#: server.js:14165
+#: server.js:14283
 msgid "The {command} command is only for players in the game"
 msgstr "{command} コマンドはゲーム中のプレイヤー専用です"
 
-#: server.js:14171 server.js:14194
+#: server.js:14289 server.js:14312
 msgid "You do not have permission to run the {command} command"
 msgstr "{command} コマンドを実行する権限がありません"
 
-#: server.js:14270
+#: server.js:14388
 msgid ""
 "The callsign {name} is not allowed here, so yours is {assigned}. Sign in to "
 "play under a registered callsign."
@@ -5621,126 +5625,126 @@ msgstr ""
 "コールサイン {name} はここでは使えないため、あなたのコールサインは "
 "{assigned} になりました。登録したコールサインで遊ぶにはログインしてください。"
 
-#: server.js:14281
+#: server.js:14399
 msgid "Your motto was not allowed here and has been cleared."
 msgstr "あなたのモットーはここでは使えないため、消去されました。"
 
-#: server.js:14318
+#: server.js:14436
 msgid "No callsigns are allowed past the filter"
 msgstr "フィルターを通過できるコールサインはありません"
 
-#: server.js:14323
+#: server.js:14441
 msgid "Usage: /filter [allow|remove <callsign>]"
 msgstr "使い方：/filter [allow|remove <コールサイン>]"
 
-#: server.js:14329
+#: server.js:14447
 msgid "{name} is allowed past the filter"
 msgstr "{name} はフィルターを通過できます"
 
-#: server.js:14333
+#: server.js:14451
 msgid "{name} was not allowed past the filter"
 msgstr "{name} はフィルターの通過を許可されていませんでした"
 
-#: server.js:14339
+#: server.js:14457
 msgid "{name} is no longer allowed past the filter"
 msgstr "{name} はフィルターを通過できなくなりました"
 
-#: server.js:14390
+#: server.js:14508
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "申し訳ありませんが、発言は許可されていません！"
 
-#: server.js:14645
+#: server.js:14763
 msgid "You signed in as {player} on another device."
 msgstr "別のデバイスで{player}としてログインしました。"
 
-#: server.js:14667
+#: server.js:14785
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr ""
 "{player}がその名前でログインしたため、あなたの名前は{name}になりました。"
 
-#: server.js:17260
+#: server.js:17378
 msgid "Global login approved!"
 msgstr "グローバルログインが承認されました！"
 
-#: server.js:17262
+#: server.js:17380
 msgid "Global login rejected, bad token."
 msgstr "グローバルログインが拒否されました（無効なトークン）。"
 
-#: server.js:17264
+#: server.js:17382
 msgid "This callsign is not registered."
 msgstr "このコールサインは登録されていません。"
 
-#: server.js:17265
+#: server.js:17383
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "https://forums.bzflag.org/ で登録できます"
 
-#: server.js:17954
+#: server.js:18072
 msgid "{count} shots left"
 msgstr "残り{count}発"
 
-#: server.js:17955
+#: server.js:18073
 msgid "1 shot left"
 msgstr "残り1発"
 
-#: server.js:18440
+#: server.js:18558
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "申し訳ありませんが、このサーバーではオートパイロットは使えません。"
 
-#: server.js:20599
+#: server.js:20717
 msgid "Server restarting: {reason}"
 msgstr "サーバー再起動：{reason}"
 
-#: server.js:22185
+#: server.js:22303
 msgid "There are no bots on this server."
 msgstr "このサーバーにボットはいません。"
 
-#: server.js:22189
+#: server.js:22307
 msgid ""
 "Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it."
 msgstr ""
 "ボットは{count}枠を埋めています（上限 {limit}）。/bots <count|on|off> で変更"
 "できます。"
 
-#: server.js:22198
+#: server.js:22316
 msgid "Bots already fill {count} places."
 msgstr "ボットはすでに{count}枠を埋めています。"
 
-#: server.js:22205
+#: server.js:22323
 msgid "{player} set bots to fill {count} places."
 msgstr "{player} がボットの枠を{count}に設定しました。"
 
-#: server.js:22216
+#: server.js:22334
 msgid "The pilots have not loaded"
 msgstr "パイロットが読み込まれていません"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:22228
+#: server.js:22346
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "使い方：/bot fill <0-{max}> [{pilots}]"
 
-#: server.js:22232
+#: server.js:22350
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "パイロット「{pilot}」はありません。{pilots} のいずれか"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:22254
+#: server.js:22372
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "使い方：/bot add [{pilots}] [team] [count]"
 
-#: server.js:22275
+#: server.js:22393
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} がボットとオートパイロットを一時停止しました"
 
-#: server.js:22276
+#: server.js:22394
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} がボットとオートパイロットを再開しました"
 
-#: server.js:22288
+#: server.js:22406
 msgid "Usage: /bot remove <name|all>"
 msgstr "使い方：/bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:22300
+#: server.js:22418
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5748,119 +5752,119 @@ msgstr ""
 "使い方：/bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
 
-#: server.js:22327
+#: server.js:22445
 msgid "Server shutting down"
 msgstr "サーバー停止中"
 
-#: server.js:22337
+#: server.js:22455
 msgid "Server restarting"
 msgstr "サーバー再起動中"
 
-#: server.js:22599
+#: server.js:22717
 msgid "You have been kicked from the server for: {reason}"
 msgstr "次の理由でサーバーからキックされました：{reason}"
 
-#: server.js:22600
+#: server.js:22718
 msgid "{player} was kicked for:{reason}"
 msgstr "{player} はキックされました。理由:{reason}"
 
-#: server.js:22957
+#: server.js:23075
 msgid "No Plug-ins loaded."
 msgstr "読み込まれたプラグインはありません。"
 
-#: server.js:22960
+#: server.js:23078
 msgid "Plug-ins loaded:"
 msgstr "読み込まれたプラグイン："
 
-#: server.js:22970
+#: server.js:23088
 msgid "Usage: /loadplugin plug-in"
 msgstr "使い方：/loadplugin プラグイン"
 
-#: server.js:22978 server.js:22989
+#: server.js:23096 server.js:23107
 msgid "Plug-in load failed."
 msgstr "プラグインの読み込みに失敗しました。"
 
-#: server.js:22986
+#: server.js:23104
 msgid "Plug-in loaded."
 msgstr "プラグインを読み込みました。"
 
-#: server.js:22998
+#: server.js:23116
 msgid "Usage: /unloadplugin plug-in"
 msgstr "使い方：/unloadplugin プラグイン"
 
-#: server.js:23004
+#: server.js:23122
 msgid "Plug-In {name} unloaded."
 msgstr "プラグイン {name} を解除しました。"
 
-#: server.js:23007
+#: server.js:23125
 msgid "Plug-in {name} is not loaded."
 msgstr "プラグイン {name} は読み込まれていません。"
 
-#: server.js:23389
+#: server.js:23507
 msgid "Could not read server.json"
 msgstr ""
 
-#: server.js:23404
+#: server.js:23522
 msgid "Could not adopt {game}"
 msgstr ""
 
-#: server.js:23417
+#: server.js:23535
 msgid "Adopted as kept rooms: {games}"
 msgstr ""
 
-#: server.js:23491
+#: server.js:23609
 msgid "This room stays open with nobody in it"
 msgstr ""
 
-#: server.js:23492
+#: server.js:23610
 msgid "This room closes after {time} with nobody in it"
 msgstr ""
 
-#: server.js:23520
+#: server.js:23638
 msgid "Rooms: {rooms}"
 msgstr "ルーム：{rooms}"
 
-#: server.js:23531
+#: server.js:23649
 msgid "Only an admin may adopt a game as a room"
 msgstr ""
 
-#: server.js:23538
+#: server.js:23656
 msgid "No server.json game {game}"
 msgstr ""
 
-#: server.js:23551
+#: server.js:23669
 msgid "Only a room a player opened restarts on its own"
 msgstr ""
 
-#: server.js:23555
+#: server.js:23673
 msgid "Only the room's owner or an admin may restart it"
 msgstr ""
 
-#: server.js:23569
+#: server.js:23687
 msgid "Only a room a player opened has an idle time"
 msgstr ""
 
-#: server.js:23577
+#: server.js:23695
 msgid "Only an admin may change how long a room stays open"
 msgstr ""
 
-#: server.js:23585
+#: server.js:23703
 msgid "Usage: /room idle <minutes|12h|30d|never|default> [port]"
 msgstr ""
 
-#: server.js:23601
+#: server.js:23719
 msgid "Only an admin may close a room"
 msgstr "ルームを閉じられるのは管理者だけです"
 
-#: server.js:23606
+#: server.js:23724
 msgid "No room {room} that a player opened"
 msgstr "プレイヤーが開いたルーム {room} はありません"
 
-#: server.js:23615
+#: server.js:23733
 msgid "Closed {room}"
 msgstr "{room} を閉じました"
 
-#: server.js:23624
+#: server.js:23742
 msgid "You are in {room}"
 msgstr "あなたはルーム {room} にいます"
 

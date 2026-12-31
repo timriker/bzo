@@ -4206,6 +4206,10 @@ function renderListTables({
   const ownerLink = (owner) => describeOwner(owner, ownerBzid(owner));
   const t = l10n.translator(locale);
   const action = (href, msgid) => `<a class="action" href="${escapeHtml(href)}">${escapeHtml(msgid)}</a>`;
+  // Launch, with a link to how a BZFlag client is made to open it.
+  const launch = (target) => action(`bzflag://${target}`, t('Launch'))
+    + `<a class="launchHelp" href="${BZFLAG_LINKS_DOC_URL}" target="_blank" rel="noopener"`
+    + ` title="${escapeHtml(t('Setting up BZFlag to open Launch links'))}">?</a>`;
   // Local maps by the hash bzfs would give their world, so a BZFlag row
   // running one can show its title, authors and licence. An import is that
   // server's own world, with no metadata of its own.
@@ -4333,7 +4337,7 @@ function renderListTables({
       // For this server's admins, Import asks a server that excludes bzo again
       // first (`/list/import`).
       actions: blocked ? (admin && bans ? hostPortForm('/list/import', s, t('Import')) : '')
-        : (opens ? action(`bzflag://${s.host}:${s.port}`, t('Launch')) : '')
+        : (opens ? launch(`${s.host}:${s.port}`) : '')
         + ((canWatch
           ? action(`/?watch=${encodeURIComponent(`${s.host}_${s.port}`)}`, t('Watch'))
             // Playing there as `bzo-<callsign>`, unregistered, which a server
@@ -4401,7 +4405,7 @@ function renderListTables({
           ? action(`${href}&team=automatic`, t('Play'))
           : '')
           + action(`${s.url}/login/${encodeURIComponent(proxyUrlKey(proxy.target))}/-/automatic`, t('Login and Play'))
-          + action(`bzflag://${proxy.target}`, t('Launch'))
+          + launch(proxy.target)
         : '',
       style: listed.style,
       maxShots: listed.maxShots,
@@ -4823,6 +4827,8 @@ ${discoveryHead}
     text-decoration: none;
   }
   a.action:hover { background: rgba(76, 175, 80, 0.35); border-color: #66bb6a; }
+  a.launchHelp { color: #888; text-decoration: none; margin-left: -0.3rem; padding: 0 0.3rem; }
+  a.launchHelp:hover { color: #4CAF50; }
 </style>
 </head>
 <body>
@@ -6834,6 +6840,8 @@ function serverCheckMotto() {
 // The page `bzo-list`'s motto names: what it does on a server, and how to be
 // left out of it.
 const SERVER_CHECK_DOC_URL = 'https://github.com/timriker/bzo/blob/main/docs/server-check.md';
+// How a BZFlag client is set up to open `bzflag://` links, per system.
+const BZFLAG_LINKS_DOC_URL = 'https://github.com/timriker/bzo/blob/main/docs/bzflag-links.md';
 app.get('/bzo-list', (req, res) => res.redirect(302, SERVER_CHECK_DOC_URL));
 
 async function performRemoteMapImport(host, port, timeout, guest = null, callsign = VIEW_CALLSIGN,

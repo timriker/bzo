@@ -1294,8 +1294,8 @@ msgstr ""
 msgid "Chat"
 msgstr "แชต"
 
-#: public/js/client.js:50 public/js/settings.js:58 server.js:3466
-#: server.js:3529
+#: public/js/client.js:50 public/js/settings.js:58 server.js:3508
+#: server.js:3571
 msgid "Server"
 msgstr "เซิร์ฟเวอร์"
 
@@ -1380,8 +1380,8 @@ msgstr "เซิร์ฟเวอร์: {server}"
 msgid "Sign in & Play"
 msgstr "ล็อกอินและเล่น"
 
-#: public/js/client.js:1790 public/js/settings.js:56 server.js:4300
-#: server.js:4359 server/discovery.cjs:265
+#: public/js/client.js:1790 public/js/settings.js:56 server.js:4346
+#: server.js:4405 server/discovery.cjs:265
 msgid "Play"
 msgstr "เล่น"
 
@@ -1733,7 +1733,7 @@ msgid "No other bzo servers are listed."
 msgstr "ไม่มีเซิร์ฟเวอร์ bzo อื่นในรายการ"
 
 #: public/js/client.js:5292 public/js/input.js:1181 public/js/input.js:1183
-#: public/js/input.js:1195 server.js:3465 server.js:3527
+#: public/js/input.js:1195 server.js:3507 server.js:3569
 msgid "On"
 msgstr "เปิด"
 
@@ -1753,15 +1753,15 @@ msgstr "ทีมตะลุมบอน"
 msgid "Free for all"
 msgstr "ตะลุมบอน"
 
-#: public/js/client.js:5297 server.js:3772
+#: public/js/client.js:5297 server.js:3814
 msgid "Rabbit chase"
 msgstr "ไล่ล่ากระต่าย"
 
-#: public/js/client.js:5299 server.js:4035
+#: public/js/client.js:5299 server.js:4077
 msgid "Superflags"
 msgstr "ซูเปอร์แฟล็ก"
 
-#: public/js/client.js:5302 server.js:3526
+#: public/js/client.js:5302 server.js:3568
 msgid "Team kills"
 msgstr "ยิงพวกเดียวกัน"
 
@@ -1769,7 +1769,7 @@ msgstr "ยิงพวกเดียวกัน"
 msgid "Shots"
 msgstr "จำนวนกระสุน"
 
-#: public/js/client.js:5304 server.js:2952
+#: public/js/client.js:5304 server.js:2994
 msgid "Time limit"
 msgstr "จำกัดเวลา"
 
@@ -1781,7 +1781,7 @@ msgstr "{minutes} นาที"
 msgid "Score to win"
 msgstr "คะแนนที่ชนะ"
 
-#: public/js/client.js:5306 server.js:2992
+#: public/js/client.js:5306 server.js:3034
 msgid "Bots"
 msgstr "บอท"
 
@@ -1813,7 +1813,7 @@ msgstr "ออโต้ไพลอต {pilot}: {intent}"
 msgid "AutoPilot {pilot}"
 msgstr "ออโต้ไพลอต {pilot}"
 
-#: public/js/client.js:8009 server.js:14464
+#: public/js/client.js:8009 server.js:14582
 msgid "You do not have permission to speak on the admin channel."
 msgstr "คุณไม่มีสิทธิ์พูดในช่องแอดมิน"
 
@@ -2097,8 +2097,8 @@ msgstr "{count} รายการจากรายการหลัก โห
 msgid "master list not loaded"
 msgstr "ยังไม่ได้โหลดรายการหลัก"
 
-#: public/js/client.js:12170 server.js:2358 server.js:5074 server.js:8356
-#: server.js:8447
+#: public/js/client.js:12170 server.js:2400 server.js:5122 server.js:8474
+#: server.js:8565
 msgid "never"
 msgstr "ไม่เคย"
 
@@ -2106,7 +2106,7 @@ msgstr "ไม่เคย"
 msgid "{reason} (by {who})"
 msgstr "{reason} (โดย {who})"
 
-#: public/js/client.js:12186 public/js/client.js:12187 server.js:8367
+#: public/js/client.js:12186 public/js/client.js:12187 server.js:8485
 msgid "Remove"
 msgstr "ลบ"
 
@@ -2174,15 +2174,15 @@ msgstr "เทเลพอร์ต {count} จุด"
 msgid "{count} teleporters"
 msgstr "เทเลพอร์ต {count} จุด"
 
-#: public/js/client.js:12366 server.js:3695
+#: public/js/client.js:12366 server.js:3737
 msgid "water"
 msgstr "น้ำ"
 
-#: public/js/client.js:12367 server.js:3695
+#: public/js/client.js:12367 server.js:3737
 msgid "weather"
 msgstr "สภาพอากาศ"
 
-#: public/js/client.js:12368 server.js:3695
+#: public/js/client.js:12368 server.js:3737
 msgid "custom ground"
 msgstr "พื้นกำหนดเอง"
 
@@ -2194,7 +2194,7 @@ msgstr "ดู {map}"
 msgid "{server} did not answer"
 msgstr "{server} ไม่ตอบกลับ"
 
-#: public/js/client.js:12520 server.js:3361 server.js:4296 server.js:4349
+#: public/js/client.js:12520 server.js:3403 server.js:4342 server.js:4395
 msgid "Watch"
 msgstr "ชม"
 
@@ -2202,7 +2202,7 @@ msgstr "ชม"
 msgid "Watch the live game on {server}"
 msgstr "ชมเกมสดบน {server}"
 
-#: public/js/client.js:12539 public/js/client.js:12547 server.js:4306
+#: public/js/client.js:12539 public/js/client.js:12547 server.js:4352
 msgid "Re-import"
 msgstr "นำเข้าใหม่"
 
@@ -2262,7 +2262,7 @@ msgstr "เริ่มเกมใหม่: ผู้เล่นทุกค�
 msgid "Applies the staged changes"
 msgstr "นำการเปลี่ยนแปลงที่เตรียมไว้ไปใช้"
 
-#: public/js/client.js:13664 server.js:3556
+#: public/js/client.js:13664 server.js:3598
 msgid "Paused"
 msgstr "หยุดชั่วคราว"
 
@@ -2379,7 +2379,7 @@ msgstr "เข้าโซนแล้ว"
 msgid "Unzoned"
 msgstr "ออกจากโซนแล้ว"
 
-#: public/js/client.js:16683 server.js:10975
+#: public/js/client.js:16683 server.js:11093
 msgid "Shots need a flag here: pick one up on the course."
 msgstr "ที่นี่ต้องมีธงจึงยิงได้: เก็บธงบนสนาม"
 
@@ -2569,19 +2569,19 @@ msgstr "โหมดดีบัก: เปิด"
 msgid "Debug Mode: OFF"
 msgstr "โหมดดีบัก: ปิด"
 
-#: public/js/hud.js:835 server.js:2849
+#: public/js/hud.js:835 server.js:2891
 msgid "Red"
 msgstr "แดง"
 
-#: public/js/hud.js:836 server.js:2849
+#: public/js/hud.js:836 server.js:2891
 msgid "Green"
 msgstr "เขียว"
 
-#: public/js/hud.js:837 server.js:2849
+#: public/js/hud.js:837 server.js:2891
 msgid "Blue"
 msgstr "น้ำเงิน"
 
-#: public/js/hud.js:838 server.js:2849
+#: public/js/hud.js:838 server.js:2891
 msgid "Purple"
 msgstr "ม่วง"
 
@@ -2633,7 +2633,7 @@ msgstr "แว่น VR"
 msgid "BZFlag client"
 msgstr "ไคลเอนต์ BZFlag"
 
-#: public/js/hud.js:1073 server.js:3509
+#: public/js/hud.js:1073 server.js:3551
 msgid "robot"
 msgstr "หุ่นยนต์"
 
@@ -2847,7 +2847,7 @@ msgstr "{min} ถึง {max}"
 msgid "Position"
 msgstr "ตำแหน่ง"
 
-#: public/js/inspect-panel.mjs:74 server.js:3668
+#: public/js/inspect-panel.mjs:74 server.js:3710
 msgid "Size"
 msgstr "ขนาด"
 
@@ -2881,7 +2881,7 @@ msgstr "อีก {n} บรรทัด"
 
 # review: โลก
 #: public/js/inspect-panel.mjs:123 public/js/inspect-panel.mjs:188
-#: server.js:2677
+#: server.js:2719
 msgid "World"
 msgstr "โลก"
 
@@ -3097,7 +3097,7 @@ msgstr "ล่าเป้า"
 msgid "Silence"
 msgstr "ปิดเสียง"
 
-#: public/js/settings.js:25 server.js:2991
+#: public/js/settings.js:25 server.js:3033
 msgid "Autopilot"
 msgstr "ออโต้ไพลอต"
 
@@ -3246,403 +3246,403 @@ msgstr "เริ่มรับเสียงจากไมโครโฟน
 msgid "Could not enumerate microphone devices."
 msgstr "แสดงรายการไมโครโฟนไม่ได้"
 
-#: server.js:1231 server.js:1241
+#: server.js:1232 server.js:1242
 msgid "Error {code}"
 msgstr "ข้อผิดพลาด {code}"
 
-#: server.js:1242
+#: server.js:1243
 msgid "Practice on {server} is not available: {error}."
 msgstr "ฝึกซ้อมบน {server} ไม่ได้: {error}"
 
-#: server.js:1246
+#: server.js:1247
 msgid "Play on {server}"
 msgstr "เล่นบน {server}"
 
-#: server.js:2352
+#: server.js:2394
 msgid "unreachable"
 msgstr "เข้าถึงไม่ได้"
 
-#: server.js:2365 server.js:8394
+#: server.js:2407 server.js:8512
 msgid "Banned by"
 msgstr "แบนโดย"
 
-#: server.js:2375
+#: server.js:2417
 msgid "next list refresh"
 msgstr "รีเฟรชรายการครั้งถัดไป"
 
-#: server.js:2376 server.js:3667
+#: server.js:2418 server.js:3709
 msgid "Now"
 msgstr "ตอนนี้"
 
-#: server.js:2577
+#: server.js:2619
 msgid "Map hash"
 msgstr "แฮชแผนที่"
 
-#: server.js:2625 server.js:2638
+#: server.js:2667 server.js:2680
 msgid "read by bzo"
 msgstr "bzo อ่านค่านี้"
 
-#: server.js:2625 server.js:2638
+#: server.js:2667 server.js:2680
 msgid "ignored by bzo"
 msgstr "bzo ไม่สนใจ"
 
-#: server.js:2640
+#: server.js:2682
 msgid "{read}/{total} set"
 msgstr "ตั้งค่าแล้ว {read}/{total}"
 
-#: server.js:2673 server.js:3521 server.js:3723 server.js:4418
+#: server.js:2715 server.js:3563 server.js:3765 server.js:4464
 msgid "Version"
 msgstr "เวอร์ชัน"
 
-#: server.js:2674
+#: server.js:2716
 msgid "BZFlag hash"
 msgstr "แฮช BZFlag"
 
-#: server.js:2677
+#: server.js:2719
 msgid "temporary"
 msgstr "ชั่วคราว"
 
-#: server.js:2680
+#: server.js:2722
 msgid "Variables"
 msgstr "ตัวแปร"
 
-#: server.js:2683
+#: server.js:2725
 msgid "Everyone"
 msgstr "ทุกคน"
 
-#: server.js:2684
+#: server.js:2726
 msgid "Verified"
 msgstr "ยืนยันแล้ว"
 
-#: server.js:2685
+#: server.js:2727
 msgid "Plugins"
 msgstr "ปลั๊กอิน"
 
-#: server.js:2686
+#: server.js:2728
 msgid "sent/inflated"
 msgstr "ส่ง/ขยาย"
 
-#: server.js:2730 server.js:2759
+#: server.js:2772 server.js:2801
 msgid "Classic Capture-the-Flag"
 msgstr "ยึดธงแบบคลาสสิก"
 
-#: server.js:2731 server.js:2762
+#: server.js:2773 server.js:2804
 msgid "Rabbit Chase"
 msgstr "ไล่ล่ากระต่าย"
 
-#: server.js:2732
+#: server.js:2774
 msgid "Open (Teamless) Free-For-All"
 msgstr "ทุกคนสู้กันเองแบบเปิด (ไม่มีทีม)"
 
-#: server.js:2733
+#: server.js:2775
 msgid "Free-style"
 msgstr "ฟรีสไตล์"
 
-#: server.js:2756
+#: server.js:2798
 msgid "Replay server"
 msgstr "เซิร์ฟเวอร์รีเพลย์"
 
-#: server.js:2764
+#: server.js:2806
 msgid "Free-for-all"
 msgstr "ทุกคนสู้กันเอง"
 
-#: server.js:2799
+#: server.js:2841
 msgid "World hash: sorts rows sharing a world together, unhashed last"
 msgstr "แฮชโลก: จัดแถวที่ใช้โลกเดียวกันไว้ด้วยกัน แถวที่ไม่มีแฮชอยู่ท้ายสุด"
 
-#: server.js:2821
+#: server.js:2863
 msgid "just started"
 msgstr "เพิ่งเริ่ม"
 
-#: server.js:2822 server.js:3418
+#: server.js:2864 server.js:3460
 msgid "{minutes}m"
 msgstr "{minutes} น."
 
-#: server.js:2824 server.js:3420
+#: server.js:2866 server.js:3462
 msgid "{hours}h {minutes}m"
 msgstr "{hours} ชม. {minutes} น."
 
-#: server.js:2825 server.js:3421
+#: server.js:2867 server.js:3463
 msgid "{days}d {hours}h"
 msgstr "{days} วัน {hours} ชม."
 
-#: server.js:2849 server.js:3666 server.js:4029
+#: server.js:2891 server.js:3708 server.js:4071
 msgid "Observers"
 msgstr "ผู้ชม"
 
-#: server.js:2868 server.js:3671
+#: server.js:2910 server.js:3713
 msgid "none"
 msgstr "ไม่มี"
 
-#: server.js:2873
+#: server.js:2915
 msgid "{servers} with {players} player"
 msgstr "{servers} มีผู้เล่น {players} คน"
 
-#: server.js:2874
+#: server.js:2916
 msgid "{servers} with {players} players"
 msgstr "{servers} มีผู้เล่น {players} คน"
 
-#: server.js:2875
+#: server.js:2917
 msgid ", {bots} bot"
 msgstr ", บอท {bots} ตัว"
 
-#: server.js:2875
+#: server.js:2917
 msgid ", {bots} bots"
 msgstr ", บอท {bots} ตัว"
 
-#: server.js:2884
+#: server.js:2926
 msgid ", {excluded} excluded"
 msgstr ", ไม่รวม {excluded}"
 
-#: server.js:2894
+#: server.js:2936
 msgid ", {waiting} without overview"
 msgstr ", {waiting} ยังไม่มีภาพรวม"
 
-#: server.js:2920
+#: server.js:2962
 msgid "Super Flags"
 msgstr "ซูเปอร์แฟล็ก"
 
-#: server.js:2921
+#: server.js:2963
 msgid "Antidote Flags"
 msgstr "ธงยาแก้"
 
-#: server.js:2925
+#: server.js:2967
 msgid "{secs} sec To Drop Bad Flag"
 msgstr "{secs} วินาทีเพื่อทิ้งธงร้าย"
 
-#: server.js:2926
+#: server.js:2968
 msgid "{secs} secs To Drop Bad Flag"
 msgstr "{secs} วินาทีเพื่อทิ้งธงร้าย"
 
-#: server.js:2930
+#: server.js:2972
 msgid "{wins} Win Drops Bad Flag"
 msgstr "ชนะ {wins} ครั้งทิ้งธงร้าย"
 
-#: server.js:2930
+#: server.js:2972
 msgid "{wins} Wins Drops Bad Flag"
 msgstr "ชนะ {wins} ครั้งทิ้งธงร้าย"
 
-#: server.js:2932
+#: server.js:2974
 msgid "No Teamkills"
 msgstr "ห้ามฆ่าทีมเดียวกัน"
 
-#: server.js:2935
+#: server.js:2977
 msgid "Handicap"
 msgstr "แฮนดิแคป"
 
-#: server.js:2936
+#: server.js:2978
 msgid "Inertia"
 msgstr "ความเฉื่อย"
 
-#: server.js:2939
+#: server.js:2981
 msgid "No Bots"
 msgstr "ไม่มีบอท"
 
-#: server.js:2943
+#: server.js:2985
 msgid "Guests Watch"
 msgstr "แขกชมได้"
 
-#: server.js:2944
+#: server.js:2986
 msgid "No Guests"
 msgstr "ไม่รับแขก"
 
-#: server.js:2945
+#: server.js:2987
 msgid "Guests Play"
 msgstr "แขกเล่นได้"
 
-#: server.js:2946
+#: server.js:2988
 msgid "Registered Only"
 msgstr "เฉพาะผู้ลงทะเบียน"
 
-#: server.js:2947
+#: server.js:2989
 msgid "Guests Chat"
 msgstr "แขกแชทได้"
 
-#: server.js:2948
+#: server.js:2990
 msgid "Guests Muted"
 msgstr "แขกถูกปิดเสียง"
 
-#: server.js:2953
+#: server.js:2995
 msgid "Max team score"
 msgstr "คะแนนทีมสูงสุด"
 
-#: server.js:2954
+#: server.js:2996
 msgid "Max player score"
 msgstr "คะแนนผู้เล่นสูงสุด"
 
-#: server.js:2962
+#: server.js:3004
 msgid "{shots} Shot"
 msgstr "กระสุน {shots} นัด"
 
-#: server.js:2963
+#: server.js:3005
 msgid "{shots} Shots"
 msgstr "กระสุน {shots} นัด"
 
-#: server.js:3075 server.js:3319 server.js:3910
+#: server.js:3117 server.js:3361 server.js:3952
 msgid "None."
 msgstr "ไม่มี"
 
-#: server.js:3136
+#: server.js:3178
 msgid "hashing…"
 msgstr "กำลังแฮช…"
 
-#: server.js:3160
+#: server.js:3202
 msgid "Obj"
 msgstr "Obj"
 
-#: server.js:3167 server.js:3868
+#: server.js:3209 server.js:3910
 msgid "Obstacles in the world"
 msgstr "สิ่งกีดขวางในโลก"
 
-#: server.js:3168 server.js:3869
+#: server.js:3210 server.js:3911
 msgid "Mesh faces in the world"
 msgstr "หน้าเมชในโลก"
 
-#: server.js:3171 server.js:3873
+#: server.js:3213 server.js:3915
 msgid "Times viewed, one a day for each visitor"
 msgstr "จำนวนครั้งที่ดู นับวันละครั้งต่อผู้เข้าชม"
 
-#: server.js:3172 server.js:3874
+#: server.js:3214 server.js:3916
 msgid "Servers on the BZFlag list seen running this map"
 msgstr "เซิร์ฟเวอร์ในรายการ BZFlag ที่พบว่าใช้แผนที่นี้"
 
-#: server.js:3174
+#: server.js:3216
 msgid "When the map was made, or ≤ the year an archive held it"
 msgstr "เวลาที่สร้างแผนที่ หรือ ≤ ปีที่คลังเก็บไว้"
 
-#: server.js:3175 server.js:3820 server.js:3881
+#: server.js:3217 server.js:3862 server.js:3923
 msgid "Map authors"
 msgstr "ผู้สร้างแผนที่"
 
-#: server.js:3176 server.js:3879
+#: server.js:3218 server.js:3921
 msgid "Map file name"
 msgstr "ชื่อไฟล์แผนที่"
 
-#: server.js:3176 server.js:3349 server.js:4043
+#: server.js:3218 server.js:3391 server.js:4085
 msgid "Name"
 msgstr "ชื่อ"
 
-#: server.js:3177
+#: server.js:3219
 msgid "Game style the map sets"
 msgstr "รูปแบบเกมที่แผนที่กำหนด"
 
-#: server.js:3194 server.js:3489 server.js:4056
+#: server.js:3236 server.js:3531 server.js:4098
 msgid "Filter syntax"
 msgstr "ไวยากรณ์ตัวกรอง"
 
-#: server.js:3198 server.js:3364 server.js:4235
+#: server.js:3240 server.js:3406 server.js:4281
 msgid "View map"
 msgstr "ดูแผนที่"
 
-#: server.js:3202
+#: server.js:3244
 msgid "Still hashing"
 msgstr "ยังแฮชอยู่"
 
-#: server.js:3299
+#: server.js:3341
 msgid "Overview of {name}"
 msgstr "ภาพรวมของ {name}"
 
-#: server.js:3331
+#: server.js:3373
 msgid "unreadable: {error}"
 msgstr "อ่านไม่ได้: {error}"
 
-#: server.js:3332
+#: server.js:3374
 msgid " -- {viewers} watching"
 msgstr " -- มีผู้ชม {viewers} คน"
 
-#: server.js:3345
+#: server.js:3387
 msgid "When it was recorded (UTC)"
 msgstr "เวลาที่บันทึก (UTC)"
 
-#: server.js:3346
+#: server.js:3388
 msgid "How long it runs"
 msgstr "ความยาว"
 
-#: server.js:3347
+#: server.js:3389
 msgid "Players in it, observers not counted"
 msgstr "ผู้เล่นในรีเพลย์ ไม่นับผู้ชม"
 
-#: server.js:3349
+#: server.js:3391
 msgid "Replay file name"
 msgstr "ชื่อไฟล์รีเพลย์"
 
-#: server.js:3350
+#: server.js:3392
 msgid "The map it was played on"
 msgstr "แผนที่ที่ใช้เล่น"
 
-#: server.js:3362
+#: server.js:3404
 msgid "Unreadable"
 msgstr "อ่านไม่ได้"
 
-#: server.js:3468
+#: server.js:3510
 msgid "Platform: d desktop, m mobile, v VR, b BZFlag"
 msgstr "แพลตฟอร์ม: d เดสก์ท็อป, m มือถือ, v VR, b BZFlag"
 
-#: server.js:3469
+#: server.js:3511
 msgid "Bot: s the server's own, r a robot client, a autopilot"
 msgstr "บอท: s ของเซิร์ฟเวอร์เอง, r ไคลเอนต์หุ่นยนต์, a ออโต้ไพลอต"
 
-#: server.js:3470
+#: server.js:3512
 msgid "Status: @ admin, + verified, - registered and not logged in"
 msgstr "สถานะ: @ แอดมิน, + ยืนยันแล้ว, - ลงทะเบียนแต่ไม่ได้ล็อกอิน"
 
-#: server.js:3471 server.js:3561
+#: server.js:3513 server.js:3603
 msgid "Wins less losses"
 msgstr "ชนะลบแพ้"
 
-#: server.js:3472
+#: server.js:3514
 msgid "How long they have been on"
 msgstr "ออนไลน์มานานเท่าไร"
 
-#: server.js:3476 server.js:3528
+#: server.js:3518 server.js:3570
 msgid "Motto"
 msgstr "คำขวัญ"
 
-#: server.js:3492
+#: server.js:3534
 msgid "Join"
 msgstr "เข้าร่วม"
 
-#: server.js:3498
+#: server.js:3540
 msgid "Nobody is on."
 msgstr "ไม่มีใครออนไลน์"
 
-#: server.js:3509
+#: server.js:3551
 msgid "human"
 msgstr "มนุษย์"
 
-#: server.js:3509
+#: server.js:3551
 msgid "autopilot"
 msgstr "ออโต้ไพลอต"
 
-#: server.js:3510
+#: server.js:3552
 msgid "verified"
 msgstr "ยืนยันแล้ว"
 
-#: server.js:3510
+#: server.js:3552
 msgid "registered"
 msgstr "ลงทะเบียนแล้ว"
 
-#: server.js:3511
+#: server.js:3553
 msgid "admin"
 msgstr "แอดมิน"
 
-#: server.js:3511
+#: server.js:3553
 msgid "paused"
 msgstr "หยุดชั่วคราว"
 
-#: server.js:3519
+#: server.js:3561
 msgid "Kind"
 msgstr "ประเภท"
 
-#: server.js:3520
+#: server.js:3562
 msgid "Platform"
 msgstr "แพลตฟอร์ม"
 
-#: server.js:3522 server.js:8470
+#: server.js:3564 server.js:8588
 msgid "Status"
 msgstr "สถานะ"
 
-#: server.js:3543
+#: server.js:3585
 msgid ""
 "Plain text is a glob over the callsign, server, motto and version -- "
 "{examples} -- and a word with no {star} or {query} in it is wrapped in both, "
@@ -3651,291 +3651,291 @@ msgstr ""
 "ข้อความธรรมดาคือ glob ที่จับคู่กับชื่อ เซิร์ฟเวอร์ คำขวัญ และเวอร์ชัน -- {examples} -- "
 "และคำที่ไม่มี {star} หรือ {query} จะถูกครอบทั้งสองด้าน จึงจับคู่ได้ทุกตำแหน่ง"
 
-#: server.js:3546 server.js:3763 server.js:3860
+#: server.js:3588 server.js:3805 server.js:3902
 msgid ""
 "A leading {slash} starts filters instead: comma-separated, combined with "
 "{and}."
 msgstr "ถ้าขึ้นต้นด้วย {slash} จะเป็นตัวกรองแทน: คั่นด้วยจุลภาค และรวมกันแบบ {and}"
 
-#: server.js:3547 server.js:3764 server.js:3861
+#: server.js:3589 server.js:3806 server.js:3903
 msgid "and"
 msgstr "และ"
 
-#: server.js:3549
+#: server.js:3591
 msgid ""
 "A second {slash} starts another set, and a player matching either set is "
 "shown."
 msgstr "{slash} ตัวที่สองเริ่มชุดใหม่ และผู้เล่นที่ตรงกับชุดใดชุดหนึ่งจะแสดง"
 
-#: server.js:3550 server.js:3768
+#: server.js:3592 server.js:3810
 msgid "Booleans -- {on} for on, {off} for off"
 msgstr "ค่าจริง/เท็จ -- {on} คือเปิด {off} คือปิด"
 
-#: server.js:3551
+#: server.js:3593
 msgid "A robot or a bot"
 msgstr "หุ่นยนต์หรือบอท"
 
-#: server.js:3552
+#: server.js:3594
 msgid "A person whose autopilot is flying"
 msgstr "คนที่ออโต้ไพลอตกำลังขับให้"
 
-#: server.js:3553
+#: server.js:3595
 msgid "Watching, not playing"
 msgstr "กำลังชม ไม่ได้เล่น"
 
-#: server.js:3554
+#: server.js:3596
 msgid "A callsign registered on bzflag.org, logged in or not"
 msgstr "ชื่อที่ลงทะเบียนบน bzflag.org จะล็อกอินหรือไม่ก็ตาม"
 
-#: server.js:3555
+#: server.js:3597
 msgid "An admin on that server"
 msgstr "แอดมินบนเซิร์ฟเวอร์นั้น"
 
-#: server.js:3558 server.js:3791 server.js:3864
+#: server.js:3600 server.js:3833 server.js:3906
 msgid "Numbers -- a name, then {operators}, then a number"
 msgstr "ตัวเลข -- ชื่อ ตามด้วย {operators} แล้วตามด้วยตัวเลข"
 
-#: server.js:3562
+#: server.js:3604
 msgid "Wins"
 msgstr "ชนะ"
 
-#: server.js:3563
+#: server.js:3605
 msgid "Losses"
 msgstr "แพ้"
 
-#: server.js:3564
+#: server.js:3606
 msgid "Minutes on"
 msgstr "นาทีที่ออนไลน์"
 
-#: server.js:3566 server.js:3810 server.js:3876
+#: server.js:3608 server.js:3852 server.js:3918
 msgid ""
 "Patterns -- a name, then {glob} for a glob or {regex} for a regular "
 "expression"
 msgstr ""
 "รูปแบบ -- ชื่อ ตามด้วย {glob} สำหรับ glob หรือ {regex} สำหรับ regular expression"
 
-#: server.js:3569
+#: server.js:3611
 msgid "The callsign"
 msgstr "ชื่อ"
 
-#: server.js:3570
+#: server.js:3612
 msgid "The server, by address or description"
 msgstr "เซิร์ฟเวอร์ ตามที่อยู่หรือคำอธิบาย"
 
-#: server.js:3571
+#: server.js:3613
 msgid "The team"
 msgstr "ทีม"
 
-#: server.js:3572
+#: server.js:3614
 msgid "desktop, mobile, vr or bzflag"
 msgstr "desktop, mobile, vr หรือ bzflag"
 
-#: server.js:3573
+#: server.js:3615
 msgid "@ for an admin, + for verified, - for registered and not logged in"
 msgstr "@ คือแอดมิน, + คือยืนยันแล้ว, - คือลงทะเบียนแต่ไม่ได้ล็อกอิน"
 
-#: server.js:3574
+#: server.js:3616
 msgid "The client's version"
 msgstr "เวอร์ชันของไคลเอนต์"
 
-#: server.js:3576 server.js:3832 server.js:3895
+#: server.js:3618 server.js:3874 server.js:3937
 msgid "Examples"
 msgstr "ตัวอย่าง"
 
-#: server.js:3577
+#: server.js:3619
 msgid "People only"
 msgstr "เฉพาะคน"
 
-#: server.js:3578
+#: server.js:3620
 msgid "On a BZFlag client"
 msgstr "ใช้ไคลเอนต์ BZFlag"
 
-#: server.js:3579
+#: server.js:3621
 msgid "Registered, on for over an hour"
 msgstr "ลงทะเบียนแล้ว ออนไลน์เกินหนึ่งชั่วโมง"
 
-#: server.js:3638 server.js:3720
+#: server.js:3680 server.js:3762
 msgid "Created"
 msgstr "สร้าง"
 
-#: server.js:3639 server.js:3724
+#: server.js:3681 server.js:3766
 msgid "License"
 msgstr "สัญญาอนุญาต"
 
-#: server.js:3649
+#: server.js:3691
 msgid "{viewers} watching, at {time}"
 msgstr "มีผู้ชม {viewers} คน ที่ {time}"
 
-#: server.js:3664
+#: server.js:3706
 msgid "Recorded by"
 msgstr "บันทึกโดย"
 
-#: server.js:3669
+#: server.js:3711
 msgid "Error"
 msgstr "ข้อผิดพลาด"
 
-#: server.js:3707
+#: server.js:3749
 msgid "Boxes"
 msgstr "กล่อง"
 
-#: server.js:3708
+#: server.js:3750
 msgid "Pyramids"
 msgstr "พีระมิด"
 
-#: server.js:3709
+#: server.js:3751
 msgid "Meshes"
 msgstr "เมช"
 
-#: server.js:3710
+#: server.js:3752
 msgid "Bases"
 msgstr "ฐาน"
 
-#: server.js:3711
+#: server.js:3753
 msgid "Teleporters"
 msgstr "เทเลพอร์ต"
 
-#: server.js:3721
+#: server.js:3763
 msgid "Archived"
 msgstr "เก็บถาวร"
 
-#: server.js:3722
+#: server.js:3764
 msgid "Posted"
 msgstr "โพสต์"
 
-#: server.js:3725 server.js:4044
+#: server.js:3767 server.js:4086
 msgid "Description"
 msgstr "คำอธิบาย"
 
-#: server.js:3726
+#: server.js:3768
 msgid "Note"
 msgstr "หมายเหตุ"
 
-#: server.js:3729
+#: server.js:3771
 msgid "Played here"
 msgstr "เล่นที่นี่"
 
-#: server.js:3730
+#: server.js:3772
 msgid "{time} by {players}"
 msgstr "{time} โดย {players}"
 
-#: server.js:3736
+#: server.js:3778
 msgid "World size"
 msgstr "ขนาดโลก"
 
-#: server.js:3737
+#: server.js:3779
 msgid "Has"
 msgstr "มี"
 
-#: server.js:3738
+#: server.js:3780
 msgid "Missing images"
 msgstr "รูปที่หายไป"
 
-#: server.js:3739
+#: server.js:3781
 msgid "Hashed"
 msgstr "แฮชแล้ว"
 
-#: server.js:3739
+#: server.js:3781
 msgid "generated at boot"
 msgstr "สร้างตอนบูต"
 
-#: server.js:3739
+#: server.js:3781
 msgid "yes"
 msgstr "ใช่"
 
-#: server.js:3739
+#: server.js:3781
 msgid "not yet"
 msgstr "ยังไม่"
 
-#: server.js:3740
+#: server.js:3782
 msgid "Hash"
 msgstr "แฮช"
 
-#: server.js:3741
+#: server.js:3783
 msgid "Modified"
 msgstr "แก้ไขเมื่อ"
 
-#: server.js:3760
+#: server.js:3802
 msgid ""
 "Plain text is a glob over the address, description, version, hash, owner, "
 "map title and map authors -- {examples} -- and a word with no {star} or "
 "{query} in it is wrapped in both, so it matches anywhere."
 msgstr ""
 
-#: server.js:3766
+#: server.js:3808
 msgid ""
 "A second {slash} starts another set, and a server matching either set is "
 "shown."
 msgstr "{slash} ตัวที่สองเริ่มชุดใหม่ และเซิร์ฟเวอร์ที่ตรงกับชุดใดชุดหนึ่งจะแสดง"
 
-#: server.js:3767 server.js:3894
+#: server.js:3809 server.js:3936
 msgid "{hash} begins a comment."
 msgstr "{hash} เริ่มความคิดเห็น"
 
-#: server.js:3769
+#: server.js:3811
 msgid "Free-for-all with teams"
 msgstr "ทุกคนสู้กันเองแบบมีทีม"
 
-#: server.js:3770
+#: server.js:3812
 msgid "Open free-for-all, no teams"
 msgstr "ทุกคนสู้กันเองแบบเปิด ไม่มีทีม"
 
-#: server.js:3771
+#: server.js:3813
 msgid "Capture-the-flag"
 msgstr "ยึดธง"
 
-#: server.js:3773
+#: server.js:3815
 msgid "Tanks can jump unaided"
 msgstr "รถถังกระโดดได้เอง"
 
-#: server.js:3774
+#: server.js:3816
 msgid "Shots ricochet"
 msgstr "กระสุนสะท้อน"
 
-#: server.js:3775
+#: server.js:3817
 msgid "Score affects tank performance"
 msgstr "คะแนนมีผลต่อสมรรถนะรถถัง"
 
-#: server.js:3776
+#: server.js:3818
 msgid "Tanks have inertia"
 msgstr "รถถังมีความเฉื่อย"
 
-#: server.js:3777
+#: server.js:3819
 msgid "Antidote flags are spawned"
 msgstr "มีธงยาแก้เกิดขึ้น"
 
-#: server.js:3778
+#: server.js:3820
 msgid "A replay server"
 msgstr "เซิร์ฟเวอร์รีเพลย์"
 
-#: server.js:3779
+#: server.js:3821
 msgid "The pane has a map overview"
 msgstr "แผงมีภาพรวมแผนที่"
 
-#: server.js:3780
+#: server.js:3822
 msgid "A generated world, which usually changes on restart"
 msgstr "โลกที่สร้างขึ้นเอง ซึ่งมักเปลี่ยนเมื่อรีสตาร์ต"
 
-#: server.js:3781
+#: server.js:3823
 msgid "Autopilot and robots allowed"
 msgstr "อนุญาตออโต้ไพลอตและหุ่นยนต์"
 
-#: server.js:3782
+#: server.js:3824
 msgid "Players with no bzflag.org login may join to observe"
 msgstr "ผู้เล่นที่ไม่มีล็อกอิน bzflag.org เข้ามาชมได้"
 
-#: server.js:3783
+#: server.js:3825
 msgid "Players with no bzflag.org login may spawn"
 msgstr "ผู้เล่นที่ไม่มีล็อกอิน bzflag.org เกิดในเกมได้"
 
-#: server.js:3784
+#: server.js:3826
 msgid "Players with no bzflag.org login may chat"
 msgstr "ผู้เล่นที่ไม่มีล็อกอิน bzflag.org แชทได้"
 
-#: server.js:3785
+#: server.js:3827
 msgid "Excluded from bzo list by server owner"
 msgstr "เจ้าของเซิร์ฟเวอร์ไม่รวมไว้ในรายการ bzo"
 
-#: server.js:3787
+#: server.js:3829
 msgid ""
 "For {bots}, {guestWatch}, {guests} and {guestChat}, a server bzo has not "
 "found out about matches neither {plus} nor {minus}."
@@ -3943,170 +3943,170 @@ msgstr ""
 "สำหรับ {bots}, {guestWatch}, {guests} และ {guestChat} เซิร์ฟเวอร์ที่ bzo "
 "ยังไม่รู้ข้อมูลจะไม่ตรงกับทั้ง {plus} และ {minus}"
 
-#: server.js:3794
+#: server.js:3836
 msgid "Active shots a tank may have"
 msgstr "กระสุนที่รถถังมีได้พร้อมกัน"
 
-#: server.js:3795
+#: server.js:3837
 msgid "Players at the controls now, observers excluded"
 msgstr "ผู้เล่นที่กำลังควบคุมอยู่ ไม่รวมผู้ชม"
 
-#: server.js:3796
+#: server.js:3838
 msgid "Bots now"
 msgstr "บอทตอนนี้"
 
-#: server.js:3797
+#: server.js:3839
 msgid "People on autopilot now"
 msgstr "คนที่ใช้ออโต้ไพลอตอยู่ตอนนี้"
 
-#: server.js:3798
+#: server.js:3840
 msgid "Playing slots still free"
 msgstr "ช่องเล่นที่ยังว่าง"
 
-#: server.js:3799
+#: server.js:3841
 msgid "Colour teams the server offers"
 msgstr "ทีมสีที่เซิร์ฟเวอร์มีให้"
 
-#: server.js:3800
+#: server.js:3842
 msgid "Time limit, in seconds"
 msgstr "จำกัดเวลา หน่วยวินาที"
 
-#: server.js:3801
+#: server.js:3843
 msgid "The server's own player ceiling"
 msgstr "เพดานผู้เล่นของเซิร์ฟเวอร์เอง"
 
-#: server.js:3802
+#: server.js:3844
 msgid "Team score that ends the game"
 msgstr "คะแนนทีมที่จบเกม"
 
-#: server.js:3803
+#: server.js:3845
 msgid "Player score that ends the game"
 msgstr "คะแนนผู้เล่นที่จบเกม"
 
-#: server.js:3804
+#: server.js:3846
 msgid "Kills that shed a bad flag"
 msgstr "จำนวนการฆ่าเพื่อสลัดธงร้าย"
 
-#: server.js:3805
+#: server.js:3847
 msgid "Tenths of a second to shed a bad flag"
 msgstr "เวลาเป็นสิบส่วนวินาทีเพื่อสลัดธงร้าย"
 
-#: server.js:3806
+#: server.js:3848
 msgid "Players on rogue, red, green, blue, purple, observer"
 msgstr "ผู้เล่นในทีมไร้สังกัด แดง เขียว น้ำเงิน ม่วง ผู้ชม"
 
-#: server.js:3807
+#: server.js:3849
 msgid "That team's maximum"
 msgstr "จำนวนสูงสุดของทีมนั้น"
 
-#: server.js:3808
+#: server.js:3850
 msgid "That team's free slots"
 msgstr "ช่องว่างของทีมนั้น"
 
-#: server.js:3813
+#: server.js:3855
 msgid "The address, host and port"
 msgstr "ที่อยู่ โฮสต์และพอร์ต"
 
-#: server.js:3814
+#: server.js:3856
 msgid "The description"
 msgstr "คำอธิบาย"
 
-#: server.js:3815
+#: server.js:3857
 msgid "Either one"
 msgstr "อย่างใดอย่างหนึ่ง"
 
-#: server.js:3816 server.js:3890
+#: server.js:3858 server.js:3932
 msgid "The world hash the pane shows"
 msgstr "แฮชโลกที่แผงแสดง"
 
-#: server.js:3817
+#: server.js:3859
 msgid "The server's version: {bzo} or bzfs's own build"
 msgstr "เวอร์ชันของเซิร์ฟเวอร์: {bzo} หรือบิลด์ของ bzfs เอง"
 
-#: server.js:3818
+#: server.js:3860
 msgid "The bzflag.org account that registered it"
 msgstr "บัญชี bzflag.org ที่ลงทะเบียนเซิร์ฟเวอร์นี้"
 
-#: server.js:3819 server.js:3880
+#: server.js:3861 server.js:3922
 msgid "The title"
 msgstr "ชื่อเรื่อง"
 
-#: server.js:3821 server.js:3884
+#: server.js:3863 server.js:3926
 msgid "When it was made"
 msgstr "เวลาที่สร้าง"
 
-#: server.js:3822 server.js:3887
+#: server.js:3864 server.js:3929
 msgid "Its licence"
 msgstr "สัญญาอนุญาต"
 
-#: server.js:3823
+#: server.js:3865
 msgid "The IP address the list server has for it"
 msgstr "ที่อยู่ IP ที่ลิสต์เซิร์ฟเวอร์มีสำหรับเซิร์ฟเวอร์นี้"
 
-#: server.js:3824
+#: server.js:3866
 msgid "Any one world variable it sets, as {pair}"
 msgstr "ตัวแปรโลกใดตัวหนึ่งที่ตั้งไว้ ในรูป {pair}"
 
-#: server.js:3825
+#: server.js:3867
 msgid "Any one permission its Everyone group has, such as talk or spawn"
 msgstr "สิทธิ์ใดก็ได้ที่กลุ่ม Everyone มี เช่น talk หรือ spawn"
 
-#: server.js:3826
+#: server.js:3868
 msgid "Any one permission its Verified group adds, such as poll or vote"
 msgstr "สิทธิ์ใดก็ได้ที่กลุ่ม Verified เพิ่ม เช่น poll หรือ vote"
 
-#: server.js:3827
+#: server.js:3869
 msgid "Any one plugin it runs, where it lets players list them"
 msgstr "ปลั๊กอินใดก็ได้ที่ใช้อยู่ หากให้ผู้เล่นดูรายการได้"
 
-#: server.js:3829 server.js:3892
+#: server.js:3871 server.js:3934
 msgid ""
 "A capitalised pattern name matches case-sensitively: {lower} ignores case, "
 "{upper} does not."
 msgstr ""
 "ชื่อรูปแบบที่ขึ้นต้นด้วยตัวพิมพ์ใหญ่จะแยกตัวพิมพ์เล็กใหญ่: {lower} ไม่สนตัวพิมพ์ {upper} สนใจ"
 
-#: server.js:3833
+#: server.js:3875
 msgid "Two or three shots, and somebody playing"
 msgstr "กระสุนสองหรือสามนัด และมีคนกำลังเล่น"
 
-#: server.js:3834
+#: server.js:3876
 msgid "Capture-the-flag between exactly two teams"
 msgstr "ยึดธงระหว่างสองทีมพอดี"
 
-#: server.js:3835
+#: server.js:3877
 msgid "Leagues, by description"
 msgstr "ลีก ตามคำอธิบาย"
 
-#: server.js:3836
+#: server.js:3878
 msgid "bzo servers only"
 msgstr "เฉพาะเซิร์ฟเวอร์ bzo"
 
-#: server.js:3837
+#: server.js:3879
 msgid "No version known yet"
 msgstr "ยังไม่รู้เวอร์ชัน"
 
-#: server.js:3838
+#: server.js:3880
 msgid "Somebody is watching"
 msgstr "มีคนกำลังชม"
 
-#: server.js:3839
+#: server.js:3881
 msgid "Rabbit chase, ricochet, three shots"
 msgstr "ไล่ล่ากระต่าย กระสุนสะท้อน กระสุนสามนัด"
 
-#: server.js:3840
+#: server.js:3882
 msgid "Either capture-the-flag or rabbit chase"
 msgstr "ยึดธงหรือไล่ล่ากระต่าย"
 
-#: server.js:3841
+#: server.js:3883
 msgid "No map overview yet"
 msgstr "ยังไม่มีภาพรวมแผนที่"
 
-#: server.js:3842
+#: server.js:3884
 msgid "Lists {variable} at all, on or off; {off} is the one that means off"
 msgstr "แสดงรายการที่มี {variable} ไม่ว่าเปิดหรือปิด; {off} คือค่าที่หมายถึงปิด"
 
-#: server.js:3857
+#: server.js:3899
 msgid ""
 "Plain text is a glob over the file name, style, title, authors, version, "
 "description and hash -- {examples} -- and a word with no {star} or {query} "
@@ -4115,222 +4115,226 @@ msgstr ""
 "ข้อความธรรมดาคือ glob ที่จับคู่กับชื่อไฟล์ สไตล์ ชื่อเรื่อง ผู้สร้าง เวอร์ชัน คำอธิบาย และแฮช -- "
 "{examples} -- และคำที่ไม่มี {star} หรือ {query} จะถูกครอบทั้งสองด้าน จึงจับคู่ได้ทุกตำแหน่ง"
 
-#: server.js:3863
+#: server.js:3905
 msgid ""
 "A second {slash} starts another set, and a map matching either set is shown."
 msgstr "{slash} ตัวที่สองเริ่มชุดใหม่ และแผนที่ที่ตรงกับชุดใดชุดหนึ่งจะแสดง"
 
-#: server.js:3867
+#: server.js:3909
 msgid "The year it was made, or an archive held it"
 msgstr "ปีที่สร้าง หรือปีที่คลังเก็บไว้"
 
-#: server.js:3871
+#: server.js:3913
 msgid "File size in bytes, as this server has it"
 msgstr "ขนาดไฟล์เป็นไบต์ ตามที่เซิร์ฟเวอร์นี้มี"
 
-#: server.js:3872
+#: server.js:3914
 msgid "Texture images that are not there"
 msgstr "รูปเท็กซ์เจอร์ที่ไม่มีอยู่"
 
-#: server.js:3882
+#: server.js:3924
 msgid "The game style, or the description"
 msgstr "สไตล์เกม หรือคำอธิบาย"
 
-#: server.js:3883
+#: server.js:3925
 msgid "The version"
 msgstr "เวอร์ชัน"
 
-#: server.js:3885
+#: server.js:3927
 msgid "When an archive held it"
 msgstr "เวลาที่คลังเก็บไว้"
 
-#: server.js:3886
+#: server.js:3928
 msgid "When it was posted to its forum thread"
 msgstr "เวลาที่โพสต์ในกระทู้ฟอรัม"
 
-#: server.js:3888
+#: server.js:3930
 msgid "Where it was published, or downloaded from"
 msgstr "ที่เผยแพร่หรือดาวน์โหลดมา"
 
-#: server.js:3889
+#: server.js:3931
 msgid "What was changed from the file as found"
 msgstr "สิ่งที่เปลี่ยนจากไฟล์ที่พบ"
 
-#: server.js:3896
+#: server.js:3938
 msgid "Maps by one author"
 msgstr "แผนที่ของผู้สร้างคนเดียว"
 
-#: server.js:3897
+#: server.js:3939
 msgid "Made before 2005"
 msgstr "สร้างก่อนปี 2005"
 
-#: server.js:3898
+#: server.js:3940
 msgid "Capture-the-flag maps a server runs"
 msgstr "แผนที่ยึดธงที่เซิร์ฟเวอร์ใช้"
 
-#: server.js:3899
+#: server.js:3941
 msgid "Published on the BZFlag forums"
 msgstr "เผยแพร่ในฟอรัม BZFlag"
 
-#: server.js:3900
+#: server.js:3942
 msgid "Any licence stated"
 msgstr "ระบุสัญญาอนุญาตใดก็ได้"
 
-#: server.js:3901
+#: server.js:3943
 msgid "Many mesh faces or many obstacles"
 msgstr "หน้าเมชหรือสิ่งกีดขวางจำนวนมาก"
 
-#: server.js:4030
+#: server.js:4072
 msgid "On autopilot, blank where unknown"
 msgstr "ใช้ออโต้ไพลอต เว้นว่างถ้าไม่ทราบ"
 
-#: server.js:4031
+#: server.js:4073
 msgid "Bots, blank where unknown"
 msgstr "บอท ว่างไว้ถ้าไม่รู้"
 
-#: server.js:4033
+#: server.js:4075
 msgid ""
 "Game type: yellow free-for-all, red capture-the-flag, white rabbit chase, "
 "cyan replay"
 msgstr "ประเภทเกม: เหลือง ทุกคนสู้กันเอง, แดง ยึดธง, ขาว ไล่ล่ากระต่าย, ฟ้า รีเพลย์"
 
-#: server.js:4038
+#: server.js:4080
 msgid "This server already holds an import of that map"
 msgstr "เซิร์ฟเวอร์นี้มีแผนที่นั้นที่นำเข้าไว้แล้ว"
 
-#: server.js:4043
+#: server.js:4085
 msgid "Sort by address"
 msgstr "เรียงตามที่อยู่"
 
-#: server.js:4044
+#: server.js:4086
 msgid "Sort by description"
 msgstr "เรียงตามคำอธิบาย"
 
-#: server.js:4194
-msgid "Server excluded."
-msgstr "ไม่รวมเซิร์ฟเวอร์นี้"
-
-#: server.js:4198
-msgid "Server excluded. Contact {owner}."
-msgstr "ไม่รวมเซิร์ฟเวอร์นี้ ติดต่อ {owner}"
-
-#: server.js:4235 server.js:4294 server.js:4362
+#: server.js:4210 server.js:4281
 msgid "Launch"
 msgstr "เปิด"
 
-#: server.js:4270 server.js:4406 server.js:4422 server.js:8468
+#: server.js:4212
+msgid "Setting up BZFlag to open Launch links"
+msgstr ""
+
+#: server.js:4240
+msgid "Server excluded."
+msgstr "ไม่รวมเซิร์ฟเวอร์นี้"
+
+#: server.js:4244
+msgid "Server excluded. Contact {owner}."
+msgstr "ไม่รวมเซิร์ฟเวอร์นี้ ติดต่อ {owner}"
+
+#: server.js:4316 server.js:4452 server.js:4468 server.js:8586
 msgid "Owner"
 msgstr "เจ้าของ"
 
-#: server.js:4274
+#: server.js:4320
 msgid "Next check"
 msgstr "ตรวจครั้งถัดไป"
 
-#: server.js:4276
+#: server.js:4322
 msgid "Imported"
 msgstr "นำเข้าแล้ว"
 
-#: server.js:4293 server.js:4306
+#: server.js:4339 server.js:4352
 msgid "Import"
 msgstr "นำเข้า"
 
-#: server.js:4349
+#: server.js:4395
 msgid "Enter game"
 msgstr "เข้าเกม"
 
-#: server.js:4361
+#: server.js:4407
 msgid "Login and Play"
 msgstr "ล็อกอินแล้วเล่น"
 
-#: server.js:4405
+#: server.js:4451
 msgid "BZFlag server"
 msgstr "เซิร์ฟเวอร์ BZFlag"
 
-#: server.js:4407
+#: server.js:4453
 msgid "Carried by"
 msgstr "ถือโดย"
 
-#: server.js:4421
+#: server.js:4467
 msgid "Up"
 msgstr "ออนไลน์"
 
-#: server.js:4423
+#: server.js:4469
 msgid "Voice chat"
 msgstr "แชทเสียง"
 
-#: server.js:4423
+#: server.js:4469
 msgid "configured"
 msgstr "ตั้งค่าแล้ว"
 
-#: server.js:4425
+#: server.js:4471
 msgid "Also at"
 msgstr "ที่อยู่อื่น"
 
-#: server.js:4495
+#: server.js:4541
 msgid "(admin)"
 msgstr "(แอดมิน)"
 
-#: server.js:4496
+#: server.js:4542
 msgid "Log out"
 msgstr "ออกจากระบบ"
 
-#: server.js:4498
+#: server.js:4544
 msgid "Log in with your bzflag.org account to register a server"
 msgstr "ล็อกอินด้วยบัญชี bzflag.org เพื่อลงทะเบียนเซิร์ฟเวอร์"
 
-#: server.js:4499
+#: server.js:4545
 msgid "Log in with your bzflag.org account"
 msgstr "ล็อกอินด้วยบัญชี bzflag.org"
 
-#: server.js:4510
+#: server.js:4556
 msgid "players"
 msgstr "ผู้เล่น"
 
-#: server.js:4510
+#: server.js:4556
 msgid "maps"
 msgstr "แผนที่"
 
-#: server.js:4510
+#: server.js:4556
 msgid "replays"
 msgstr "รีเพลย์"
 
-#: server.js:4511
+#: server.js:4557
 msgid "keys"
 msgstr "คีย์"
 
-#: server.js:4511
+#: server.js:4557
 msgid "bans"
 msgstr "แบน"
 
-#: server.js:4511
+#: server.js:4557
 msgid "help"
 msgstr "วิธีใช้"
 
-#: server.js:4515
+#: server.js:4561
 msgid "This server isn't open to your account; the list is shown signed out."
 msgstr "เซิร์ฟเวอร์นี้ไม่เปิดให้บัญชีของคุณ รายการจึงแสดงแบบไม่ได้ล็อกอิน"
 
-#: server.js:4517
+#: server.js:4563
 msgid "Imported {file} -- it is in the local maps table below."
 msgstr "นำเข้า {file} แล้ว -- อยู่ในตารางแผนที่ในเครื่องด้านล่าง"
 
-#: server.js:4519
+#: server.js:4565
 msgid "Import failed: {error}"
 msgstr "นำเข้าไม่สำเร็จ: {error}"
 
-#: server.js:4523
+#: server.js:4569
 msgid "{server} still excludes bzo."
 msgstr "{server} ยังคงไม่รวม bzo"
 
-#: server.js:4533
+#: server.js:4579
 msgid "bzo servers"
 msgstr "เซิร์ฟเวอร์ bzo"
 
-#: server.js:4788
+#: server.js:4836
 msgid "Public bzo servers - {count}"
 msgstr "เซิร์ฟเวอร์ bzo สาธารณะ - {count}"
 
-#: server.js:4789
+#: server.js:4837
 msgid ""
 "From the designated bzo list server, {server} -- pick a row to read it; "
 "Enter, or the pane's own link, goes in."
@@ -4338,44 +4342,44 @@ msgstr ""
 "จากลิสต์เซิร์ฟเวอร์ bzo ที่กำหนดไว้ {server} -- เลือกแถวเพื่ออ่านรายละเอียด; กด Enter "
 "หรือลิงก์ในแผงเพื่อเข้าเกม"
 
-#: server.js:4790
+#: server.js:4838
 msgid "disabled on this instance"
 msgstr "ปิดอยู่บนอินสแตนซ์นี้"
 
-#: server.js:4794
+#: server.js:4842
 msgid "Public BZFlag servers - {count}"
 msgstr "เซิร์ฟเวอร์ BZFlag สาธารณะ - {count}"
 
-#: server.js:4795
+#: server.js:4843
 msgid "From the public list server (my.bzflag.org), cached {age} -- {refresh}."
 msgstr "จากเซิร์ฟเวอร์รายการสาธารณะ (my.bzflag.org) แคชเมื่อ {age} -- {refresh}"
 
-#: server.js:4796
+#: server.js:4844
 msgid "refresh"
 msgstr "รีเฟรช"
 
-#: server.js:4799
+#: server.js:4847
 msgid "my.bzflag.org is not answering; this is the last list it gave."
 msgstr "my.bzflag.org ไม่ตอบ นี่คือรายการล่าสุดที่ได้มา"
 
-#: server.js:4800
+#: server.js:4848
 msgid ""
 "Pick a row to read it; its link views that map, and does not enter that game."
 msgstr "เลือกแถวเพื่ออ่านรายละเอียด; ลิงก์ของแถวจะเปิดดูแผนที่นั้น โดยไม่เข้าเกมนั้น"
 
-#: server.js:4804
+#: server.js:4852
 msgid "Players - {count}"
 msgstr "ผู้เล่น - {count}"
 
-#: server.js:4805
+#: server.js:4853
 msgid "Online players."
 msgstr "ผู้เล่นออนไลน์"
 
-#: server.js:4808
+#: server.js:4856
 msgid "Local maps - {count}"
 msgstr "แผนที่ในเครื่อง - {count}"
 
-#: server.js:4809
+#: server.js:4857
 msgid ""
 "Already in this server's {directory} -- pick a row to read it; its link "
 "views that map."
@@ -4383,11 +4387,11 @@ msgstr ""
 "อยู่ใน {directory} ของเซิร์ฟเวอร์นี้แล้ว -- เลือกแถวเพื่ออ่านรายละเอียด; "
 "ลิงก์ของแถวจะเปิดดูแผนที่นั้น"
 
-#: server.js:4814
+#: server.js:4862
 msgid "Local replays - {count}"
 msgstr "รีเพลย์ในเครื่อง - {count}"
 
-#: server.js:4815
+#: server.js:4863
 msgid ""
 "bzfs recordings in this server's {directory} -- pick a row to read it; Watch "
 "plays it to everyone watching that replay."
@@ -4395,7 +4399,7 @@ msgstr ""
 "ไฟล์บันทึกของ bzfs ใน {directory} ของเซิร์ฟเวอร์นี้ -- เลือกแถวเพื่ออ่านรายละเอียด; ชม "
 "จะเล่นรีเพลย์ให้ทุกคนที่กำลังชมรีเพลย์นั้น"
 
-#: server.js:4832
+#: server.js:4880
 msgid ""
 "bzo {version} (build {build}): BZFlag in the browser, on desktop, phone and "
 "headset, and this list of the servers to play it on."
@@ -4403,14 +4407,14 @@ msgstr ""
 "bzo {version} (บิลด์ {build}): BZFlag ในเบราว์เซอร์ บนเดสก์ท็อป โทรศัพท์ และแว่น VR "
 "พร้อมรายชื่อเซิร์ฟเวอร์ให้เล่น"
 
-#: server.js:4835
+#: server.js:4883
 msgid ""
 "Copyright (C) 2025-2026 Tim Riker. Free software under the {license}; source "
 "at {source}."
 msgstr ""
 "ลิขสิทธิ์ (C) 2025-2026 Tim Riker ซอฟต์แวร์เสรีภายใต้ {license}; ซอร์สโค้ดที่ {source}"
 
-#: server.js:4839
+#: server.js:4887
 msgid ""
 "Run a BZFlag server? {page} says when bzo visits it, and how to ask it to "
 "stay away."
@@ -4418,51 +4422,51 @@ msgstr ""
 "ดูแลเซิร์ฟเวอร์ BZFlag อยู่หรือเปล่า {page} บอกว่า bzo เข้าไปเมื่อไร "
 "และจะขอให้ไม่เข้าไปได้อย่างไร"
 
-#: server.js:4840
+#: server.js:4888
 msgid "bzo on your BZFlag server"
 msgstr "bzo บนเซิร์ฟเวอร์ BZFlag ของคุณ"
 
-#: server.js:4876 server.js:7981
+#: server.js:4924 server.js:8099
 msgid "This server isn't open to you."
 msgstr "เซิร์ฟเวอร์นี้ไม่เปิดให้คุณ"
 
-#: server.js:4909
+#: server.js:4957
 msgid "Could not reach the BZFlag list server. Try again shortly."
 msgstr "ติดต่อลิสต์เซิร์ฟเวอร์ BZFlag ไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่"
 
-#: server.js:8368
+#: server.js:8486
 msgid "blank keeps the end; forever, 1W2D3H, or minutes"
 msgstr "เว้นว่างเพื่อคงเวลาสิ้นสุด; forever, 1W2D3H หรือนาที"
 
-#: server.js:8373
+#: server.js:8491
 msgid "master list"
 msgstr "รายการหลัก"
 
-#: server.js:8380
+#: server.js:8498
 msgid "keep end"
 msgstr "คงเวลาสิ้นสุด"
 
-#: server.js:8386
+#: server.js:8504
 msgid "address or range, 1.2.3.*"
 msgstr "ที่อยู่หรือช่วง, 1.2.3.*"
 
-#: server.js:8387 server.js:8393
+#: server.js:8505 server.js:8511
 msgid "Callsign"
 msgstr "ชื่อ"
 
-#: server.js:8388
+#: server.js:8506
 msgid "forever, 1W2D3H, or minutes"
 msgstr "forever, 1W2D3H หรือนาที"
 
-#: server.js:8394
+#: server.js:8512
 msgid "Added"
 msgstr "เพิ่มเมื่อ"
 
-#: server.js:8402
+#: server.js:8520
 msgid "Bans"
 msgstr "แบน"
 
-#: server.js:8404
+#: server.js:8522
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only. Every "
 "bzo server that lists here follows this server's own."
@@ -4470,7 +4474,7 @@ msgstr ""
 "การแบนของเซิร์ฟเวอร์นี้เอง และของรายการหลักที่ติดตาม (อ่านอย่างเดียว) เซิร์ฟเวอร์ bzo "
 "ทุกเครื่องที่อยู่ในรายการนี้ใช้การแบนของเซิร์ฟเวอร์นี้"
 
-#: server.js:8405
+#: server.js:8523
 msgid ""
 "This server's own bans, and the master lists' it follows, read-only, marked "
 "with where each came from. This server's own apply here alone."
@@ -4478,88 +4482,88 @@ msgstr ""
 "การแบนของเซิร์ฟเวอร์นี้เอง และของรายการหลักที่ติดตาม (อ่านอย่างเดียว) พร้อมระบุที่มา "
 "การแบนของเซิร์ฟเวอร์นี้ใช้ที่นี่เท่านั้น"
 
-#: server.js:8407
+#: server.js:8525
 msgid "Addresses - {count}"
 msgstr "ที่อยู่ - {count}"
 
-#: server.js:8413
+#: server.js:8531
 msgid "BZIDs - {count}"
 msgstr "BZID - {count}"
 
-#: server.js:8425
+#: server.js:8543
 msgid "List server key"
 msgstr "คีย์ลิสต์เซิร์ฟเวอร์"
 
-#: server.js:8427
+#: server.js:8545
 msgid ""
 "This instance is not the designated bzo list server. Manage this server's "
 "key at {link}."
 msgstr "อินสแตนซ์นี้ไม่ใช่ลิสต์เซิร์ฟเวอร์ bzo ที่กำหนดไว้ จัดการคีย์ของเซิร์ฟเวอร์นี้ได้ที่ {link}"
 
-#: server.js:8430
+#: server.js:8548
 msgid "The list server is disabled on this instance ({setting} is empty)."
 msgstr "ลิสต์เซิร์ฟเวอร์ปิดอยู่บนอินสแตนซ์นี้ ({setting} ว่างอยู่)"
 
-#: server.js:8437
+#: server.js:8555
 msgid "Generate key"
 msgstr "สร้างคีย์"
 
-#: server.js:8439
+#: server.js:8557
 msgid ""
 "Enter the server's own {setting} -- the same address it already answers "
 "admin-whitelist probes on."
 msgstr ""
 "ใส่ {setting} ของเซิร์ฟเวอร์เอง -- ที่อยู่เดียวกับที่ตอบการตรวจ admin-whitelist อยู่แล้ว"
 
-#: server.js:8442
+#: server.js:8560
 msgid ""
 "The list server calls this address back to validate a report; it never "
 "trusts one a report claims for itself."
 msgstr "ลิสต์เซิร์ฟเวอร์จะเรียกกลับไปที่ที่อยู่นี้เพื่อตรวจสอบรายงาน; จะไม่เชื่อที่อยู่ที่รายงานอ้างเอง"
 
-#: server.js:8444
+#: server.js:8562
 msgid "Log in above to register a server and generate a key."
 msgstr "ล็อกอินด้านบนเพื่อลงทะเบียนเซิร์ฟเวอร์และสร้างคีย์"
 
-#: server.js:8448
+#: server.js:8566
 msgid "stale"
 msgstr "ค้าง"
 
-#: server.js:8449
+#: server.js:8567
 msgid "{players}/{max} players"
 msgstr "ผู้เล่น {players}/{max}"
 
-#: server.js:8450
+#: server.js:8568
 msgid "never reported"
 msgstr "ไม่เคยรายงาน"
 
-#: server.js:8451
+#: server.js:8569
 msgid "Revoke"
 msgstr "เพิกถอน"
 
-#: server.js:8452
+#: server.js:8570
 msgid "Failed"
 msgstr "ล้มเหลว"
 
-#: server.js:8453
+#: server.js:8571
 msgid "Key for {url}: {key}"
 msgstr "คีย์สำหรับ {url}: {key}"
 
-#: server.js:8454
+#: server.js:8572
 msgid ""
 "Paste this into that server's Operator panel -- also readable from the table "
 "above any time."
 msgstr "วางคีย์นี้ในแผงโอเปอเรเตอร์ของเซิร์ฟเวอร์นั้น -- อ่านได้จากตารางด้านบนได้ทุกเมื่อด้วย"
 
-#: server.js:8456
+#: server.js:8574
 msgid "All registered keys"
 msgstr "คีย์ที่ลงทะเบียนทั้งหมด"
 
-#: server.js:8456
+#: server.js:8574
 msgid "Your keys"
 msgstr "คีย์ของคุณ"
 
-#: server.js:8457
+#: server.js:8575
 msgid ""
 "This instance ({url}) is the designated bzo list server -- every other bzo "
 "instance reports here, so its own {list} can show the {table} above."
@@ -4567,584 +4571,584 @@ msgstr ""
 "อินสแตนซ์นี้ ({url}) คือลิสต์เซิร์ฟเวอร์ bzo ที่กำหนดไว้ -- อินสแตนซ์ bzo อื่นทุกตัวรายงานมาที่นี่ "
 "เพื่อให้ {list} ของแต่ละตัวแสดง {table} ด้านบนได้"
 
-#: server.js:8460
+#: server.js:8578
 msgid "bzo servers table"
 msgstr "ตารางเซิร์ฟเวอร์ bzo"
 
-#: server.js:8462
+#: server.js:8580
 msgid "A {bzfs} server's key is a different one, from {link}."
 msgstr "คีย์ของเซิร์ฟเวอร์ {bzfs} เป็นคนละตัว ได้จาก {link}"
 
-#: server.js:8468
+#: server.js:8586
 msgid "Key"
 msgstr "คีย์"
 
-#: server.js:8469
+#: server.js:8587
 msgid "Requested"
 msgstr "ขอเมื่อ"
 
-#: server.js:8469
+#: server.js:8587
 msgid "Last checked"
 msgstr "ตรวจล่าสุด"
 
-#: server.js:9909
+#: server.js:10027
 msgid "Match duration is {duration}"
 msgstr "ระยะเวลาแมตช์ {duration}"
 
-#: server.js:9919
+#: server.js:10037
 msgid "Match started"
 msgstr "แมตช์เริ่มแล้ว"
 
-#: server.js:10155 server/messages-play.cjs:1215
+#: server.js:10273 server/messages-play.cjs:1215
 msgid "You are unable to begin playing for {seconds} seconds."
 msgstr "คุณยังเริ่มเล่นไม่ได้อีก {seconds} วินาที"
 
-#: server.js:10371
+#: server.js:10489
 msgid "Your score record will be saved while you are in observer mode."
 msgstr "คะแนนของคุณจะถูกเก็บไว้ระหว่างอยู่ในโหมดผู้ชม"
 
-#: server.js:10376
+#: server.js:10494
 msgid "Your score has been restored."
 msgstr "คืนคะแนนของคุณแล้ว"
 
 #. TRANSLATORS: /me is a command name; keep it as it is
-#: server.js:11006
+#: server.js:11124
 msgid "{player}, the /me command requires an argument"
 msgstr "{player} คำสั่ง /me ต้องมีข้อความต่อท้าย"
 
-#: server.js:11064
+#: server.js:11182
 msgid "Commands (use /<command>? for one of them):"
 msgstr "คำสั่ง (ใช้ /<command>? เพื่อดูคำสั่งเดียว):"
 
-#: server.js:11106
+#: server.js:11224
 msgid "A CPU profile is already running"
 msgstr "กำลังทำโปรไฟล์ CPU อยู่แล้ว"
 
-#: server.js:11151
+#: server.js:11269
 msgid "Recording started"
 msgstr "เริ่มอัดแล้ว"
 
-#: server.js:11159 server.js:11216 server/messages-operator.cjs:348
+#: server.js:11277 server.js:11334 server/messages-operator.cjs:348
 msgid "Could not open for writing: {name} ({error})"
 msgstr "เปิดเพื่อเขียนไม่ได้: {name} ({error})"
 
-#: server.js:11163
+#: server.js:11281
 msgid "Recording stopped"
 msgstr "หยุดอัดแล้ว"
 
-#: server.js:11171
+#: server.js:11289
 msgid "Record size set to {mbytes}"
 msgstr "ตั้งขนาดการอัดเป็น {mbytes}"
 
-#: server.js:11179
+#: server.js:11297
 msgid "Record rate set to {seconds}"
 msgstr "ตั้งอัตราการอัดเป็น {seconds}"
 
-#: server.js:11183
+#: server.js:11301
 msgid "Not Recording"
 msgstr "ไม่ได้อัดอยู่"
 
-#: server.js:11187
+#: server.js:11305
 msgid "Filename:  {name}"
 msgstr "ชื่อไฟล์:  {name}"
 
-#: server.js:11188
+#: server.js:11306
 msgid "   saved:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "   บันทึก:  {bytes} ไบต์ / {packets} แพ็กเก็ต / {seconds} วินาที"
 
-#: server.js:11194
+#: server.js:11312
 msgid "Buffered:  {bytes} bytes / {packets} packets / {seconds} seconds"
 msgstr "บัฟเฟอร์:  {bytes} ไบต์ / {packets} แพ็กเก็ต / {seconds} วินาที"
 
-#: server.js:11208 server/messages-operator.cjs:339
+#: server.js:11326 server/messages-operator.cjs:339
 msgid "No buffer to save"
 msgstr "ไม่มีบัฟเฟอร์ให้บันทึก"
 
-#: server.js:11213 server/messages-operator.cjs:344
+#: server.js:11331 server/messages-operator.cjs:344
 msgid "Record buffer saved to: {name}"
 msgstr "บันทึกบัฟเฟอร์การอัดไปที่: {name}"
 
-#: server.js:11227
+#: server.js:11345
 msgid "Recording to file: {name}"
 msgstr "กำลังอัดลงไฟล์: {name}"
 
-#: server.js:11250 server.js:12645
+#: server.js:11368 server.js:12763
 msgid "BZFS Version: {version}"
 msgstr "เวอร์ชัน BZFS: {version}"
 
-#: server.js:11288 server.js:12849
+#: server.js:11406 server.js:12967
 msgid "Nobody is here"
 msgstr "ไม่มีใครอยู่ที่นี่"
 
-#: server.js:11295
+#: server.js:11413
 msgid "server: {stats}"
 msgstr "เซิร์ฟเวอร์: {stats}"
 
-#: server.js:11337
+#: server.js:11455
 msgid "Usage: /setteam <#slot|PlayerName> <team>"
 msgstr "วิธีใช้: /setteam <#slot|PlayerName> <team>"
 
 #. TRANSLATORS: /setteam is a command name and {teams} lists team names as typed
-#: server.js:11344
+#: server.js:11462
 msgid "Usage: /setteam <#slot|PlayerName> <team> -- one of {teams}"
 msgstr "วิธีใช้: /setteam <#slot|PlayerName> <team> -- หนึ่งใน {teams}"
 
-#: server.js:11350
+#: server.js:11468
 msgid "\"{player}\" is not on a team to move from"
 msgstr "\"{player}\" ไม่ได้อยู่ในทีมที่จะย้ายออก"
 
-#: server.js:11354
+#: server.js:11472
 msgid "\"{player}\" is already {team}"
 msgstr "\"{player}\" อยู่ {team} อยู่แล้ว"
 
-#: server.js:11360
+#: server.js:11478
 msgid "\"{player}\" moved to {team}"
 msgstr "ย้าย \"{player}\" ไป {team} แล้ว"
 
-#: server.js:11361
+#: server.js:11479
 msgid "@{player} moved you to {team}"
 msgstr "@{player} ย้ายคุณไป {team}"
 
 #. TRANSLATORS: /setmodel is a command name and {models} lists model names as typed
-#: server.js:11375
+#: server.js:11493
 msgid "Usage: /setmodel <#slot|PlayerName> <model> -- one of {models}"
 msgstr "วิธีใช้: /setmodel <#slot|PlayerName> <model> -- หนึ่งใน {models}"
 
-#: server.js:11386
+#: server.js:11504
 msgid "\"{player}\" is now drawn as {model}"
 msgstr "\"{player}\" แสดงเป็น {model} แล้ว"
 
-#: server.js:11415
+#: server.js:11533
 msgid "Moved to {position} facing {bearing}"
 msgstr "ย้ายไปที่ {position} หันไปทาง {bearing}"
 
-#: server.js:11418
+#: server.js:11536
 msgid "\"{player}\" moved to {position} facing {bearing}"
 msgstr "ย้าย \"{player}\" ไปที่ {position} หันไปทาง {bearing}"
 
-#: server.js:11419
+#: server.js:11537
 msgid "@{player} moved you to {position} facing {bearing}"
 msgstr "@{player} ย้ายคุณไปที่ {position} หันไปทาง {bearing}"
 
-#: server.js:11432
+#: server.js:11550
 msgid "Usage: /msg \"some callsign\" some message"
 msgstr "วิธีใช้: /msg \"some callsign\" some message"
 
-#: server.js:11479
+#: server.js:11597
 msgid "Usage: /kill <#slot|PlayerName> [reason]"
 msgstr "วิธีใช้: /kill <#slot|PlayerName> [reason]"
 
-#: server.js:11484
+#: server.js:11602
 msgid "An observer has no tank to kill"
 msgstr "ผู้ชมไม่มีรถถังให้ฆ่า"
 
-#: server.js:11489
+#: server.js:11607
 msgid "\"{player}\" is already dead"
 msgstr "\"{player}\" ตายอยู่แล้ว"
 
-#: server.js:11496
+#: server.js:11614
 msgid "\"{player}\" killed"
 msgstr "ฆ่า \"{player}\" แล้ว"
 
-#: server.js:11497
+#: server.js:11615
 msgid "You were killed by an operator: {reason}"
 msgstr "คุณถูกโอเปอเรเตอร์ฆ่า: {reason}"
 
-#: server.js:11498
+#: server.js:11616
 msgid "You were killed by an operator"
 msgstr "คุณถูกโอเปอเรเตอร์ฆ่า"
 
-#: server.js:11671 server.js:11780
+#: server.js:11789 server.js:11898
 msgid "You were banned from this server"
 msgstr "คุณถูกแบนจากเซิร์ฟเวอร์นี้"
 
-#: server.js:11672 server.js:11781 server.js:11805
+#: server.js:11790 server.js:11899 server.js:11923
 msgid "Reason given: {reason}"
 msgstr "เหตุผล: {reason}"
 
-#: server.js:11673 server.js:11782
+#: server.js:11791 server.js:11900
 msgid "{player} banned by {admin}, reason: {reason}"
 msgstr "{player} ถูก {admin} แบน เหตุผล: {reason}"
 
-#: server.js:11713 server.js:11847 server.js:11991
+#: server.js:11831 server.js:11965 server.js:12109
 msgid "Error: invalid ban duration"
 msgstr "ข้อผิดพลาด: ระยะเวลาแบนไม่ถูกต้อง"
 
-#: server.js:11719 server.js:11869
+#: server.js:11837 server.js:11987
 msgid "Malformed address or invalid Player/Slot: {target}"
 msgstr "ที่อยู่ผิดรูปแบบ หรือผู้เล่น/สล็อตไม่ถูกต้อง: {target}"
 
-#: server.js:11723 server.js:11873
+#: server.js:11841 server.js:11991
 msgid "Pattern added to the IP banlist"
 msgstr "เพิ่มรูปแบบในรายการแบน IP แล้ว"
 
-#: server.js:11734 server.js:11884
+#: server.js:11852 server.js:12002
 msgid "Removed IP pattern from the ban list"
 msgstr "ลบรูปแบบ IP ออกจากรายการแบนแล้ว"
 
-#: server.js:11736 server.js:11886 server.js:12011
+#: server.js:11854 server.js:12004 server.js:12129
 msgid "No pattern removed"
 msgstr "ไม่ได้ลบรูปแบบใด"
 
-#: server.js:11748 server.js:11919
+#: server.js:11866 server.js:12037
 msgid "The master ban list is disabled on this server."
 msgstr "เซิร์ฟเวอร์นี้ปิดรายการแบนหลัก"
 
-#: server.js:11751
+#: server.js:11869
 msgid ""
 "Previous master ban list entries have been flushed, reloading in background"
 msgstr "ล้างรายการแบนหลักเดิมแล้ว กำลังโหลดใหม่ในเบื้องหลัง"
 
-#: server.js:11755
+#: server.js:11873
 msgid "Master ban list loaded: {count} entries"
 msgstr "โหลดรายการแบนหลักแล้ว: {count} รายการ"
 
-#: server.js:11794
+#: server.js:11912
 msgid "Syntax: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 msgstr "รูปแบบ: /kick <#slot | PlayerName | \"Player Name\"> <reason>"
 
-#: server.js:11795 server.js:11825
+#: server.js:11913 server.js:11943
 msgid "\tPlease keep in mind that reason is displayed to the user."
 msgstr "\tโปรดจำไว้ว่าผู้เล่นจะเห็นเหตุผลนี้"
 
-#: server.js:11798
+#: server.js:11916
 msgid "player \"{player}\" not found"
 msgstr "ไม่พบผู้เล่น \"{player}\""
 
-#: server.js:11804
+#: server.js:11922
 msgid "You were kicked off the server"
 msgstr "คุณถูกเตะออกจากเซิร์ฟเวอร์"
 
-#: server.js:11806
+#: server.js:11924
 msgid "{player} kicked by {admin}, reason: {reason}"
 msgstr "{player} ถูก {admin} เตะ เหตุผล: {reason}"
 
-#: server.js:11820
+#: server.js:11938
 msgid ""
 "Syntax: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 msgstr ""
 "รูปแบบ: /ban <#slot | PlayerName | \"Player Name\" | ip> <duration> <reason>"
 
-#: server.js:11821
+#: server.js:11939
 msgid "\t<duration> can be 'short' or 'default' for the default ban time "
 msgstr "\t<duration> ใช้ 'short' หรือ 'default' สำหรับเวลาแบนปกติ "
 
-#: server.js:11822
+#: server.js:11940
 msgid "\tor 'forever' or 'max' for infinite bans "
 msgstr "\tหรือ 'forever' หรือ 'max' สำหรับแบนถาวร "
 
-#: server.js:11823
+#: server.js:11941
 msgid "\tor a time in the format <weeks>W<days>D<hours>H<minutes>M "
 msgstr "\tหรือเวลาในรูปแบบ <weeks>W<days>D<hours>H<minutes>M "
 
-#: server.js:11824
+#: server.js:11942
 msgid "\tor just a number of minutes "
 msgstr "\tหรือแค่จำนวนนาที "
 
-#: server.js:11848 server.js:11992
+#: server.js:11966 server.js:12110
 msgid "Duration examples:  30m 1h  1d  1w  and mixing: 1w2d4h 1w2d1m"
 msgstr "ตัวอย่างระยะเวลา:  30m 1h  1d  1w  และผสมกัน: 1w2d4h 1w2d1m"
 
-#: server.js:11857 server.js:12422
+#: server.js:11975 server.js:12540
 msgid "{player} has no trusted address to ban"
 msgstr "{player} ไม่มีที่อยู่ที่เชื่อถือได้ให้แบน"
 
-#: server.js:11863 server.js:12001
+#: server.js:11981 server.js:12119
 msgid "Pattern added to the BZID banlist"
 msgstr "เพิ่มรูปแบบในรายการแบน BZID แล้ว"
 
-#: server.js:11901
+#: server.js:12019
 msgid "Syntax: /checkip <ip>"
 msgstr "รูปแบบ: /checkip <ip>"
 
-#: server.js:11906
+#: server.js:12024
 msgid "{address} is not banned."
 msgstr "{address} ไม่ได้ถูกแบน"
 
-#: server.js:11909
+#: server.js:12027
 msgid "{address} is banned:"
 msgstr "{address} ถูกแบน:"
 
-#: server.js:11926
+#: server.js:12044
 msgid "The master ban list has been flushed."
 msgstr "ล้างรายการแบนหลักแล้ว"
 
-#: server.js:11931
+#: server.js:12049
 msgid "There are no master bans loaded."
 msgstr "ไม่มีการแบนหลักที่โหลดไว้"
 
-#: server.js:11935
+#: server.js:12053
 msgid "There are {count} bans, only displaying the first 20"
 msgstr "มีการแบน {count} รายการ แสดงเฉพาะ 20 รายการแรก"
 
-#: server.js:11939
+#: server.js:12057
 msgid "-"
 msgstr "-"
 
-#: server.js:11944
+#: server.js:12062
 msgid "Unknown masterban command [{command}]"
 msgstr "ไม่รู้จักคำสั่ง masterban [{command}]"
 
-#: server.js:11945
+#: server.js:12063
 msgid "Usage: /masterban list|reload|flush"
 msgstr "วิธีใช้: /masterban list|reload|flush"
 
-#: server.js:11953
+#: server.js:12071
 msgid ""
 "Syntax: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 msgstr ""
 "รูปแบบ: /idban <#slot|+id|PlayerName|\"Player Name\"> <duration> <reason>"
 
-#: server.js:11954
+#: server.js:12072
 msgid "  Please keep in mind that reason is displayed to the user."
 msgstr "  โปรดจำไว้ว่าผู้เล่นจะเห็นเหตุผลนี้"
 
-#: server.js:11965
+#: server.js:12083
 msgid "Error: invalid id pattern"
 msgstr "ข้อผิดพลาด: รูปแบบ id ไม่ถูกต้อง"
 
-#: server.js:11973
+#: server.js:12091
 msgid "could not find player ({player})"
 msgstr "ไม่พบผู้เล่น ({player})"
 
-#: server.js:11978
+#: server.js:12096
 msgid "no BZID for player ({player})"
 msgstr "ผู้เล่นไม่มี BZID ({player})"
 
-#: server.js:12009
+#: server.js:12127
 msgid "Removed id from the ban list"
 msgstr "ลบ id ออกจากรายการแบนแล้ว"
 
-#: server.js:12101 server.js:12115
+#: server.js:12219 server.js:12233
 msgid "Group List:"
 msgstr "รายการกลุ่ม:"
 
-#: server.js:12102
+#: server.js:12220
 msgid "{group}"
 msgstr "{group}"
 
-#: server.js:12112
+#: server.js:12230
 msgid "Group {group} does not exist."
 msgstr "ไม่มีกลุ่ม {group}"
 
-#: server.js:12118
+#: server.js:12236
 msgid "{group}:   "
 msgstr "{group}:   "
 
-#: server.js:12120
+#: server.js:12238
 msgid "  Allows"
 msgstr "  อนุญาต"
 
-#: server.js:12122
+#: server.js:12240
 msgid "     {perm}"
 msgstr "     {perm}"
 
-#: server.js:12142
+#: server.js:12260
 msgid "No permission!"
 msgstr "ไม่มีสิทธิ์!"
 
-#: server.js:12147
+#: server.js:12265
 msgid "Could not find player: {name}"
 msgstr "ไม่พบผู้เล่น: {name}"
 
-#: server.js:12151
+#: server.js:12269
 msgid "You are not identified"
 msgstr "คุณยังไม่ได้ยืนยันตัวตน"
 
-#: server.js:12164
+#: server.js:12282
 msgid "Permissions for: {callsign}"
 msgstr "สิทธิ์ของ: {callsign}"
 
-#: server.js:12169
+#: server.js:12287
 msgid "{perm}"
 msgstr "{perm}"
 
-#: server.js:12181
+#: server.js:12299
 msgid "Global Groups (only extras) for {name}: {groups}"
 msgstr "กลุ่มส่วนกลาง (เฉพาะที่เพิ่ม) ของ {name}: {groups}"
 
-#: server.js:12183
+#: server.js:12301
 msgid "Local groups for {name}: {groups}"
 msgstr "กลุ่มเฉพาะที่ของ {name}: {groups}"
 
-#: server.js:12225
+#: server.js:12343
 msgid "Usage: /poll vote yes|no"
 msgstr "วิธีใช้: /poll vote yes|no"
 
-#: server.js:12226
+#: server.js:12344
 msgid "    or /poll ban playername"
 msgstr "    หรือ /poll ban playername"
 
-#: server.js:12227
+#: server.js:12345
 msgid "    or /poll kick playername"
 msgstr "    หรือ /poll kick playername"
 
-#: server.js:12228
+#: server.js:12346
 msgid "    or /poll kill playername"
 msgstr "    หรือ /poll kill playername"
 
-#: server.js:12229
+#: server.js:12347
 msgid "    or /poll set variable value"
 msgstr "    หรือ /poll set variable value"
 
-#: server.js:12230
+#: server.js:12348
 msgid "    or /poll flagreset"
 msgstr "    หรือ /poll flagreset"
 
-#: server.js:12231
+#: server.js:12349
 msgid "    or /poll bots 0-{limit}"
 msgstr "    หรือ /poll bots 0-{limit}"
 
-#: server.js:12233
+#: server.js:12351
 msgid "    or /poll {action} {parameters}"
 msgstr "    หรือ /poll {action} {parameters}"
 
 #. TRANSLATORS: /vote is a command name; keep it as it is
-#: server.js:12242
+#: server.js:12360
 msgid "{player}, you are presently not authorized to run /vote"
 msgstr "{player} ตอนนี้คุณไม่มีสิทธิ์ใช้ /vote"
 
-#: server.js:12246 server.js:12293 server.js:12320
+#: server.js:12364 server.js:12411 server.js:12438
 msgid "ERROR: the poll arbiter has disappeared (this should never happen)"
 msgstr "ข้อผิดพลาด: ผู้ตัดสินโพลหายไป (ไม่ควรเกิดขึ้นเลย)"
 
-#: server.js:12250
+#: server.js:12368
 msgid "A poll is not presently in progress.  There is nothing to vote on"
 msgstr "ตอนนี้ไม่มีโพลที่กำลังดำเนินอยู่  ไม่มีอะไรให้โหวต"
 
-#: server.js:12255
+#: server.js:12373
 msgid "{player}, you did not vote in favor or in opposition"
 msgstr "{player} คุณไม่ได้โหวตเห็นด้วยหรือไม่เห็นด้วย"
 
-#: server.js:12256
+#: server.js:12374
 msgid "{player}, you did not provide a vote answer"
 msgstr "{player} คุณไม่ได้ให้คำตอบโหวต"
 
-#: server.js:12257
+#: server.js:12375
 msgid "Usage: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 msgstr "วิธีใช้: /vote yes|no|y|n|1|0|yea|nay|si|ja|nein|oui|non|sim|nao"
 
 #. TRANSLATORS: {action} is a /poll keyword (ban, kick, kill, set, reset), sent as typed
-#: server.js:12271
+#: server.js:12389
 msgid "{player}, your vote in favor of the {action} has been recorded"
 msgstr "{player} บันทึกโหวตเห็นด้วยกับ {action} ของคุณแล้ว"
 
-#: server.js:12272
+#: server.js:12390
 msgid "{player}, your vote in opposition of the {action} has been recorded"
 msgstr "{player} บันทึกโหวตไม่เห็นด้วยกับ {action} ของคุณแล้ว"
 
-#: server.js:12274
+#: server.js:12392
 msgid "{player}, you have already voted on the poll to {action} {target}"
 msgstr "{player} คุณโหวตในโพล {action} {target} ไปแล้ว"
 
-#: server.js:12278
+#: server.js:12396
 msgid ""
 "{player}, there was an error while voting on the poll to {action} {target}"
 msgstr "{player} เกิดข้อผิดพลาดขณะโหวตในโพล {action} {target}"
 
 #. TRANSLATORS: /veto is a command name; keep it as it is
-#: server.js:12289
+#: server.js:12407
 msgid "{player}, you are presently not authorized to run /veto"
 msgstr "{player} ตอนนี้คุณไม่มีสิทธิ์ใช้ /veto"
 
-#: server.js:12297
+#: server.js:12415
 msgid "{player}, there is presently no active poll to veto"
 msgstr "{player} ตอนนี้ไม่มีโพลให้วีโต้"
 
-#: server.js:12300
+#: server.js:12418
 msgid "{player}, you have cancelled the poll to {action} {target}"
 msgstr "{player} คุณยกเลิกโพล {action} {target} แล้ว"
 
-#: server.js:12306
+#: server.js:12424
 msgid "The poll was cancelled by {player}"
 msgstr "{player} ยกเลิกโพลแล้ว"
 
 #. TRANSLATORS: /poll is a command name; keep it as it is
-#: server.js:12316
+#: server.js:12434
 msgid "{player}, you are presently not authorized to run /poll"
 msgstr "{player} ตอนนี้คุณไม่มีสิทธิ์ใช้ /poll"
 
-#: server.js:12336
+#: server.js:12454
 msgid "A poll to {action} {target} is presently in progress"
 msgstr "โพล {action} {target} กำลังดำเนินอยู่"
 
-#: server.js:12339
+#: server.js:12457
 msgid "Unable to start a new poll until the current one is over"
 msgstr "เริ่มโพลใหม่ไม่ได้จนกว่าโพลปัจจุบันจะจบ"
 
-#: server.js:12347
+#: server.js:12465
 msgid ""
 "Unable to initiate a new poll.  There are not enough registered players "
 "playing."
 msgstr "เริ่มโพลใหม่ไม่ได้  ผู้เล่นที่ลงทะเบียนกำลังเล่นอยู่ไม่พอ"
 
-#: server.js:12351
+#: server.js:12469
 msgid ""
 "There needs to be at least {required} other player and only {others} is "
 "available."
 msgstr "ต้องมีผู้เล่นอื่นอย่างน้อย {required} คน แต่มีเพียง {others} คน"
 
-#: server.js:12352
+#: server.js:12470
 msgid ""
 "There needs to be at least {required} other player and only {others} are "
 "available."
 msgstr "ต้องมีผู้เล่นอื่นอย่างน้อย {required} คน แต่มีเพียง {others} คน"
 
-#: server.js:12354
+#: server.js:12472
 msgid ""
 "There needs to be at least {required} other players and only {others} is "
 "available."
 msgstr "ต้องมีผู้เล่นอื่นอย่างน้อย {required} คน แต่มีเพียง {others} คน"
 
-#: server.js:12356
+#: server.js:12474
 msgid ""
 "There needs to be at least {required} other players and only {others} are "
 "available."
 msgstr "ต้องมีผู้เล่นอื่นอย่างน้อย {required} คน แต่มีเพียง {others} คน"
 
-#: server.js:12368 server.js:22194
+#: server.js:12486 server.js:22312
 msgid "Usage: /bots <0-{limit}|on|off>"
 msgstr "วิธีใช้: /bots <0-{limit}|on|off>"
 
-#: server.js:12380 server.js:12450
+#: server.js:12498 server.js:12568
 msgid "You are not able to request a {action} poll right now, {player}"
 msgstr "{player} ตอนนี้คุณขอโพล {action} ไม่ได้"
 
-#: server.js:12387
+#: server.js:12505
 msgid "/poll: incorrect syntax, argument required."
 msgstr "/poll: รูปแบบไม่ถูกต้อง ต้องมีอาร์กิวเมนต์"
 
-#: server.js:12393
+#: server.js:12511
 msgid "{player}, no target was specified for the [{action}] vote"
 msgstr "{player} ไม่ได้ระบุเป้าหมายสำหรับโหวต [{action}]"
 
 #. TRANSLATORS: /poll and {action} are a command as typed; keep them as they are
-#: server.js:12395
+#: server.js:12513
 msgid "Usage: /poll {action} target"
 msgstr "วิธีใช้: /poll {action} target"
 
 #. TRANSLATORS: /poll {action} is a command as typed; keep it as it is
-#: server.js:12400
+#: server.js:12518
 msgid "{player}, you may not /poll {action} on this server"
 msgstr "{player} คุณใช้ /poll {action} บนเซิร์ฟเวอร์นี้ไม่ได้"
 
-#: server.js:12408
+#: server.js:12526
 msgid "The player specified for a {action} vote is not here"
 msgstr "ผู้เล่นที่ระบุสำหรับโหวต {action} ไม่อยู่ที่นี่"
 
-#: server.js:12412
+#: server.js:12530
 msgid "You can't kill an observer!"
 msgstr "ฆ่าผู้ชมไม่ได้!"
 
-#: server.js:12418
+#: server.js:12536
 msgid "{player} is protected from being polled against."
 msgstr "{player} ได้รับการคุ้มครองจากโพล"
 
-#: server.js:12462
+#: server.js:12580
 msgid "A poll to {action} {target} has been requested by {player}"
 msgstr "{player} ขอโพล {action} {target}"
 
-#: server.js:12472
+#: server.js:12590
 msgid ""
 "{available} player is available, {needed} additional affirming vote required "
 "to pass the poll ({percentage} %)"
@@ -5152,7 +5156,7 @@ msgstr ""
 "มีผู้เล่น {available} คน ต้องการโหวตเห็นด้วยอีก {needed} เสียงเพื่อให้โพลผ่าน "
 "({percentage} %)"
 
-#: server.js:12473
+#: server.js:12591
 msgid ""
 "{available} player is available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -5160,7 +5164,7 @@ msgstr ""
 "มีผู้เล่น {available} คน ต้องการโหวตเห็นด้วยอีก {needed} เสียงเพื่อให้โพลผ่าน "
 "({percentage} %)"
 
-#: server.js:12476
+#: server.js:12594
 msgid ""
 "{available} players are available, {needed} additional affirming vote "
 "required to pass the poll ({percentage} %)"
@@ -5168,7 +5172,7 @@ msgstr ""
 "มีผู้เล่น {available} คน ต้องการโหวตเห็นด้วยอีก {needed} เสียงเพื่อให้โพลผ่าน "
 "({percentage} %)"
 
-#: server.js:12477
+#: server.js:12595
 msgid ""
 "{available} players are available, {needed} additional affirming votes "
 "required to pass the poll ({percentage} %)"
@@ -5176,509 +5180,509 @@ msgstr ""
 "มีผู้เล่น {available} คน ต้องการโหวตเห็นด้วยอีก {needed} เสียงเพื่อให้โพลผ่าน "
 "({percentage} %)"
 
-#: server.js:12482
+#: server.js:12600
 msgid "Unable to automatically place your vote for some unknown reason"
 msgstr "ลงโหวตให้คุณอัตโนมัติไม่ได้ด้วยเหตุผลที่ไม่ทราบ"
 
-#: server.js:12510
+#: server.js:12628
 msgid ""
 "You have been temporarily banned due to sufficient votes to have you removed"
 msgstr "คุณถูกแบนชั่วคราว เพราะมีโหวตให้นำคุณออกมากพอ"
 
-#: server.js:12516
+#: server.js:12634
 msgid "You have been kicked due to sufficient votes to have you removed"
 msgstr "คุณถูกเตะ เพราะมีโหวตให้นำคุณออกมากพอ"
 
-#: server.js:12522
+#: server.js:12640
 msgid "You have been killed due to sufficient votes"
 msgstr "คุณถูกฆ่า เพราะมีโหวตมากพอ"
 
-#: server.js:12548
+#: server.js:12666
 msgid ""
 "A poll to {action} {target} has begun.  Players have up to {seconds} seconds "
 "to vote."
 msgstr "โพล {action} {target} เริ่มแล้ว  ผู้เล่นมีเวลาโหวต {seconds} วินาที"
 
-#: server.js:12556
+#: server.js:12674
 msgid "{seconds} seconds remain in the poll to {action} {target}."
 msgstr "เหลือ {seconds} วินาทีในโพล {action} {target}"
 
-#: server.js:12564
+#: server.js:12682
 msgid "Enough votes were collected to {action} {target} early."
 msgstr "ได้โหวตพอที่จะ {action} {target} ก่อนเวลาแล้ว"
 
-#: server.js:12565
+#: server.js:12683
 msgid "Enough votes were collected to reset all unused flags early."
 msgstr "ได้โหวตพอที่จะรีเซ็ตธงที่ไม่ได้ใช้ทั้งหมดก่อนเวลาแล้ว"
 
-#: server.js:12581
+#: server.js:12699
 msgid "Poll Results: {yes} in favor, {no} oppose, {abstain} abstain"
 msgstr "ผลโพล: เห็นด้วย {yes} ไม่เห็นด้วย {no} งดออกเสียง {abstain}"
 
-#: server.js:12589
+#: server.js:12707
 msgid "The poll to {action} {target} was not successful"
 msgstr "โพล {action} {target} ไม่ผ่าน"
 
-#: server.js:12598
+#: server.js:12716
 msgid ""
 "The poll is now closed and was successful.  The {target} change is scheduled."
 msgstr "การโหวตปิดแล้วและผ่าน  กำหนดการเปลี่ยน {target} แล้ว"
 
-#: server.js:12599
+#: server.js:12717
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "temporarily banned."
 msgstr "โพลปิดแล้วและผ่าน  {target} จะถูกแบนชั่วคราว"
 
-#: server.js:12600
+#: server.js:12718
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "kicked."
 msgstr "โพลปิดแล้วและผ่าน  {target} จะถูกเตะ"
 
-#: server.js:12601
+#: server.js:12719
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "killed."
 msgstr "โพลปิดแล้วและผ่าน  {target} จะถูกฆ่า"
 
-#: server.js:12604
+#: server.js:12722
 msgid ""
 "The poll is now closed and was successful.  {target} is scheduled to be "
 "{action}."
 msgstr "โพลปิดแล้วและผ่าน  {target} จะถูก {action}"
 
-#: server.js:12611
+#: server.js:12729
 msgid "The {target} change is made."
 msgstr "เปลี่ยน {target} แล้ว"
 
-#: server.js:12613
+#: server.js:12731
 msgid "{target} has been kicked."
 msgstr "{target} ถูกเตะแล้ว"
 
-#: server.js:12614
+#: server.js:12732
 msgid "{target} has been killed."
 msgstr "{target} ถูกฆ่าแล้ว"
 
-#: server.js:12616
+#: server.js:12734
 msgid "{target} has been {action}"
 msgstr "{target} ถูก {action} แล้ว"
 
-#: server.js:12633
+#: server.js:12751
 msgid "{player} ver: {version}"
 msgstr "{player} เวอร์ชัน: {version}"
 
-#: server.js:12639
+#: server.js:12757
 msgid "Player not found."
 msgstr "ไม่พบผู้เล่น"
 
-#: server.js:12670
+#: server.js:12788
 msgid "Countdown cancelled by {player}."
 msgstr "{player} ยกเลิกการนับถอยหลัง"
 
-#: server.js:12670
+#: server.js:12788
 msgid "Countdown cancelled"
 msgstr "ยกเลิกการนับถอยหลังแล้ว"
 
-#: server.js:12696
+#: server.js:12814
 msgid "No match is running to pause"
 msgstr "ไม่มีแมตช์ที่กำลังเล่นให้หยุดชั่วคราว"
 
-#: server.js:12704
+#: server.js:12822
 msgid "No paused match to resume"
 msgstr "ไม่มีแมตช์ที่หยุดชั่วคราวให้เล่นต่อ"
 
-#: server.js:12711
+#: server.js:12829
 msgid "There is no running countdown to cancel"
 msgstr "ไม่มีการนับถอยหลังให้ยกเลิก"
 
-#: server.js:12719
+#: server.js:12837
 msgid "Usage: /countdown [<seconds>|pause|resume|cancel]"
 msgstr "วิธีใช้: /countdown [<seconds>|pause|resume|cancel]"
 
-#: server.js:12724
+#: server.js:12842
 msgid "There is a countdown already in progress"
 msgstr "มีการนับถอยหลังอยู่แล้ว"
 
-#: server.js:12728
+#: server.js:12846
 msgid "A game is already in progress"
 msgstr "มีเกมกำลังเล่นอยู่แล้ว"
 
-#: server.js:12732 server.js:12735
+#: server.js:12850 server.js:12853
 msgid "Countdown set to {seconds} instead of {asked}"
 msgstr "ตั้งนับถอยหลังเป็น {seconds} แทน {asked}"
 
-#: server.js:12744
+#: server.js:12862
 msgid "Countdown started by {player}."
 msgstr "{player} เริ่มการนับถอยหลัง"
 
-#: server.js:12745
+#: server.js:12863
 msgid "Match begins in about {duration}"
 msgstr "แมตช์จะเริ่มในอีกประมาณ {duration}"
 
-#: server.js:12753
+#: server.js:12871
 msgid "The match has started!...Good Luck Teams!"
 msgstr "แมตช์เริ่มแล้ว!...โชคดีทุกทีม!"
 
-#: server.js:12757
+#: server.js:12875
 msgid "Start your engines!......"
 msgstr "ติดเครื่องได้!......"
 
-#: server.js:12759
+#: server.js:12877
 msgid "{seconds}..."
 msgstr "{seconds}..."
 
-#: server.js:12771
+#: server.js:12889
 msgid "No match is running"
 msgstr "ไม่มีแมตช์ที่กำลังเล่น"
 
-#: server.js:12783
+#: server.js:12901
 msgid "Usage: /say <message>"
 msgstr "วิธีใช้: /say <message>"
 
-#: server.js:12799
+#: server.js:12917
 msgid "Usage: /mute <#slot|PlayerName>"
 msgstr "วิธีใช้: /mute <#slot|PlayerName>"
 
-#: server.js:12806
+#: server.js:12924
 msgid "\"{player}\" is now muted"
 msgstr "ปิดเสียง \"{player}\" แล้ว"
 
-#: server.js:12807
+#: server.js:12925
 msgid "You have been muted by an operator"
 msgstr "คุณถูกโอเปอเรเตอร์ปิดเสียง"
 
-#: server.js:12816
+#: server.js:12934
 msgid "Usage: /unmute <#slot|PlayerName>"
 msgstr "วิธีใช้: /unmute <#slot|PlayerName>"
 
-#: server.js:12822
+#: server.js:12940
 msgid "\"{player}\" is no longer muted"
 msgstr "\"{player}\" ไม่ถูกปิดเสียงแล้ว"
 
-#: server.js:12823
+#: server.js:12941
 msgid "You are no longer muted"
 msgstr "คุณไม่ถูกปิดเสียงแล้ว"
 
-#: server.js:12831
+#: server.js:12949
 msgid "Nobody is muted"
 msgstr "ไม่มีใครถูกปิดเสียง"
 
-#: server.js:12945
+#: server.js:13063
 msgid "Usage: /flag drop [#slot|PlayerName]"
 msgstr "วิธีใช้: /flag drop [#slot|PlayerName]"
 
-#: server.js:12952
+#: server.js:13070
 msgid "You are not carrying a flag"
 msgstr "คุณไม่ได้ถือธง"
 
-#: server.js:12953
+#: server.js:13071
 msgid "\"{player}\" is not carrying a flag"
 msgstr "\"{player}\" ไม่ได้ถือธง"
 
-#: server.js:12962
+#: server.js:13080
 msgid "Dropped {flag} from \"{player}\""
 msgstr "ทิ้ง {flag} จาก \"{player}\" แล้ว"
 
-#: server.js:12963
+#: server.js:13081
 msgid "Your {flag} flag was dropped"
 msgstr "ธง {flag} ของคุณถูกทิ้ง"
 
-#: server.js:12977
+#: server.js:13095
 msgid "{count} flags sent up"
 msgstr "ส่งธงขึ้นไป {count} ผืน"
 
-#: server.js:12987
+#: server.js:13105
 msgid "{count} flags reset"
 msgstr "รีเซ็ตธง {count} ผืน"
 
-#: server.js:12992
+#: server.js:13110
 msgid "No flags are in the world"
 msgstr "ไม่มีธงในโลกนี้"
 
-#: server.js:13010
+#: server.js:13128
 msgid "Usage: /flag take <#slot|PlayerName>"
 msgstr "วิธีใช้: /flag take <#slot|PlayerName>"
 
 #. TRANSLATORS: /flag take is a command name; keep it as it is
-#: server.js:13017
+#: server.js:13135
 msgid "/flag take: player ({player}) does not have a flag"
 msgstr "/flag take: ผู้เล่น ({player}) ไม่มีธง"
 
-#: server.js:13026
+#: server.js:13144
 msgid "{admin} took flag {flag}/{slot} from {player}"
 msgstr "{admin} เอาธง {flag}/{slot} จาก {player}"
 
-#: server.js:13038
+#: server.js:13156
 msgid "Usage: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 msgstr "วิธีใช้: /flag give <#slot|PlayerName> <#flagId|FlagAbbr> [force]"
 
-#: server.js:13055
+#: server.js:13173
 msgid "flag {flag} is not in this world"
 msgstr "ธง {flag} ไม่อยู่ในโลกนี้"
 
-#: server.js:13062 server.js:13114
+#: server.js:13180 server.js:13232
 msgid "you may need to use the force"
 msgstr "คุณอาจต้องใช้ force"
 
-#: server.js:13069
+#: server.js:13187
 msgid "flag {flag} is an empty slot"
 msgstr "ธง {flag} เป็นสล็อตว่าง"
 
-#: server.js:13075
+#: server.js:13193
 msgid "bad flag type"
 msgstr "ชนิดธงไม่ถูกต้อง"
 
-#: server.js:13111
+#: server.js:13229
 msgid "flag type not found"
 msgstr "ไม่พบชนิดธง"
 
-#: server.js:13120
+#: server.js:13238
 msgid "An observer has no tank to carry a flag"
 msgstr "ผู้ชมไม่มีรถถังให้ถือธง"
 
 #. TRANSLATORS: /flag give is a command name; keep it as it is
-#: server.js:13127
+#: server.js:13245
 msgid "/flag give: player ({player}) is not alive"
 msgstr "/flag give: ผู้เล่น ({player}) ไม่ได้มีชีวิตอยู่"
 
-#: server.js:13154
+#: server.js:13272
 msgid "{admin} gave flag {flag}/{slot} to {player}"
 msgstr "{admin} ให้ธง {flag}/{slot} แก่ {player}"
 
-#: server.js:13181
+#: server.js:13299
 msgid "Usage: /mv [player] <x,y> [facing]"
 msgstr "วิธีใช้: /mv [player] <x,y> [facing]"
 
-#: server.js:13196
+#: server.js:13314
 msgid "An observer has no tank to move"
 msgstr "ผู้ชมไม่มีรถถังให้ย้าย"
 
-#: server.js:13239
+#: server.js:13357
 msgid "Nowhere to stand at {x},{y}"
 msgstr "ไม่มีที่ยืนที่ {x},{y}"
 
-#: server.js:13306
+#: server.js:13424
 msgid "Checking another player's position requires operator status"
 msgstr "การดูตำแหน่งของผู้เล่นอื่นต้องเป็นโอเปอเรเตอร์"
 
-#: server.js:13312
+#: server.js:13430
 msgid "Usage: /pos [player]"
 msgstr "วิธีใช้: /pos [player]"
 
-#: server.js:13318
+#: server.js:13436
 msgid "An observer has no tank position"
 msgstr "ผู้ชมไม่มีตำแหน่งรถถัง"
 
-#: server.js:13326
+#: server.js:13444
 msgid "You are at {position} facing {bearing}"
 msgstr "คุณอยู่ที่ {position} หันไปทาง {bearing}"
 
-#: server.js:13327
+#: server.js:13445
 msgid "\"{player}\" is at {position} facing {bearing}"
 msgstr "\"{player}\" อยู่ที่ {position} หันไปทาง {bearing}"
 
-#: server.js:13860
+#: server.js:13978
 msgid "All shots now ricochet"
 msgstr "กระสุนทุกนัดสะท้อนแล้ว"
 
-#: server.js:13860
+#: server.js:13978
 msgid "Shots no longer ricochet"
 msgstr "กระสุนไม่สะท้อนแล้ว"
 
-#: server.js:14044
+#: server.js:14162
 msgid "usage: set <name> [<value>]"
 msgstr "วิธีใช้: set <name> [<value>]"
 
-#: server.js:14045
+#: server.js:14163
 msgid "bzo's own: {variables}"
 msgstr "ของ bzo เอง: {variables}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:14065
+#: server.js:14183
 msgid "/set failed, reason: variable {name} does not exist"
 msgstr "/set ล้มเหลว เหตุผล: ไม่มีตัวแปร {name}"
 
-#: server.js:14066 server.js:14100
+#: server.js:14184 server.js:14218
 msgid "variable {name} does not exist"
 msgstr "ไม่มีตัวแปร {name}"
 
-#: server.js:14070
+#: server.js:14188
 msgid "{name} is {value}"
 msgstr "{name} คือ {value}"
 
 #. TRANSLATORS: /set is a command name; keep it as it is
-#: server.js:14075
+#: server.js:14193
 msgid "/set failed, reason: variable {name} is not writeable"
 msgstr "/set ล้มเหลว เหตุผล: ตัวแปร {name} เขียนไม่ได้"
 
-#: server.js:14081
+#: server.js:14199
 msgid "{name} set"
 msgstr "ตั้ง {name} แล้ว"
 
-#: server.js:14082
+#: server.js:14200
 msgid "Variable Modification Notice by {player} of set {name} {value}"
 msgstr "แจ้งการแก้ตัวแปรโดย {player}: set {name} {value}"
 
-#: server.js:14092
+#: server.js:14210
 msgid "usage: reset <name>"
 msgstr "วิธีใช้: reset <name>"
 
-#: server.js:14103
+#: server.js:14221
 msgid "variable {name} is not writeable"
 msgstr "ตัวแปร {name} เขียนไม่ได้"
 
-#: server.js:14109
+#: server.js:14227
 msgid "all variables reset"
 msgstr "รีเซ็ตตัวแปรทั้งหมดแล้ว"
 
-#: server.js:14110
+#: server.js:14228
 msgid "{name} reset"
 msgstr "รีเซ็ต {name} แล้ว"
 
-#: server.js:14114
+#: server.js:14232
 msgid "Variable Reset Notice by {player} of reset {name}"
 msgstr "แจ้งการรีเซ็ตตัวแปรโดย {player}: reset {name}"
 
-#: server.js:14123
+#: server.js:14241
 msgid "\"{player}\" is a server admin"
 msgstr ""
 
-#: server.js:14151
+#: server.js:14269
 msgid "No command starting with {prefix}"
 msgstr "ไม่มีคำสั่งที่ขึ้นต้นด้วย {prefix}"
 
-#: server.js:14165
+#: server.js:14283
 msgid "The {command} command is only for players in the game"
 msgstr "คำสั่ง {command} ใช้ได้เฉพาะผู้เล่นที่อยู่ในเกม"
 
-#: server.js:14171 server.js:14194
+#: server.js:14289 server.js:14312
 msgid "You do not have permission to run the {command} command"
 msgstr "คุณไม่มีสิทธิ์ใช้คำสั่ง {command}"
 
-#: server.js:14270
+#: server.js:14388
 msgid ""
 "The callsign {name} is not allowed here, so yours is {assigned}. Sign in to "
 "play under a registered callsign."
 msgstr "ที่นี่ไม่อนุญาตชื่อ {name} ชื่อของคุณจึงเป็น {assigned} ล็อกอินเพื่อเล่นด้วยชื่อที่ลงทะเบียนไว้"
 
-#: server.js:14281
+#: server.js:14399
 msgid "Your motto was not allowed here and has been cleared."
 msgstr "ที่นี่ไม่อนุญาตคำขวัญของคุณ จึงล้างออกแล้ว"
 
-#: server.js:14318
+#: server.js:14436
 msgid "No callsigns are allowed past the filter"
 msgstr "ไม่มีชื่อที่อนุญาตให้ผ่านตัวกรอง"
 
-#: server.js:14323
+#: server.js:14441
 msgid "Usage: /filter [allow|remove <callsign>]"
 msgstr "วิธีใช้: /filter [allow|remove <callsign>]"
 
-#: server.js:14329
+#: server.js:14447
 msgid "{name} is allowed past the filter"
 msgstr "{name} ได้รับอนุญาตให้ผ่านตัวกรอง"
 
-#: server.js:14333
+#: server.js:14451
 msgid "{name} was not allowed past the filter"
 msgstr "{name} ไม่ได้รับอนุญาตให้ผ่านตัวกรองอยู่แล้ว"
 
-#: server.js:14339
+#: server.js:14457
 msgid "{name} is no longer allowed past the filter"
 msgstr "{name} ไม่ได้รับอนุญาตให้ผ่านตัวกรองอีกต่อไป"
 
-#: server.js:14390
+#: server.js:14508
 msgid "We're sorry, you are not allowed to talk!"
 msgstr "ขออภัย คุณไม่ได้รับอนุญาตให้พูด!"
 
-#: server.js:14645
+#: server.js:14763
 msgid "You signed in as {player} on another device."
 msgstr "คุณล็อกอินเป็น {player} บนอุปกรณ์อื่น"
 
-#: server.js:14667
+#: server.js:14785
 msgid "{player} signed in with that name, so yours is now {name}."
 msgstr "{player} ล็อกอินด้วยชื่อนั้น ชื่อของคุณจึงเป็น {name}"
 
-#: server.js:17260
+#: server.js:17378
 msgid "Global login approved!"
 msgstr "ล็อกอินส่วนกลางสำเร็จ!"
 
-#: server.js:17262
+#: server.js:17380
 msgid "Global login rejected, bad token."
 msgstr "ล็อกอินส่วนกลางถูกปฏิเสธ โทเคนไม่ถูกต้อง"
 
-#: server.js:17264
+#: server.js:17382
 msgid "This callsign is not registered."
 msgstr "ชื่อนี้ยังไม่ได้ลงทะเบียน"
 
-#: server.js:17265
+#: server.js:17383
 msgid "You can register it at https://forums.bzflag.org/"
 msgstr "คุณลงทะเบียนได้ที่ https://forums.bzflag.org/"
 
-#: server.js:17954
+#: server.js:18072
 msgid "{count} shots left"
 msgstr "เหลือกระสุน {count} นัด"
 
-#: server.js:17955
+#: server.js:18073
 msgid "1 shot left"
 msgstr "เหลือกระสุน 1 นัด"
 
-#: server.js:18440
+#: server.js:18558
 msgid "I'm sorry, we do not allow autopilot on this server."
 msgstr "ขออภัย เซิร์ฟเวอร์นี้ไม่อนุญาตให้ใช้ออโตไพลอต"
 
-#: server.js:20599
+#: server.js:20717
 msgid "Server restarting: {reason}"
 msgstr "เซิร์ฟเวอร์กำลังรีสตาร์ต: {reason}"
 
-#: server.js:22185
+#: server.js:22303
 msgid "There are no bots on this server."
 msgstr "เซิร์ฟเวอร์นี้ไม่มีบอท"
 
-#: server.js:22189
+#: server.js:22307
 msgid ""
 "Bots fill {count} places, up to {limit}. /bots <count|on|off> changes it."
 msgstr "บอทเติม {count} ที่ สูงสุด {limit} ใช้ /bots <count|on|off> เพื่อเปลี่ยน"
 
-#: server.js:22198
+#: server.js:22316
 msgid "Bots already fill {count} places."
 msgstr "บอทเติม {count} ที่อยู่แล้ว"
 
-#: server.js:22205
+#: server.js:22323
 msgid "{player} set bots to fill {count} places."
 msgstr "{player} ตั้งให้บอทเติม {count} ที่"
 
-#: server.js:22216
+#: server.js:22334
 msgid "The pilots have not loaded"
 msgstr "นักบินยังไม่ได้โหลด"
 
 #. TRANSLATORS: a command's syntax; keep it as it is
-#: server.js:22228
+#: server.js:22346
 msgid "Usage: /bot fill <0-{max}> [{pilots}]"
 msgstr "วิธีใช้: /bot fill <0-{max}> [{pilots}]"
 
-#: server.js:22232
+#: server.js:22350
 msgid "No pilot \"{pilot}\"; one of {pilots}"
 msgstr "ไม่มีนักบิน \"{pilot}\" เลือกหนึ่งใน {pilots}"
 
 #. TRANSLATORS: a command's syntax; keep /bot add as it is
-#: server.js:22254
+#: server.js:22372
 msgid "Usage: /bot add [{pilots}] [team] [count]"
 msgstr "วิธีใช้: /bot add [{pilots}] [team] [count]"
 
-#: server.js:22275
+#: server.js:22393
 msgid "{player} paused the bots and autopilots"
 msgstr "{player} หยุดบอทและออโต้ไพลอตชั่วคราว"
 
-#: server.js:22276
+#: server.js:22394
 msgid "{player} resumed the bots and autopilots"
 msgstr "{player} ให้บอทและออโต้ไพลอตทำงานต่อ"
 
-#: server.js:22288
+#: server.js:22406
 msgid "Usage: /bot remove <name|all>"
 msgstr "วิธีใช้: /bot remove <name|all>"
 
 #. TRANSLATORS: a command's syntax; keep /bot, fill, add, remove, all, pause and resume as they are
-#: server.js:22300
+#: server.js:22418
 msgid ""
 "Usage: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
@@ -5686,119 +5690,119 @@ msgstr ""
 "วิธีใช้: /bot [fill <n> [{pilots}] | add [{pilots}] [team] [count] | remove "
 "<name|all> | pause | resume]"
 
-#: server.js:22327
+#: server.js:22445
 msgid "Server shutting down"
 msgstr "เซิร์ฟเวอร์กำลังปิด"
 
-#: server.js:22337
+#: server.js:22455
 msgid "Server restarting"
 msgstr "เซิร์ฟเวอร์กำลังรีสตาร์ต"
 
-#: server.js:22599
+#: server.js:22717
 msgid "You have been kicked from the server for: {reason}"
 msgstr "คุณถูกเตะออกจากเซิร์ฟเวอร์เพราะ: {reason}"
 
-#: server.js:22600
+#: server.js:22718
 msgid "{player} was kicked for:{reason}"
 msgstr "{player} ถูกเตะเพราะ:{reason}"
 
-#: server.js:22957
+#: server.js:23075
 msgid "No Plug-ins loaded."
 msgstr "ไม่มีปลั๊กอินที่โหลดไว้"
 
-#: server.js:22960
+#: server.js:23078
 msgid "Plug-ins loaded:"
 msgstr "ปลั๊กอินที่โหลดไว้:"
 
-#: server.js:22970
+#: server.js:23088
 msgid "Usage: /loadplugin plug-in"
 msgstr "วิธีใช้: /loadplugin ปลั๊กอิน"
 
-#: server.js:22978 server.js:22989
+#: server.js:23096 server.js:23107
 msgid "Plug-in load failed."
 msgstr "โหลดปลั๊กอินล้มเหลว"
 
-#: server.js:22986
+#: server.js:23104
 msgid "Plug-in loaded."
 msgstr "โหลดปลั๊กอินแล้ว"
 
-#: server.js:22998
+#: server.js:23116
 msgid "Usage: /unloadplugin plug-in"
 msgstr "วิธีใช้: /unloadplugin ปลั๊กอิน"
 
-#: server.js:23004
+#: server.js:23122
 msgid "Plug-In {name} unloaded."
 msgstr "ยกเลิกการโหลดปลั๊กอิน {name} แล้ว"
 
-#: server.js:23007
+#: server.js:23125
 msgid "Plug-in {name} is not loaded."
 msgstr "ไม่ได้โหลดปลั๊กอิน {name}"
 
-#: server.js:23389
+#: server.js:23507
 msgid "Could not read server.json"
 msgstr ""
 
-#: server.js:23404
+#: server.js:23522
 msgid "Could not adopt {game}"
 msgstr ""
 
-#: server.js:23417
+#: server.js:23535
 msgid "Adopted as kept rooms: {games}"
 msgstr ""
 
-#: server.js:23491
+#: server.js:23609
 msgid "This room stays open with nobody in it"
 msgstr ""
 
-#: server.js:23492
+#: server.js:23610
 msgid "This room closes after {time} with nobody in it"
 msgstr ""
 
-#: server.js:23520
+#: server.js:23638
 msgid "Rooms: {rooms}"
 msgstr "ห้อง: {rooms}"
 
-#: server.js:23531
+#: server.js:23649
 msgid "Only an admin may adopt a game as a room"
 msgstr ""
 
-#: server.js:23538
+#: server.js:23656
 msgid "No server.json game {game}"
 msgstr ""
 
-#: server.js:23551
+#: server.js:23669
 msgid "Only a room a player opened restarts on its own"
 msgstr ""
 
-#: server.js:23555
+#: server.js:23673
 msgid "Only the room's owner or an admin may restart it"
 msgstr ""
 
-#: server.js:23569
+#: server.js:23687
 msgid "Only a room a player opened has an idle time"
 msgstr ""
 
-#: server.js:23577
+#: server.js:23695
 msgid "Only an admin may change how long a room stays open"
 msgstr ""
 
-#: server.js:23585
+#: server.js:23703
 msgid "Usage: /room idle <minutes|12h|30d|never|default> [port]"
 msgstr ""
 
-#: server.js:23601
+#: server.js:23719
 msgid "Only an admin may close a room"
 msgstr "เฉพาะแอดมินเท่านั้นที่ปิดห้องได้"
 
-#: server.js:23606
+#: server.js:23724
 msgid "No room {room} that a player opened"
 msgstr "ไม่มีห้อง {room} ที่ผู้เล่นเปิดไว้"
 
-#: server.js:23615
+#: server.js:23733
 msgid "Closed {room}"
 msgstr "ปิด {room} แล้ว"
 
-#: server.js:23624
+#: server.js:23742
 msgid "You are in {room}"
 msgstr "คุณอยู่ใน {room}"
 
