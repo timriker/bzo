@@ -2441,14 +2441,30 @@ function buildBZWText(serverMeta, tree, fetchedAt) {
   if (serverMeta.owner) lines.push(`# owner ${serverMeta.owner}`);
   if (serverMeta.ip) lines.push(`# ip ${serverMeta.ip}`);
   if (serverMeta.version) lines.push(`# protocol ${serverMeta.version}`);
+  if (serverMeta.serverVersion) lines.push(`# server version ${serverMeta.serverVersion}`);
+  if (serverMeta.listInfo && Number.isFinite(serverMeta.listInfo.players)) {
+    const observers = serverMeta.listInfo.observerCount || 0;
+    lines.push(`# players ${serverMeta.listInfo.players}${observers ? ` + ${observers} observing` : ''}`);
+  }
   if (serverMeta.worldHash) lines.push(`# world hash ${serverMeta.worldHash}`);
   lines.push(`# import format ${IMPORT_FORMAT}`);
+  if (serverMeta.sameAs) lines.push(`# same world as maps/${serverMeta.sameAs}`);
   lines.push('#');
   lines.push('# this is a reconstruction of the world bzfs sent over the wire, not the');
   lines.push('# original .bzw source -- the server never transmits map file text, only the');
   lines.push('# compiled obstacle/material data (same as BZFlag\'s own "Save World" menu item,');
   lines.push('# World::writeWorld), so no comments or authorship from the original map survive.');
   lines.push('');
+
+  // A local map's own block, where bzfs would hash its world the same.
+  if (serverMeta.metadata) {
+    lines.push('metadata');
+    for (const [key, values] of Object.entries(serverMeta.metadata)) {
+      for (const value of values) lines.push(`  ${key} ${String(value).replace(/[\r\n]+/g, ' ')}`);
+    }
+    lines.push('endmetadata');
+    lines.push('');
+  }
 
   if (worldSize != null) {
     lines.push('world');

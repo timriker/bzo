@@ -30,6 +30,8 @@
 //   node scripts/arena.mjs --flags 30 --still yes            # time standing still, by flag held
 //   node scripts/arena.mjs --map mini-hix.bzw --teleports yes # each teleporter's uses and stalls
 //   node scripts/arena.mjs --seed 5                          # the same game every run
+//   node scripts/arena.mjs --map archive/20261231-bz.rikers.org_4154.bzw
+//   node scripts/arena.mjs --archive all --minutes 5         # newest world of every server
 //
 // The world is what practice gets for the map from the running server
 // (`/api/practice/<map>`, `--server`, http://localhost:5154 by default): any
@@ -37,6 +39,7 @@
 // flags it plays by. With no server answering, the server's cached conversion
 // (data/cache/map-index.json) of a map it has served, by bzo's defaults.
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +51,31 @@ import { getTeamFromColorIndex } from '../public/js/teams.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Map();
 for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i].replace(/^--/, ''), process.argv[i + 1]);
+
+// `--archive all`: one run per server in the map archive (docs/map-archive.md),
+// on its newest world, with the rest of the command line.
+if (args.get('archive') === 'all') {
+  const dir = path.join(root, 'data/maps/archive');
+  const newest = new Map();
+  for (const name of fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []) {
+    const match = /^\d{8}-(.+_\d{1,5})\.bzw$/.exec(name);
+    if (match) newest.set(match[1], name);
+  }
+  if (newest.size === 0) {
+    console.error(`no archived worlds in ${dir}`);
+    process.exit(1);
+  }
+  const rest = process.argv.slice(2).filter((_, i, all) => all[i - (i % 2)] !== '--archive');
+  let failed = 0;
+  for (const name of newest.values()) {
+    console.log(`\n=== archive/${name}`);
+    const run = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...rest, '--map', `archive/${name}`],
+      { stdio: 'inherit' });
+    if (run.status !== 0) failed++;
+  }
+  console.log(`\n${newest.size - failed} of ${newest.size} archived worlds ran`);
+  process.exit(failed ? 1 : 0);
+}
 const mapName = args.get('map') || 'hix.bzw';
 const minutes = Number(args.get('minutes') || 10);
 const size = Number(args.get('size') || 3);

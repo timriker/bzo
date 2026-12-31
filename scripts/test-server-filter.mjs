@@ -208,6 +208,15 @@ const map = (overrides = {}) => ({
   o: 400, fa: 2000, sz: 800, fs: 26000, vw: 3, sv: 0, source: 'https://github.com/timriker/bzo', ...overrides,
 });
 assert.equal(matches('/au)tim*', map()), true, 'author is a pattern');
+// A server row: `au)` is its map's authors, `ow)` the server's owner.
+const mapped = server({ ow: 'bertman', ma: 'LouMan', title: 'Time Trial', license: 'GPL' });
+assert.equal(matches('/au)louman', mapped), true, 'a server row searches its map authors');
+assert.equal(matches('/au)bertman', mapped), false, 'not the server owner');
+assert.equal(matches('/ow)bertman', mapped), true);
+assert.equal(matches('louman', mapped), true, 'plain text searches map authors');
+assert.equal(matches('/ti)time*', mapped), true);
+assert.equal(matches('/li)gpl', mapped), true);
+assert.equal(matches('/au)louman', server({ ow: 'louman', ma: '' })), false, 'no map known, no author');
 assert.equal(matches('/Au)tim*', map()), false, 'a capital asks for case');
 assert.equal(matches('/ti)hix', map()), true);
 assert.equal(matches('/f)hix.bzw', map()), true);

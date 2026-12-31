@@ -101,7 +101,9 @@ does ([proxy.md](proxy.md)): your client traces every shot and declares its
 own death (`clientTracesShots`), and each bot decides its own the same way,
 with the same `getShotTankHit`. The game itself -- shells, deaths, spawns,
 respawns, tallies, flags and each bot's view -- is `public/js/bot-game.mjs`,
-which `scripts/arena.mjs` also runs, bots only and faster than real time.
+which `scripts/arena.mjs` also runs, bots only and faster than real time,
+on any map here or on servers' archived worlds
+([import-archive.md](import-archive.md)).
 
 `?loopback` on an ordinary game's URL puts it through the same kind of port
 (`loopback-worker.mjs` relays it to the server's socket), which is how the

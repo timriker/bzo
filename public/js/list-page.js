@@ -168,9 +168,10 @@ const PATTERN_LABELS = {
   ev: 'everyone', everyone: 'everyone',
   vf: 'verified', verified: 'verified',
   pl: 'plugins', plugins: 'plugins',
-  // A map's own fields. `owner` is a map's authors, and `desc` its style and
-  // description, so those two read the same on every list.
-  au: 'owner', author: 'owner',
+  // A map's own fields. `desc` is a map's style and description, so it reads
+  // the same on every list. A server row carries its map's authors as `ma`,
+  // apart from its owner; a map row has only `ow`, which is its authors.
+  au: 'author', author: 'author',
   f: 'addr', file: 'addr',
   ti: 'title', title: 'title',
   cr: 'created', created: 'created',
@@ -396,6 +397,7 @@ function checkSet(set, entry) {
   }
   if (set.patterns.hash && !set.patterns.hash.test(entry.hs || '')) return false;
   if (set.patterns.owner && !set.patterns.owner.test(entry.ow || '')) return false;
+  if (set.patterns.author && !set.patterns.author.test(entry.ma ?? entry.ow ?? '')) return false;
   if (set.patterns.version && !set.patterns.version.test(entry.ve || '')) return false;
   if (set.patterns.ip && !set.patterns.ip.test(entry.ip || '')) return false;
   if (set.patterns.team && !set.patterns.team.test(entry.te || '')) return false;
@@ -454,7 +456,8 @@ window.parseServerFilter = function parseServerFilter(source) {
       if (headPattern && !headPattern.test(entry.a || '')
         && !headPattern.test(entry.d || '') && !headPattern.test(entry.hs || '')
         && !headPattern.test(entry.ow || '') && !headPattern.test(entry.ve || '')
-        && !headPattern.test(entry.de || '') && !headPattern.test(entry.title || '')) {
+        && !headPattern.test(entry.de || '') && !headPattern.test(entry.title || '')
+        && !headPattern.test(entry.ma || '')) {
         return false;
       }
       return checkSet(sets[0], entry);

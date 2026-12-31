@@ -50,6 +50,7 @@ const {
 
 
 const { createUploadRecord } = require('./server/uploads.cjs');
+const importArchive = require('./server/import-archive.cjs');
 const {
   ReplayRoom, summarizeReplay, fileListLines,
 } = require('./server/bzfs-replay-room.cjs');
@@ -2035,6 +2036,10 @@ app.get('/api/practice/:file', async (req, res) => {
     res.status(403).json({ error: 'practice is for players, not crawlers' });
     return;
   }
+  if (file.startsWith('archive/')) {
+    await practiceOnArchivedWorld(req, res, file.slice('archive/'.length));
+    return;
+  }
   // `?keep=1` is a page keeping a standing room's map to practice on offline
   // (docs/practice.md, "Offline"): not a practice game, so neither logged
   // nor counted as one.
@@ -2069,18 +2074,7 @@ app.get('/api/practice/:file', async (req, res) => {
       // Jumping as this server's own config has it, or for a bzfs import off
       // unless its `-j` says otherwise, as that server ran it; ricochet off
       // unless the map's `+r` turns it on.
-      configBase: {
-        ...game.GAME_CONFIG_DEFAULTS,
-        ALLOW_JUMPING: !parseImportMapFileName(file) && serverConfig.jumping === true,
-        ALL_SHOTS_RICOCHET: false,
-        // Flags as this server deals them for its own maps; an import has the
-        // count its `-s` gave, from every flag but those its `-f` took out.
-        SUPER_FLAG_COUNT: parseImportMapFileName(file) ? 0 : game.SUPER_FLAGS.count,
-        FLAGS_ON_BUILDINGS: !parseImportMapFileName(file) && game.FLAGS_ON_BUILDINGS,
-        SPAWN_ON_BUILDINGS: !parseImportMapFileName(file) && game.SPAWN_ON_BUILDINGS,
-        SUPER_FLAG_POOL: parseImportMapFileName(file) ? FLAG_ABBREVIATIONS.filter((type) => !isTeamFlag(type))
-          : game.SUPER_FLAGS.allowed,
-      },
+      configBase: practiceConfigBase(Boolean(parseImportMapFileName(file))),
       world: { url: entry.url, hash: entry.hash },
       currentMap: entry.fileName || file,
       player: {},
@@ -2088,6 +2082,54 @@ app.get('/api/practice/:file', async (req, res) => {
     spawns: [],
   });
 });
+
+// What practice deals a map by before its own options and BZDB.
+function practiceConfigBase(imported) {
+  return {
+    ...game.GAME_CONFIG_DEFAULTS,
+    ALLOW_JUMPING: !imported && serverConfig.jumping === true,
+    ALL_SHOTS_RICOCHET: false,
+    // Flags as this server deals them for its own maps; an import has the
+    // count its `-s` gave, from every flag but those its `-f` took out.
+    SUPER_FLAG_COUNT: imported ? 0 : game.SUPER_FLAGS.count,
+    FLAGS_ON_BUILDINGS: !imported && game.FLAGS_ON_BUILDINGS,
+    SPAWN_ON_BUILDINGS: !imported && game.SPAWN_ON_BUILDINGS,
+    SUPER_FLAG_POOL: imported ? FLAG_ABBREVIATIONS.filter((type) => !isTeamFlag(type))
+      : game.SUPER_FLAGS.allowed,
+  };
+}
+
+// `archive/<name>`: an archived world (docs/map-archive.md) for
+// scripts/arena.mjs on this machine, converted as the import it was and not
+// registered as a map.
+async function practiceOnArchivedWorld(req, res, name) {
+  if (!isLoopbackAddress(requestAddress(req))) {
+    res.status(403).json({ error: 'archived worlds are for this machine' });
+    return;
+  }
+  const filePath = importArchive.isArchiveName(name) ? path.join(ARCHIVE_MAPS_DIR, name) : null;
+  if (!filePath || !fs.existsSync(filePath)) {
+    res.status(404).json({ error: 'no such archived world' });
+    return;
+  }
+  let world;
+  try {
+    world = await convertMapFile(`import-${name.slice(9)}`, filePath);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    init: {
+      configBase: practiceConfigBase(true),
+      world: { url: `/maps/${world.hash}.json`, hash: world.hash },
+      currentMap: `archive/${name}`,
+      player: {},
+    },
+    spawns: [],
+  });
+}
 
 // Every map a room can be opened on, with its overview picture, for Home's
 // room browser (docs/home.md).
@@ -3629,6 +3671,17 @@ function linkTo(url, text) {
   return url ? `<a href="${escapeHtml(url)}">${escapeHtml(text)}</a>` : escapeHtml(text);
 }
 
+// A row pane's map lines, from `listMapMeta`: its title linked to where it
+// was published (else the file name), authors, date and licence.
+function mapMetaRows(meta, bzidOf, t, fileName = '') {
+  return [
+    [t('Map'), linkTo(mapTitleUrl(meta), meta.title.join(' ') || String(fileName || '').replace(/\.bzw$/, ''))],
+    [t('Author'), describeAuthors(meta.author, bzidOf)],
+    [t('Created'), escapeHtml(meta.created.join(', '))],
+    [t('License'), escapeHtml(meta.license.join(', '))],
+  ];
+}
+
 // What the recording is on the left, who was in it on the right, and the map's
 // picture beside them. A player who left early is listed with the score they
 // left with.
@@ -3746,7 +3799,7 @@ function renderFilterHelp(listId, t) {
     + rows.map(([names, what]) => `<div class="helpRow">`
       + `<span><code>${names}</code></span><span>${what}</span></div>`).join('');
   return `<div class="filterHelp" id="${escapeHtml(listId)}-help" hidden>`
-    + `<p>${l10n.html(t('Plain text is a glob over the address, description, version, hash and owner -- {examples} -- and a word with no {star} or {query} in it is wrapped in both, so it matches anywhere.'), {
+    + `<p>${l10n.html(t('Plain text is a glob over the address, description, version, hash, owner, map title and map authors -- {examples} -- and a word with no {star} or {query} in it is wrapped in both, so it matches anywhere.'), {
       examples: `${code('league')}, ${code('*.org')}, ${code('bz?.')}`, star: code('*'), query: code('?'),
     })}`
     + ` ${l10n.html(t('A leading {slash} starts filters instead: comma-separated, combined with {and}.'), {
@@ -3805,6 +3858,10 @@ function renderFilterHelp(listId, t) {
       ['hs hash', escapeHtml(t('The world hash the pane shows'))],
       ['ve ver version', l10n.html(t("The server's version: {bzo} or bzfs's own build"), { bzo: code('bzo-*') })],
       ['ow owner', escapeHtml(t('The bzflag.org account that registered it'))],
+      ['ti title', escapeHtml(t('The title'))],
+      ['au author', escapeHtml(t('Map authors'))],
+      ['cr created', escapeHtml(t('When it was made'))],
+      ['li license', escapeHtml(t('Its licence'))],
       ['ip', escapeHtml(t('The IP address the list server has for it'))],
       ['v var', l10n.html(t('Any one world variable it sets, as {pair}'), { pair: code('name=value') })],
       ['ev everyone', escapeHtml(t('Any one permission its Everyone group has, such as talk or spawn'))],
@@ -3956,6 +4013,12 @@ function renderServerList(listId, filterId, unsorted, t) {
     pl: Array.isArray(entry.plugins) ? entry.plugins : [],
     hs: entry.hash || '',
     ve: entry.version || '',
+    // The map's own, where bzo knows which map the row runs: `ma` its authors
+    // for `au)`, read apart from `ow`, which here is the server's owner.
+    title: entry.mapMeta ? entry.mapMeta.title.join(' ') : '',
+    ma: entry.mapMeta ? entry.mapMeta.author.join(', ') : '',
+    created: entry.mapMeta ? entry.mapMeta.created.join(' ') : '',
+    license: entry.mapMeta ? entry.mapMeta.license.join(', ') : '',
     ob: typeof entry.observers === 'number' ? entry.observers : null,
     bt: typeof entry.bots === 'number' ? entry.bots : null,
     au: typeof entry.autopilot === 'number' ? entry.autopilot : null,
@@ -4143,6 +4206,13 @@ function renderListTables({
   const ownerLink = (owner) => describeOwner(owner, ownerBzid(owner));
   const t = l10n.translator(locale);
   const action = (href, msgid) => `<a class="action" href="${escapeHtml(href)}">${escapeHtml(msgid)}</a>`;
+  // Local maps by the hash bzfs would give their world, so a BZFlag row
+  // running one can show its title, authors and licence. An import is that
+  // server's own world, with no metadata of its own.
+  const localByWorld = new Map();
+  for (const entry of MAP_REGISTRY.values()) {
+    if (entry.bzfsHash && !parseImportMapFileName(entry.fileName)) localByWorld.set(entry.bzfsHash, entry);
+  }
   const bzfsEntries = servers.map((s, index) => {
     const importFileName = remoteMapFileName(s.host, s.port);
     const listedWorld = s.world || bzfsRowWorld(s.host, s.port) || {};
@@ -4175,8 +4245,10 @@ function renderListTables({
     // Only launched where this server fetches nothing of it: any while
     // `viewOtherServers` is off.
     const opens = !blocked && VIEW_OTHER_SERVERS;
+    const mapMeta = blocked ? null : bzfsRowMapMeta(s.host, s.port, world.hash, localByWorld);
     return {
       id: `bzfs-pane-${index}`,
+      mapMeta,
       note,
       noteHtml,
       blocked,
@@ -4238,6 +4310,7 @@ function renderListTables({
         [t('Address'), escapeHtml(`${s.host}:${s.port}`)],
         ['IP', blocked ? '' : escapeHtml(s.ip || '')],
         [t('Owner'), ownerLink(s.owner)],
+        ...(mapMeta ? mapMetaRows(mapMeta, ownerBzid, t) : []),
         // What its ban on bzo said, for this server's admins alone.
         ...(admin && bans ? banRows(s.host, s.port, t) : []),
         [t('Next check'), admin ? nextCheckText(s.host, s.port, t) : ''],
@@ -4305,6 +4378,7 @@ function renderListTables({
         + `${escapeHtml(url)}</a>`).join('<br>');
     return {
       id: `bzo-pane-${index}`,
+      mapMeta: proxy ? null : listMapMeta(s.mapMeta),
       addr: proxy ? proxy.target : s.url,
       desc: proxy ? (proxy.title || proxy.target) : s.title,
       // A carried target is a bzfs, so its version is that server's.
@@ -4382,11 +4456,7 @@ function renderListTables({
             : describeImportedWorld(...splitHostPort(proxy.target), t)),
         ]
         : [
-          [t('Map'), linkTo(mapTitleUrl(listMapMeta(s.mapMeta)),
-            listMapMeta(s.mapMeta).title.join(' ') || String(s.map || '').replace(/\.bzw$/, ''))],
-          [t('Author'), describeAuthors(listMapMeta(s.mapMeta).author, ownerBzid)],
-          [t('Created'), escapeHtml(listMapMeta(s.mapMeta).created.join(', '))],
-          [t('License'), escapeHtml(listMapMeta(s.mapMeta).license.join(', '))],
+          ...mapMetaRows(listMapMeta(s.mapMeta), ownerBzid, t, s.map),
           [t('Version'), escapeHtml(s.version || '')],
           // Only a bzo row can have this: a bzfs server holds no key and sends
           // no report, and the public BZFlag list carries no uptime.
@@ -5494,6 +5564,8 @@ const BUNDLED_MAPS_DIR = path.join(__dirname, 'maps');
 const RUNTIME_MAPS_DIR = process.env.MAPS_PATH
   ? path.resolve(process.env.MAPS_PATH)
   : path.join(path.dirname(configPath), 'maps');
+// The last few worlds each BZFlag server ran (docs/map-archive.md).
+const ARCHIVE_MAPS_DIR = path.join(RUNTIME_MAPS_DIR, 'archive');
 // bzfs recordings, laid out as maps are: the runtime directory beside
 // `server.json` first, then the bundled sample (docs/replay.md). Never under
 // `public/`: a raw recording's hidden packets hold players' addresses.
@@ -5624,8 +5696,12 @@ const bzfsWorlds = createBzfsWorldTracker({
   // A world with a BZFlag hash has a picture once one is saved under that
   // hash, whether or not the import it was drawn from is still here. One with
   // none has nothing to key a picture by, so only a live import counts.
+  // An archived copy of it counts too (docs/map-archive.md): a world with a
+  // picture and no copy is fetched once more, for the archive.
   hasPicture: (host, port, worldHash) => {
-    if (isBzfsWorldHash(worldHash)) return Boolean(bzfsOverviewPath(host, port, worldHash));
+    if (isBzfsWorldHash(worldHash)) {
+      return Boolean(bzfsOverviewPath(host, port, worldHash)) && Boolean(archivedImportPath(host, port, worldHash));
+    }
     const fileName = remoteMapFileName(host, port);
     return MAP_REGISTRY.has(fileName) || mapIndex.has(fileName, resolveMapFilePath(fileName));
   },
@@ -6092,7 +6168,7 @@ async function holdImportedWorld(file) {
 function importHeader(fileName) {
   let fd = null;
   try {
-    fd = fs.openSync(runtimeMapPath(fileName), 'r');
+    fd = fs.openSync(path.isAbsolute(fileName) ? fileName : runtimeMapPath(fileName), 'r');
     const head = Buffer.alloc(4096);
     return head.toString('utf8', 0, fs.readSync(fd, head, 0, head.length, 0));
   } catch {
@@ -6124,6 +6200,44 @@ function importedWorldHash(fileName) {
   return header.match(/^# world hash ([pt][0-9a-f]{32})$/m)?.[1] || '';
 }
 
+// Copies an import just written into the archive (docs/map-archive.md).
+function archiveWrittenImport(fileName) {
+  const key = importArchive.archiveKey(fileName);
+  if (!key) return;
+  try {
+    const name = importArchive.archiveImport(ARCHIVE_MAPS_DIR, runtimeMapPath(fileName), key,
+      { isCurrent: headerIsCurrent });
+    if (name) log(`Archived ${name}`);
+  } catch (error) {
+    logError(`Could not archive ${fileName}:`, error);
+  }
+}
+
+// The archived copy of a server's world `worldHash`, written by this
+// conversion, or null.
+function archivedImportPath(host, port, worldHash) {
+  const key = importArchive.archiveKey(remoteMapFileName(host, port));
+  if (!key) return null;
+  for (const copy of importArchive.listArchived(ARCHIVE_MAPS_DIR, key)) {
+    const header = importHeader(copy.filePath);
+    if (headerIsCurrent(header) && header.includes(`\n# world hash ${worldHash}\n`)) return copy.filePath;
+  }
+  return null;
+}
+
+// Puts the archived copy of `worldHash` back as the server's import.
+function restoreArchivedImport(fileName, host, port, worldHash) {
+  const archived = isBzfsWorldHash(worldHash) ? archivedImportPath(host, port, worldHash) : null;
+  if (!archived) return false;
+  try {
+    fs.copyFileSync(archived, runtimeMapPath(fileName));
+  } catch {
+    return false;
+  }
+  log(`${fileName}: restored from archive/${path.basename(archived)}`);
+  return true;
+}
+
 // An import past `IMPORT_REUSE_MS` whose server still runs the world it was
 // saved from is not stale, it is only old: the hash says so for one short
 // dial (`MsgWantWHash`), or for nothing when the world tracker asked inside
@@ -6142,7 +6256,9 @@ async function confirmImportUnchanged(fileName, host, port,
     return false;
   }
   const saved = importedWorldHash(fileName);
-  if (!isBzfsWorldHash(saved)) return false;
+  const archived = importArchive.archiveKey(fileName)
+    && importArchive.listArchived(ARCHIVE_MAPS_DIR, importArchive.archiveKey(fileName)).length > 0;
+  if (!isBzfsWorldHash(saved) && !archived) return false;
   const record = bzfsWorlds.recordFor(host, port);
   if (!current && record && Date.now() - (record.checkedAt || 0) < IMPORT_REUSE_MS) current = record.worldHash;
   if (!current) {
@@ -6152,7 +6268,9 @@ async function confirmImportUnchanged(fileName, host, port,
       return false;
     }
   }
-  if (current !== saved) return false;
+  // Another world than the copy here: the archive may hold it.
+  const restored = current !== saved;
+  if (restored && !restoreArchivedImport(fileName, host, port, current)) return false;
   // What the tracker would have learned from the same dial.
   bzfsWorlds.noteImport(host, port, current);
   const filePath = runtimeMapPath(fileName);
@@ -6166,7 +6284,7 @@ async function confirmImportUnchanged(fileName, host, port,
   if (indexed) mapIndex.touched(fileName, filePath);
   // Listed from the index at boot, or not reached by the boot pass yet: its
   // world JSON from before the restart is still the world, if it is there.
-  const registered = MAP_REGISTRY.get(fileName) ?? listFromMapIndex(fileName, filePath);
+  const registered = restored ? null : MAP_REGISTRY.get(fileName) ?? listFromMapIndex(fileName, filePath);
   if (registered && fs.existsSync(path.join(MAP_CACHE_DIR, `${registered.hash}.json`))) {
     registered.registeredAt = Date.now();
     registered.keptAt = Date.now();
@@ -6449,6 +6567,7 @@ function copyTwinImport(safeMapName, worldHash, target) {
     } catch {
       return false;
     }
+    archiveWrittenImport(safeMapName);
     log(`Proxy: "${target.key}" runs ${worldHash}, copied from ${fileName}`);
     return true;
   }
@@ -6549,6 +6668,17 @@ function replayMapName(worldHash) {
     return entry.fileName.replace(/\.bzw$/i, '');
   }
   return bzfsWorlds.serversWithWorld(worldHash)[0] || '';
+}
+
+// The local map bzfs would hash as `worldHash`: its registry entry, or null.
+function localMapWithWorld(worldHash) {
+  if (!isBzfsWorldHash(worldHash)) return null;
+  for (const entry of MAP_REGISTRY.values()) {
+    if (entry.bzfsHash !== worldHash) continue;
+    if (parseImportMapFileName(entry.fileName) || isReplayWorldFile(entry.fileName)) continue;
+    return entry;
+  }
+  return null;
 }
 
 // A recording's picture: bzfs's own world hash names it where this server has
@@ -6770,6 +6900,7 @@ async function performRemoteMapImportNow(listedServer, safeMapName, timeout, gue
   // refreshed without this server on it by the time it returns. The
   // variables are the server's own, for the `-set` lines in the exported
   // map: this join's, else the ones held from an earlier one, else none.
+  const sameWorld = localMapWithWorld(worldHash);
   const { text, compressedSize, uncompressedSize } = await importedWorldText({
     host,
     port,
@@ -6779,6 +6910,9 @@ async function performRemoteMapImportNow(listedServer, safeMapName, timeout, gue
     version: BZFS_PROTOCOL_VERSION,
     worldHash: worldHash || '',
     listInfo: listedServer.info || null,
+    serverVersion: serverVersion || bzfsWorlds.recordFor(host, port)?.serverVersion || '',
+    sameAs: sameWorld?.fileName || '',
+    metadata: sameWorld?.stats?.metadata || null,
   }, worldDatabase, { variables: variables || (stored ? new Map(stored) : null), gameSettings, queryGame });
   // Whatever caused this import -- the tracker's own schedule, an operator, or
   // somebody following a `?viewmap=` link -- the world tracker learns the hash
@@ -6815,7 +6949,10 @@ function importedWorldText(serverMeta, worldDatabase, { variables = null, gameSe
 async function writeImportedWorld(text, safeMapName) {
   const filePath = path.join(RUNTIME_MAPS_DIR, safeMapName);
   await fs.promises.writeFile(filePath, text);
-  if (shareTwinWorld(safeMapName, filePath)) return;
+  if (shareTwinWorld(safeMapName, filePath)) {
+    archiveWrittenImport(safeMapName);
+    return;
+  }
   // Converted now rather than left to the background trickle
   // (`hashRemainingMapsInBackground`): this is the one file that just
   // changed, and somebody is waiting to look at it.
@@ -6829,6 +6966,7 @@ async function writeImportedWorld(text, safeMapName) {
     world = await convertMapFile(safeMapName, filePath);
   }
   registerWorldFile(safeMapName, world);
+  archiveWrittenImport(safeMapName);
 }
 
 function ensureRuntimeMapsDir(dirPath) {
@@ -7678,6 +7816,16 @@ function bzfsRowWorld(host, port) {
   const reported = reportedBzoGameAt(host, port);
   if (reported) return describeReportedWorld(reported.world) || {};
   return publishWorldFacts(host, port);
+}
+
+// The `metadata` of the map a BZFlag row is running, where bzo knows it: a
+// bzo game's own report, else a local map whose world hashes the same as the
+// one that server sends (`bzfsHash`). Null for a world bzo has no file of.
+function bzfsRowMapMeta(host, port, worldHash, localByWorld) {
+  const reported = reportedBzoGameAt(host, port);
+  if (reported) return listMapMeta(reported.mapMeta);
+  const local = worldHash ? localByWorld.get(worldHash) : null;
+  return local ? listMapMeta(local.stats?.metadata) : null;
 }
 
 // The readout-pane fields (`renderListReadout`), which a proxied target
