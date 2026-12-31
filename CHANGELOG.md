@@ -6,6 +6,24 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-31
+
+### Added
+- Import archive: the last three worlds each BZFlag server ran are kept in
+  `data/maps/archive/`, and a world that has not changed is reused from
+  there instead of downloaded again. `scripts/arena.mjs` plays them with
+  `--map archive/<file>` or `--archive all` (`docs/import-archive.md`).
+- A BZFlag row running a world we have as a local map shows that map's
+  title, authors, date and licence. The list filter finds them with `ti)`,
+  `au)`, `cr)` and `li)`.
+
+### Changed
+- Instances show proxied servers' pictures from the list server's rows.
+- Imported maps' headers add the server version and player count.
+
+### Fixed
+- Practice gives a map a team list when its options name none.
+
 ## [1.6.3] - 2026-12-28
 
 ### Added
