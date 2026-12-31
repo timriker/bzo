@@ -6,6 +6,16 @@ The format is based on Keep a Changelog, and versions use SemVer tags like v1.0.
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-31
+
+### Added
+- A `?` beside Launch on `/list` links to setting up a BZFlag client to
+  open `bzflag://` links on Linux, Windows and macOS.
+
+### Fixed
+- `ws` raised to 8.23.4, fixing denial-of-service holes in the game's
+  WebSocket; `js-yaml` and `minimatch` raised past their advisories.
+
 ## [1.6.4] - 2026-12-31
 
 ### Added
